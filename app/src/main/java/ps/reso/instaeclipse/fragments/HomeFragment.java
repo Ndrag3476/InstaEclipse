@@ -6,10 +6,12 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.SpannableString;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -19,23 +21,22 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 
-import java.io.DataOutputStream;
 import java.util.Arrays;
 import java.util.List;
 
-import ps.reso.instaeclipse.utils.Contributor;
-import ps.reso.instaeclipse.MainActivity;
+import ps.reso.instaeclipse.utils.core.Contributor;
 import ps.reso.instaeclipse.R;
-import ps.reso.instaeclipse.utils.Utils;
+import ps.reso.instaeclipse.utils.core.CommonUtils;
 
 public class HomeFragment extends Fragment {
 
-    private TextView moduleStatus;
-    private TextView moduleSubtext;
-    private MaterialButton restartInstagramButton;
-    private final boolean hasRootAccess = MainActivity.hasRootAccess;
+    private MaterialButton launchInstagramButton;
+    private MaterialCardView instagramStatusCard;
     private TextView instagramStatusText;
+    private ImageView instagramLogo, instagramInfoIcon;
+
 
     @Nullable
     @Override
@@ -45,26 +46,36 @@ public class HomeFragment extends Fragment {
 
 
         // Initialize views
-        moduleStatus = view.findViewById(R.id.module_status);
-        moduleSubtext = view.findViewById(R.id.module_subtext);
-        restartInstagramButton = view.findViewById(R.id.restart_instagram_button);
+        launchInstagramButton = view.findViewById(R.id.launch_instagram_button);
+        MaterialButton downloadButton = view.findViewById(R.id.download_instagram_button);
 
-        // Check module and root status
-        checkModuleStatus();
 
-        // Find the TextView to display Instagram status
+        // Find the Card, TextView and Logo to display Instagram status
+        instagramStatusCard = view.findViewById(R.id.instagram_status_card);
         instagramStatusText = view.findViewById(R.id.instagram_status_text);
+        instagramLogo = view.findViewById(R.id.instagram_logo);
+        instagramInfoIcon = view.findViewById(R.id.instagram_info_icon);
+
 
         // Check Instagram installation and version
         checkInstagramStatus();
 
-        // Restart Instagram Button Logic
-        restartInstagramButton.setOnClickListener(v -> {
-            if (hasRootAccess) {
-                restartInstagramWithRoot();
+        // Launch Instagram Button Listener
+        launchInstagramButton.setOnClickListener(v -> {
+            PackageManager pm = requireContext().getPackageManager();
+            Intent launchIntent = pm.getLaunchIntentForPackage("com.instagram.android");
+            if (launchIntent != null) {
+                startActivity(launchIntent);
             } else {
-                restartInstagramNonRoot();
+                Toast.makeText(getActivity(), getString(R.string.not_installed_instagram), Toast.LENGTH_SHORT).show();
             }
+        });
+
+        // Download APK Button Logic
+        downloadButton.setOnClickListener(v -> {
+            String url = "https://www.apkmirror.com/uploads/?appcategory=instagram-instagram";
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            startActivity(intent);
         });
 
         // Setup Contributors and Special Thanks
@@ -73,74 +84,53 @@ public class HomeFragment extends Fragment {
         return view;
     }
 
-    @SuppressLint("SetTextI18n")
-    private void checkModuleStatus() {
-        // Replace these checks with actual logic
-        boolean isModuleEnabled = MainActivity.isModuleActive();
+        @SuppressLint("SetTextI18n")
+        private void checkInstagramStatus() {
+            String instagramPackage = CommonUtils.IG_PACKAGE_NAME; // IG package name
+            PackageManager pm = requireContext().getPackageManager(); // Get PackageManager
 
-        if (!isModuleEnabled) {
-            moduleStatus.setText(R.string.module_status_disabled);
-            moduleStatus.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
-            moduleSubtext.setText(R.string.request_enable_module);
-            restartInstagramButton.setEnabled(false);
-        } else if (!hasRootAccess) {
-            moduleStatus.setText(R.string.module_status_enabled_no_root);
-            moduleStatus.setTextColor(getResources().getColor(android.R.color.holo_orange_light));
-            moduleSubtext.setText(R.string.request_enable_root);
-            restartInstagramButton.setEnabled(true);
-        } else {
-            moduleStatus.setText(R.string.module_status_enabled);
-            moduleStatus.setTextColor(getResources().getColor(android.R.color.holo_green_light));
-            moduleSubtext.setText(R.string.module_active);
-            restartInstagramButton.setEnabled(true);
+            try {
+                PackageInfo packageInfo = pm.getPackageInfo(instagramPackage, 0);
+                String versionName = packageInfo.versionName;
+
+                String installedText = getString(R.string.installed_instagram_version);
+                String versionText = getString(R.string.instagram_version) + ": " + versionName;
+                String fullText = installedText + "\n" + versionText;
+
+                SpannableString spannableString = new SpannableString(fullText);
+
+                spannableString.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 0, installedText.length(), android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                int versionStartIndex = installedText.length() + 1;
+                spannableString.setSpan(new android.text.style.RelativeSizeSpan(0.85f), versionStartIndex, fullText.length(), 0);
+
+                instagramStatusText.setText(spannableString);
+                instagramStatusCard.setCardBackgroundColor(getResources().getColor(R.color.green));
+                instagramLogo.setImageResource(R.drawable.ic_instagram_logo);
+
+                // Add OnClickListener to open app settings if Instagram is installed
+                instagramInfoIcon.setOnClickListener(v -> {
+                    Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    intent.setData(Uri.parse("package:" + instagramPackage));
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                });
+
+
+            } catch (PackageManager.NameNotFoundException e) {
+                instagramStatusText.setText(getString(R.string.not_installed_instagram));
+                instagramStatusText.setTypeface(null, android.graphics.Typeface.BOLD);
+                instagramStatusCard.setCardBackgroundColor(getResources().getColor(R.color.dark_red));
+                instagramLogo.setImageResource(R.drawable.ic_cancel);
+                launchInstagramButton.setBackgroundColor(android.graphics.Color.parseColor("#262626"));
+
+            } catch (Exception e) {
+                instagramStatusText.setText(getString(R.string.error_instagram));
+                instagramStatusText.setTypeface(null, android.graphics.Typeface.BOLD);
+                instagramStatusCard.setCardBackgroundColor(getResources().getColor(R.color.dark_red));
+                instagramLogo.setImageResource(R.drawable.ic_error);
+                launchInstagramButton.setBackgroundColor(android.graphics.Color.parseColor("#262626"));
+            }
         }
-    }
-
-    private void restartInstagramWithRoot() {
-        try {
-            Process su = Runtime.getRuntime().exec("su");
-            DataOutputStream os = new DataOutputStream(su.getOutputStream());
-            os.writeBytes("am force-stop " + Utils.IG_PACKAGE_NAME + "\n");
-            os.flush();
-            os.writeBytes("am start -n " + Utils.IG_PACKAGE_NAME + "/com.instagram.mainactivity.InstagramMainActivity\n");
-            os.flush();
-            Toast.makeText(getActivity(), getString(R.string.restart_insta_toast), Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {
-            Toast.makeText(getActivity(), getString(R.string.failed_restart_insta_toast), Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void restartInstagramNonRoot() {
-        String instagramPackage = "com.instagram.android";
-
-        // Redirect the user to the app settings
-        Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-        intent.setData(Uri.parse("package:" + instagramPackage));
-        startActivity(intent);
-
-        Toast.makeText(requireContext(), getString(R.string.non_root_restart_insta_toast), Toast.LENGTH_SHORT).show();
-
-    }
-
-    @SuppressLint("SetTextI18n")
-    private void checkInstagramStatus() {
-        String instagramPackage = Utils.IG_PACKAGE_NAME; // IG package name
-        PackageManager pm = requireContext().getPackageManager(); // Get PackageManager
-
-        try {
-            PackageInfo packageInfo = pm.getPackageInfo(instagramPackage, 0);
-            String versionName = packageInfo.versionName;
-
-            instagramStatusText.setText(getString(R.string.installed_instagram_version) + versionName);
-            instagramStatusText.setTextColor(getResources().getColor(R.color.green));
-        } catch (PackageManager.NameNotFoundException e) {
-            instagramStatusText.setText(getString(R.string.not_installed_instagram));
-            instagramStatusText.setTextColor(getResources().getColor(R.color.red));
-        } catch (Exception e) {
-            instagramStatusText.setText(getString(R.string.error_instagram));
-            instagramStatusText.setTextColor(getResources().getColor(R.color.red));
-        }
-    }
 
 
     private void setupContributorsAndSpecialThanks(View rootView) {
@@ -150,12 +140,15 @@ public class HomeFragment extends Fragment {
         List<Contributor> contributors = Arrays.asList(
                 new Contributor("ReSo7200", "https://github.com/ReSo7200", "https://discord.gg/4WQdnRy5pq", null),
                 new Contributor("frknkrc44", "https://github.com/frknkrc44", null, null),
-                new Contributor("BrianML", "https://github.com/brianml31", null, "https://t.me/instamoon_channel")
+                new Contributor("BrianML", "https://github.com/brianml31", null, "https://t.me/instamoon_channel"),
+		new Contributor("silvzr", "https://github.com/silvzr", null, null)
         );
 
         List<Contributor> specialThanks = Arrays.asList(
-                new Contributor("Amàzing World", null, null, null),
-                new Contributor("Bluepapilte", null, null, "https://t.me/instasmashrepo")
+		new Contributor("xHookman", "https://github.com/xHookman", null, null),
+                new Contributor("Bluepapilte", null, null, "https://t.me/instasmashrepo"),
+		new Contributor("BdrcnAYYDIN", null, null, "https://t.me/BdrcnAYYDIN"),
+                new Contributor("Amàzing World", null, null, null)
         );
 
         for (Contributor contributor : contributors) {
@@ -173,28 +166,28 @@ public class HomeFragment extends Fragment {
 
     private void setupContributorCard(View view, Contributor contributor) {
         TextView nameTextView = view.findViewById(R.id.contributor_name);
-        nameTextView.setText(contributor.getName());
+        nameTextView.setText(contributor.name());
 
         ImageButton githubButton = view.findViewById(R.id.github_button);
-        if (contributor.getGithubUrl() != null) {
+        if (contributor.githubUrl() != null) {
             githubButton.setVisibility(View.VISIBLE);
-            githubButton.setOnClickListener(v -> openLink(contributor.getGithubUrl()));
+            githubButton.setOnClickListener(v -> openLink(contributor.githubUrl()));
         } else {
             githubButton.setVisibility(View.GONE);
         }
 
         ImageButton linkedinButton = view.findViewById(R.id.linkedin_button);
-        if (contributor.getLinkedinUrl() != null) {
+        if (contributor.linkedinUrl() != null) {
             linkedinButton.setVisibility(View.VISIBLE);
-            linkedinButton.setOnClickListener(v -> openLink(contributor.getLinkedinUrl()));
+            linkedinButton.setOnClickListener(v -> openLink(contributor.linkedinUrl()));
         } else {
             linkedinButton.setVisibility(View.GONE);
         }
 
         ImageButton telegramButton = view.findViewById(R.id.telegram_button);
-        if (contributor.getTelegramUrl() != null) {
+        if (contributor.telegramUrl() != null) {
             telegramButton.setVisibility(View.VISIBLE);
-            telegramButton.setOnClickListener(v -> openLink(contributor.getTelegramUrl()));
+            telegramButton.setOnClickListener(v -> openLink(contributor.telegramUrl()));
         } else {
             telegramButton.setVisibility(View.GONE);
         }
