@@ -136,8 +136,85 @@ final class SelectedMediaAdapter implements SelectedMediaSnapshot.Access {
     static Object ownedMenuMedia(Object handler, Class<?> creatorType, Class<?> mediaType) {
         // The tapped feed menu owns its selected Media. Its unrelated fragment and
         // listener fields can reach other posts and must not affect this selection.
+        //
+        // Pre-455 (e.g. 452): the menu creator held the selected Media in a single
+        // direct field. Try that strict walk first — it stays correct on those builds.
         Object creator = uniqueDirectTypedField(handler, creatorType);
-        return creator == null ? null : uniqueDirectTypedField(creator, mediaType);
+        if (creator != null) {
+            Object direct = uniqueDirectTypedField(creator, mediaType);
+            if (direct != null) return direct;
+        }
+        // 455: the creator no longer holds a Media field at all. The overflow helper
+        // (the click handler, MediaOptionsOverflowHelper) now keeps the selected Media
+        // inside a value-holder — an interface-typed field exposing a no-arg
+        // getValue():Object (Kotlin property-delegate / Lazy / state style). Read each
+        // value-holder the handler holds directly and keep the unique Media. This stays
+        // scoped to the tapped menu's own helper, so it cannot drift to another post the
+        // way a handler-wide field BFS (through the hosting fragment) could.
+        Object viaHolder = uniqueMediaFromValueHolders(handler, mediaType);
+        if (viaHolder != null) return viaHolder;
+        if (creator != null) {
+            Object viaCreatorHolder = uniqueMediaFromValueHolders(creator, mediaType);
+            if (viaCreatorHolder != null) return viaCreatorHolder;
+            // Last resort: a bounded field search confined to the creator only (never the
+            // handler, whose hosting fragment can reach other posts). Fails closed on >1.
+            Object deep = uniqueObject(creator, mediaType, 3);
+            if (deep != null) return deep;
+        }
+        return null;
+    }
+
+    /**
+     * Returns the unique Media exposed by any value-holder field the holder declares
+     * directly. A value-holder is an interface-typed field with a no-arg accessor
+     * ({@code getValue()} by name, else a sole no-arg Object/Media accessor). Non-Media
+     * results are ignored and two distinct Media results fail closed (null), so an
+     * unrelated post can never be selected. Used for 455, where the selected Media moved
+     * out of a plain field into such a holder on the overflow helper.
+     */
+    private static Object uniqueMediaFromValueHolders(Object holder, Class<?> mediaType) {
+        if (holder == null || mediaType == null) return null;
+        Object selected = null;
+        try {
+            for (Class<?> c = holder.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                for (Field field : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+                    if (Modifier.isStatic(field.getModifiers())) continue;
+                    Class<?> ft = field.getType();
+                    if (!ft.isInterface()) continue; // the selected-Media holder is interface-typed
+                    Method accessor = valueAccessor(ft, mediaType);
+                    if (accessor == null) continue;
+                    field.setAccessible(true);
+                    Object vh = field.get(holder);
+                    if (vh == null) continue;
+                    Object value;
+                    try { value = accessor.invoke(vh); }
+                    catch (Throwable ignored) { continue; }
+                    if (!mediaType.isInstance(value)) continue;
+                    if (selected != null && selected != value) return null; // ambiguous: fail closed
+                    selected = value;
+                }
+            }
+        } catch (Throwable ignored) { return null; }
+        return selected;
+    }
+
+    /** A no-arg accessor on a value-holder interface: {@code getValue()} if present, else a
+     *  sole no-arg method that could return the Media. Null when the shape doesn't fit, so
+     *  plain listener/callback interfaces are left untouched (never invoked). */
+    private static Method valueAccessor(Class<?> type, Class<?> mediaType) {
+        Method fallback = null;
+        int accessors = 0;
+        for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.publicMethods(type)) {
+            if (m.getParameterCount() != 0 || Modifier.isStatic(m.getModifiers())) continue;
+            Class<?> rt = m.getReturnType();
+            if (rt.isPrimitive()) continue;
+            // rt could carry a Media: it is a supertype of Media (e.g. Object), or Media itself/subtype.
+            if (!rt.isAssignableFrom(mediaType) && !mediaType.isAssignableFrom(rt)) continue;
+            if ("getValue".equals(m.getName())) return m;
+            accessors++;
+            fallback = m;
+        }
+        return accessors == 1 ? fallback : null;
     }
 
     static Object findReelMenuMedia(Object handler, Class<?> ownerType) {

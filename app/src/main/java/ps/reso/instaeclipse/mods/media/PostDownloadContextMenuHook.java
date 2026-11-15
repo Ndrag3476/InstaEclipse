@@ -756,20 +756,25 @@ public class PostDownloadContextMenuHook {
                 }
                 cls = cls.getSuperclass();
             }
-            if (creator == null) return null;
-
-            Class<?> cCls = creator.getClass();
-            while (cCls != null && cCls != Object.class) {
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cCls)) {
-                    if (f.getType().getName().equals("com.instagram.feed.media.Media")) {
-                        f.setAccessible(true);
-                        return f.get(creator);
+            if (creator != null) {
+                Class<?> cCls = creator.getClass();
+                while (cCls != null && cCls != Object.class) {
+                    for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cCls)) {
+                        if (f.getType().getName().equals("com.instagram.feed.media.Media")) {
+                            f.setAccessible(true);
+                            Object v = f.get(creator);
+                            if (v != null) return v;
+                        }
                     }
+                    cCls = cCls.getSuperclass();
                 }
-                cCls = cCls.getSuperclass();
             }
         } catch (Throwable ignored) {}
-        return null;
+        // 455: the creator no longer carries a direct Media field. Fall back to the
+        // adapter's selection-scoped resolution (value-holder on the overflow helper),
+        // the same path the Download option uses, so Copy link / image / Media info
+        // keep working on newer builds without reaching an unrelated post.
+        return SelectedMediaAdapter.findPostMenuMedia(clickHandler, menuCreatorClass);
     }
 
     private static Object findMedia(Object obj) {
