@@ -5,12 +5,11 @@
   A Vector (Xposed) module for privacy, downloads, a cleaner feed, smarter stories and DMs, and your own look. Everything is a switch inside Instagram.</p>
 
   <p>
-    <a href="https://github.com/ReSo7200/InstaEclipse/releases/latest"><img alt="GitHub Release" src="https://img.shields.io/github/v/release/ReSo7200/InstaEclipse?style=for-the-badge&logo=github&color=1a1a2e&labelColor=0d0d0d"/></a>
-    <a href="https://github.com/ReSo7200/InstaEclipse/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/ReSo7200/InstaEclipse?style=for-the-badge&logo=github&color=1a1a2e&labelColor=0d0d0d"/></a>
-    <a href="https://github.com/ReSo7200/InstaEclipse/releases/latest"><img alt="Downloads" src="https://img.shields.io/github/downloads/ReSo7200/InstaEclipse/total?style=for-the-badge&logo=github&color=1a1a2e&labelColor=0d0d0d"/></a>
-    <a href="https://t.me/Eclipse_mods_a"><img alt="Telegram Announcements" src="https://img.shields.io/badge/Telegram-Announcements-26A5E4?style=for-the-badge&logo=telegram&labelColor=0d0d0d"/></a>
-    <a href="https://t.me/EclipseMods_Discussion"><img alt="Telegram Chat" src="https://img.shields.io/badge/Telegram-Chat-26A5E4?style=for-the-badge&logo=telegram&labelColor=0d0d0d"/></a>
-    <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/ReSo7200/InstaEclipse?style=for-the-badge&color=1a1a2e&labelColor=0d0d0d"/></a>
+    <a href="https://t.me/Eclipse_mods_a"><img alt="Telegram channel" src="https://img.shields.io/badge/Telegram-Announcements-26A5E4?style=for-the-badge&logo=telegram&labelColor=0d0d0d"/></a>
+    <a href="https://t.me/EclipseMods_Discussion"><img alt="Telegram group" src="https://img.shields.io/badge/Telegram-Chat-26A5E4?style=for-the-badge&logo=telegram&labelColor=0d0d0d"/></a>
+    <a href="#community"><img alt="Discord" src="https://img.shields.io/badge/Discord-Opening_soon-5865F2?style=for-the-badge&logo=discord&labelColor=0d0d0d"/></a>
+    <a href="https://ko-fi.com/eclipsemodsdev"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support-FF6433?style=for-the-badge&logo=kofi&labelColor=0d0d0d"/></a>
+    <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-1a1a2e?style=for-the-badge&labelColor=0d0d0d"/></a>
   </p>
 
   <p>
@@ -19,19 +18,13 @@
     <a href="#installation">Installation</a> •
     <a href="#using-it">Using it</a> •
     <a href="#faq">FAQ</a> •
+    <a href="#community">Community</a> •
+    <a href="#support-the-project">Support</a> •
     <a href="#contributors">Contributors</a>
   </p>
 </div>
 
 ---
-
-<p align="center">
-  
-  <a href="https://trendshift.io/repositories/14145?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-14145" target="_blank" rel="noopener noreferrer">
-    <img src="https://trendshift.io/api/badge/trendshift/repositories/14145/daily?language=Java" alt="ReSo7200%2FInstaEclipse | Trendshift" width="250" height="55"/>
-  </a>
-<a href="https://trendshift.io/repositories/14145?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-14145" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/14145" alt="ReSo7200%2FInstaEclipse | Trendshift" width="250" height="55"/></a>
-</p>
 
 ## What is it
 
@@ -343,7 +336,7 @@ A big Instagram update can still knock a feature out until it is patched. The me
 
 > Get Instagram [455.0.0.8.72 from APKMirror](https://www.apkmirror.com/apk/instagram/instagram-instagram/instagram-455-0-0-8-72-release/) rather than the Play Store. The Play build is not always fully supported.
 
-Download the latest InstaEclipse APK from [**Releases**](https://github.com/ReSo7200/InstaEclipse/releases/latest), then follow the path for your phone. Each release has two builds with the same features:
+Download the latest InstaEclipse APK from the [**Telegram channel**](https://t.me/Eclipse_mods_a), then follow the path for your phone. Each release has two builds with the same features:
 
 | Build | For |
 |---|---|
@@ -399,11 +392,6 @@ There is also a [step by step guide](https://t.me/EclipseMods_Discussion) in the
 - **Story tools:** open a story and tap its ⋯ menu for Story Info, links, mentions and results.
 - **Back:** the phone's back button steps back one page at a time.
 
-Updates and tips:
-
-- 📢 Announcements: [Telegram channel](https://t.me/Eclipse_mods_a)
-- 💬 Questions and help: [Telegram group](https://t.me/EclipseMods_Discussion)
-
 ---
 
 ## FAQ
@@ -431,26 +419,40 @@ Ask in the [Telegram group](https://t.me/EclipseMods_Discussion). Someone will h
 
 ---
 
+## Community
+
+- **Announcements and downloads:** [Telegram channel](https://t.me/Eclipse_mods_a)
+- **Questions and help:** [Telegram group](https://t.me/EclipseMods_Discussion)
+- **Discord:** opening soon. The invite link will be posted here and in the Telegram channel.
+
+---
+
+## Support the project
+
+InstaEclipse is free, and every feature stays free. If it's useful to you, you can [**leave a tip on Ko-fi**](https://ko-fi.com/eclipsemodsdev). Tips pay for hosting and development tools.
+
+---
+
 ## Contributors
 
 <div align="center">
 
-### Maintainer
+### Creator and owner
 
-<a href="https://github.com/ReSo7200">
-  <img src="https://github.com/ReSo7200.png" width="80" alt="ReSo7200" style="border-radius:50%"/><br/>
-  <b>ReSo7200</b>
-</a>
+<img src="assets/logo.png" width="80" alt=""/><br/>
+<a href="https://discord.gg/4WQdnRy5pq"><b>ReSo7200</b></a>
 
 <br/><br/>
 
 ### Everyone who has pitched in
 
-<a href="https://github.com/ReSo7200/InstaEclipse/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=ReSo7200/InstaEclipse" alt="Contributors"/>
-</a>
-
-<sub>Made with <a href="https://contrib.rocks">contrib.rocks</a></sub>
+<table>
+<tr><td align="center" width="120"><a href="https://github.com/SysAdminDoc"><img src="https://github.com/SysAdminDoc.png?size=96" width="56" alt=""/><br/><sub>SysAdminDoc</sub></a></td><td align="center" width="120"><a href="https://github.com/swakwork"><img src="https://github.com/swakwork.png?size=96" width="56" alt=""/><br/><sub>swakwork</sub></a></td><td align="center" width="120"><a href="https://github.com/isma3iloiso"><img src="https://github.com/isma3iloiso.png?size=96" width="56" alt=""/><br/><sub>isma3iloiso</sub></a></td><td align="center" width="120"><a href="https://github.com/Placeholder6"><img src="https://github.com/Placeholder6.png?size=96" width="56" alt=""/><br/><sub>Placeholder6</sub></a></td><td align="center" width="120"><a href="https://github.com/frknkrc44"><img src="https://github.com/frknkrc44.png?size=96" width="56" alt=""/><br/><sub>frknkrc44</sub></a></td><td align="center" width="120"><a href="https://github.com/brianml31"><img src="https://github.com/brianml31.png?size=96" width="56" alt=""/><br/><sub>brianml31</sub></a></td></tr>
+<tr><td align="center" width="120"><a href="https://github.com/silvzr"><img src="https://github.com/silvzr.png?size=96" width="56" alt=""/><br/><sub>silvzr</sub></a></td><td align="center" width="120"><a href="https://github.com/oct888"><img src="https://github.com/oct888.png?size=96" width="56" alt=""/><br/><sub>oct888</sub></a></td><td align="center" width="120"><a href="https://github.com/halfmanbear"><img src="https://github.com/halfmanbear.png?size=96" width="56" alt=""/><br/><sub>halfmanbear</sub></a></td><td align="center" width="120"><a href="https://github.com/ar5to"><img src="https://github.com/ar5to.png?size=96" width="56" alt=""/><br/><sub>ar5to</sub></a></td><td align="center" width="120"><a href="https://github.com/particle-box"><img src="https://github.com/particle-box.png?size=96" width="56" alt=""/><br/><sub>particle-box</sub></a></td><td align="center" width="120"><a href="https://github.com/akifakif32"><img src="https://github.com/akifakif32.png?size=96" width="56" alt=""/><br/><sub>akifakif32</sub></a></td></tr>
+<tr><td align="center" width="120"><a href="https://github.com/HackZy01"><img src="https://github.com/HackZy01.png?size=96" width="56" alt=""/><br/><sub>HackZy01</sub></a></td><td align="center" width="120"><a href="https://github.com/Xiddoc"><img src="https://github.com/Xiddoc.png?size=96" width="56" alt=""/><br/><sub>Xiddoc</sub></a></td><td align="center" width="120"><a href="https://github.com/GlitchDaBest"><img src="https://github.com/GlitchDaBest.png?size=96" width="56" alt=""/><br/><sub>GlitchDaBest</sub></a></td><td align="center" width="120"><a href="https://github.com/NicKz101"><img src="https://github.com/NicKz101.png?size=96" width="56" alt=""/><br/><sub>NicKz101</sub></a></td><td align="center" width="120"><a href="https://github.com/HcNguyen111"><img src="https://github.com/HcNguyen111.png?size=96" width="56" alt=""/><br/><sub>HcNguyen111</sub></a></td><td align="center" width="120"><a href="https://github.com/Lxchoooo"><img src="https://github.com/Lxchoooo.png?size=96" width="56" alt=""/><br/><sub>Lxchoooo</sub></a></td></tr>
+<tr><td align="center" width="120"><a href="https://github.com/EscapeA"><img src="https://github.com/EscapeA.png?size=96" width="56" alt=""/><br/><sub>EscapeA</sub></a></td><td align="center" width="120"><a href="https://github.com/Figim"><img src="https://github.com/Figim.png?size=96" width="56" alt=""/><br/><sub>Figim</sub></a></td><td align="center" width="120"><a href="https://github.com/oka1da"><img src="https://github.com/oka1da.png?size=96" width="56" alt=""/><br/><sub>oka1da</sub></a></td><td align="center" width="120"><a href="https://github.com/uurcan7"><img src="https://github.com/uurcan7.png?size=96" width="56" alt=""/><br/><sub>uurcan7</sub></a></td><td align="center" width="120"><a href="https://github.com/zarzet"><img src="https://github.com/zarzet.png?size=96" width="56" alt=""/><br/><sub>zarzet</sub></a></td><td align="center" width="120"><a href="https://github.com/xxOrdulu52xx"><img src="https://github.com/xxOrdulu52xx.png?size=96" width="56" alt=""/><br/><sub>xxOrdulu52xx</sub></a></td></tr>
+<tr><td align="center" width="120"><a href="https://github.com/dpwbusr"><img src="https://github.com/dpwbusr.png?size=96" width="56" alt=""/><br/><sub>dpwbusr</sub></a></td><td align="center" width="120"><a href="https://github.com/d9k6s"><img src="https://github.com/d9k6s.png?size=96" width="56" alt=""/><br/><sub>d9k6s</sub></a></td><td align="center" width="120"><a href="https://github.com/izadiegizabal"><img src="https://github.com/izadiegizabal.png?size=96" width="56" alt=""/><br/><sub>izadiegizabal</sub></a></td><td align="center" width="120"><a href="https://github.com/b4lol"><img src="https://github.com/b4lol.png?size=96" width="56" alt=""/><br/><sub>b4lol</sub></a></td></tr>
+</table>
 
 <br/>
 
@@ -472,8 +474,7 @@ Ask in the [Telegram group](https://t.me/EclipseMods_Discussion). Someone will h
 
 Pull requests, bug reports, ideas and translations are all welcome.
 
-- Found a bug? [Open a bug report](https://github.com/ReSo7200/InstaEclipse/issues/new/choose)
-- Have an idea? [Request a feature](https://github.com/ReSo7200/InstaEclipse/issues/new/choose)
+- Found a bug or have an idea? Open an issue in this repository's Issues tab, or tell us in the [Telegram group](https://t.me/EclipseMods_Discussion)
 - Want to build something? Fork the repo and open a pull request
 
 ---
