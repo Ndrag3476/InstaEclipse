@@ -152,7 +152,9 @@ All chat tools live in one InstaEclipse button in the chat header, next to the b
 | Media info | Resolution, file size, the song with streaming links, and an option to open the file in another app |
 | Download with InstaEclipse | Share a post or reel link from any app to download it |
 | Story cache | Keep stories you watched for 24 hours, so you can save ones that expired |
+| Media Center | Everything InstaEclipse saved, newest first: photos, videos and albums with who posted them, when, the caption, and the downloads that failed with Try again. Search, filter by type or account, share or delete, right in the app or from Instagram |
 | Save Instants | Long press an Instant to save it |
+| Instants history | Keep the Instants you open, privately on your phone, and look back at them later |
 | Upload Instant from gallery | Send a picture from your gallery as an Instant |
 | Download folder | Choose the folder, sort into a folder per account, and add the date to file names. If the InstaEclipse app can't be reached (asleep or not allowed to autostart), downloads still save: to your folder when it's inside Download, otherwise to Download |
 
@@ -219,6 +221,7 @@ All chat tools live in one InstaEclipse button in the chat header, next to the b
 | Follower toast | A quick message when you open a profile |
 | Export followers and following | Save the whole list as CSV |
 | Followers history | See who unfollowed you and who followed you since your last check |
+| Analyzer | Your own followers and following over time: who's new, who left, who doesn't follow back, name and picture changes, and a 14-day chart. It only notes what Instagram already shows you and stays on your phone |
 | Saved on your profile | A Saved button right on your profile |
 | Lock Saved collections | Put a passcode on a collection |
 | Hide the Threads button | Remove it from profiles |

@@ -15,6 +15,11 @@ The first stable release. It installs over 0.8.3 and keeps your settings.
 - **Patching the Instagram on your phone**, without downloading anything. If something goes wrong, the app says why and what to do next.
 - **Your own signing key** for the patched Instagram, made on your phone. Back it up with a password, so you can always update.
 - **Not supported on your Instagram version?** The switch is greyed out and says so, instead of doing nothing.
+- **Media Center**: everything InstaEclipse downloaded in one place, with who posted it and when, albums kept together, and failed downloads you can try again. Open it in the app or from Instagram.
+- **Analyzer**: your followers and following over time, who's new, who left and who doesn't follow back, with a 14-day chart. It only notes what Instagram already shows you, and it stays on your phone.
+- **Instants history**: keep the Instants you open and look back at them later. One switch, under Downloads.
+- **Restart without root**: the app restarts Instagram through InstaEclipse itself, like 0.8.3. The app has no root code at all now.
+- **New labels go away** once you've seen the feature, in the app and in Instagram.
 - **Focus schedule**: pick days and times when only messages work. You can't change it while it runs.
 - **Reels limit**: Reels close after a number of Reels, a number of minutes, or whichever comes first. They open again after a break you set.
 - **Edge to edge**: Instagram uses the whole screen, also behind the clock and the navigation buttons. Off by default, under Appearance.
