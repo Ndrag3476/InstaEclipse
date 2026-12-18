@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.ghost;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -10,14 +11,13 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.Xposed.Module;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 public class GhostTypingIndicatorHook {
 
@@ -40,13 +40,13 @@ public class GhostTypingIndicatorHook {
         }
 
         try {
-            // methods containing "is_typing_indicator_enabled"
+            // Step 1: Find methods containing the string "is_typing_indicator_enabled"
             List<MethodData> methods = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                     .matcher(MethodMatcher.create().usingStrings("is_typing_indicator_enabled")));
 
             if (methods.isEmpty()) {
                 ModuleLog.line("(InstaEclipse | TypingBlock): ❌ No methods found containing 'is_typing_indicator_enabled'");
-                if (FeatureFlags.isGhostTyping) FeatureStatusTracker.setBroken("GhostTyping");
+                FeatureStatusTracker.setMissing("GhostTyping");
                 return;
             }
 
@@ -58,7 +58,7 @@ public class GhostTypingIndicatorHook {
                 try {
                     reflectMethod = method.getMethodInstance(Module.hostClassLoader);
                 } catch (Throwable e) {
-                    // can't resolve → skip
+                    // Skip method if it can't be resolved
                     continue;
                 }
 
@@ -66,9 +66,9 @@ public class GhostTypingIndicatorHook {
                 int modifiers = reflectMethod.getModifiers();
 
                 // Old shape (<= 429): static final void method(ClassType, boolean)
-                // New shape (437+): instance final void method(boolean) — the string is now just a
-                // QuickPerformanceLogger marker label, not a flag key, and the leading ClassType
-                // param was dropped.
+                // New shape (437+): instance final void method(boolean) - the string is now
+                // just a QuickPerformanceLogger marker label, not a functional flag key, and
+                // the leading ClassType param was dropped entirely.
                 boolean matchesOldShape = Modifier.isStatic(modifiers) &&
                         Modifier.isFinal(modifiers) &&
                         paramTypes.size() == 2 &&
@@ -91,12 +91,13 @@ public class GhostTypingIndicatorHook {
 
                     } catch (Throwable e) {
                         ModuleLog.line("(InstaEclipse | TypingBlock): ❌ Hook error: " + e.getMessage());
+                        FeatureStatusTracker.setBroken("GhostTyping", String.valueOf(e));
                     }
                 }
             }
 
             ModuleLog.line("(InstaEclipse | TypingBlock): ❌ No candidate matched the expected method shape");
-            if (FeatureFlags.isGhostTyping) FeatureStatusTracker.setBroken("GhostTyping");
+            FeatureStatusTracker.setMissing("GhostTyping");
 
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | TypingBlock): ❌ Exception: " + t.getMessage());

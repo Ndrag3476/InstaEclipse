@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.misc;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -9,12 +10,11 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Extends "Disable double-tap to like" ({@link DisableDoubleTapLikeHook}: feed and reels) to
@@ -119,7 +119,7 @@ public class DoubleTapExtrasHook {
         } catch (Throwable t) {
             ModuleLog.line(TAG + key + " lookup failed: " + t);
         }
-        if (found.isEmpty()) DexKitCache.saveString(key, "missing");
+        if (found.isEmpty()) DexKitCache.saveMissing(key);
         else DexKitCache.saveMethods(key, found);
         return found;
     }

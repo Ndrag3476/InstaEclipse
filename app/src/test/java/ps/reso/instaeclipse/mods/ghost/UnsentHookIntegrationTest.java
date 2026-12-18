@@ -59,4 +59,22 @@ public class UnsentHookIntegrationTest {
             FeatureFlags.keepUnsentMessages = oldLog; FeatureFlags.keepUnsentInChat = oldLive;
         }
     }
+
+    @Test public void messagesMissingFromTheServersPageAreFoundByIdentity() {
+        Object a = new String("a"), b = new String("b"), sameTextAsB = new String("b");
+        assertEquals(Arrays.asList(b), KeepUnsentMessagesHook.missingFrom(Arrays.asList(a, b, null), Arrays.asList(a, sameTextAsB)));
+        assertTrue(KeepUnsentMessagesHook.missingFrom(Arrays.asList(a, b), Arrays.asList(a, b, sameTextAsB)).isEmpty());
+    }
+
+    static class Mark { boolean vanish, timed; boolean isTimed() { return timed; } }
+
+    @Test public void disappearingMessagesAreNeverCalledUnsent() throws Exception {
+        DisappearingMark mark = new DisappearingMark(Mark.class.getDeclaredField("vanish"), Mark.class.getDeclaredMethod("isTimed"));
+        Mark plain = new Mark(), vanish = new Mark(), timed = new Mark();
+        vanish.vanish = true; timed.timed = true;
+        assertFalse(mark.test(plain));
+        assertTrue(mark.test(vanish));
+        assertTrue(mark.test(timed));
+        assertTrue(mark.test("not a message")); // unreadable: say nothing
+    }
 }

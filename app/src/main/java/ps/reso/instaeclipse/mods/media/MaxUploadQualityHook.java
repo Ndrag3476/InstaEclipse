@@ -1,48 +1,72 @@
 package ps.reso.instaeclipse.mods.media;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.result.MethodData;
 
+import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.utils.core.DexKitCache;
+import ps.reso.instaeclipse.utils.core.StringTables;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Force "Upload at highest quality" always on.
  *
- * All upload paths gate on one helper reading the int pref "high_quality_media_upload" (1 = on).
- * Forcing its boolean result true is equivalent to the user enabling the switch, so IG's own
- * highest-quality path runs with no transcode changes. Matched by the pref string + (1-arg →
- * boolean) shape, not an obfuscated name, so it survives version bumps while the key is unchanged.
+ * Instagram gates full-quality photo/video upload behind a user switch in
+ * Settings → Data usage and media quality → "Upload at highest quality", stored as the int
+ * preference "high_quality_media_upload" (1 = on). A single stable helper reads it:
+ *
+ *     static boolean A00(session) { return prefs.getInt("high_quality_media_upload", 0) == 1; }
+ *
+ * Every upload path consults that helper, so forcing its boolean result to true makes Instagram
+ * behave exactly as if the user had enabled the switch - no transcode internals touched, the
+ * app's own highest-quality code path does the work. The helper is matched by the literal
+ * preference string plus its (one-arg → boolean) shape, never an obfuscated class name, so it
+ * survives version bumps as long as the preference key is unchanged.
  */
 public class MaxUploadQualityHook {
 
-    private static final String TAG = "(IE|MaxUploadQuality) ";
+    private static final String TAG = "(InstaEclipse | MaxUploadQuality) ";
     private static final String PREF_KEY = "high_quality_media_upload";
 
     public void install(DexKitBridge bridge, ClassLoader classLoader) {
         try {
-            List<MethodData> results = DexKitQueryCache.findMethod(bridge, FindMethod.create()
-                    .matcher(MethodMatcher.create()
-                            .usingEqStrings(List.of(PREF_KEY))
-                            .returnType("boolean")
-                            .paramCount(1)));
+            List<Method> methods = DexKitCache.methods("MaxUploadQuality.getter", classLoader, () -> {
+                List<Method> out = new ArrayList<>();
+                List<MethodData> results = DexKitQueryCache.findMethod(bridge, FindMethod.create()
+                        .matcher(MethodMatcher.create()
+                                .usingEqStrings(List.of(PREF_KEY))
+                                .returnType("boolean")
+                                .paramCount(1)));
+                if (results.isEmpty()) {
+                    // 457+: the key lives in a shared string table (X.0000.A00(I)String); the getter
+                    // loads it by index (X.0BWS.A00(X.02nf)Z on 457.0.0.55.73).
+                    results = StringTables.findMethodUsingStrings(bridge,
+                            m -> m.returnType("boolean").paramCount(1), PREF_KEY);
+                }
+                for (MethodData md : results) {
+                    try { out.add(md.getMethodInstance(classLoader)); } catch (Throwable ignored) {}
+                }
+                return out;
+            });
 
             int n = 0;
-            for (MethodData md : results) {
+            for (Method method : methods) {
                 try {
-                    XposedBridge.hookMethod(md.getMethodInstance(classLoader), new XC_MethodHook() {
+                    XposedBridge.hookMethod(method, new XC_MethodHook() {
                         @Override
                         protected void afterHookedMethod(MethodHookParam param) {
                             ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                            if (!FeatureFlags.maxUploadQuality) return;
+                            if (!FeatureFlags.maxUploadQuality || param.hasThrowable()) return;
                             param.setResult(Boolean.TRUE);
                         }
                     });
@@ -52,7 +76,8 @@ public class MaxUploadQualityHook {
 
             if (n == 0) {
                 ModuleLog.line(TAG + "❌ highest-quality-upload getter not found");
-                if (FeatureFlags.maxUploadQuality) FeatureStatusTracker.setBroken("MaxUploadQuality");
+                if (methods.isEmpty()) FeatureStatusTracker.setMissing("MaxUploadQuality");
+                else FeatureStatusTracker.setBroken("MaxUploadQuality");
                 return;
             }
 
@@ -60,7 +85,7 @@ public class MaxUploadQualityHook {
             ModuleLog.line(TAG + "✅ hooked " + n + " method(s)");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ install – " + t);
-            if (FeatureFlags.maxUploadQuality) FeatureStatusTracker.setBroken("MaxUploadQuality");
+            FeatureStatusTracker.setBroken("MaxUploadQuality");
         }
     }
 }

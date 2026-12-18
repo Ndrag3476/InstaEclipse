@@ -23,7 +23,27 @@ public final class ThemePresets {
             "Coffee Mocha", "Royal Purple", "Mint Fresh", "Slate Pro", "Coral Reef",
             "Nordic Ice", "Golden Hour", "Matrix Green", "Amethyst Night", "Peach Soft",
             "Steel Gray", "Tropical Teal", "Wine Burgundy", "Sky Blue", "Sand Dune",
-            "Violet Storm", "Emerald City", "Blush Pink", "Carbon Fiber", "Aurora Borealis"
+            "Violet Storm", "Emerald City", "Blush Pink", "Carbon Fiber", "Aurora Borealis",
+            // 31..38: the MyInsta theme library (id = 30 + index in MYINSTA_THEMES)
+            "Porcelain", "Ocean", "Midnight", "Pastel", "Forest", "Earth", "Amber", "Slate"
+    };
+
+    /** First id of the MyInsta library themes; they ship hand-tuned light AND dark palettes. */
+    public static final int MYINSTA_FIRST_ID = 31;
+
+    /**
+     * MyInsta 27.1.1 theme library, shared with us by the MyInsta developers (hand-tuned, not generated):
+     * { dark bg, surface, text, secondary text, accent, light bg, surface, text, secondary text, accent }.
+     */
+    private static final int[][] MYINSTA_THEMES = {
+            {0xFF191816, 0xFF211F1D, 0xFFF7F2E9, 0xFFC6C0B5, 0xFFE6BA96, 0xFFF4EFE8, 0xFFEFE8DF, 0xFF272522, 0xFF554C43, 0xFF704D38}, // Porcelain
+            {0xFF081722, 0xFF10202B, 0xFFE5F4FC, 0xFFA4C1D0, 0xFF82D4FF, 0xFFE5EFF6, 0xFFDCE9F2, 0xFF152D3C, 0xFF36566E, 0xFF005D89}, // Ocean
+            {0xFF15111D, 0xFF1E1927, 0xFFF3EAFF, 0xFFC7B9D7, 0xFFD2B5FF, 0xFFEDE8F5, 0xFFE5DEEF, 0xFF292234, 0xFF5A4C70, 0xFF6845A0}, // Midnight
+            {0xFF231821, 0xFF2C2029, 0xFFFAEAF3, 0xFFD8BECF, 0xFFE6B0D6, 0xFFF4E8EF, 0xFFEEDFE8, 0xFF39283F, 0xFF5F4B65, 0xFF734273}, // Pastel
+            {0xFF14231B, 0xFF1D2C23, 0xFFE7F3E6, 0xFFBCD3BB, 0xFFA4D7AF, 0xFFE7EEE0, 0xFFDDE7D5, 0xFF203A2C, 0xFF425A45, 0xFF2E6545}, // Forest
+            {0xFF251C16, 0xFF2E241D, 0xFFF6EADB, 0xFFD8BFA8, 0xFFEAB18A, 0xFFEFE3D5, 0xFFE8D9C7, 0xFF3B2B21, 0xFF5C4636, 0xFF78401F}, // Earth
+            {0xFF261E12, 0xFF30271A, 0xFFFFF0D3, 0xFFDDC69D, 0xFFEDC16F, 0xFFF8E8C5, 0xFFF3DEB1, 0xFF3D2B0C, 0xFF614716, 0xFF794B1A}, // Amber
+            {0xFF171F24, 0xFF20292F, 0xFFEAF0F5, 0xFFB8C7D1, 0xFFAACDE5, 0xFFEBEEF1, 0xFFE2E7EB, 0xFF222D35, 0xFF465561, 0xFF36576D}, // Slate
     };
 
     static {
@@ -59,13 +79,19 @@ public final class ThemePresets {
         list.add(p(29, -15592942, -14803426, -2039584, -9079435, -16718337, -2039584, -13882324, -15592942, -16718337, -59580));
         list.add(p(30, -16117728, -15722448, -1509121, -10452832, -16718218, -1509121, -15196096, -16117728, -15138817, -49023));
 
+        for (int i = 0; i < MYINSTA_THEMES.length; i++) {
+            list.add(new ThemePreset(MYINSTA_FIRST_ID + i, myInstaPalette(MYINSTA_THEMES[i], false)));
+        }
+
         // Every theme also exists in the opposite mode (id = VARIANT_OFFSET + base id), so there is
         // a full dark set and a full light set. Ordered as sets: all dark themes, then all light.
         List<ThemePreset> dark = new ArrayList<>();
         List<ThemePreset> light = new ArrayList<>();
         for (ThemePreset base : list) {
+            int mi = base.id - MYINSTA_FIRST_ID;
             ThemePreset variant = new ThemePreset(VARIANT_OFFSET + base.id,
-                    isLight(base.palette) ? toDark(base.palette) : toLight(base.palette));
+                    mi >= 0 && mi < MYINSTA_THEMES.length ? myInstaPalette(MYINSTA_THEMES[mi], true)
+                            : isLight(base.palette) ? toDark(base.palette) : toLight(base.palette));
             for (ThemePreset t : new ThemePreset[]{base, variant}) (isLight(t.palette) ? light : dark).add(t);
         }
         dark.sort((a, b) -> Integer.compare(a.id % VARIANT_OFFSET, b.id % VARIANT_OFFSET));
@@ -73,6 +99,17 @@ public final class ThemePresets {
         List<ThemePreset> ordered = new ArrayList<>(dark);
         ordered.addAll(light);
         PRESETS = Collections.unmodifiableList(ordered);
+    }
+
+    /** One MyInsta table row to the 15 slots (dividers/borders are MyInsta's 10%/20% text-on-background mixes). */
+    static IgThemePalette myInstaPalette(int[] row, boolean light) {
+        int o = light ? 5 : 0;
+        int bg = row[o], surface = row[o + 1], text = row[o + 2], text2 = row[o + 3], accent = row[o + 4];
+        int divider = blend(bg, text2, 0.10f);
+        int border = blend(bg, text2, 0.20f);
+        int error = light ? 0xFFBA1A1A : 0xFFFFB4AB;
+        return new IgThemePalette(bg, surface, text, text2, accent, accent, text, text,
+                divider, border, bg, bg, accent, error, error);
     }
 
     // ── Light / dark variant generation ──────────────────────────────────────
@@ -187,7 +224,7 @@ public final class ThemePresets {
 
     /**
      * Values for the light-mode picker (#251): "same as dark" (0), "stock Instagram" (-1), then the
-     * full light set — a dark theme in light mode renders half-themed/illegible, so it is not offered.
+     * full light set - a dark theme in light mode renders half-themed/illegible, so it is not offered.
      */
     public static int[] lightModeChoices() {
         List<Integer> ids = new ArrayList<>();

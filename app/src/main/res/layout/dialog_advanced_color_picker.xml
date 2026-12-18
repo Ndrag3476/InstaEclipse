@@ -1,90 +1,177 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Advanced colour picker (dialog body). Hue/saturation pad, hex field in a glass capsule,
+     per-channel sliders and opacity. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:orientation="vertical"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="HardcodedText"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="24.0dp"
-    android:paddingEnd="24.0dp"
-    android:paddingTop="8.0dp"
-    android:paddingBottom="8.0dp">
+    android:orientation="vertical"
+    android:paddingStart="24dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="4dp">
 
     <ps.reso.instaeclipse.ui.theme.AdvancedColorPickerView
         android:id="@+id/color_picker_view"
         android:layout_width="match_parent"
-        android:layout_height="220.0dp" />
+        android:layout_height="220dp" />
 
     <LinearLayout
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12.0dp">
+        android:layout_marginTop="16dp"
+        android:background="@drawable/bg_glass_capsule"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="16dp">
 
         <View
             android:id="@+id/color_preview_swatch"
-            android:layout_width="28.0dp"
-            android:layout_height="28.0dp"
-            android:layout_marginEnd="12.0dp" />
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="12dp" />
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/color_hex_input"
-            android:layout_width="0.0dp"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1.0"
-            android:inputType="textCapCharacters"
+            android:layout_weight="1"
+            android:background="@null"
+            android:fontFamily="monospace"
+            android:hint="#AARRGGBB"
+            android:importantForAutofill="no"
+            android:inputType="textCapCharacters|textNoSuggestions"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
             android:singleLine="true"
-            android:fontFamily="monospace" />
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant"
+            android:textDirection="ltr" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/color_rgb_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12.0dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="4dp"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
         android:fontFamily="monospace"
-        android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+        android:textAlignment="viewStart"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textDirection="ltr" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8.0dp"
-        android:text="R"
-        android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
-    <SeekBar
-        android:id="@+id/color_red_bar"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="40dp"
+        android:orientation="horizontal">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="G"
-        android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
-    <SeekBar
-        android:id="@+id/color_green_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        <TextView
+            android:layout_width="24dp"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:text="R"
+            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="B"
-        android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
-    <SeekBar
-        android:id="@+id/color_blue_bar"
+        <SeekBar
+            android:id="@+id/color_red_bar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:contentDescription="R"
+            android:progressTint="@color/ie_accent_red"
+            android:thumbTint="@color/ie_accent_red" />
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="40dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="24dp"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:text="G"
+            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <SeekBar
+            android:id="@+id/color_green_bar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:contentDescription="G"
+            android:progressTint="@color/ie_accent_green"
+            android:thumbTint="@color/ie_accent_green" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="40dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="24dp"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:text="B"
+            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <SeekBar
+            android:id="@+id/color_blue_bar"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:contentDescription="B"
+            android:progressTint="@color/ie_accent_blue"
+            android:thumbTint="@color/ie_accent_blue" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/color_alpha_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4.0dp"
-        android:textAppearance="@style/TextAppearance.Material3.LabelMedium" />
+        android:layout_marginTop="8dp"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp"
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <TextView
+        android:id="@+id/color_hex_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="4dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="4dp"
+        android:text="@string/theme_hex_invalid"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorError"
+        android:visibility="gone" />
+
     <SeekBar
         android:id="@+id/color_alpha_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8.0dp" />
+        android:layout_marginBottom="4dp"
+        android:minHeight="40dp"
+        android:contentDescription="@string/theme_alpha_label"
+        android:progressTint="?attr/colorPrimary"
+        android:thumbTint="?attr/colorPrimary" />
 
 </LinearLayout>

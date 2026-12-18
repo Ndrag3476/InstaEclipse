@@ -8,8 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 
 /**
  * Hooks an activity lifecycle method even when the activity does not declare its own override.
@@ -18,7 +18,7 @@ import ps.reso.instaeclipse.xposedcompat.XposedBridge;
  * throws NoSuchMethodError on IG 448+ (the override was moved into the shared base class
  * com.instagram.base.activity.IgFragmentActivity). This walks up from the target class to the class
  * that actually declares the method, hooks that method ONCE, and dispatches only to callbacks whose
- * target class matches the runtime instance — so it works whether or not IG declares the override,
+ * target class matches the runtime instance - so it works whether or not IG declares the override,
  * and old builds (where the target declares it) behave exactly as before.
  */
 public final class LifecycleHookUtil {

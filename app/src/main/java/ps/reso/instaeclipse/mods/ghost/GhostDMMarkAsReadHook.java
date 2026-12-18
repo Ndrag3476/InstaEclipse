@@ -2,6 +2,7 @@ package ps.reso.instaeclipse.mods.ghost;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import ps.reso.instaeclipse.compat.XModuleResources;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
@@ -11,9 +12,9 @@ import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.Toast;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.i18n.I18n;
@@ -28,7 +29,7 @@ public class GhostDMMarkAsReadHook {
         this.moduleSourceDir = moduleSourceDir;
     }
 
-    // Cached once on first use — resource IDs are constant for a given app install.
+    // Cached once on first use - resource IDs are constant for a given app install.
     private static volatile int sCachedContainerId = 0;
 
     public void install(ClassLoader classLoader) {
@@ -38,7 +39,7 @@ public class GhostDMMarkAsReadHook {
             XposedHelpers.findAndHookMethod(View.class, "onAttachedToWindow", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                    // Bail immediately if the feature is off — this hook fires for every
+                    // Bail immediately if the feature is off - this hook fires for every
                     // view attachment in the entire app, so the fast path must be trivial.
                     if (!FeatureFlags.isGhostSeen) return;
 
@@ -65,7 +66,7 @@ public class GhostDMMarkAsReadHook {
         ghostBtn.setTag(GHOST_BTN_TAG);
 
         try {
-            @SuppressLint("UseCompatLoadingForDrawables") Drawable icon = ps.reso.instaeclipse.xposedcompat.ModuleResources.get()
+            @SuppressLint("UseCompatLoadingForDrawables") Drawable icon = XModuleResources.createInstance(moduleSourceDir, null)
                     .getDrawable(R.drawable.ic_eye, null);
             ghostBtn.setImageDrawable(icon);
         } catch (Exception e) {
@@ -76,10 +77,10 @@ public class GhostDMMarkAsReadHook {
 
         int size = dp(ctx, 35);
 
-        // FrameLayout params — most Instagram composer parents are FrameLayouts
+        // We use FrameLayout params because most Instagram composer parents are FrameLayouts
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
 
-        // left side, slightly raised so it doesn't block the text input or mic
+        // POSITION: Left side, slightly elevated so it doesn't block the text input or mic
         lp.gravity = Gravity.CENTER_VERTICAL | Gravity.START;
         lp.setMargins(dp(ctx, 5), 25, 0, 0);
 
@@ -87,7 +88,11 @@ public class GhostDMMarkAsReadHook {
         ghostBtn.setOnClickListener(v -> triggerSeenLogic(parent));
 
         parent.post(() -> {
-            parent.addView(ghostBtn, 3);
+            // The container may have been re-inflated or detached while posted, and it
+            // can have fewer than 3 children on some IG versions: clamp instead of
+            // throwing IndexOutOfBoundsException on the main thread.
+            if (!parent.isAttachedToWindow() || parent.findViewWithTag(GHOST_BTN_TAG) != null) return;
+            parent.addView(ghostBtn, Math.min(3, parent.getChildCount()));
         });
     }
 
@@ -101,7 +106,7 @@ public class GhostDMMarkAsReadHook {
             View messageList = root.findViewById(messageListId);
 
             // The chat is already read on this phone, so Instagram may not call the seen
-            // sender again on scroll: send the held-back "Seen" for this chat directly.
+            // sender again on scroll: send the held-back "Seen" for it directly.
             GhostDMSeenHook.sendHeldBackSeen(ps.reso.instaeclipse.utils.ghost.CurrentThreadTracker.currentThreadId());
 
             if (messageList instanceof ViewGroup group) {
@@ -109,17 +114,27 @@ public class GhostDMMarkAsReadHook {
                 // LayoutManager to the actual bottom
                 group.scrollBy(0, 100_000);
 
-                FeatureFlags.isGhostSeen = false;
-                group.scrollBy(0, -200);
+                // Let seen through for this scroll only; the user's setting is never written.
+                ps.reso.instaeclipse.utils.ghost.GhostSeenBypass.Window window =
+                        ps.reso.instaeclipse.utils.ghost.GhostSeenBypass.begin();
+                try {
+                    group.scrollBy(0, -200);
+                } catch (RuntimeException e) {
+                    window.close();
+                    throw e;
+                }
 
                 view.postDelayed(() -> {
-                    group.scrollBy(0, 200);
-                    FeatureFlags.isGhostSeen = true;
+                    try {
+                        group.scrollBy(0, 200);
+                    } finally {
+                        window.close();
+                    }
                     ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_seen_sent), Toast.LENGTH_SHORT).show();
                 }, 300);
             }
         } catch (Exception e) {
-            FeatureFlags.isGhostSeen = true;
+            ModuleLog.line("(InstaEclipse): mark as read failed: " + e);
         }
     }
 

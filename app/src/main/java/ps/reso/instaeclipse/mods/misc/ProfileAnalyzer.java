@@ -54,7 +54,7 @@ import ps.reso.instaeclipse.utils.users.WatchlistStore;
  */
 public final class ProfileAnalyzer {
 
-    private static final String TAG = "(IE|ProfileAnalyzer) ";
+    private static final String TAG = "(InstaEclipse | ProfileAnalyzer) ";
     private static final String PILL_TAG = "ie_profile_analyze";
     private static final int GREEN = 0xFF34C759, RED = 0xFFFF453A;
     private static final Handler H = new Handler(Looper.getMainLooper());
@@ -97,9 +97,10 @@ public final class ProfileAnalyzer {
         Context app = a.getApplicationContext();
         String self = WatchlistStore.self(app);
         if (self != null) new Thread(() -> WatchlistStore.add(app, self, id, username)).start();
+        ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("ProfileAnalyzer");
         Session s = begin(a, id, username, true);
         if (!openFollowers(a)) {
-            ModuleLog.line(TAG + "followers count not found / not tappable on @" + username);
+            ModuleLog.line(TAG + "followers count not found / not tappable on " + ps.reso.instaeclipse.utils.log.LogRedact.id(username));
             end(s);
             cantOpen(a, s.name());
         }
@@ -109,7 +110,7 @@ public final class ProfileAnalyzer {
         Session s = new Session(id, username, fromMenu);
         s.ctx = ctx;
         session = s;
-        ModuleLog.line(TAG + "analyze " + id + " (@" + username + ")" + (fromMenu ? " from menu" : " from list"));
+        ModuleLog.line(TAG + "analyze " + ps.reso.instaeclipse.utils.log.LogRedact.id(id) + (fromMenu ? " from menu" : " from list"));
         H.postDelayed(() -> drive(s), fromMenu ? 900 : 0);
         return s;
     }
@@ -148,8 +149,27 @@ public final class ProfileAnalyzer {
             if (cur != null && cur.id.equals(info.owner)) return; // already analyzing this profile
             String name = info.username != null ? info.username : titleOf(v);
             if (name == null && info.self != null) {
-                WatchlistStore.Entry e = WatchlistStore.find(WatchlistStore.loadIndex(v.getContext().getApplicationContext(), info.self), info.owner);
-                if (e != null) name = e.username;
+                // loadIndex reads + parses a file; keep it off the click (main) thread and begin
+                // once the username fallback resolves. The pill is disabled meanwhile so a second
+                // tap cannot start a duplicate lookup.
+                Context app = v.getContext().getApplicationContext();
+                String self = info.self, owner = info.owner;
+                Context ctx = v.getContext();
+                v.setEnabled(false);
+                new Thread(() -> {
+                    String resolved = null;
+                    try {
+                        WatchlistStore.Entry e = WatchlistStore.find(WatchlistStore.loadIndex(app, self), owner);
+                        if (e != null) resolved = e.username;
+                    } catch (Throwable ignored) {}
+                    final String found = resolved;
+                    H.post(() -> {
+                        v.setEnabled(true);
+                        Session now = session;
+                        if (now == null || !owner.equals(now.id)) begin(ctx, owner, found, false);
+                    });
+                }).start();
+                return;
             }
             begin(v.getContext(), info.owner, name, false);
         });
@@ -274,7 +294,7 @@ public final class ProfileAnalyzer {
                 error = t.toString();
                 ModuleLog.line(TAG + "❌ save: " + t);
             }
-            ModuleLog.line(TAG + "@" + s.name() + ": " + r.followers + " followers, " + r.following + " following, "
+            ModuleLog.line(TAG + ps.reso.instaeclipse.utils.log.LogRedact.id(s.name()) + ": lists read, "
                     + r.added.size() + " changes" + (r.first ? " (first)" : ""));
             final String err = error, me = self;
             H.post(() -> showResult(ctx, me, p, r, err));
@@ -303,12 +323,16 @@ public final class ProfileAnalyzer {
             while (!st.isEmpty()) {
                 View v = st.pop();
                 if (!v.isShown()) continue;
-                if (v.getId() != View.NO_ID && v.getId() > 0x7f000000) {
+                if (v.getId() != View.NO_ID) {
                     try {
-                        String n = res.getResourceEntryName(v.getId());
-                        if (n.contains("followers") && !n.contains("follow_context") && tapUp(v)) {
-                            ModuleLog.line(TAG + "opened followers via " + n);
-                            return true;
+                        // ResourceType: @IdRes values are opaque, so compare by owning
+                        // package (host ids only), never by numeric magnitude.
+                        if (pkg.equals(res.getResourcePackageName(v.getId()))) {
+                            String n = res.getResourceEntryName(v.getId());
+                            if (n.contains("followers") && !n.contains("follow_context") && tapUp(v)) {
+                                ModuleLog.line(TAG + "opened followers via " + n);
+                                return true;
+                            }
                         }
                     } catch (Throwable ignored) {}
                 }

@@ -219,4 +219,111 @@ public class SelectedMediaAdapterTest {
     private static Holder tree(int depth) {
         return depth == 0 ? new Holder(null, null) : new Holder(tree(depth - 1), tree(depth - 1));
     }
+
+    // 458 shapes: Media reached through the handler's own static accessor or an initialized Lazy.
+    interface FakeLazy { Object getValue(); boolean isInitialized(); }
+    static final class LazyBox implements FakeLazy {
+        final Object value; final boolean ready;
+        int reads;
+        LazyBox(Object value, boolean ready) { this.value = value; this.ready = ready; }
+        @Override public Object getValue() { reads++; return value; }
+        @Override public boolean isInitialized() { return ready; }
+    }
+    static final class ClipsHandler {
+        Media clipsItem;
+        MenuCreator other;
+        static Media A00(ClipsHandler h) {
+            if (h.clipsItem == null) throw new IllegalStateException("clipsItem");
+            return h.clipsItem;
+        }
+        static Media unrelated(Object o) { return new Media(); }
+    }
+    static final class LazyHandler {
+        MenuCreator creator;
+        FakeLazy media;
+        FakeLazy other;
+    }
+
+    @Test public void menuMediaUsesHandlerStaticAccessor() {
+        ClipsHandler h = new ClipsHandler();
+        h.other = new MenuCreator(new Media());
+        assertNull(SelectedMediaAdapter.ownAccessorMedia(h, Media.class));
+        Media selected = new Media();
+        h.clipsItem = selected;
+        assertSame(selected, SelectedMediaAdapter.ownAccessorMedia(h, Media.class));
+        // No MenuCreator-typed owner on 458 clips handlers; the accessor still wins.
+        assertSame(selected, SelectedMediaAdapter.menuMedia(h, PostHandler.class, Media.class));
+    }
+
+    @Test public void menuMediaReadsOnlyInitializedLazy() {
+        Media selected = new Media();
+        LazyHandler h = new LazyHandler();
+        h.creator = new MenuCreator(null);
+        LazyBox pending = new LazyBox(selected, false);
+        h.media = pending;
+        assertNull(SelectedMediaAdapter.menuMedia(h, MenuCreator.class, Media.class));
+        assertEquals(0, pending.reads);
+        h.media = new LazyBox(selected, true);
+        h.other = new LazyBox("not media", true);
+        assertSame(selected, SelectedMediaAdapter.menuMedia(h, MenuCreator.class, Media.class));
+        h.other = new LazyBox(new Media(), true);
+        assertNull(SelectedMediaAdapter.initializedLazyMedia(h, Media.class));
+    }
+
+    @Test public void menuMediaKeepsDirectCreatorFieldFirst() {
+        Media selected = new Media();
+        PostHandler handler = new PostHandler(new MenuCreator(selected), null);
+        assertSame(selected, SelectedMediaAdapter.menuMedia(handler, MenuCreator.class, Media.class));
+    }
+
+    public static final class HashedModel {
+        public Object x(int key) {
+            if (key == "id".hashCode()) return "1_2";
+            if (key == "video_versions".hashCode()) return java.util.List.of();
+            return null;
+        }
+    }
+
+    @Test public void hashedFallbackReadsOnlyModelsWithTheAccessor() {
+        SelectedMediaSnapshot.Value id = SelectedMediaAdapter.hashed(new HashedModel(), "id");
+        assertTrue(id.bound);
+        assertEquals("1_2", id.value);
+        SelectedMediaSnapshot.Value dash = SelectedMediaAdapter.hashed(new HashedModel(), "video_dash_manifest");
+        assertTrue(dash.bound);
+        assertNull(dash.value);
+        assertFalse(SelectedMediaAdapter.hashed(new Object(), "id").bound);
+        assertFalse(SelectedMediaAdapter.hashed(new java.util.ArrayList<>(java.util.List.of("a")), "id").bound);
+    }
+
+    // --- startup: properties this build does not have must not be searched again every launch ---
+
+    private static final String[] WANTED = {"url", "width", "frame_rate", "codecs", "bitrate"};
+
+    @Test public void firstLaunchSearchesEverythingNotYetBound() {
+        java.util.Set<String> bound = new java.util.HashSet<>(java.util.List.of("url"));
+        assertEquals(java.util.List.of("width", "frame_rate", "codecs", "bitrate"),
+                SelectedMediaAdapter.pending(WANTED, bound, new java.util.HashSet<>()));
+    }
+
+    @Test public void warmLaunchSkipsBoundAndKnownAbsentKeys() {
+        java.util.Set<String> bound = new java.util.HashSet<>(java.util.List.of("url", "width"));
+        java.util.Set<String> absent = new java.util.HashSet<>(java.util.List.of("frame_rate", "codecs", "bitrate"));
+        assertTrue("nothing left to search: no DexKit work on a warm launch",
+                SelectedMediaAdapter.pending(WANTED, bound, absent).isEmpty());
+    }
+
+    @Test public void aStaleBoundKeyIsSearchedAgainButAnAbsentOneIsNot() {
+        // "width" was cached as bound but no longer decodes (not in bound now): search it again.
+        java.util.Set<String> bound = new java.util.HashSet<>(java.util.List.of("url"));
+        java.util.Set<String> absent = new java.util.HashSet<>(java.util.List.of("bitrate"));
+        assertEquals(java.util.List.of("width", "frame_rate", "codecs"),
+                SelectedMediaAdapter.pending(WANTED, bound, absent));
+    }
+
+    @Test public void absentKeysSurviveTheCacheRoundTrip() {
+        java.util.Set<String> keys = new java.util.LinkedHashSet<>(java.util.List.of("frame_rate", "story_item", "bitrate"));
+        assertEquals(keys, SelectedMediaAdapter.parseKeys(SelectedMediaAdapter.joinKeys(keys)));
+        assertTrue(SelectedMediaAdapter.parseKeys(null).isEmpty());
+        assertTrue(SelectedMediaAdapter.parseKeys("").isEmpty());
+    }
 }

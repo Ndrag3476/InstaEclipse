@@ -22,14 +22,14 @@ import ps.reso.instaeclipse.utils.ghost.UnsentLog;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 /**
- * Injects an "unsent messages" button into the DM thread's top action bar; tapping it lists the
- * messages the other party unsent in THIS thread (from UnsentLog, so they survive refresh/restart).
- * The header is a classic Android View action bar (IGDS), so the View is added via a global-layout
- * listener (thread open is a fragment transaction, no activity onResume). Gated on
- * FeatureFlags.keepUnsentMessages.
+ * Injects an "unsent messages" button into the DM thread's top action bar. Tapping it opens a
+ * dialog listing the messages the other party unsent in THIS thread (from UnsentLog), so they
+ * survive refresh/restart. The thread header is a classic Android View action bar (IGDS), so we
+ * add a View to it via a global-layout listener (thread open is a fragment transaction, so no
+ * activity onResume fires). Gated on FeatureFlags.keepUnsentMessages.
  *
- * Current-thread id comes from the thread root's tag key (direct_thread_view_layout_tag_key); this
- * build logs what it finds there to confirm the id source on-device.
+ * Current-thread id is read from the thread root's tag key (direct_thread_view_layout_tag_key) - 
+ * this build logs what it finds there to confirm the id source on-device.
  */
 public class UnsentThreadButtonHook {
 
@@ -50,19 +50,24 @@ public class UnsentThreadButtonHook {
                 "com.instagram.mainactivity.InstagramMainActivity"}) {
             try {
                 LifecycleHookUtil.hookAfter(classLoader, act, "onResume", (activity, param) -> {
-                    if (!FeatureFlags.keepUnsentMessages) return;
+                    if (!wanted()) return;
                     activity.runOnUiThread(() -> registerListener(activity));
                 });
             } catch (Throwable t) {
-                ModuleLog.line("(IE|UnsentBtn) ⚠️ hook " + act + ": " + t);
+                ModuleLog.line("(InstaEclipse | UnsentBtn) ⚠️ hook " + act + ": " + t);
             }
         }
         // Thread opened as a fragment inside the main activity fires no activity onResume.
         CurrentThreadTracker.install(classLoader);
         CurrentThreadTracker.addListener((activity, threadId) -> {
-            if (FeatureFlags.keepUnsentMessages) registerListener(activity);
+            if (wanted()) registerListener(activity);
         });
-        ModuleLog.line("(IE|UnsentBtn) ✅ installed");
+        ModuleLog.line("(InstaEclipse | UnsentBtn) ✅ installed");
+    }
+
+    /** The chat menu also holds Jump to first message and the export, which don't need the history. */
+    private static boolean wanted() {
+        return FeatureFlags.keepUnsentMessages || FeatureFlags.jumpToFirstMessage || FeatureFlags.chatExport;
     }
 
     @SuppressLint("DiscouragedApi")
@@ -79,7 +84,7 @@ public class UnsentThreadButtonHook {
         threadSubtitleId = r.getIdentifier("thread_subtitle", "id", pkg);
     }
 
-    /** Best-effort chat name for the export folder — prefer the @username (thread subtitle),
+    /** Best-effort chat name for the export folder - prefer the @username (thread subtitle),
      *  fall back to the display-name title. */
     private String threadTitle(Activity a) {
         // The thread_title/thread_subtitle ids resolve but findViewById returns null here, so scan
@@ -137,7 +142,7 @@ public class UnsentThreadButtonHook {
                 }
             });
         } catch (Throwable t) {
-            ModuleLog.line("(IE|UnsentBtn) ⚠️ register: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | UnsentBtn) ⚠️ register: " + t.getMessage());
         }
     }
 
@@ -146,57 +151,56 @@ public class UnsentThreadButtonHook {
         try {
             // Only inside a DM thread: the thread header must exist.
             View header = threadHeaderId != 0 ? activity.findViewById(threadHeaderId) : null;
-            if (header == null) return false;
 
             final View headerRoot = header;
             // Capture the thread id AT INJECTION (thread just opened, before any refresh churn),
-            // bound to THIS button — a stable per-thread fallback if the live read fails.
-            final String[] bound = { CurrentThreadTracker.currentThreadId() };
-            // Only sources tied to THIS open chat: the resumed thread fragment, this header's own
-            // tags, the id bound when this button was added, and the launching intent. No scan of
-            // the whole activity graph and no "last opened thread" global: in the main activity
-            // those return another chat (inbox rows, the previous chat) and leaked its unsent
-            // messages and exports into this one. Unknown stays null; callers never widen it.
+            // bound to THIS button - a stable per-thread fallback if the live read fails.
             // Shared with the other header buttons (chat export) so they act on the same thread.
+            // Runs even when the header View is absent (457 Compose): export/jump resolve the
+            // thread via the tracker, the bound id, and finally the launching intent.
+            final String[] bound = { CurrentThreadTracker.currentThreadId() };
             openThread = () -> {
                 String threadId = CurrentThreadTracker.currentThreadId();
                 if (threadId == null) threadId = resolveThreadId(headerRoot);
                 if (threadId == null) threadId = bound[0];
                 if (threadId == null) threadId = resolveFromIntent(activity);
+                if (threadId == null) {
+                    // 457 ModalActivity threads (Compose host): the lifecycle-tracked
+                    // conversation snapshot is the reliable activity-scoped source.
+                    try {
+                        var snap = ps.reso.instaeclipse.utils.ghost.CurrentConversation.resolve(activity);
+                        if (snap != null) threadId = snap.threadId;
+                    } catch (Throwable ignored) { }
+                }
                 return threadId;
             };
-            // The chat's tools live in the one InstaEclipse header menu, as in 0.8.0: unsent
-            // messages and hide/unhide join export, jump and read receipts. The title long-press
-            // and the optional header icons (ConversationMenuHook) still work alongside.
+            if (header == null) {
+                // IG 457 thread header is Compose (no direct_thread_header View exists):
+                // the View button can never be injected, but the upstream menu entries
+                // (export/jump) still register via ThreadHeaderMenu's long-press fallback.
+                if (FeatureFlags.jumpToFirstMessage) JumpToFirstMessageHook.inject(activity);
+                ChatExportHook.inject(activity);
+                return false;
+            }
+            // History owns a title gesture and an independently optional shortcut. Keep upstream
+            // export/jump/read entries in ThreadHeaderMenu; they must not depend on a history icon.
             ConversationMenuHook.refreshAll();
-            if (FeatureFlags.keepUnsentMessages)
-                ThreadHeaderMenu.add(activity, "unsent", ps.reso.instaeclipse.utils.i18n.I18n.t(activity,
-                        ps.reso.instaeclipse.R.string.ig_unsent_messages), () -> {
-                    ps.reso.instaeclipse.utils.ghost.CurrentConversation.Snapshot s =
-                            ps.reso.instaeclipse.utils.ghost.CurrentConversation.resolve(activity);
-                    String threadId = s != null ? s.threadId : openThread.get();
-                    ModuleLog.line("(IE|UnsentBtn) open thread=" + threadId);
-                    ps.reso.instaeclipse.utils.dialog.DialogUtils.showThreadUnsent(activity, threadId, threadTitle(activity),
-                            () -> ThreadHeaderMenu.reopen(activity));
-                });
-            if (FeatureFlags.hideSpecificChats)
-                ThreadHeaderMenu.add(activity, "hide", ConversationMenuHook.hideLabel(activity),
-                        () -> ConversationMenuHook.toggleHidden(activity));
             if (FeatureFlags.jumpToFirstMessage) JumpToFirstMessageHook.inject(activity);
             ChatExportHook.inject(activity);
             return true;
         } catch (Throwable t) {
-            ModuleLog.line("(IE|UnsentBtn) ⚠️ inject: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | UnsentBtn) ⚠️ inject: " + t.getMessage());
             return false;
         }
     }
 
 
     /**
-     * Reads the id from the thread ACTIVITY itself. A DM thread's ModalActivity is launched with its
-     * DirectThreadKey, so the key lives in the intent extras / object graph for the activity's
-     * lifetime — immune to background igThreadIgid churn and header rebuilds on refresh. Matched by
-     * class name containing "DirectThreadKey", so obfuscation doesn't matter.
+     * Read the open thread's id from the thread ACTIVITY itself. A DM thread runs in its own
+     * ModalActivity, launched with that thread's DirectThreadKey, so the key lives in the
+     * activity's intent extras / object graph for the activity's whole lifetime - immune to
+     * background igThreadIgid churn and header rebuilds during a refresh. Name-agnostic (matched by
+     * class name containing "DirectThreadKey"), so obfuscation doesn't matter.
      */
     /** The thread key the chat's own activity was launched with (a chat opened in ModalActivity,
      *  e.g. from a notification or link). The main activity's intent never carries one. */
@@ -234,7 +238,7 @@ public class UnsentThreadButtonHook {
         }
         try {
             for (Class<?> c = obj.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+                for (Field f : c.getDeclaredFields()) {
                     if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                     f.setAccessible(true);
                     Object v;
@@ -259,7 +263,7 @@ public class UnsentThreadButtonHook {
                 if (tagKeyId != 0) {
                     Object t = v.getTag(tagKeyId);
                     if (t != null) {
-                        ModuleLog.line("(IE|UnsentBtn|PROBE) tagKey on " + v.getClass().getSimpleName()
+                        ModuleLog.line("(InstaEclipse | UnsentBtn | PROBE) tagKey on " + v.getClass().getSimpleName()
                                 + " = " + t.getClass().getName());
                         String id = threadIdFromAny(t);
                         if (id != null && found == null) found = id;
@@ -283,7 +287,7 @@ public class UnsentThreadButtonHook {
         if (cn.contains("DirectThreadKey")) return firstStringField(obj);
         // shallow: some tags wrap the key
         try {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(obj.getClass())) {
+            for (Field f : obj.getClass().getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers())) continue;
                 if (f.getType().getName().contains("DirectThreadKey")) {
                     f.setAccessible(true);
@@ -298,7 +302,7 @@ public class UnsentThreadButtonHook {
     private String firstStringField(Object o) {
         try {
             for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+                for (Field f : c.getDeclaredFields()) {
                     if (f.getType() != String.class || Modifier.isStatic(f.getModifiers())) continue;
                     f.setAccessible(true);
                     Object val = f.get(o);

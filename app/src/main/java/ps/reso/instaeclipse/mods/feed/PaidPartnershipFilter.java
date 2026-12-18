@@ -14,11 +14,12 @@ import java.util.Map;
 
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
+import ps.reso.instaeclipse.utils.core.IgModels;
 import ps.reso.instaeclipse.utils.core.SafeReflect;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 
 /**
  * Decides whether a parsed Media is a paid partnership or a sponsored (boosted) post (#275).
@@ -53,10 +54,21 @@ public final class PaidPartnershipFilter {
 
     private PaidPartnershipFilter() {}
 
+    /** 457+: Media has no per-field getters; every JSON field is read through one generic accessor. */
+    private static volatile boolean generic;
+
     /** Idempotent: resolves the getters and hooks the "reels by id" request builders. */
     public static synchronized void install(DexKitBridge bridge, ClassLoader classLoader) {
         if (resolved) return;
         resolved = true;
+        IgModels.ensure(bridge, classLoader);
+        Class<?> media = IgModels.mediaClass(classLoader);
+        generic = media != null && !IgModels.LEGACY_MEDIA.equals(media.getName()) && IgModels.accessor(media) != null;
+        if (generic) {
+            ModuleLog.line(TAG + "✅ reading " + media.getName() + " by field");
+            hookOpenedRequests(bridge, classLoader);
+            return;
+        }
         paidGetter = resolveGetter(bridge, classLoader, "PaidPartnershipGetter", "is_paid_partnership", "java.lang.Boolean");
         sponsorGetter = resolveGetter(bridge, classLoader, "SponsorTagsGetter", "sponsor_tags", "java.util.List");
         injectedGetter = resolveGetter(bridge, classLoader, "MediaInjectedGetter", "injected", null);
@@ -66,7 +78,7 @@ public final class PaidPartnershipFilter {
 
     /** True when at least one of the getters was found. */
     public static boolean isReady() {
-        return paidGetter != null || sponsorGetter != null || injectedGetter != null;
+        return generic || paidGetter != null || sponsorGetter != null || injectedGetter != null;
     }
 
     /** True for a paid partnership / sponsored media that was not opened on purpose. */
@@ -81,6 +93,12 @@ public final class PaidPartnershipFilter {
     }
 
     static boolean isPaidOrSponsored(Object media) {
+        if (generic) {
+            if (!IgModels.isMedia(media)) return false;
+            if (Boolean.TRUE.equals(IgModels.readBoolean(media, "is_paid_partnership"))) return true;
+            List<?> tags = IgModels.readList(media, "sponsor_tags");
+            return (tags != null && !tags.isEmpty()) || IgModels.read(media, "injected") != null;
+        }
         Object v = call(paidGetter, media);
         if (Boolean.TRUE.equals(v)) return true;
         v = call(sponsorGetter, media);
@@ -89,9 +107,7 @@ public final class PaidPartnershipFilter {
     }
 
     private static boolean isOpened(Object media) {
-        Method g = idGetter;
-        if (g == null) return false;
-        Object id = call(g, media);
+        Object id = generic ? mediaId(media) : call(idGetter, media);
         if (!(id instanceof String)) return false;
         String s = (String) id;
         int cut = s.indexOf('_');
@@ -99,6 +115,12 @@ public final class PaidPartnershipFilter {
         synchronized (OPENED) {
             return OPENED.containsKey(pk);
         }
+    }
+
+    private static Object mediaId(Object media) {
+        Object id = IgModels.read(media, "pk");
+        if (id == null) id = IgModels.read(media, "id");
+        return id == null ? null : String.valueOf(id);
     }
 
     /** Calls a getter that may live on Media or on a field of Media (LiveTreeMediaDict). */

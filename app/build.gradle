@@ -2,25 +2,117 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// Short commit of the source this APK was built from ("unknown" outside a git checkout).
+// Shown in the first log line so a tester can tell which patch they are running. "-edited" when the
+// app's files differ from that commit; tools/hook-verify/gate.py doesn't vouch for such a build.
+def gitShortSha = {
+    try {
+        def git = { String... args -> def p = (['git'] + args.toList()).execute(null, rootDir); def t = p.text.trim(); p.waitFor() == 0 ? t : null }
+        def commit = git('rev-parse', '--short', 'HEAD')
+        commit == null ? 'unknown' : commit + (git('status', '--porcelain', '--', 'app', 'gradle', 'build.gradle', 'settings.gradle') ? '-edited' : '')
+    } catch (ignored) {
+        'unknown'
+    }
+}()
+
 android {
     namespace 'ps.reso.instaeclipse'
-    compileSdk 34
-    buildFeatures { buildConfig true }
+    compileSdk 35
+    buildFeatures { buildConfig true; resValues true }
 
     defaultConfig {
         applicationId "ps.reso.instaeclipse"
         minSdkVersion 28
         targetSdk 36
-        versionCode 21
-        versionName '0.8.3'
+        versionCode 102
+        versionName '1.0.0'
+
+        // The project's public GitHub repository, "owner/name". Empty while there is none: the app
+        // then hides its source rows, makes no update requests unless UPDATE_URL is set, and sends problem
+        // reports to the Telegram group. Setting it brings all of that back (see RepoLinks).
+        // Never put an account here that the project doesn't control: updates come from it.
+        buildConfigField "String", "GITHUB_REPO", "\"\""
+        // Where updates are hosted, if not on GitHub: an https folder holding releases.json and
+        // the APKs it lists (see UpdateSource). Comes before GITHUB_REPO when both are set.
+        buildConfigField "String", "UPDATE_URL", "\"https://get.eclipsemods.com/instaeclipse\""
+        // Discord invite, never expires. Empty hides every Discord row. Don't delete it on Discord: the apps out there use it.
+        buildConfigField "String", "DISCORD_URL", '"https://discord.gg/4WQdnRy5pq"'
+        // Over-the-air updates: the https folder holding updates.json, and the public keys that sign it.
+        // Either one empty = off. OTA_KEY holds two keys, "everyday,spare": either may sign (see docs/OTA.md).
+        // The private keys never go near this repository or the server.
+        buildConfigField "String", "OTA_URL", '"https://get.eclipsemods.com/instaeclipse/ota"'
+        buildConfigField "String", "OTA_KEY", '"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHKcXnZF8Qe8uNaXPIXtejJHO3II+/3kYNhQEAK0WjfvD7WcI8HqIr0OqJGsY0tW9HZjCvsb3VYTjO212KxLObg==,MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEqHapGp+jiFS3KZxfomrPp1HU1zeU/X0VBqIdfTPISt58wJ66RfgU654Ae19aOaZNEZL5Y0K1Q3memuDmwzelgg=="'
+        // Over-the-air update number: -Pie.ota=1 is shown as OTA 1. It keeps counting up across
+        // app versions and is 0 in the installed app.
+        buildConfigField "int", "OTA_NUMBER", "${(project.findProperty('ie.ota') ?: '0') as int}"
+        // Also writes ModuleLog.probe lines to the log. On in debug and preview builds; they also have "Send log" on Home.
+        buildConfigField "boolean", "VERBOSE_LOG", "false"
+        buildConfigField "String", "GIT_SHA", "\"${gitShortSha}\""
+        // Same stamp in code and texts, so code never reads the texts of another build (see I18n).
+        def buildStamp = "${versionCode}.${project.findProperty('ie.ota') ?: '0'}.${gitShortSha}"
+        buildConfigField "String", "STAMP", "\"${buildStamp}\""
+        resValue "string", "ie_build_stamp", buildStamp
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release signing comes from the environment (see RELEASING.md / .github/workflows/release.yml).
+    // Local builds without these variables still produce an unsigned release APK.
+    def releaseKeystore = System.getenv("IE_KEYSTORE_PATH")
+    def releaseSigningReady = releaseKeystore && System.getenv("IE_KEYSTORE_PASSWORD") \
+            && System.getenv("IE_KEY_ALIAS") && System.getenv("IE_KEY_PASSWORD")
+    if (System.getenv("IE_REQUIRE_SIGNING") == "true" && !releaseSigningReady) {
+        throw new GradleException("Release signing required but IE_KEYSTORE_PATH, IE_KEYSTORE_PASSWORD, " +
+                "IE_KEY_ALIAS or IE_KEY_PASSWORD is not set. See RELEASING.md.")
+    }
+    signingConfigs {
+        if (releaseSigningReady) {
+            release {
+                storeFile file(releaseKeystore)
+                storePassword System.getenv("IE_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("IE_KEY_ALIAS")
+                keyPassword System.getenv("IE_KEY_PASSWORD")
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+
     buildTypes {
+        // Debug builds always have Gradle's own debug key (~/.android/debug.keystore), never the
+        // release one: they can be debugged by anyone with the phone on USB and trust the test
+        // update key, so one must not be able to replace a real install.
+        debug {
+            // Testers see "1.0.0 Debug" in About and in the menu inside Instagram, and it is in every log.
+            // Never an applicationIdSuffix: the module and Instagram find the app by its id.
+            versionNameSuffix ' Debug'
+            // The name under the icon; see src/debug/AndroidManifest.xml.
+            resValue "string", "app_label_debug", "InstaEclipse Debug"
+            buildConfigField "boolean", "VERBOSE_LOG", "true"
+            // Test key: debug builds try updates from a folder on the phone (see ota/Ota.java).
+            buildConfigField "String", "OTA_KEY", '"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE+bg3RA5kbgAZzdiW7IPsqdwFDQRYfORl0BQfHlQv+M+bau2YX0knOM0usj3WODUqqScJ3ONUAh2GU25Kshauig=="'
+        }
         release {
+            if (releaseSigningReady) signingConfig signingConfigs.release
+            // 1.0.0 ships unminified (B10 decision): minifyEnabled stays false, so
+            // proguard-rules.pro is INERT and must not be trusted as shrink/obfuscation
+            // protection. Enabling it later needs narrow keeps plus a full rerun of
+            // the test/build/hook-verify gates on the minified artefact.
             minifyEnabled false
+            // The commit is in BuildConfig.GIT_SHA. This file differs between a clone and a worktree
+            // of the same commit, so the same source gave two different APKs.
+            vcsInfo.include false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // For testers (a name can't start with "test"): the release with more in its log. Signed with the release key and trusting the real
+        // update keys, so it goes over a release and the next release goes over it. Not debuggable for that reason.
+        preview {
+            initWith release
+            matchingFallbacks = ['release']
+            versionNameSuffix ' Debug'
+            resValue "string", "app_label_debug", "InstaEclipse Debug"
+            buildConfigField "boolean", "VERBOSE_LOG", "true"
         }
     }
 
@@ -30,7 +122,38 @@ android {
     }
 
     testOptions {
+        // Robolectric screenshot tests (ScreenshotTest) need merged resources + assets.
+        unitTests.includeAndroidResources = true
         unitTests.all {
+            // Robolectric's native graphics runtime has no linux-aarch64 build, so on ARM we
+            // use the LEGACY software renderer instead of skipping: the screenshot tests only
+            // assert non-blank renders (no golden pixels), which legacy mode satisfies.
+            // x86_64 keeps NATIVE for faithful screenshots.
+            def roboArch = System.getProperty("os.arch").toLowerCase()
+            systemProperty 'robolectric.graphicsMode', roboArch.contains("aarch64") ? 'LEGACY' : 'NATIVE'
+            if (roboArch.contains("aarch64")) {
+                // osmdroid's tile cache opens a SQLite DB, and Robolectric's native SQLite
+                // runtime is x86_64-only; this single check cannot run on ARM.
+                filter {
+                    // osmdroid's tile cache opens a SQLite DB (native runtime is x86_64-only).
+                    excludeTestsMatching "*.screenshots.InsetOverlapTest.locationPicker"
+                    excludeTestsMatching "*.screenshots.SecondaryScreensScreenshotTest.location*"
+                    // Contrast sampling needs rasterized pixels, which legacy mode never produces.
+                    excludeTestsMatching "*.screenshots.CompanionA11yAuditTest"
+                }
+            }
+            // Pass -Pie.screenshots=true to write PNGs to build/screenshots/, or
+            // -Pie.screenshotSet=final to write them to build/screenshots/final/.
+            if (project.hasProperty('ie.screenshots') || project.hasProperty('ie.screenshotSet')) {
+                def set = project.findProperty('ie.screenshotSet')
+                systemProperty 'instaeclipse.screenshotDir',
+                        rootProject.file('build/screenshots' + (set ? '/' + set : '')).absolutePath
+            }
+            systemProperty 'robolectric.pixelCopyRenderMode', 'hardware'
+            // Robolectric's RenderEffect doesn't really blur: screenshots use the CPU blur path
+            // (the same one API 28-30 devices use). -Pie.hwBlur=true to exercise RenderEffect.
+            if (!project.hasProperty('ie.hwBlur')) systemProperty 'instaeclipse.softBlur', 'true'
+            maxHeapSize = '1536m'
             ['instaeclipse.ffmpeg', 'instaeclipse.ffprobe', 'instaeclipse.fixtureOutput'].each { key ->
                 if (System.getProperty(key) != null) systemProperty key, System.getProperty(key)
             }
@@ -39,19 +162,23 @@ android {
     packagingOptions {
         resources {
             merges += 'META-INF/xposed/*'
-            // The patcher's apkzlib / Bouncy Castle / Guava dependencies ship duplicate metadata.
-            excludes += [
-                    'META-INF/versions/9/OSGI-INF/MANIFEST.MF',
-                    'META-INF/DEPENDENCIES',
-                    'META-INF/INDEX.LIST',
-                    'META-INF/LICENSE', 'META-INF/LICENSE.txt', 'META-INF/LICENSE.md',
-                    'META-INF/NOTICE', 'META-INF/NOTICE.txt', 'META-INF/NOTICE.md',
-                    'META-INF/*.kotlin_module'
-            ]
         }
         jniLibs {
             useLegacyPackaging true
         }
+    }
+    lint {
+        baseline = file("lint-baseline.xml")
+    }
+}
+
+// The same launcher name as a debug build.
+android.sourceSets.preview.manifest.srcFile 'src/debug/AndroidManifest.xml'
+
+// A tester build counts as the version before the release, so phones with one are offered the release.
+androidComponents {
+    onVariants(selector().withBuildType('preview')) { variant ->
+        variant.outputs.each { it.versionCode.set(android.defaultConfig.versionCode - 1) }
     }
 }
 
@@ -62,39 +189,43 @@ dependencies {
     implementation libs.constraintlayout
     implementation libs.gson
     implementation libs.dexkit
-    implementation 'com.google.android.material:material:1.12.0'
-    implementation "androidx.documentfile:documentfile:1.1.0"
+    implementation libs.documentfile
+    implementation libs.dynamicanimation
     implementation libs.osmdroid
+    // Default links without root: runs two `pm` commands with adb's rights.
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+    // Liquid Glass (MIT, View system): lens refraction tab bar, scroll-edge blur, glass buttons (API 33+).
+    implementation libs.liquidglass
+
+    // Non-root patcher (GPLv3, same license as this project): official LSPatch v1.2-492
+    // release jar with gson classes stripped (already provided by libs.gson above), so
+    // the embedded loader/keystore assets ride along as classpath resources. No Maven or
+    // JitPack module exists for the patch library.
+    implementation files('libs/lspatch-v1.2-492-patcher.jar')
 
     // External library for shared preferences
     implementation libs.fileprefs
-
-    // No-root Instagram patcher: bundled zip/sign (apkzlib) and binary-manifest editor libraries,
-    // plus apkzlib's runtime dependencies (apksig for v2 signing, guava, Bouncy Castle).
-    implementation files('libs/apkzlib.jar')
-    implementation files('libs/ManifestEditor-1.0.2.jar')
-    implementation 'com.android.tools.build:apksig:8.7.0'
-    implementation 'com.google.guava:guava:33.4.0-android'
-    implementation 'org.bouncycastle:bcpkix-jdk18on:1.78.1'
-    implementation 'org.bouncycastle:bcprov-jdk18on:1.78.1'
-
-    // Shizuku: run the shell-only "pm set-app-links-user-selection" to auto-enable a patched
-    // app's supported web addresses without root (optional — falls back to the settings screen).
-    implementation 'dev.rikka.shizuku:api:13.1.5'
-    implementation 'dev.rikka.shizuku:provider:13.1.5'
     // Testing dependencies
     testImplementation libs.junit
-    testRuntimeOnly files('libs/api-82.jar')
+    // Test-only: Robolectric native-graphics renders of the companion screens.
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    // Robolectric's pinned conscrypt (2.5.2) ships no linux-aarch_64 native; 2.6.0 does.
+    // Forcing one consistent version keeps Java classes and JNI natives matched.
+    testImplementation 'org.conscrypt:conscrypt-openjdk-uber:2.6.0'
+    testImplementation 'androidx.test:core:1.6.1'
+    testImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation libs.ext.junit
     androidTestImplementation libs.espresso.core.v361
 
-    // Xposed APIs, provided by the framework at runtime. The module loads through libxposed API 102
-    // (META-INF/xposed: Vector 2.2+, LSPatch 1.0+); the legacy API stays behind the compat layer.
-    // See docs/xposed-api-102.
+    // libxposed API 102 is supplied by the framework at runtime.
+    // An over-the-air build brings its own copy, because it can't link to the framework's (see HostBridge).
+    if (((project.findProperty('ie.ota') ?: '0') as int) > 0) implementation files('libs/modern/libxposed-api-102.0.0.jar')
+    else compileOnly 'io.github.libxposed:api:102.0.0'
+    // Same pinned artifact on the JVM test classpath, for the adapter contract tests.
+    testImplementation 'io.github.libxposed:api:102.0.0'
+
+    // Legacy dual Xposed backend: legacy API 82 + modern 102 via xposedcompat wrappers.
     compileOnly files('libs/api-82.jar')
-    compileOnly 'io.github.libxposed:api:102.0.0'
-    // Lets the companion write remote preferences that the hooked app reads. The classes of io.github.libxposed:service/interface 102.0.0 (Apache-2.0), used as jars: the
-    // AARs declare minCompileSdk 37, which this project's AGP/compileSdk 34 doesn't meet; their
-    // XposedProvider is declared in AndroidManifest.xml.
     implementation files('libs/modern/libxposed-service-102.0.0.jar', 'libs/modern/libxposed-interface-102.0.0.jar')
 }

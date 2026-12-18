@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Minimum accessible touch target (48dp per Material / WCAG 2.5.5). -->
+    <dimen name="touch_target_min">48dp</dimen>
+
+    <!-- Spacing scale used by the layouts. -->
+    <dimen name="space_1">1dp</dimen>
+    <dimen name="space_2">2dp</dimen>
+    <dimen name="space_4">4dp</dimen>
+    <dimen name="space_6">6dp</dimen>
+    <dimen name="space_8">8dp</dimen>
+    <dimen name="space_10">10dp</dimen>
+    <dimen name="space_12">12dp</dimen>
+    <dimen name="space_14">14dp</dimen>
+    <dimen name="space_16">16dp</dimen>
+    <dimen name="space_20">20dp</dimen>
+    <dimen name="space_24">24dp</dimen>
+    <dimen name="space_28">28dp</dimen>
+    <dimen name="space_32">32dp</dimen>
+    <!-- Chrome clearance below the floating top bars (ThemeCustomizer
+         content top, UpdateManager content top), kept as scale steps. -->
+    <dimen name="space_56">56dp</dimen>
+    <dimen name="space_64">64dp</dimen>
+
+    <!-- Screen gutter: most-attested side padding in layouts (16dp; source
+         site fragment_help.xml:16-18). fragment_home.xml:22-24 still uses
+         20dp today; 8.1 resolves that disagreement per screen instead of
+         silently unifying it here (zero-visual-change rule). -->
+    <dimen name="space_gutter">16dp</dimen>
+
+    <!-- Card radius scale from the six C-12 cardCornerRadius literals (the
+         only cardCornerRadius literals in res/layout, each used once, all
+         six values distinct - no duplicates to map):
+           18dp fragment_home.xml:100
+           20dp item_theme_preset.xml:8
+           22dp contributor_card.xml:9
+           24dp activity_location_picker.xml:114
+           28dp activity_location_picker.xml:47
+           30dp activity_location_picker.xml:152 -->
+    <dimen name="radius_18">18dp</dimen>
+    <dimen name="radius_20">20dp</dimen>
+    <dimen name="radius_22">22dp</dimen>
+    <dimen name="radius_24">24dp</dimen>
+    <dimen name="radius_28">28dp</dimen>
+    <dimen name="radius_30">30dp</dimen>
+</resources>

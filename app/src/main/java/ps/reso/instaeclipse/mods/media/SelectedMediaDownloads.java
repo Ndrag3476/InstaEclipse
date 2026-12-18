@@ -23,6 +23,7 @@ import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.download.DownloadEngine;
 import ps.reso.instaeclipse.utils.download.DownloadRequest;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
+import ps.reso.instaeclipse.utils.core.SettingsManager;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
@@ -55,15 +56,28 @@ final class SelectedMediaDownloads {
 
         private Captured(SelectedMediaSnapshot media, String type, DownloadRequest.Options options,
                          boolean original, boolean offerAudioDownload) {
+            this(media, type, options, original, offerAudioDownload, null, 0, 0);
+        }
+
+        /**
+         * {@code albumId}, {@code slide} (1-based) and {@code total}: set for one item of a carousel.
+         * Its files are named after the post with the slide's place ("…_<post id>_2of3_original.jpg"),
+         * as the older download path did, so every item gets its own ordered name and the Media
+         * Center keeps the album together and finds the post's caption.
+         */
+        private Captured(SelectedMediaSnapshot media, String type, DownloadRequest.Options options,
+                         boolean original, boolean offerAudioDownload, String albumId, int slide, int total) {
             this.media = media;
             this.type = type;
             this.options = options;
             this.original = original;
             // Feed/Reel audio is opt-in; keep Story's existing available-format behavior.
             audioAllowed = "story".equals(type) || offerAudioDownload;
+            boolean inAlbum = albumId != null && total > 1 && slide >= 1;
             String base = FeedVideoDownloadHook.buildFilename(DownloadFiles.segment(media.owner, 64), type,
-                    DownloadFiles.segment(media.id, 112), false);
+                    DownloadFiles.segment(inAlbum ? albumId : media.id, 112), false);
             base = base.substring(0, base.lastIndexOf('.'));
+            if (inAlbum) base += FeedVideoDownloadHook.slideTag(slide, total);
             audioFilename = base + "_audio.m4a";
             // Keep the complete Custom request for the frame picker, regardless of the toggle.
             video = media.video ? media.request(filename(base, true, false), options) : null;
@@ -76,8 +90,10 @@ final class SelectedMediaDownloads {
             originalPhotoFilename = filename(base, false, true);
             photoFilename = original ? originalPhotoFilename : customPhotoFilename;
             ArrayList<Captured> items = new ArrayList<>();
-            for (SelectedMediaSnapshot child : media.children)
-                items.add(new Captured(child, type, options, original, audioAllowed));
+            int n = media.children.size();
+            for (int i = 0; i < n; i++)
+                items.add(new Captured(media.children.get(i), type, options, original, audioAllowed,
+                        media.id, i + 1, n));
             children = Collections.unmodifiableList(items);
         }
 
@@ -147,6 +163,7 @@ final class SelectedMediaDownloads {
             else if (which == offset) startAll(ctx, captured);
             else showItemList(ctx, captured);
         });
+        dialog.secondary(modeLabel(ctx, captured), () -> showPost(ctx, switchMode(captured), current));
         dialog.show();
     }
 
@@ -158,6 +175,7 @@ final class SelectedMediaDownloads {
         IeDialog dialog = new IeDialog(ctx).title(I18n.t(ctx, R.string.ie_download_select_item));
         dialog.choices(labels.toArray(new CharSequence[0]), -1,
                 which -> showItemChoices(ctx, captured.children.get(which)));
+        dialog.secondary(modeLabel(ctx, captured), () -> showItemList(ctx, switchMode(captured)));
         dialog.show();
     }
 
@@ -184,22 +202,34 @@ final class SelectedMediaDownloads {
             labels.add(I18n.t(ctx, R.string.ig_download_choice_audio));
             choices.add(Choice.AUDIO);
         }
-        // Nothing to choose (a photo): download it right away. The quality comes from the
-        // Downloader setting, so the dialog no longer switches it.
+        // Nothing to choose (a photo): download it right away, in the quality of the Downloader setting.
         if (choices.size() == 1) { startChoice(ctx, captured, choices.get(0)); return; }
         if (choices.isEmpty()) { unavailable(ctx, null); return; }
         if (!canShow(ctx)) return;
         IeDialog dialog = new IeDialog(ctx).title(I18n.t(ctx, R.string.ig_dl_title));
         dialog.choices(labels.toArray(new CharSequence[0]), -1,
                 which -> startChoice(ctx, captured, choices.get(which)));
+        dialog.secondary(modeLabel(ctx, captured), () -> showItemChoices(ctx, switchMode(captured)));
         dialog.show();
+    }
+
+    static String modeLabel(Context ctx, Captured captured) {
+        return I18n.t(ctx, R.string.ie_downloader_mode,
+                I18n.t(ctx, captured.original ? R.string.ie_downloader_original : R.string.ie_downloader_custom));
+    }
+
+    static Captured switchMode(Captured captured) {
+        Captured next = captured.withOriginal(!captured.original);
+        FeatureFlags.downloaderUseOriginal = next.original;
+        SettingsManager.saveAllFlags();
+        return next;
     }
 
     static void startChoice(Context ctx, Captured captured, Choice choice) {
         switch (choice) {
             case PHOTO -> start(ctx, captured, false);
             case VIDEO -> start(ctx, captured, true);
-            case FRAME -> startFrame(ctx, frameRequest(captured));
+            case FRAME -> startFrame(ctx, captured.video);
             case AUDIO -> {
                 OriginalMediaSelection.Audio audio = captured.media.separateAudio;
                 if (captured.offersAudio()) FeedVideoDownloadHook.downloadAudio(ctx, audio.url,
@@ -207,17 +237,6 @@ final class SelectedMediaDownloads {
                         captured.media.owner, audio.extract, audio.startMs, audio.durationMs);
             }
         }
-    }
-
-    /** The frame picker decodes with Android's own frame reader, and some phones' AV1/VP9 software
-     *  decoders hand it frames with the color channels mixed up (a magenta/green picture). H.264
-     *  decodes correctly everywhere and Instagram offers it at full resolution, so the picker
-     *  always prefers it, whatever the Downloader setting. */
-    static DownloadRequest frameRequest(Captured captured) {
-        DownloadRequest v = captured.video;
-        if (v == null || v.options.originalSelection) return v;
-        return new DownloadRequest(v.mediaId, v.owner, v.filename, v.manifest, v.direct,
-                new DownloadRequest.Options(v.options.maxShortSide, true, true), v.audio);
     }
 
     static void startFrame(Context ctx, DownloadRequest request) {
@@ -235,7 +254,7 @@ final class SelectedMediaDownloads {
         start(ctx, captured, video, false);
     }
 
-    /** {@code batch}: part of "Download all", which shows its own toast, so no per-item ones. */
+    /** {@code batch}: part of a "Download all", which shows its own toast, so no per-item ones. */
     static void start(Context ctx, Captured captured, boolean video, boolean batch) {
         start(ctx, captured, video, batch, false);
     }
@@ -252,9 +271,13 @@ final class SelectedMediaDownloads {
 
     /** Instagram saves it itself; a warning only when that can't be the chosen folder. */
     static void savedLocally(Context ctx) {
-        if (!DownloadPublisher.reachesChosenFolder(FeatureFlags.downloaderCustomPath))
-            toast(ctx, I18n.t(ctx, R.string.ig_dl_companion_fallback));
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (DownloadPublisher.reachesChosenFolder(FeatureFlags.downloaderCustomPath)
+                || now - LAST_LOCAL_WARNING.getAndSet(now) < 60_000) return; // once for a batch
+        toast(ctx, I18n.t(ctx, R.string.ig_dl_companion_fallback));
     }
+    private static final java.util.concurrent.atomic.AtomicLong LAST_LOCAL_WARNING =
+            new java.util.concurrent.atomic.AtomicLong(-60_000);
 
     private static void start(Context ctx, Captured captured, boolean video, boolean batch, boolean local) {
         // Standard with "Prefer videos that play everywhere" (#309, #311): Instagram's own pick can be
@@ -269,7 +292,7 @@ final class SelectedMediaDownloads {
             toast(ctx, I18n.t(ctx, R.string.ie_downloader_original_unavailable));
             return;
         }
-        if (video && captured.original) { startOriginal(ctx, captured); return; }
+        if (video && captured.original) { startOriginal(ctx, captured, batch); return; }
         if (video) { startVideo(ctx, captured.selectedVideo(), batch, local); return; }
         if (captured.photoUrl == null) { unavailable(ctx, null); return; }
         try {
@@ -295,13 +318,15 @@ final class SelectedMediaDownloads {
                 DownloadPublisher.save(app, temp, detected.filename, detected.mimeType, captured.media.owner, cancel);
                 if (!batch) toast(ctx, I18n.t(ctx, R.string.ig_toast_file_saved, detected.filename));
             } catch (Throwable error) {
-                failed(ctx, cancel.isCancelled() ? I18n.t(ctx, R.string.ie_download_cancelled)
-                        : error instanceof DownloadEngine.Failure failure ? failure.getMessage() : "Photo download failed");
+                String reason = error instanceof DownloadEngine.Failure failure ? failure.getMessage() : "Photo download failed";
+                if (!cancel.isCancelled())
+                    ps.reso.instaeclipse.mediacenter.MediaIndex.failed(app, captured.photoFilename, captured.media.owner, reason, null, 0);
+                failed(ctx, cancel.isCancelled() ? I18n.t(ctx, R.string.ie_download_cancelled) : reason);
             } finally { if (temp != null) temp.delete(); }
         });
     }
 
-    private static void startOriginal(Context ctx, Captured captured) {
+    private static void startOriginal(Context ctx, Captured captured, boolean batch) {
         OriginalMediaSelection.Plan plan = captured.media.originalPlan;
         String filename = captured.originalVideo.filename;
         WORKER.submit(() -> {
@@ -310,8 +335,8 @@ final class SelectedMediaDownloads {
                 String base = plan.fallbackUrl == null ? plan.url : plan.fallbackUrl;
                 String[] upgrade = plan.fallbackUrl == null ? null : new String[]{plan.url, plan.audioUrl};
                 boolean delegated = FeedVideoDownloadHook.downloadCapturedOriginal(ctx, base,
-                        filename, true, captured.media.owner, upgrade);
-                if (!delegated) toast(ctx, I18n.t(ctx, R.string.ig_toast_file_saved, filename));
+                        filename, true, captured.media.owner, upgrade, batch);
+                if (!delegated && !batch) toast(ctx, I18n.t(ctx, R.string.ig_toast_file_saved, filename));
             } catch (Throwable failure) { failed(ctx, "Original download failed"); }
         });
     }
@@ -346,7 +371,7 @@ final class SelectedMediaDownloads {
                 if (!batch || result.lowerFallback)
                     toast(ctx, I18n.t(ctx, result.lowerFallback ? R.string.ie_download_fallback_used
                             : R.string.ie_download_verified, result.summary));
-                ModuleLog.line("(IE|Download) published " + result.summary);
+                ModuleLog.line("(InstaEclipse | Download) published " + result.summary);
             } catch (DownloadEngine.Failure failure) {
                 if (cancel.isCancelled()) toast(ctx, I18n.t(ctx, R.string.ie_download_cancelled));
                 else if (failure.canOfferFallback && !request.options.allowFallback && canShow(ctx)) {
@@ -354,8 +379,13 @@ final class SelectedMediaDownloads {
                     // of a batch cannot cover a decision about this one.
                     if (offerFallbackAndWait(ctx, failure.getMessage(), cancel))
                         startVideo(ctx, allowFallback(request), batch, local);
-                } else failed(ctx, failure.getMessage());
+                } else {
+                    ps.reso.instaeclipse.mediacenter.MediaIndex.failed(app, request.filename, request.owner, failure.getMessage(), null, 0);
+                    failed(ctx, failure.getMessage());
+                }
             } catch (Throwable error) {
+                if (!cancel.isCancelled())
+                    ps.reso.instaeclipse.mediacenter.MediaIndex.failed(app, request.filename, request.owner, "Could not save verified video", null, 0);
                 failed(ctx, cancel.isCancelled() ? I18n.t(ctx, R.string.ie_download_cancelled)
                         : "Could not save verified video");
             }
@@ -397,7 +427,7 @@ final class SelectedMediaDownloads {
         }
     }
 
-    /** Downloads run quietly behind a toast at the start and one at the end, as in 0.8.0 (#287). */
+    /** Downloads run quietly behind a toast at the start and one at the end. */
     private static final DownloadEngine.Progress NO_PROGRESS = (phase, done, total) -> { };
 
     static DownloadRequest allowFallback(DownloadRequest original) {
@@ -408,14 +438,14 @@ final class SelectedMediaDownloads {
     }
 
     static void unavailable(Context ctx, Throwable error) {
-        ModuleLog.line("(IE|MediaAdapter) capture unavailable"
-                + (error == null ? "" : " (" + error.getClass().getSimpleName() + ")"));
+        ModuleLog.line("(InstaEclipse | MediaAdapter) capture unavailable"
+                + (error == null ? "" : " (" + error.getClass().getSimpleName()
+                + (error.getMessage() == null ? "" : ": " + error.getMessage()) + ")"));
         toast(ctx, I18n.t(ctx, R.string.ie_download_unavailable));
     }
 
-    /** No quality suffix in the name, like 0.8.0; the save picks a free name for a repeat download. */
     private static String filename(String base, boolean video, boolean original) {
-        return base + (video ? ".mp4" : ".jpg");
+        return base + (original ? "_original" : "_custom") + (video ? ".mp4" : ".jpg");
     }
 
     private static boolean canShow(Context context) {

@@ -35,29 +35,29 @@ import ps.reso.instaeclipse.utils.core.SafeReflect;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 
 /**
  * In-feed video controls for the home feed, the feed counterparts of the reel controls in
- * {@link PlaybackSpeedHook} (hold-for-2x, scrubber) — this reuses that hook's tracked feed player
+ * {@link PlaybackSpeedHook} (hold-for-2x, scrubber) - this reuses that hook's tracked feed player
  * ({@link PlaybackSpeedHook#currentFeedPlayer()}) and its speed-apply path
  * ({@link PlaybackSpeedHook#applyLiveSpeed(float)}), and adds the gestures IG only gives reels:
  *
  * <ul>
- *   <li><b>Tap to pause/play</b> — a tap on the playing feed video toggles it, through the feed
+ *   <li><b>Tap to pause/play</b> - a tap on the playing feed video toggles it, through the feed
  *   player's own play (the {@code (…, "start", …)} static, X.05fU.A03 on 452) and pause-with-reason
  *   (the {@code (String)} method, X.05fU.A0F("tapped")) methods.</li>
- *   <li><b>Hold for 2x</b> — a long press sets 2x on every live player (reusing the reel hold path),
+ *   <li><b>Hold for 2x</b> - a long press sets 2x on every live player (reusing the reel hold path),
  *   restored on release.</li>
- *   <li><b>Double-tap to skip</b> — a double tap on the left/right third seeks the underlying Groot
+ *   <li><b>Double-tap to skip</b> - a double tap on the left/right third seeks the underlying Groot
  *   player (X.01Om.A03, anchored on "seekTo: seekTimeMsWithPreview") by a chosen number of seconds.</li>
- *   <li><b>Seek bar</b> — a scrubber overlaid along the bottom of the feed video, fed by the player's
+ *   <li><b>Seek bar</b> - a scrubber overlaid along the bottom of the feed video, fed by the player's
  *   progress callback ((int,int,boolean) on X.05fU, "FyN") and seeking through the same Groot seek.</li>
  * </ul>
  *
  * Each sub-control binds independently; a build missing one anchor loses only that control. All of the
- * seek/position work rides on anchors verified against IG 451/452 — see the field javadoc for fallbacks.
+ * seek/position work rides on anchors verified against IG 451/452 - see the field javadoc for fallbacks.
  */
 public class FeedVideoControlsHook {
 
@@ -85,10 +85,21 @@ public class FeedVideoControlsHook {
         if (feedCls != null) {
             resolveFeedPlayPause(feedCls);
             hookProgress(feedCls);
+            FeatureStatusTracker.setHooked("feedVideoHold2x");
+        } else {
+            unavailable(true, "feedVideoHold2x", "the feed video player was not found in this Instagram version");
         }
+        unavailable(feedPlay == null || feedPause == null, "feedVideoTapPause",
+                "the feed player's play method was not found in this Instagram version");
         resolveGrootSeek(bridge, cl);
+        unavailable(grootSeek == null, "feedVideoSeekBar", "video seeking was not found in this Instagram version");
+        unavailable(grootSeek == null, "feedVideoDoubleTapSkip", "video seeking was not found in this Instagram version");
         installTouch();
         installSeekBarTicker();
+    }
+
+    private static void unavailable(boolean yes, String key, String reason) {
+        if (yes) FeatureStatusTracker.setMissing(key, reason);
     }
 
     // ---- discovery ----------------------------------------------------------

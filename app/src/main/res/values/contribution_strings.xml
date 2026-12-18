@@ -11,12 +11,11 @@
     <string name="ie_unhide_this_chat">Unhide this chat</string>
     <string name="ie_view_deleted_for_chat">View deleted messages for this chat</string>
     <string name="ie_show_hide_button">Show Hide Chat button</string>
-    <string name="ie_show_deleted_button">Show Deleted Messages button</string>
+    <string name="ie_show_deleted_button">Show deleted messages button</string>
     <string name="ie_chat_changed">The conversation changed. Open the menu again.</string>
     <string name="ie_hidden_save_failed">Could not save hidden-chat state. Nothing was changed.</string>
-    <string name="ie_chat_features_disabled">Enable Hide Specific Chats or Keep Unsent Messages to use these actions.</string>
+    <string name="ie_chat_features_disabled">Turn on Hide Specific Chats or Log unsent messages to use these actions.</string>
     <string name="ie_hidden_legacy">Unassigned legacy entries are preserved. They are not applied to any account. Open each intended conversation and hide it again to associate it safely.</string>
-    <string name="ie_account_unresolved">Could not identify the current account. No hidden-chat state was changed.</string>
     <string name="ie_download_quality">Download quality</string>
     <string name="ie_download_best">Best</string>
     <string name="ie_download_compatibility">Prefer videos that play everywhere</string>
@@ -28,11 +27,12 @@
     <string name="ie_download_verified">Saved and verified: %1$s</string>
     <string name="ie_download_fallback_used">Saved lower quality: %1$s</string>
     <string name="ie_download_cancelled">Download cancelled</string>
+    <string name="ie_download_original_fell_back">Original quality was unavailable; saved the standard version instead: %1$s</string>
+    <string name="ig_highlight_queued">Highlight: %1$d of %2$d items sent to the InstaEclipse download service</string>
     <string name="ie_download_select_item">Choose carousel item</string>
     <string name="ie_download_item">Item %1$d</string>
     <string name="ie_download_ceiling">Best, up to %1$dp</string>
     <string name="ie_hidden_state_unavailable">Hidden-chat state could not be read. The saved file is preserved; no new changes will be made.</string>
-    <string name="ie_chat_gesture_hint">Long-press the conversation title, then choose Hide this chat. If unavailable, enable Show Hide Chat button and return to the chat. Current chat actions works only while that chat stays open behind these settings. Both header buttons are off by default and controlled independently. Hiding only filters supported inbox lists; search, notifications, sharing suggestions and direct entry may still expose chats.</string>
     <string name="ie_save_video_frame">Save video frame</string>
     <string name="ie_download_video">Download video</string>
     <string name="ie_frame_help">Choose a frame with the slider. Only the full-resolution PNG is saved; the temporary video is removed when you save or close.</string>
@@ -50,6 +50,7 @@
     <string name="ie_frame_cleanup_pending">Temporary cleanup is incomplete. Reopen the companion app to retry cleanup.</string>
     <string name="ie_frame_reopen">Open Download again in Instagram to choose a frame.</string>
     <string name="ie_downloader_original">Standard</string>
+    <string name="ie_downloader_custom">Custom</string>
     <string name="ie_downloader_mode">Quality: %1$s</string>
     <string name="ie_downloader_original_unavailable">Standard couldn\'t save this one. Switch to Best to download it.</string>
     <string name="ie_unsent_remove_copy">Remove saved copy</string>
@@ -57,4 +58,5 @@
     <string name="ie_unsent_copy_removed">Local saved copy removed.</string>
     <string name="ie_unsent_copy_stale">This saved entry is no longer available. The history was refreshed.</string>
     <string name="ie_unsent_copy_remove_failed">Could not save the removal. The saved copy is still shown; try again.</string>
+    <string name="ie_download_fgs_blocked">Android blocked the background download. Open InstaEclipse and try again.</string>
 </resources>

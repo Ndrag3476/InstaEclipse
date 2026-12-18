@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only patched APKs produced by the in-app patcher in cache/patcher/ are shareable,
+     and only with the system installer (temporary read grant on one URI). -->
+<paths>
+    <cache-path name="patcher" path="patcher/" />
+</paths>

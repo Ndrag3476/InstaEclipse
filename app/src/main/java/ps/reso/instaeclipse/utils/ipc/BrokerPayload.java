@@ -18,12 +18,14 @@ import ps.reso.instaeclipse.utils.download.DownloadRequest;
 public final class BrokerPayload {
     public static final String HOST = "com.instagram.android";
     public static final String IMPORT = "ps.reso.instaeclipse.mods.devops.config.JsonImportActivity";
-    public static final String EXPORT = "ps.reso.instaeclipse.mods.devops.config.JsonExportActivity";
     public static final String DATA_IMPORT = "ps.reso.instaeclipse.mods.devops.config.DataImportActivity";
+    public static final String EXPORT = "ps.reso.instaeclipse.mods.devops.config.JsonExportActivity";
     public static final String LOCATION = "ps.reso.instaeclipse.mods.location.LocationPickerActivity";
     public static final String THEME = "ps.reso.instaeclipse.ui.theme.ThemeCustomizerActivity";
-    public static final String FRAME = "ps.reso.instaeclipse.mods.media.VideoFramePickerActivity";
     public static final String PROFILE_PHOTO = "ps.reso.instaeclipse.ui.ProfilePhotoPickerActivity";
+    public static final String FRAME = "ps.reso.instaeclipse.mods.media.VideoFramePickerActivity";
+    public static final String MEDIA_CENTER = "ps.reso.instaeclipse.ui.mediacenter.MediaCenterActivity";
+    public static final String ANALYZER = "ps.reso.instaeclipse.ui.analyzer.AnalyzerActivity";
     public static final String FRAME_REQUEST = "selectedDownloadRequest";
     public static final int MAX_PARCEL_BYTES = 600 * 1024;
     public static final int MAX_CONFIG_CHARS = 200_000;
@@ -72,30 +74,33 @@ public final class BrokerPayload {
         if (input == null || input.size() > 4) invalid();
         Set<String> allowed;
         if (IMPORT.equals(target)) allowed = set("target_package", "broadcast_action");
-        else if (EXPORT.equals(target)) allowed = set("json_content", "file_name");
         else if (DATA_IMPORT.equals(target)) allowed = set("target_package");
+        else if (EXPORT.equals(target)) allowed = set("json_content", "file_name");
         else if (LOCATION.equals(target)) allowed = set("lat", "lng");
         else if (THEME.equals(target) || PROFILE_PHOTO.equals(target)) allowed = Collections.emptySet();
         else if (FRAME.equals(target)) allowed = set(FRAME_REQUEST);
+        else if (MEDIA_CENTER.equals(target) || ANALYZER.equals(target)) allowed = set("account");
         else { invalid(); return Collections.emptyMap(); }
         Map<String, String> copy = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : input.entrySet()) {
             if (!allowed.contains(entry.getKey()) || entry.getValue() == null) invalid();
             copy.put(entry.getKey(), entry.getValue());
         }
-        if (IMPORT.equals(target)) {
+        String account = copy.get("account");
+        if (account != null && !account.matches("\\d{1,32}")) invalid();
+        if (IMPORT.equals(target) || DATA_IMPORT.equals(target)) {
             String pkg = copy.get("target_package");
-            if (pkg != null && !pkg.isEmpty() && !HOST.equals(pkg)) invalid();
-            copy.put("target_package", HOST);
+            boolean named = pkg != null && !pkg.isEmpty();
+            if (named && !ps.reso.instaeclipse.utils.core.CommonUtils.SUPPORTED_PACKAGES.contains(pkg)) invalid();
+            // The broker replaces this with the verified caller package; HOST is only the default.
+            copy.put("target_package", named ? pkg : HOST);
+        }
+        if (IMPORT.equals(target)) {
             String action = copy.get("broadcast_action");
             String importAction = BuildConfig.APPLICATION_ID + ".ACTION_IMPORT_CONFIG";
             String restoreAction = BuildConfig.APPLICATION_ID + ".ACTION_RESTORE_SETTINGS";
             if (action != null && !action.isEmpty() && !action.equals(importAction) && !action.equals(restoreAction)) invalid();
             copy.put("broadcast_action", action == null || action.isEmpty() ? importAction : action);
-        } else if (DATA_IMPORT.equals(target)) {
-            String pkg = copy.get("target_package");
-            if (pkg != null && !pkg.isEmpty() && !HOST.equals(pkg)) invalid();
-            copy.put("target_package", HOST);
         } else if (EXPORT.equals(target)) {
             String json = copy.get("json_content");
             jsonObject(json, MAX_CONFIG_CHARS);
@@ -105,10 +110,13 @@ public final class BrokerPayload {
             if (copy.containsKey("lng")) coordinate(copy.get("lng"), 180);
         } else if (FRAME.equals(target)) {
             DownloadRequest original = request(copy.get(FRAME_REQUEST));
-            // Always uses the best exposed video; existing download prefs and snapshots unchanged.
+            // This explicit action always uses the sharpest H.264 video, and another codec only when
+            // there is none: some phones' AV1/VP9 software decoders hand Android's frame reader
+            // pictures with the color channels mixed up. Existing video-download preferences and
+            // their request snapshots remain unchanged.
             copy.put(FRAME_REQUEST, new DownloadRequest(original.mediaId, original.owner,
                     original.filename, original.manifest, original.direct,
-                    new DownloadRequest.Options(0, false, false), original.audio).toJson());
+                    new DownloadRequest.Options(0, true, true), original.audio).toJson());
         }
         return Collections.unmodifiableMap(copy);
     }

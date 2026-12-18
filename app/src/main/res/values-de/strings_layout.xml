@@ -3,7 +3,6 @@
     <string name="feat_group_social">Sozial</string>
     <string name="menu_feed">Feed</string>
     <string name="menu_navigation">Navigation</string>
-    <string name="menu_reels_stories">Reels &amp; Storys</string>
     <string name="menu_messages">Nachrichten</string>
     <string name="menu_post_menu">Beitragsmenü &amp; Uploads</string>
     <string name="menu_likes_comments">Likes &amp; Kommentare</string>
@@ -16,5 +15,4 @@
     <string name="menu_reels">Reels</string>
     <string name="menu_stories">Storys</string>
     <string name="nav_tab_order_changed">Tab-Reihenfolge geändert</string>
-    <string name="menu_quality">Qualität</string>
 </resources>

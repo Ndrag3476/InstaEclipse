@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.misc;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -8,13 +9,12 @@ import org.luckypray.dexkit.result.MethodData;
 import java.lang.reflect.Method;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.Xposed.Module;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 public class DisableStoryFlippingHook {
 
@@ -44,13 +44,12 @@ public class DisableStoryFlippingHook {
 
     private void findAndHookMethod(DexKitBridge bridge) {
         try {
-            // story item finished → advance callback on ReelViewerFragment.
+            // Step 1: the "story item finished → advance" callback on ReelViewerFragment.
             // IG 452+: typed A1L(ReelItem)V holding the "end_scene" check; the (Object)V
             // interface method became a bare bridge to it, and the progress callback also calls
             // it at 100%, so hooking it covers both paths.
             String rvf = "instagram.features.stories.fragment.ReelViewerFragment";
-            List<MethodData> methods = DexKitQueryCache.findMethod(bridge, 
-                    FindMethod.create().matcher(
+            List<MethodData> methods = DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(
                             MethodMatcher.create()
                                     .declaredClass(rvf)
                                     .paramTypes("com.instagram.model.reels.ReelItem")
@@ -60,8 +59,7 @@ public class DisableStoryFlippingHook {
             );
             // IG <=451: the (Object)V interface method itself held the body.
             if (methods.isEmpty()) {
-                methods = DexKitQueryCache.findMethod(bridge, 
-                        FindMethod.create().matcher(
+                methods = DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(
                                 MethodMatcher.create()
                                         .declaredClass(rvf)
                                         .paramTypes("java.lang.Object")
@@ -71,18 +69,39 @@ public class DisableStoryFlippingHook {
                 );
             }
 
+            // IG 458+: "end_scene" moved into an enum constant, so the typed callback no longer
+            // holds the literal. It is still the only (ReelItem)V on the fragment that opens the
+            // "comment" scene and null-checks "userSession".
             if (methods.isEmpty()) {
-                ModuleLog.line("(InstaEclipse | StoryFlipping): ❌ story-advance method not found (end_scene / userSession).");
+                methods = DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(
+                                MethodMatcher.create()
+                                        .declaredClass(rvf)
+                                        .paramTypes("com.instagram.model.reels.ReelItem")
+                                        .returnType("void")
+                                        .usingStrings("comment", "userSession")
+                        )
+                );
+                if (methods.size() > 1) {
+                    ModuleLog.line("(InstaEclipse | StoryFlipping): ⚠️ " + methods.size()
+                            + " story-advance candidates, not guessing");
+                    return;
+                }
+            }
+
+            if (methods.isEmpty()) {
+                ModuleLog.line("(InstaEclipse | StoryFlipping): ❌ story-advance method not found (end_scene / userSession / comment).");
+                ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setMissing("DisableStoryFlipping", "story-advance method not found");
                 return;
             }
 
+            // Step 2: Hook the correct method
             for (MethodData method : methods) {
                 try {
                     Method targetMethod = method.getMethodInstance(Module.hostClassLoader);
                     DexKitCache.saveMethod("StoryFlipping", targetMethod);
                     XposedBridge.hookMethod(targetMethod, HOOK);
-
                     ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("DisableStoryFlipping");
+
                     ModuleLog.line("(InstaEclipse | StoryFlipping): ✅ Hooked (dynamic check): " +
                             method.getClassName() + "." + method.getName());
                     return;

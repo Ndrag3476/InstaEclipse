@@ -7,8 +7,8 @@ import org.luckypray.dexkit.result.MethodData;
 
 import java.lang.reflect.Method;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
@@ -45,7 +45,7 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  */
 public final class ExploreNoPersonalizationHook {
 
-    private static final String TAG = "(IE|ExploreNoPersonalization) ";
+    private static final String TAG = "(InstaEclipse | ExploreNoPersonalization) ";
     private static final String CACHE_KEY = "ExploreNoPersonalization_builder";
     private static final String SETTER_CACHE_KEY = "ExploreNoPersonalization_setter";
     private static final String ANCHOR = "is_nonpersonalized_explore";
@@ -60,9 +60,12 @@ public final class ExploreNoPersonalizationHook {
             if (installArgFlip(bridge, cl)) return;
 
             ModuleLog.line(TAG + "❌ explore request builder not found for \"" + ANCHOR + "\"");
+            FeatureStatusTracker.setMissing("ExploreNoPersonalization", "the Explore request was not found in this Instagram version");
+            return;
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
         }
+        FeatureStatusTracker.setBroken("ExploreNoPersonalization", "the Explore request could not be hooked");
     }
 
     /**

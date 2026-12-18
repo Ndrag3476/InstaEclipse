@@ -40,16 +40,16 @@ public class ModulePreferencePolicyTest {
         assertFalse(ModuleReplies.isPreferenceUpdate(STRING, "downloaderCustomPath", atLimit + "x"));
     }
 
-    @Test public void spoofedPictureAloneMayExceedTheStringLimitAndMustBeBase64() {
-        String picture = "A".repeat(60 * 1024);
-        assertTrue(ModuleReplies.isPreferenceUpdate(STRING, "spoofAvatar", picture));
-        assertTrue(ModuleReplies.isPreferenceUpdate(STRING, "spoofAvatar", ""));
-        assertFalse(ModuleReplies.isPreferenceUpdate(STRING, "spoofBio", picture));
-        assertFalse(ModuleReplies.isPreferenceUpdate(STRING, "spoofAvatar", "not base64!"));
-        assertFalse(ModuleReplies.isPreferenceUpdate(STRING, "spoofAvatar",
-                "A".repeat(ps.reso.instaeclipse.utils.profile.SpoofAvatar.MAX_CHARS + 1)));
-        assertTrue(ModuleReplies.isPreferenceUpdate(STRING, "spoofName", "Name"));
-        assertTrue(ModuleReplies.isPreferenceUpdate(STRING, "spoofUsername", "user"));
+    @Test public void aProfilePictureFitsEverywhereItTravels() {
+        String photo = "A".repeat(ps.reso.instaeclipse.utils.profile.SpoofAvatar.MAX_CHARS);
+        assertTrue(ModuleReplies.isPreferenceUpdate(STRING, "spoofAvatar", photo));
+        assertFalse(ModuleReplies.isPreferenceUpdate(STRING, "spoofAvatar", photo + "A"));
+        java.util.Map<String, Object> settings = new java.util.HashMap<>();
+        settings.put("spoofAvatar", photo);
+        settings.put("__ts_spoofAvatar", 5L);
+        assertEquals(settings, ps.reso.instaeclipse.utils.core.PrefsMerge.exportForInstagram(settings));
+        assertEquals(photo, ps.reso.instaeclipse.utils.backup.SettingsRestore
+                .parse("{\"spoofAvatar\":\"" + photo + "\"}").get("spoofAvatar"));
     }
 
     @Test public void downloaderModeParticipatesInBooleanSchemaAndUpdates() {

@@ -3,7 +3,6 @@ package ps.reso.instaeclipse.utils.core;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Binder;
@@ -12,24 +11,26 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import java.util.HashMap;
 import java.util.Map;
 
 /**
  * Lives in the companion app. Instagram -> companion settings sync: the hooked Instagram process
- * calls {@link #METHOD_PUSH} with its settings (plus their {@code __igts_} / {@code __applied_}
- * stamps) at startup and after every change in its menu; the companion's {@code instaeclipse_cache}
- * is updated per {@link PrefsMerge} (newer change wins).
+ * calls {@link #METHOD_PUSH} with its settings (and their {@code __igts_} / {@code __applied_}
+ * stamps) at startup and after every change made in its own menu, and the companion's
+ * {@code instaeclipse_cache} is updated per {@link PrefsMerge} (newer change wins). With several
+ * Instagrams it follows the one picked on Home, see {@link InstagramCopies}.
  *
- * <p>Unlike the {@code ACTION_REQUEST_PREFS} round trip, this works when the companion isn't
- * running (the call starts it) and doesn't need Instagram alive and unfrozen when the companion
- * opens. Only supported Instagram packages may call it (uid checked via the binder).
+ * <p>Unlike the {@code ACTION_REQUEST_PREFS} round trip, this works when the companion is not
+ * running (the call starts it) and doesn't depend on Instagram being alive and unfrozen when the
+ * companion opens. Only supported Instagram packages may call it (uid checked via the binder).
  */
 public class PrefsSyncProvider extends ContentProvider {
 
     public static final String AUTHORITY = CommonUtils.MY_PACKAGE_NAME + ".prefsync";
     public static final Uri URI = Uri.parse("content://" + AUTHORITY);
     public static final String METHOD_PUSH = "push";
+    /** Instagram reads the companion's settings (+ {@code __ts_} stamps); no secrets. */
+    public static final String METHOD_PULL = "pull";
     public static final String RESULT_UPDATED = "updated";
     private static final int MAX_ENTRIES = 2000;
 
@@ -41,38 +42,43 @@ public class PrefsSyncProvider extends ContentProvider {
     @Nullable
     @Override
     public Bundle call(@NonNull String method, @Nullable String arg, @Nullable Bundle extras) {
+        if (METHOD_PULL.equals(method)) return pull();
         if (!METHOD_PUSH.equals(method) || extras == null) return null;
         Context ctx = getContext();
-        if (IpcSecurity.supportedCallerPackage(ctx, Binder.getCallingUid()) == null) {
+        String caller = IpcSecurity.supportedCallerPackage(ctx, Binder.getCallingUid());
+        if (caller == null) {
             throw new SecurityException("caller is not a supported Instagram package");
         }
         if (extras.size() > MAX_ENTRIES) return null;
+        SupportMemory.remember(ctx, caller, extras);
 
-        Map<String, Object> incoming = new HashMap<>();
-        for (String key : extras.keySet()) {
-            Object v = extras.get(key);
-            if (PrefsMerge.isSharedSetting(key, v) || PrefsMerge.isSharedStamp(key, v)) incoming.put(key, v);
-        }
-
-        int updated;
-        synchronized (PrefsSyncProvider.class) {
-            SharedPreferences cache = CommonUtils.companionCache(ctx);
-            Map<String, Object> changes = PrefsMerge.select(incoming, cache.getAll());
-            updated = changes.size();
-            if (updated > 0) {
-                SharedPreferences.Editor e = cache.edit();
-                for (Map.Entry<String, Object> c : changes.entrySet()) {
-                    Object v = c.getValue();
-                    if (v instanceof Boolean) e.putBoolean(c.getKey(), (Boolean) v);
-                    else if (v instanceof Integer) e.putInt(c.getKey(), (Integer) v);
-                    else if (v instanceof String) e.putString(c.getKey(), (String) v);
-                }
-                e.commit();
-            }
-        }
+        int updated = InstagramCopies.received(ctx, caller, extras);
         Bundle result = new Bundle();
         result.putInt(RESULT_UPDATED, updated);
         return result;
+    }
+
+    /**
+     * Companion -> Instagram settings for frameworks without (or before) remote preferences.
+     * Same caller check as push (trusted Instagram package, signer-pinned by CompanionBridge).
+     * Read-only: nothing the caller sends is used.
+     */
+    private Bundle pull() {
+        Context ctx = getContext();
+        String caller = IpcSecurity.supportedCallerPackage(ctx, Binder.getCallingUid());
+        if (caller == null) {
+            throw new SecurityException("caller is not a supported Instagram package");
+        }
+        Map<String, Object> export = InstagramCopies.exportFor(ctx, caller);
+        Bundle out = new Bundle();
+        for (Map.Entry<String, Object> e : export.entrySet()) {
+            Object v = e.getValue();
+            if (v instanceof Boolean) out.putBoolean(e.getKey(), (Boolean) v);
+            else if (v instanceof Integer) out.putInt(e.getKey(), (Integer) v);
+            else if (v instanceof Long) out.putLong(e.getKey(), (Long) v);
+            else if (v instanceof String) out.putString(e.getKey(), (String) v);
+        }
+        return out;
     }
 
     @Nullable

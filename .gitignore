@@ -16,9 +16,18 @@
 local.properties
 /app/release
 /app/debug
-/.claude
 /APK
-.mcp.json
-win.xml
-*.hprof
-*.uiautomator.xml
+
+# Release signing material (never commit)
+*.jks
+*.keystore
+keystore.b64
+
+# Python bytecode (tools/)
+__pycache__/
+*.pyc
+*.p12
+*.bks
+*.pem
+*.key
+key.properties

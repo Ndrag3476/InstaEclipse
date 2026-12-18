@@ -3,11 +3,8 @@ name: Build Debug APK
 on:
   push:
     branches:
-      - main  # Trigger workflow on pushes to the main branch
-      - 0.4
-  pull_request:
-    branches:
-      - main  # Trigger workflow on pull requests to the main branch
+      - main
+  pull_request:          # every pull request, whatever its target branch
   workflow_dispatch:  # Allow manual triggering via the GitHub Actions UI
 
 concurrency:
@@ -21,19 +18,28 @@ jobs:
     steps:
       # Step 1: Check out the repository
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      # Step 2: Set up JDK 17 (also caches Gradle dependencies/wrapper)
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      # The baked seed must match DexQuery's runtime-fingerprint key format; a stale seed is
+      # either silently ignored (cold first launch) or, worse, predates the collision fix.
+      - name: DexKit seed schema check
+        run: python3 .github/scripts/check-dex-seed.py
+
+      # In-Instagram menu search index must match DialogUtils (generated).
+      - name: Menu search index check
+        run: python3 tools/menu/gen_menu_index.py --check
+
+      # Step 2: Set up JDK 21 (also caches Gradle dependencies/wrapper; LSPatch patcher jar is Java 21 bytecode)
+      - name: Set up JDK 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: 'zulu'
-          java-version: '17'
+          java-version: '21'
           cache: 'gradle'
 
       # Step 3: Set up Android SDK
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           packages: 'platform-tools'  # the old 'tools' package no longer exists
 
@@ -41,17 +47,62 @@ jobs:
       - name: Grant execute permission to gradlew
         run: chmod +x ./gradlew
 
+      # Robolectric's android-all jars: cached between runs and prefetched with retries, so a
+      # flaky Maven Central download can't fail every Robolectric test (see the script).
+      - name: Cache Robolectric SDK jars
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented
+          key: robolectric-android-all-${{ hashFiles('.github/scripts/prefetch-robolectric.sh') }}
+
+      - name: Prefetch Robolectric SDK jars
+        run: bash .github/scripts/prefetch-robolectric.sh
+
       # Step 5: Run unit tests before building
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest
 
-      # Step 6: Build the debug APK
+      # Assertion messages and captured stdout (e.g. the a11y audit's problem list)
+      # live in the JUnit XML, not the Gradle console; surface them on failure.
+      - name: Show failing test details
+        if: failure()
+        run: python3 .github/scripts/print-test-failures.py
+
+      # Record pass/fail/skip counts for the regression baseline, even when tests fail.
+      - name: Unit test counts
+        if: always()
+        run: python3 .github/scripts/test-summary.py app/build/test-results
+
+      # Step 6: Build the debug APK, signed with a debug key made for this run. The release key
+      # stays out of this workflow: a debuggable APK must never be able to replace a real install.
       - name: Build Debug APK
         run: ./gradlew assembleDebug
 
+      # Catches calls that do not exist on Android 9, the oldest version we support.
+      - name: Lint
+        run: ./gradlew lintRelease
+
+      # 16 KB-page devices (Android 15+) can't load native libs with 4 KB-aligned segments.
+      # API 102 packaging gate: no legacy Xposed API, correct META-INF/xposed metadata.
+      - name: API 102 APK scan
+        run: python3 .github/scripts/check-api102-apk.py app/build/outputs/apk/debug/*.apk
+
+      - name: Check native libs are 16 KB aligned
+        run: bash .github/scripts/check-native-alignment.sh app/build/outputs/apk/debug/*.apk
+
+      # API 102 packaging gate: no legacy Xposed API, correct META-INF/xposed metadata.
+      - name: Scan APK for API 102 packaging
+        run: python3 .github/scripts/scan-apk.py app/build/outputs/apk/debug/*.apk
+
+      - name: Show debug APK signer
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk | tee "$RUNNER_TEMP/signer.txt"
+          grep -q "CN=Android Debug" "$RUNNER_TEMP/signer.txt" || { echo "::error::the debug APK isn't signed with a debug key"; exit 1; }
+
       # Step 7: Upload the debug APK as an artifact
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/app-debug.apk

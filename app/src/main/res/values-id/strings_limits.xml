@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">Nonaktif</string>
+    <string name="ig_minutes">%1$d mnt</string>
+    <string name="ig_focus_schedule">Jadwal fokus</string>
+    <string name="ig_focus_schedule_desc">Pada jam ini hanya pesan yang berfungsi. Jadwal tidak bisa diubah saat berjalan.</string>
+    <string name="ig_focus_schedule_until">Hanya pesan sampai %1$s</string>
+    <string name="ig_focus_schedule_from">Dari</string>
+    <string name="ig_focus_schedule_to">Sampai</string>
+    <string name="ig_focus_schedule_invalid">Pilih minimal satu hari dan dua waktu yang berbeda</string>
+    <string name="ig_reels_limit">Batas Reels</string>
+    <string name="ig_reels_break">Lama istirahat</string>
+    <string name="ig_reels_break_title">Waktunya istirahat</string>
+    <string name="ig_reels_break_message">Kamu mencapai batas Reels. Reels terbuka lagi dalam %1$s.</string>
+    <string name="ig_reels_break_back">Reels terbuka lagi dalam %1$s</string>
+    <string name="ig_export_media_missing">File ini tidak bisa disimpan</string>
+    <string name="ig_export_media_partly">%1$d file disimpan, %2$d tidak bisa disimpan</string>
+    <string name="ig_reels_limit_by_count">Batasi jumlah</string>
+    <string name="ig_reels_limit_by_time">Batasi waktu</string>
+    <string name="ig_reels_limit_count_label">Reels</string>
+    <string name="ig_reels_limit_time_label">Waktu menonton</string>
+    <string name="ig_minutes_unit">menit</string>
+    <string name="ig_edge_to_edge">Dari tepi ke tepi (mulai ulang Instagram)</string>
+</resources>

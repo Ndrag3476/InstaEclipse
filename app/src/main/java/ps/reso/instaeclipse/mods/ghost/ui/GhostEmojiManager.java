@@ -37,7 +37,7 @@ public class GhostEmojiManager {
         }
     }
 
-    /** First ImageView in the subtree, depth-first. */
+    /** Recursively finds the first ImageView in the view tree. */
     private static ImageView findImageView(View view) {
         if (view instanceof ImageView iv) return iv;
         if (view instanceof ViewGroup vg) {

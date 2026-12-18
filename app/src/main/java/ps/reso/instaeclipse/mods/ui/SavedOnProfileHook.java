@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.ui;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -17,29 +18,31 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.core.JitGuard;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Saved one tap away on your own profile (#237): a bookmark button in the profile action bar
  * (next to Threads / Options) that opens Instagram's own Saved screen.
  *
  * Opening Saved reuses exactly what instagram://saved does: SavedUrlHandlerActivity (class name
- * kept by R8) builds the Saved fragment with a static (session, String, boolean, boolean[, boolean])
- * factory (455 appended a trailing boolean) and shows it with a static (Fragment, FragmentActivity,
- * session) navigator or a make/push/commit navigator pulled from that handler method's invokes. The
- * own profile is the one whose action bar has the create (+) button.
+ * kept by R8) builds the Saved fragment with a static (session, String, boolean, boolean) factory
+ * and shows it with a static (Fragment, FragmentActivity, session) navigator; both are taken from
+ * that method's invokes. The own profile is the one whose action bar has the create (+) button.
  */
 public class SavedOnProfileHook {
-    private static final String TAG = "(IE|SavedProfile) ";
-    private static final String HANDLER = "com.instagram.urlhandlers.saved.SavedUrlHandlerActivity";
+    private static final String TAG = "(InstaEclipse | SavedProfile) ";
+    // IG 457 moved the handler into com.instagram.save.*; older builds keep the first name.
+    private static final String[] HANDLERS = {
+            "com.instagram.save.urlhandlers.saved.SavedUrlHandlerActivity",
+            "com.instagram.urlhandlers.saved.SavedUrlHandlerActivity",
+    };
     private static final String FRAGMENT = "com.instagram.profile.fragment.UserDetailFragment";
     private static final String SESSION = "com.instagram.common.session.UserSession";
     private static final String BTN_TAG = "ie_saved_profile_btn";
@@ -53,8 +56,13 @@ public class SavedOnProfileHook {
     public void install(DexKitBridge bridge, ClassLoader cl) {
         if (!FeatureFlags.savedOnProfile) return; // applies after an Instagram restart
         try {
-            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                    .declaredClass(HANDLER).paramCount(3)))) {
+            java.util.List<MethodData> handlerMethods = new java.util.ArrayList<>();
+            for (String handler : HANDLERS) {
+                handlerMethods.addAll(DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                        .declaredClass(handler).paramCount(3))));
+                if (!handlerMethods.isEmpty()) break;
+            }
+            for (MethodData md : handlerMethods) {
                 for (MethodData inv : md.getInvokes()) {
                     if (!inv.isMethod()) continue;
                     Method m;
@@ -71,13 +79,7 @@ public class SavedOnProfileHook {
                     }
                     if (p.length == 2 && Activity.class.isAssignableFrom(p[0]) && m.getReturnType() != void.class
                             && !m.getReturnType().isPrimitive()) { navMake = m; continue; }
-                    // 455+: the Saved-fragment factory gained a trailing boolean, so the shape is
-                    // (session, String, boolean, boolean[, boolean]) -> Fragment. Accept 4 or 5
-                    // params as long as p[1] is the collection String and the tail is all booleans.
-                    if ((p.length == 4 || p.length == 5) && p[1] == String.class
-                            && p[2] == boolean.class && p[3] == boolean.class
-                            && (p.length == 4 || p[4] == boolean.class)
-                            && fragment.isAssignableFrom(m.getReturnType())) factory = m;
+                    if (isSavedFactory(p, m.getReturnType(), fragment)) factory = m;
                     else if (p.length == 3 && p[0] == fragment && Activity.class.isAssignableFrom(p[1])
                             && m.getReturnType() == void.class) {
                         navigator = m;
@@ -131,6 +133,23 @@ public class SavedOnProfileHook {
         }
     }
 
+    /** Saved fragment factory: (session, String userId, boolean...) -> Fragment. IG <= 452 takes
+     *  two flags (profile tab, modal); IG 457 adds a third (collections only). */
+    static boolean isSavedFactory(Class<?>[] p, Class<?> ret, Class<?> fragment) {
+        if (p.length < 4 || p.length > 5 || p[1] != String.class) return false;
+        for (int i = 2; i < p.length; i++) if (p[i] != boolean.class) return false;
+        return fragment.isAssignableFrom(ret);
+    }
+
+    /** Arguments for a plain (non-modal, full) Saved screen. */
+    static Object[] savedFactoryArgs(Object session, int paramCount) {
+        Object[] a = new Object[paramCount];
+        a[0] = session;
+        a[1] = null;
+        for (int i = 2; i < paramCount; i++) a[i] = Boolean.FALSE;
+        return a;
+    }
+
     private static boolean isProfileFragment(Object f) {
         for (Class<?> c = f.getClass(); c != null && c != Object.class; c = c.getSuperclass())
             if (c.getName().equals(FRAGMENT)) return true;
@@ -175,7 +194,7 @@ public class SavedOnProfileHook {
     private static Object findSession(Object o, int depth) {
         java.util.List<Object> next = new java.util.ArrayList<>();
         for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass())
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+            for (Field f : c.getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                 try {
                     f.setAccessible(true);
@@ -201,13 +220,7 @@ public class SavedOnProfileHook {
                 ModuleLog.line(TAG + "⚠️ session=" + session + " activity=" + act);
                 return;
             }
-            // (session, collectionId=null, then all-false booleans); the factory grew a trailing
-            // boolean on 455, so size the argument list to the resolved method rather than hardcode it.
-            Class<?>[] fp = factory.getParameterTypes();
-            Object[] args = new Object[fp.length];
-            args[0] = session;
-            for (int i = 2; i < fp.length; i++) args[i] = Boolean.FALSE;
-            Object saved = factory.invoke(null, args);
+            Object saved = factory.invoke(null, savedFactoryArgs(session, factory.getParameterCount()));
             if (navMake != null) {
                 Object nav = navMake.invoke(null, act, session);
                 navPush.invoke(nav, null, saved);

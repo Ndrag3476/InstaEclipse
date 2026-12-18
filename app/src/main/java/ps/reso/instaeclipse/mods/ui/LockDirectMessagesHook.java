@@ -17,8 +17,8 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
@@ -45,7 +45,7 @@ public class LockDirectMessagesHook {
     public void install(ClassLoader classLoader) {
         // ModalActivity (a thread/inbox opened full-screen) fires onResume. The DM inbox TAB lives
         // inside InstagramMainActivity, whose onCreate is obfuscated/inherited (a literal hook
-        // fails) — so main is covered from UIHookManager.setupHooks via watchActivity() instead.
+        // fails) - so main is covered from UIHookManager.setupHooks via watchActivity() instead.
         XC_MethodHook start = new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                 watchActivity((Activity) param.thisObject);
@@ -54,11 +54,11 @@ public class LockDirectMessagesHook {
         try {
             XposedHelpers.findAndHookMethod("com.instagram.modal.ModalActivity",
                     classLoader, "onResume", start);
-        } catch (Throwable t) { ModuleLog.line("(IE|LockDMs) ⚠️ modal onResume: " + t.getMessage()); }
+        } catch (Throwable t) { ModuleLog.line("(InstaEclipse | LockDMs) ⚠️ modal onResume: " + t.getMessage()); }
         // Reflect status at startup (the gate only runs when the inbox opens, so mark it hooked
-        // now when armed — otherwise the load toast shows a ❌ even though it works).
-        if (FeatureFlags.lockDirectMessages) FeatureStatusTracker.setHooked("LockDirectMessages");
-        ModuleLog.line("(IE|LockDMs) ✅ installed");
+        // now when armed - otherwise the load toast shows a ❌ even though it works).
+        FeatureStatusTracker.setHooked("LockDirectMessages");
+        ModuleLog.line("(InstaEclipse | LockDMs) ✅ installed");
     }
 
     /** Entry point usable from any activity hook (e.g. UIHookManager.setupHooks for the main tab). */
@@ -80,7 +80,7 @@ public class LockDirectMessagesHook {
         searchBarId    = r.getIdentifier("direct_inbox_action_bar", "id", pkg);
         nullStateId    = r.getIdentifier("inbox_refreshable_thread_list_recyclerview", "id", pkg);
         threadHeaderId = r.getIdentifier("direct_thread_header", "id", pkg);
-        ModuleLog.probe("(IE|LockDMs|PROBE) ids searchBar=" + searchBarId + " nullState=" + nullStateId
+        ModuleLog.probe("(InstaEclipse | LockDMs | PROBE) ids searchBar=" + searchBarId + " nullState=" + nullStateId
                 + " threadHeader=" + threadHeaderId);
     }
 
@@ -88,13 +88,13 @@ public class LockDirectMessagesHook {
         try {
             registerAppLockLifecycle(a);
             // Whole-app lock (#182 extension): gate the entire app the moment any screen shows while
-            // locked — takes priority over the DM-only gate. Same passcode as Lock DMs.
+            // locked - takes priority over the DM-only gate. Same passcode as Lock DMs.
             if (FeatureFlags.lockWholeApp && !appUnlockedThisSession
                     && FeatureFlags.lockDirectPasscode != null && !FeatureFlags.lockDirectPasscode.isEmpty()) {
                 showOverlay(a, true);
             }
             ensureIds(a);
-            ModuleLog.probe("(IE|LockDMs|PROBE) armed flag=" + FeatureFlags.lockDirectMessages
+            ModuleLog.probe("(InstaEclipse | LockDMs | PROBE) armed flag=" + FeatureFlags.lockDirectMessages
                     + " passLen=" + (FeatureFlags.lockDirectPasscode == null ? -1 : FeatureFlags.lockDirectPasscode.length())
                     + " unlocked=" + unlockedThisSession);
             final View decor = a.getWindow().getDecorView();
@@ -114,7 +114,7 @@ public class LockDirectMessagesHook {
             });
             gateIfInbox(a);
         } catch (Throwable t) {
-            ModuleLog.line("(IE|LockDMs) ⚠️ watch: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | LockDMs) ⚠️ watch: " + t.getMessage());
         }
     }
 
@@ -131,7 +131,12 @@ public class LockDirectMessagesHook {
                 @Override public void onActivityResumed(Activity act) {
                     if (!FeatureFlags.lockWholeApp || appUnlockedThisSession) return;
                     if (FeatureFlags.lockDirectPasscode == null || FeatureFlags.lockDirectPasscode.isEmpty()) return;
-                    try { act.runOnUiThread(() -> showOverlay(act, true)); } catch (Throwable ignored) {}
+                    try {
+                        act.runOnUiThread(() -> showOverlay(act, true));
+                    } catch (Throwable t) {
+                        // The app stays usable without the lock screen: say so instead of failing open silently.
+                        ModuleLog.line("(InstaEclipse | AppLock) ❌ lock screen not shown on " + act.getClass().getName() + ": " + t);
+                    }
                 }
                 @Override public void onActivityStarted(Activity act) { appStartedActivities++; }
                 @Override public void onActivityStopped(Activity act) {
@@ -144,7 +149,10 @@ public class LockDirectMessagesHook {
                 @Override public void onActivityDestroyed(Activity act) {}
             });
             appLockLifecycleRegistered = true;
-        } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | AppLock) ❌ whole-app lock not registered: " + t);
+            FeatureStatusTracker.setBroken("LockWholeApp");
+        }
     }
 
     /** True when the DM inbox is on screen (and not a thread). */
@@ -167,7 +175,7 @@ public class LockDirectMessagesHook {
         long now = System.currentTimeMillis();
         if (now - lastGateLog > 1500) {
             lastGateLog = now;
-            ModuleLog.probe("(IE|LockDMs|PROBE) gate act=" + a.getClass().getSimpleName()
+            ModuleLog.probe("(InstaEclipse | LockDMs | PROBE) gate act=" + a.getClass().getSimpleName()
                     + " onThread=" + onThread + " searchBar=" + sb + " nullState=" + ns);
         }
         if (!onInbox) return false;
@@ -238,13 +246,13 @@ public class LockDirectMessagesHook {
         code.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         code.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         code.setSingleLine(true);
-        code.setHint("Passcode");
+        code.setHint(I18n.t(a, R.string.ig_lock_passcode_hint));
         code.setTextColor(Color.WHITE);
         code.setHintTextColor(Color.parseColor("#8E8E93"));
         code.setGravity(Gravity.CENTER);
         code.setTextSize(20);
         code.setLetterSpacing(0.15f);
-        // Size the box to a few digits and centre it — no wide empty passcode bar.
+        // Size the box to a few digits and centre it - no wide empty passcode bar.
         code.setEms(6);
         code.setMinWidth(0);
         code.setMinimumWidth(0);
@@ -290,7 +298,7 @@ public class LockDirectMessagesHook {
             }
         };
         unlock.setOnClickListener(v -> attempt.run());
-        // Keyboard "Done" also submits — so the unlock never depends on a button the keyboard hides.
+        // Keyboard "Done" also submits - so the unlock never depends on a button the keyboard hides.
         code.setOnEditorActionListener((v, actionId, ev) -> {
             if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) { attempt.run(); return true; }
             return false;
@@ -301,7 +309,7 @@ public class LockDirectMessagesHook {
         col.addView(code);
         col.addView(error);
         col.addView(unlock);
-        // Wrapper fills the viewport (via fillViewport) and centers the card — so the card itself
+        // Wrapper fills the viewport (via fillViewport) and centers the card - so the card itself
         // stays at its content height instead of the ScrollView stretching it to full screen.
         FrameLayout inner = new FrameLayout(a);
         inner.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
@@ -348,13 +356,13 @@ public class LockDirectMessagesHook {
     @android.annotation.SuppressLint("MissingPermission") // runs in Instagram, which holds USE_BIOMETRIC
     static void promptBiometric(Activity a, Runnable onSuccess) {
         try {
-            // Use plain literals — our module's R.string ids aren't in Instagram's resource table,
-            // so a.getString(R.string...) throws Resources.NotFoundException in IG's process.
+            // Strings via I18n.t (module resources) - a.getString(R.string...) would miss our
+            // resource table in IG's process. English fallbacks live in I18n.fallbackLabel.
             android.hardware.biometrics.BiometricPrompt prompt =
                     new android.hardware.biometrics.BiometricPrompt.Builder(a)
-                            .setTitle("Unlock Instagram")
-                            .setDescription("Unlock with your fingerprint")
-                            .setNegativeButton("Use passcode", a.getMainExecutor(), (d, w) -> {})
+                            .setTitle(I18n.t(a, R.string.ig_lock_biometric_title))
+                            .setDescription(I18n.t(a, R.string.ig_lock_biometric_description))
+                            .setNegativeButton(I18n.t(a, R.string.ig_lock_biometric_negative), a.getMainExecutor(), (d, w) -> {})
                             .build();
             prompt.authenticate(new android.os.CancellationSignal(), a.getMainExecutor(),
                     new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
@@ -364,7 +372,7 @@ public class LockDirectMessagesHook {
                         }
                     });
         } catch (Throwable t) {
-            ModuleLog.line("(IE|LockDMs) ⚠️ biometric: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | LockDMs) ⚠️ biometric: " + t.getMessage());
         }
     }
 
@@ -396,37 +404,54 @@ public class LockDirectMessagesHook {
         return PasscodeHasher.hash(passcode, salt);
     }
 
-    private static final int MAX_FAILURES = 5;
-    private static final long LOCKOUT_MS = 30_000;
-    private static int failures;
-    private static long lockedUntil;
+    /** In Instagram's own storage, next to nothing else: never synced and not part of a settings backup. */
+    private static final ps.reso.instaeclipse.utils.core.PasscodeLockout LOCKOUT =
+            new ps.reso.instaeclipse.utils.core.PasscodeLockout(new ps.reso.instaeclipse.utils.core.PasscodeLockout.Store() {
+        private int failures;
+        private long until;
+        private android.content.SharedPreferences file;
+
+        private void load() {
+            if (file != null) return;
+            android.content.Context app = ps.reso.instaeclipse.compat.AndroidAppHelper.currentApplication();
+            if (app == null) return;
+            file = app.getSharedPreferences("instaeclipse_lockout", android.content.Context.MODE_PRIVATE);
+            failures = file.getInt("failures", 0);
+            until = file.getLong("until", 0);
+        }
+        @Override public int failures() { load(); return failures; }
+        @Override public long until() { load(); return until; }
+        @Override public void save(int f, long u) {
+            load();
+            failures = f;
+            until = u;
+            if (file != null) file.edit().putInt("failures", f).putLong("until", u).commit();
+        }
+    });
 
     /** Seconds left in the lockout after too many wrong passcodes, or 0. */
     public static int lockoutSecondsLeft() {
-        long left = lockedUntil - android.os.SystemClock.elapsedRealtime();
+        long left = LOCKOUT.left(android.os.SystemClock.elapsedRealtime());
         return left > 0 ? (int) ((left + 999) / 1000) : 0;
     }
 
     /**
      * Checks a passcode against the stored hash (PBKDF2, or the older salted SHA-256, which is
      * re-hashed with PBKDF2 on the first successful unlock). Five wrong tries lock entry for 30 s;
-     * during the lockout every attempt fails without being checked.
+     * during the lockout every attempt fails without being checked. Restarting Instagram changes neither.
      */
     public static synchronized boolean checkPass(String passcode) {
         if (lockoutSecondsLeft() > 0) return false;
         String salt = FeatureFlags.lockDirectSalt == null ? "" : FeatureFlags.lockDirectSalt;
         if (PasscodeHasher.verify(passcode, salt, FeatureFlags.lockDirectPasscode)) {
-            failures = 0;
+            LOCKOUT.right();
             if (PasscodeHasher.needsUpgrade(FeatureFlags.lockDirectPasscode)) {
                 FeatureFlags.lockDirectPasscode = PasscodeHasher.hash(passcode, salt);
                 ps.reso.instaeclipse.utils.core.SettingsManager.saveAllFlags();
             }
             return true;
         }
-        if (++failures >= MAX_FAILURES) {
-            failures = 0;
-            lockedUntil = android.os.SystemClock.elapsedRealtime() + LOCKOUT_MS;
-        }
+        LOCKOUT.wrong(android.os.SystemClock.elapsedRealtime());
         return false;
     }
 

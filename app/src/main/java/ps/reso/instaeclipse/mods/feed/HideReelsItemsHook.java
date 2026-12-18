@@ -15,12 +15,14 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
+import ps.reso.instaeclipse.utils.core.IgModels;
 import ps.reso.instaeclipse.utils.core.SafeReflect;
+import ps.reso.instaeclipse.utils.core.StringTables;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 
 /**
  * Reels tab filters, applied while the clips list response is parsed so no empty pages appear:
@@ -126,17 +128,30 @@ public class HideReelsItemsHook {
         ModuleLog.line(TAG + (unions > 0 ? "✅" : "❌") + " hooked list=" + lists + " union=" + unions + " dict=" + dicts);
 
         if (unions > 0) {
-            if (FeatureFlags.hideSuggestionsInReels && !netegoClasses.isEmpty())
+            if (!netegoClasses.isEmpty())
                 FeatureStatusTracker.setHooked("HideSuggestionsInReels");
-            if (FeatureFlags.hidePaidPartnerships && PaidPartnershipFilter.isReady())
+            if (PaidPartnershipFilter.isReady())
                 FeatureStatusTracker.setHooked("HidePaidPartnerships");
             if (ReelContentFilter.isReady()) {
-                if (FeatureFlags.hideAiReels) FeatureStatusTracker.setHooked("HideAiReels");
-                if (FeatureFlags.hideReelsByCaption) FeatureStatusTracker.setHooked("HideReelsByCaption");
-                if (FeatureFlags.hideReelsByLanguage) FeatureStatusTracker.setHooked("HideReelsByLanguage");
-                if (FeatureFlags.hideLowViewReels) FeatureStatusTracker.setHooked("HideLowViewReels");
+                FeatureStatusTracker.setHooked("HideAiReels");
+                FeatureStatusTracker.setHooked("HideReelsByCaption");
+                FeatureStatusTracker.setHooked("HideReelsByLanguage");
+                FeatureStatusTracker.setHooked("HideLowViewReels");
             }
         }
+        String reason = "the Reels feed parser was not found in this Instagram version";
+        boolean parsed = unions > 0;
+        unavailable(!(parsed && !netegoClasses.isEmpty()), "HideSuggestionsInReels", reason);
+        unavailable(!(parsed && PaidPartnershipFilter.isReady()), "HidePaidPartnerships", reason);
+        boolean content = parsed && ReelContentFilter.isReady();
+        unavailable(!content, "HideAiReels", reason);
+        unavailable(!content, "HideReelsByCaption", reason);
+        unavailable(!content, "HideReelsByLanguage", reason);
+        unavailable(!content, "HideLowViewReels", reason);
+    }
+
+    private static void unavailable(boolean yes, String key, String reason) {
+        if (yes) FeatureStatusTracker.setMissing(key, reason);
     }
 
     private static boolean shouldDropUnion(Object item) {
@@ -174,7 +189,7 @@ public class HideReelsItemsHook {
         if (cached != null) return cached;
         List<Field> out = new java.util.ArrayList<>();
         for (Field f : SafeReflect.fields(c)) {
-            if (!f.getType().getName().equals("com.instagram.feed.media.Media")) continue;
+            if (!IgModels.isMediaClass(f.getType().getName())) continue;
             if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
             try { f.setAccessible(true); out.add(f); } catch (Throwable ignored) {}
         }
@@ -192,7 +207,7 @@ public class HideReelsItemsHook {
             Class<?> t = f.getType();
             if (t.isPrimitive() || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
             String n = t.getName();
-            if (n.startsWith("java.") || n.equals("com.instagram.feed.media.Media")) continue;
+            if (n.startsWith("java.") || IgModels.isMediaClass(n)) continue;
             try { f.setAccessible(true); out.add(f); } catch (Throwable ignored) {}
         }
         Field[] arr = out.toArray(new Field[0]);
@@ -206,7 +221,7 @@ public class HideReelsItemsHook {
         try {
             for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(
                     MethodMatcher.create().usingEqStrings(List.of(typeName))))) {
-                out.add(md.getClassName());
+                if (!StringTables.withoutTables(List.of(md)).isEmpty()) out.add(md.getClassName());
             }
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ " + typeName + " lookup failed: " + t.getMessage());

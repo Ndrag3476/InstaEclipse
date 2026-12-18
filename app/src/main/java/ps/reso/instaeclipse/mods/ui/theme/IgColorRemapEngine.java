@@ -31,7 +31,6 @@ public final class IgColorRemapEngine {
     // Light theme in light mode: resource id -> corrected color for name-mapped resources whose slot
     // would flip ink/paper (see keepLightPolarity). Null when not in that mode.
     private static volatile SparseIntArray resPolarityFix;
-    private static volatile int moduleUiDepth;
 
     private static volatile int fuzzyBg, fuzzySurface, fuzzyPrimary, fuzzySecondary, fuzzyButton, fuzzyLink, fuzzyDestructive;
     private static volatile boolean fuzzyDarkTheme;
@@ -39,43 +38,7 @@ public final class IgColorRemapEngine {
     private IgColorRemapEngine() {}
 
     public static boolean isBypassing() {
-        return BYPASS_DEPTH.get() > 0 || moduleUiDepth > 0;
-    }
-
-    public static int getModuleUiDepth() {
-        return moduleUiDepth;
-    }
-
-    public static boolean shouldSkipRemap(Object hookTarget) {
-        return isBypassing() || isModuleUiTarget(hookTarget);
-    }
-
-    public static boolean isModuleUiTarget(Object target) {
-        return target instanceof View && isModuleUiView((View) target);
-    }
-
-    public static boolean isModuleUiView(View view) {
-        for (View current = view; current != null; current = parentView(current)) {
-            if (Boolean.TRUE.equals(current.getTag(R.id.tag_module_dialog_root))) return true;
-        }
-        return false;
-    }
-
-    public static void markModuleDialogView(View view) {
-        if (view != null) view.setTag(R.id.tag_module_dialog_root, Boolean.TRUE);
-    }
-
-    private static View parentView(View view) {
-        Object parent = view.getParent();
-        return parent instanceof View ? (View) parent : null;
-    }
-
-    public static void enterModuleUi() {
-        moduleUiDepth++;
-    }
-
-    public static void leaveModuleUi() {
-        if (moduleUiDepth > 0) moduleUiDepth--;
+        return BYPASS_DEPTH.get() > 0;
     }
 
     public static void withBypass(Runnable action) {
@@ -86,6 +49,18 @@ public final class IgColorRemapEngine {
         } finally {
             BYPASS_DEPTH.set(depth - 1);
         }
+    }
+
+    public static boolean isModuleUiView(View view) {
+        for (View current = view; current != null; current = parentView(current)) {
+            if (Boolean.TRUE.equals(current.getTag(R.id.tag_module_dialog_root))) return true;
+        }
+        return false;
+    }
+
+    private static View parentView(View view) {
+        Object parent = view.getParent();
+        return parent instanceof View ? (View) parent : null;
     }
 
     private static void enterBypass() {
@@ -160,15 +135,21 @@ public final class IgColorRemapEngine {
         if (mappedRgb != CACHE_MISS) {
             return (0xFF000000 & color) | (0x00FFFFFF & mappedRgb);
         }
-        // Accent-only recolor never classifies by luminance/hue — a table miss means "leave stock".
+        // Accent-only recolor never classifies by luminance/hue - a table miss means "leave stock".
         if (IgThemeEngine.isAccentOnlyMode()) return color;
         SparseIntArray fuzzy = fuzzyCache;
         if (fuzzy != null) {
-            int cached = fuzzy.get(color, CACHE_MISS);
-            if (cached != CACHE_MISS) return cached;
+            synchronized (fuzzy) {
+                int cached = fuzzy.get(color, CACHE_MISS);
+                if (cached != CACHE_MISS) return cached;
+            }
         }
         int result = remapFuzzy(color);
-        if (fuzzy != null && fuzzy.size() < FUZZY_CACHE_LIMIT) fuzzy.put(color, result);
+        if (fuzzy != null) {
+            synchronized (fuzzy) {
+                if (fuzzy.size() < FUZZY_CACHE_LIMIT) fuzzy.put(color, result);
+            }
+        }
         return result;
     }
 
@@ -305,7 +286,7 @@ public final class IgColorRemapEngine {
         if (cl == null) return;
         try {
             Class<?> cls = cl.loadClass("com.instagram.android.R$color");
-            for (Field field : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+            for (Field field : cls.getDeclaredFields()) {
                 if (field.getType() != int.class || (field.getModifiers() & java.lang.reflect.Modifier.STATIC) == 0) continue;
                 int slot = IgThemeEngine.slotForColorName(field.getName());
                 if (slot < 0) continue;
@@ -399,7 +380,7 @@ public final class IgColorRemapEngine {
 
     /**
      * Light theme in light mode: an original and its replacement must stay on the same side of the
-     * light/dark line — dark ink stays ink, light paper stays paper. Entries that flip (dark text
+     * light/dark line - dark ink stays ink, light paper stays paper. Entries that flip (dark text
      * mapped to a light surface, or a white surface mapped to dark text) are re-pointed at the
      * matching slot of the light palette. Accent/link/destructive colors aren't gray, so they are
      * left alone.

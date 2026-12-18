@@ -14,8 +14,8 @@ import android.view.WindowInsetsController;
 
 import java.lang.reflect.Field;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.mods.ui.UIHookManager;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
@@ -26,7 +26,7 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * Custom Theme: hooks the standard Android resource/color-resolution APIs (Resources.Theme,
  * Resources, Context, TypedArray) plus Activity/PhoneWindow lifecycle, so a custom palette is
  * substituted everywhere Instagram resolves a themed color. Deliberately limited to stable
- * Android SDK surfaces — Instagram's own Compose/React-Native rendering paths need separate,
+ * Android SDK surfaces - Instagram's own Compose/React-Native rendering paths need separate,
  * per-version reverse-engineered hooks and are not covered here.
  */
 public class IgThemeHook {
@@ -35,7 +35,33 @@ public class IgThemeHook {
     private static volatile Field typedArrayAttrsField;
     private static volatile Field typedArrayResourcesField;
 
+    /** True once the color hooks are in; they are only installed when the theme is on at startup. */
+    public static boolean isInstalled() {
+        return installed;
+    }
+
+    /**
+     * Installs the color hooks on demand, for a theme enabled after startup. Safe from the UI:
+     * {@link #install} no-ops when already installed, and every callback is gated on
+     * {@link IgThemeEngine#themeEnabled()} so an installed-but-off theme costs nothing.
+     */
+    public static void ensureInstalled() {
+        if (installed || (!FeatureFlags.customThemeEnabled && !FeatureFlags.themeAccentOnly)) return;
+        ClassLoader loader = ps.reso.instaeclipse.Xposed.Module.hostClassLoader;
+        if (loader == null) return;
+        synchronized (IgThemeHook.class) {
+            if (installed) return;
+            new IgThemeHook().install(loader);
+        }
+    }
+
     public void install(ClassLoader classLoader) {
+        synchronized (IgThemeHook.class) {
+            installLocked(classLoader);
+        }
+    }
+
+    private void installLocked(ClassLoader classLoader) {
         if (installed) return;
         // These hooks sit on very hot framework methods (getColor, resolveAttribute); on some
         // devices (Android 13 / SM-G780G) that makes ART's JIT crash IG, so they are only installed
@@ -248,14 +274,15 @@ public class IgThemeHook {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                 if (IgThemeEngine.isActive() && !IgThemeEngine.isAccentOnlyMode())
-                    param.args[0] = IgThemeEngine.getActivePalette().statusBar;
+                    param.args[0] = ps.reso.instaeclipse.mods.ui.EdgeToEdgeHook.owns(param.thisObject) ? Color.TRANSPARENT : IgThemeEngine.getActivePalette().statusBar;
             }
         };
         XC_MethodHook navHook = new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                 if (IgThemeEngine.isActive() && !IgThemeEngine.isAccentOnlyMode())
-                    param.args[0] = IgThemeEngine.getActivePalette().navigation;
+                    param.args[0] = ps.reso.instaeclipse.mods.ui.EdgeToEdgeHook.owns(param.thisObject)
+                            ? ps.reso.instaeclipse.mods.ui.EdgeToEdgeHook.navigationColor(param.thisObject) : IgThemeEngine.getActivePalette().navigation;
             }
         };
         if (!tryHookPhoneWindow(cl, statusHook, navHook)) tryHookPhoneWindow(null, statusHook, navHook);
@@ -281,7 +308,8 @@ public class IgThemeHook {
         Activity activity = UIHookManager.getCurrentActivity();
         if (activity == null || activity.isFinishing()) return;
         IgThemeEngine.ensureInitialized(activity);
-        if (!FeatureFlags.customThemeEnabled && !FeatureFlags.themeAccentOnly) return;
+        // Without the hooks (theme was off at startup) a recreate shows nothing new.
+        if ((!FeatureFlags.customThemeEnabled && !FeatureFlags.themeAccentOnly) || !installed) return;
         IgColorRemapEngine.ensureBuilt(activity);
         applyWindowColors(activity);
         activity.getWindow().getDecorView().post(activity::recreate);

@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.feed;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -10,13 +11,12 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Limits the home feed to accounts the user follows by forcing the feed/timeline request's
@@ -24,7 +24,7 @@ import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
  *
  * <p>The feed request builder (IG 452: {@code X.02zt.A01}) is found by its "homecoming_all" +
  * "X-IG-PRIMED-FEED-REQUEST" strings. It fills a generic request builder (a parameter, X.03gG on
- * 452) through {@code (String, String)} adders — some add query/body params, others headers.
+ * 452) through {@code (String, String)} adders - some add query/body params, others headers.
  * Every such adder is hooked, but only acts while the feed builder is on the stack
  * (ThreadLocal), so no other API request is touched. If IG skipped the parameter on this code
  * path, it is appended after the builder returns through an adder seen adding a param.
@@ -43,6 +43,8 @@ public class FollowingOnlyFeedHook {
         boolean paramSeen;
         Method paramAdder;
         Object builder;
+        /** Outer builder call when build() nests; restored when this call finishes. */
+        CallState prev;
     }
 
     private static final ThreadLocal<CallState> STATE = new ThreadLocal<>();
@@ -57,11 +59,14 @@ public class FollowingOnlyFeedHook {
     }
 
     public void install(DexKitBridge bridge, ClassLoader classLoader) {
+        if (!ps.reso.instaeclipse.utils.feature.FeatureFlags.followingOnlyFeed
+                && !DexKitCache.isCacheValid()) return;
         Method build = null;
         List<Method> adders = null;
         if (DexKitCache.isCacheValid()) {
             if ("missing".equals(DexKitCache.loadString(CACHE_BUILD))) {
                 ModuleLog.line(TAG + "not available on this version (cached)");
+                FeatureStatusTracker.setMissing("FollowingOnlyFeed");
                 return;
             }
             build = DexKitCache.loadMethod(CACHE_BUILD, classLoader);
@@ -71,25 +76,33 @@ public class FollowingOnlyFeedHook {
         if (build == null || adders == null || adders.isEmpty()) {
             build = findBuildMethod(bridge, classLoader);
             if (build == null) {
-                DexKitCache.saveString(CACHE_BUILD, "missing");
+                DexKitCache.saveMissing(CACHE_BUILD);
                 ModuleLog.line(TAG + "❌ feed request builder not found");
+                FeatureStatusTracker.setMissing("FollowingOnlyFeed");
                 return;
             }
             adders = findAdders(build);
             if (adders.isEmpty()) {
                 ModuleLog.line(TAG + "❌ no param adders on the request builder");
+                FeatureStatusTracker.setMissing("FollowingOnlyFeed");
                 return;
             }
             DexKitCache.saveMethod(CACHE_BUILD, build);
             DexKitCache.saveMethods(CACHE_ADDERS, adders);
         }
         final int builderArg = builderIndex(build);
+        if (builderArg < 0) {
+            ModuleLog.line(TAG + "builder parameter not found");
+            FeatureStatusTracker.setMissing("FollowingOnlyFeed");
+            return;
+        }
 
         XposedBridge.hookMethod(build, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                 if (!FeatureFlags.followingOnlyFeed) return;
                 CallState st = new CallState();
+                st.prev = STATE.get();
                 st.builder = param.args[builderArg];
                 STATE.set(st);
             }
@@ -97,12 +110,12 @@ public class FollowingOnlyFeedHook {
             @Override
             protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                 CallState st = STATE.get();
-                STATE.remove();
+                if (st != null && st.prev != null) STATE.set(st.prev); else STATE.remove();
                 if (st == null || st.paramSeen || st.paramAdder == null || st.builder == null) return;
                 try {
                     st.paramAdder.setAccessible(true);
                     st.paramAdder.invoke(st.builder, KEY, VALUE);
-                    ModuleLog.probe("(IE|FollowingFeed) pagination_source appended");
+                    ModuleLog.probe("(InstaEclipse | FollowingFeed) pagination_source appended");
                 } catch (Throwable t) {
                     ModuleLog.line(TAG + "append failed: " + t);
                 }
@@ -118,7 +131,7 @@ public class FollowingOnlyFeedHook {
                 if (KEY.equals(key)) {
                     st.paramSeen = true;
                     param.args[1] = VALUE;
-                    ModuleLog.probe("(IE|FollowingFeed) pagination_source forced");
+                    ModuleLog.probe("(InstaEclipse | FollowingFeed) pagination_source forced");
                 } else if (st.paramAdder == null && isParamKey(key)) {
                     // Headers are "X-IG-…"-style; body/query params are lower_snake_case.
                     st.paramAdder = (Method) param.method;
@@ -132,15 +145,24 @@ public class FollowingOnlyFeedHook {
     }
 
     private static Method findBuildMethod(DexKitBridge bridge, ClassLoader classLoader) {
-        try {
-            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                    .usingStrings("homecoming_all", "X-IG-PRIMED-FEED-REQUEST")))) {
-                if (md.isConstructor() || md.isStaticInitializer()) continue;
-                Method m = md.getMethodInstance(classLoader);
-                if (builderIndex(m) >= 0) return m;
+        // IG 458 moved the "homecoming_all" default into a small helper the builder calls, so
+        // the builder itself is matched by the header plus the parameter name it writes.
+        String[][] fingerprints = {
+                {"homecoming_all", "X-IG-PRIMED-FEED-REQUEST"},
+                {"pagination_source", "X-IG-PRIMED-FEED-REQUEST"},
+        };
+        for (String[] strings : fingerprints) {
+            try {
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                        .usingStrings(strings)))) {
+                    if (md.isConstructor() || md.isStaticInitializer()) continue;
+                    Method m = md.getMethodInstance(classLoader);
+                    if (builderIndex(m) >= 0) return m;
+                }
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + t);
+                FeatureStatusTracker.lookupFailed();
             }
-        } catch (Throwable t) {
-            ModuleLog.line(TAG + t);
         }
         return null;
     }
@@ -156,13 +178,15 @@ public class FollowingOnlyFeedHook {
     }
 
     private static List<Method> findAdders(Method build) {
-        return adders(build.getParameterTypes()[builderIndex(build)]);
+        int idx = builderIndex(build);
+        if (idx < 0) return List.of();
+        return adders(build.getParameterTypes()[idx]);
     }
 
     /** Every non-static {@code void (String, String)} method declared on the request builder. */
     private static List<Method> adders(Class<?> builder) {
         List<Method> out = new ArrayList<>();
-        for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(builder)) {
+        for (Method m : builder.getDeclaredMethods()) {
             Class<?>[] p = m.getParameterTypes();
             if (m.getReturnType() == void.class && !Modifier.isStatic(m.getModifiers())
                     && p.length == 2 && p[0] == String.class && p[1] == String.class) {

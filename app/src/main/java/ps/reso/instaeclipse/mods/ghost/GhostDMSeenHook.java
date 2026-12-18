@@ -13,15 +13,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.Xposed.Module;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
+import ps.reso.instaeclipse.utils.ghost.GhostSeenBypass;
 import ps.reso.instaeclipse.utils.ghost.ReadReceiptWhitelist;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
+import ps.reso.instaeclipse.utils.core.StringTables;
 
 /**
  * Handles Ghost Mode for Direct Messages (DM) in Instagram.
@@ -39,7 +41,7 @@ import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
  *
  * Whether a queued mutation may reach the server is decided when it is queued (per thread, the
  * latest call wins, like Instagram's own de-duplication): allowed when Hide DM Seen is off at that
- * moment (this also covers the Mark as Read buttons, which turn it off briefly) or the chat is on
+ * moment (this also covers the Mark as Read buttons, which open a GhostSeenBypass) or the chat is on
  * the read receipt whitelist.
  *
  * "Mark chats read on this device" (FeatureFlags.markSeenReadLocally, on by default) picks between
@@ -79,13 +81,13 @@ public class GhostDMSeenHook {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                 // Per-chat whitelist (#227): the sender's first String arg is the thread id
-                // ("mark_thread_seen-" + thread_id on 447/451/452) — let whitelisted chats through.
+                // ("mark_thread_seen-" + thread_id on 447/451/452) - let whitelisted chats through.
                 String threadId = null;
                 for (Object a : param.args) {
                     if (a instanceof String s) { threadId = s; break; }
                 }
                 boolean allow = FORCE_SEND.get() == Boolean.TRUE
-                        || !FeatureFlags.isGhostSeen
+                        || !GhostSeenBypass.blocksSeen()
                         || (threadId != null && ReadReceiptWhitelist.isAllowed(threadId));
                 if (localSeenMode && FeatureFlags.markSeenReadLocally) {
                     // Let Instagram queue it (local read state); the executor hook stops the send.
@@ -105,7 +107,7 @@ public class GhostDMSeenHook {
             }
         };
 
-        // Cache hit — skip DexKit
+        // Cache hit - skip DexKit
         if (DexKitCache.isCacheValid()) {
             Method cached = DexKitCache.loadMethod("GhostSeen", Module.hostClassLoader);
             if (cached != null) {
@@ -123,6 +125,8 @@ public class GhostDMSeenHook {
 
             if (methods.isEmpty()) {
                 ModuleLog.line("(InstaEclipse | GhostModeSeen): ❌ No methods found using 'mark_thread_seen-'");
+                // The executor alone already stops the receipt.
+                if (!localSeenMode) FeatureStatusTracker.setMissing("GhostSeen");
                 return;
             }
 
@@ -180,7 +184,7 @@ public class GhostDMSeenHook {
         try {
             m.setAccessible(true);
             m.invoke(null, args);
-            ModuleLog.line("(InstaEclipse | GhostModeSeen): sent held-back seen for thread " + threadId);
+            ModuleLog.line("(InstaEclipse | GhostModeSeen): sent held-back seen for thread " + ps.reso.instaeclipse.utils.log.LogRedact.id(threadId));
             return true;
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | GhostModeSeen): ⚠️ replay failed: " + t);
@@ -235,7 +239,7 @@ public class GhostDMSeenHook {
                     // "uploaded" and commits the seen state locally.
                     done.invoke(callback, null, null);
                     param.setResult(null);
-                    ModuleLog.line("(InstaEclipse | GhostModeSeen): kept seen local for thread " + threadId);
+                    ModuleLog.line("(InstaEclipse | GhostModeSeen): kept seen local for thread " + ps.reso.instaeclipse.utils.log.LogRedact.id(threadId));
                 } catch (Throwable t) {
                     // Never let the receipt go out because of a failure here.
                     param.setResult(null);
@@ -250,8 +254,8 @@ public class GhostDMSeenHook {
 
     private static Method findExecutor(DexKitBridge bridge) {
         if (bridge == null) return null;
-        List<MethodData> users = DexKitQueryCache.findMethod(bridge, FindMethod.create()
-                .matcher(MethodMatcher.create().usingStrings("xig_direct_item_seen")));
+        // 457+ may serve the name from a shared string table; findUsers covers both.
+        List<MethodData> users = StringTables.findUsers(bridge, "xig_direct_item_seen");
         for (MethodData md : users) {
             Method m = resolve(md);
             if (m != null && isExecutorShape(m)) return m;

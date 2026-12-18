@@ -15,6 +15,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.Set;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -23,7 +25,7 @@ import ps.reso.instaeclipse.utils.download.DownloadEngine;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 
 /** Publishes only engine-verified files. Failed/cancelled copies remove their own partial output. */
-final class DownloadPublisher {
+public final class DownloadPublisher {
     private static final Set<String> MEDIA_ROOTS = new HashSet<>(Arrays.asList("Download", "Downloads",
             "Pictures", "DCIM", "Movies", "Music", "Ringtones", "Alarms", "Notifications", "Podcasts", "Audiobooks"));
 
@@ -66,7 +68,7 @@ final class DownloadPublisher {
         values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
         values.put(MediaStore.MediaColumns.RELATIVE_PATH,
                 mediaStorePath(customPath, Environment.getExternalStorageDirectory().getAbsolutePath(),
-                        DownloadFiles.segment(owner, 64), usernameFolder));
+                        DownloadFiles.segment(owner, 64), usernameFolder) + typeSuffix(mime));
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri uri = ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
         if (uri == null) throw new IOException("Cannot create gallery item");
@@ -82,6 +84,12 @@ final class DownloadPublisher {
             if (ctx.getContentResolver().update(uri, values, null, null) != 1)
                 throw new IOException("Cannot publish gallery item");
             published = true;
+            String shown = filename; // Android may have added " (1)" to a name that exists
+            try (android.database.Cursor c = ctx.getContentResolver().query(uri,
+                    new String[]{MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
+                if (c != null && c.moveToFirst() && c.getString(0) != null) shown = c.getString(0);
+            } catch (RuntimeException ignored) { }
+            ps.reso.instaeclipse.mediacenter.MediaIndex.saved(ctx, shown, uri, mime, source.length(), owner, false);
         } finally {
             if (!published) ctx.getContentResolver().delete(uri, null, null);
         }
@@ -91,6 +99,8 @@ final class DownloadPublisher {
             String owner, boolean usernameFolder, DownloadEngine.Cancellation cancellation) throws IOException {
         if (usernameFolder && owner != null && !owner.isEmpty())
             dir = new File(dir, DownloadFiles.segment(owner, 64));
+        String type = typeFolder(mime, splitByType());
+        if (type != null) dir = new File(dir, type);
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create download folder");
         File temp = File.createTempFile(".ie_pending_", ".tmp", dir);
         try {
@@ -108,11 +118,16 @@ final class DownloadPublisher {
                 target = new File(dir, (dot < 0 ? filename : filename.substring(0, dot)) + "_" + suffix
                         + (dot < 0 ? "" : filename.substring(dot)));
             }
-            if (!temp.renameTo(target)) {
+            // Replaces the empty reservation in one step. File.renameTo refuses an existing target on
+            // some systems (Windows), which sent every custom-folder save to the gallery fallback.
+            try {
+                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException | RuntimeException failure) {
                 target.delete();
-                throw new IOException("Cannot publish downloaded file");
+                throw new IOException("Cannot publish downloaded file", failure);
             }
             MediaScannerConnection.scanFile(ctx, new String[]{target.getAbsolutePath()}, new String[]{mime}, null);
+            ps.reso.instaeclipse.mediacenter.MediaIndex.saved(ctx, target.getName(), null, mime, target.length(), owner, false);
         } finally { temp.delete(); }
     }
 
@@ -121,10 +136,12 @@ final class DownloadPublisher {
      * the app: one inside Download is reachable through MediaStore without any permission.
      */
     static boolean reachesChosenFolder(String customPath) {
-        String root = Environment.getExternalStorageDirectory().getAbsolutePath();
-        if (customPath == null || !customPath.startsWith(root + "/")) return false;
-        String top = customPath.substring(root.length() + 1).split("/")[0];
-        return top.equals("Download");
+        return reachesChosenFolder(customPath, Environment.getExternalStorageDirectory().getAbsolutePath());
+    }
+
+    static boolean reachesChosenFolder(String customPath, String externalRoot) {
+        if (customPath == null || !customPath.startsWith(externalRoot + "/")) return false;
+        return customPath.substring(externalRoot.length() + 1).split("/")[0].equals("Download");
     }
 
     static String mediaStorePath(String customPath, String externalRoot, String owner, boolean usernameFolder) {
@@ -144,12 +161,19 @@ final class DownloadPublisher {
         DownloadFiles.check(cancellation);
         DocumentFile dir = DocumentFile.fromTreeUri(ctx, Uri.parse(saveUri));
         if (dir == null || !dir.canWrite())
-            throw new IOException("SAF folder not writable — was the permission revoked?");
+            throw new IOException("SAF folder not writable: was the permission revoked?");
         if (usernameFolder && owner != null && !owner.isEmpty()) {
             String folder = DownloadFiles.segment(owner, 64);
             DocumentFile sub = dir.findFile(folder);
             if (sub == null || !sub.isDirectory()) sub = dir.createDirectory(folder);
             if (sub == null) throw new IOException("Cannot create username sub-folder");
+            dir = sub;
+        }
+        String type = typeFolder(mime, splitByType());
+        if (type != null) {
+            DocumentFile sub = dir.findFile(type);
+            if (sub == null || !sub.isDirectory()) sub = dir.createDirectory(type);
+            if (sub == null) throw new IOException("Cannot create media type sub-folder");
             dir = sub;
         }
         DocumentFile file = dir.createFile(mime, filename);
@@ -164,10 +188,38 @@ final class DownloadPublisher {
             long size = file.length();
             if (size > 0 && size != source.length()) throw new IOException("Incomplete SAF copy");
             complete = true;
+            String name = file.getName();
+            ps.reso.instaeclipse.mediacenter.MediaIndex.saved(ctx, name != null ? name : filename, file.getUri(), mime,
+                    source.length(), owner, ps.reso.instaeclipse.mediacenter.MediaIndex.inCompanion(ctx));
             return file.getUri();
         } finally {
             if (!complete) file.delete();
         }
     }
 
+    static final String SPLIT_KEY = "split_media_by_type";
+
+    /** Downloads run in Instagram's process, where the catalog values are loaded. */
+    public static void markReady() {
+        ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("SplitMediaByType");
+        ps.reso.instaeclipse.utils.log.ModuleLog.line("(InstaEclipse | Downloads): ✅ framework-only: sort by type ready");
+    }
+
+    private static boolean splitByType() {
+        return ps.reso.instaeclipse.utils.feature.FeatureCatalog.on(SPLIT_KEY);
+    }
+
+    private static String typeSuffix(String mime) {
+        String type = typeFolder(mime, splitByType());
+        return type == null ? "" : "/" + type;
+    }
+
+    /** Sub-folder for a file's media type, or null when the option is off or the type is unknown. */
+    static String typeFolder(String mime, boolean on) {
+        if (!on || mime == null) return null;
+        if (mime.startsWith("image/")) return "Photos";
+        if (mime.startsWith("video/")) return "Videos";
+        if (mime.startsWith("audio/")) return "Audio";
+        return null;
+    }
 }

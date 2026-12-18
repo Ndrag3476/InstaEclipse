@@ -58,6 +58,14 @@ public final class DownloadBrokerService extends Service {
                         throw new IllegalArgumentException("Invalid companion request");
                 }
                 extras = BrokerPayload.activity(name, extras);
+                // Config and data imports go back to the app that asked (official Instagram or a trusted clone).
+                if (BrokerPayload.IMPORT.equals(name) || BrokerPayload.DATA_IMPORT.equals(name)) {
+                    String caller = CompanionBridge.trustedCallerPackage(DownloadBrokerService.this, Binder.getCallingUid());
+                    if (caller != null) {
+                        extras = new LinkedHashMap<>(extras);
+                        extras.put("target_package", caller);
+                    }
+                }
                 target = new Intent().setClassName(DownloadBrokerService.this, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 for (Map.Entry<String, String> item : extras.entrySet()) {
                     if (BrokerPayload.LOCATION.equals(name)) target.putExtra(item.getKey(),
@@ -83,7 +91,12 @@ public final class DownloadBrokerService extends Service {
                     }
                     token = PendingIntent.getActivity(DownloadBrokerService.this, 0, target, tokenFlags, options.toBundle());
                 } else token = PendingIntent.getForegroundService(DownloadBrokerService.this, 0, target, tokenFlags);
-                // Never retain signed URLs in a persistent queue; unused capabilities expire.
+                // No persistent download queue holds signed URLs, and an unused token expires here.
+                // One exception: when a companion download fails, DownloadSaveService keeps its
+                // request in the companion's private Media Center index (media_center.db, never
+                // backed up) so "Try again" can resend it. It is kept only until the link's own
+                // oe= expiry and at most 6 hours, then deleted (MediaRetry.until, purgeRetries);
+                // a successful save or deleting the entry removes it sooner.
                 expiry.postDelayed(token::cancel, 30_000);
                 reply.writeNoException();
                 token.writeToParcel(reply, Parcelable.PARCELABLE_WRITE_RETURN_VALUE);

@@ -257,7 +257,7 @@ public final class ProfileSpoofEditor {
         try {
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW,
                     android.net.Uri.parse("https://www.instagram.com/" + clean + "/"));
-            i.setPackage("com.instagram.android");
+            i.setPackage(ctx.getPackageName());
             i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(i);
         } catch (Throwable t) {

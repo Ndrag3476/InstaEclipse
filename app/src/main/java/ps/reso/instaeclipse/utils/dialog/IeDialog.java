@@ -13,10 +13,16 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
+import ps.reso.instaeclipse.R;
+import ps.reso.instaeclipse.utils.i18n.I18n;
 
 /**
  * The module's in-Instagram dialog look (same as Search comments): rounded card that follows
@@ -49,12 +55,12 @@ public class IeDialog {
         ctx = a instanceof Activity ? a : c;
         d = ctx.getResources().getDisplayMetrics().density;
         dark = (ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        bg = dark ? 0xFF1C1C1E : 0xFFFFFFFF;
-        field = dark ? 0xFF2C2C2E : 0xFFEFEFF2;
+        bg = own(R.attr.ieSurfaceHigh, dark ? 0xFF1C2126 : 0xFFFFF8F8);
+        field = own(R.attr.ieSurfaceHighest, dark ? 0xFF2A3036 : 0xFFF6E4E6);
         text = dark ? 0xFFF5F5F5 : 0xFF111111;
-        sub = dark ? 0xFF9A9AA0 : 0xFF6B6B70;
+        sub = dark ? 0xFFB4BAC0 : 0xFF524345;
         line = dark ? 0x22FFFFFF : 0x14000000;
-        accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(0xFF0095F6);
+        accent = own(R.attr.iePrimary, ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF8E4957));
         border = dark ? 0x33FFFFFF : 0x1F000000;
 
         dialog = new Dialog(ctx);
@@ -72,11 +78,7 @@ public class IeDialog {
         titleView.setTextSize(19);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
         header.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView close = new TextView(ctx);
-        close.setText("✕");
-        close.setTextSize(18);
-        close.setTextColor(sub);
-        close.setPadding(dp(10), dp(4), dp(4), dp(4));
+        View close = closeControl();
         close.setOnClickListener(v -> { dismiss(); if (onClose != null) onClose.run(); });
         header.addView(close);
         card.addView(header);
@@ -99,6 +101,44 @@ public class IeDialog {
 
     public int dp(float v) { return (int) (v * d); }
 
+    /** Close control: a >=48dp touch target with a spoken label. The vector
+     *  loads from the module APK (this dialog also runs inside Instagram,
+     *  where companion resource IDs do not resolve); the ✕ glyph is only a
+     *  fallback when the module drawable is unavailable. */
+    private View closeControl() {
+        String label = I18n.t(ctx, R.string.ig_dialog_close);
+        if (label == null || label.isEmpty()) label = "Close";
+        android.graphics.drawable.Drawable icon = null;
+        try {
+            icon = I18n.moduleResources(ctx).getDrawable(R.drawable.ic_ui_close, null);
+        } catch (Throwable ignored) {
+        }
+        int target = dp(48);
+        if (icon != null) {
+            ImageView iv = new ImageView(ctx);
+            iv.setLayoutParams(new LinearLayout.LayoutParams(target, target));
+            iv.setImageDrawable(icon);
+            iv.setImageTintList(ColorStateList.valueOf(sub));
+            iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            iv.setPadding(dp(12), dp(12), dp(12), dp(12));
+            iv.setContentDescription(label);
+            iv.setClickable(true);
+            iv.setFocusable(true);
+            return iv;
+        }
+        TextView tv = new TextView(ctx);
+        tv.setText("✕");
+        tv.setTextSize(18);
+        tv.setTextColor(sub);
+        tv.setGravity(Gravity.CENTER);
+        tv.setMinimumWidth(target);
+        tv.setMinimumHeight(target);
+        tv.setContentDescription(label);
+        tv.setClickable(true);
+        tv.setFocusable(true);
+        return tv;
+    }
+
     public GradientDrawable round(int color, float radiusDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color);
@@ -112,6 +152,14 @@ public class IeDialog {
         GradientDrawable g = round(field, 14);
         g.setStroke(Math.max(1, dp(1)), border);
         return g;
+    }
+
+    /** In the app itself, its theme's colour; inside Instagram there is no such theme. */
+    private int own(int attr, int inInstagram) {
+        if (!ps.reso.instaeclipse.BuildConfig.APPLICATION_ID.equals(ctx.getPackageName())) return inInstagram;
+        android.util.TypedValue v = new android.util.TypedValue();
+        return ctx.getTheme().resolveAttribute(attr, v, true) && v.type >= android.util.TypedValue.TYPE_FIRST_COLOR_INT
+                && v.type <= android.util.TypedValue.TYPE_LAST_COLOR_INT ? v.data : inInstagram;
     }
 
     public IeDialog title(CharSequence t) { titleView.setText(t); return this; }
@@ -165,8 +213,19 @@ public class IeDialog {
                 tick.setTextColor(accent);
                 tick.setTextSize(16);
                 tick.setTypeface(Typeface.DEFAULT_BOLD);
+                tick.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 row.addView(tick);
             }
+            final boolean rowChecked = on;
+            row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName(android.widget.RadioButton.class.getName());
+                    info.setCheckable(true);
+                    info.setChecked(rowChecked);
+                }
+            });
             row.setOnClickListener(v -> { dismiss(); onPick.accept(idx); });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = content.getChildCount() > 0 ? dp(8) : 0;
@@ -243,6 +302,12 @@ public class IeDialog {
     /** Plain secondary button (e.g. Cancel); {@code action} may be null. */
     public TextView secondary(CharSequence label, Runnable action) { return button(label, action, false, false); }
 
+    /** Black or white, whichever reads better on the accent. */
+    private int onAccent() {
+        return ps.reso.instaeclipse.utils.ui.Contrast.ratio(Color.BLACK, accent)
+                >= ps.reso.instaeclipse.utils.ui.Contrast.ratio(Color.WHITE, accent) ? Color.BLACK : Color.WHITE;
+    }
+
     private TextView button(CharSequence label, Runnable action, boolean filled, boolean keepOpen) {
         TextView b = new TextView(ctx);
         b.setText(label);
@@ -250,7 +315,15 @@ public class IeDialog {
         b.setTypeface(Typeface.DEFAULT_BOLD);
         b.setGravity(Gravity.CENTER);
         b.setPadding(dp(18), dp(10), dp(18), dp(10));
-        b.setTextColor(filled ? Color.WHITE : sub);
+        b.setMinHeight(dp(48)); // A10: 48dp touch target
+        b.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        b.setTextColor(filled ? onAccent() : sub);
         if (filled) b.setBackground(round(accent, 20));
         b.setOnClickListener(v -> {
             if (!keepOpen) dismiss();
@@ -279,7 +352,13 @@ public class IeDialog {
         dialog.setContentView(card);
         dialog.setOnCancelListener(x -> { if (onClose != null) onClose.run(); });
         dialog.setOnDismissListener(x -> { if (onDismiss != null) onDismiss.run(); });
-        dialog.show();
+        try {
+            dialog.show();
+        } catch (Throwable t) {
+            try { dialog.dismiss(); } catch (Throwable ignored) { }
+            android.util.Log.e("InstaEclipse", "dialog failed to show", t);
+            return dialog;
+        }
         Window w = dialog.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));

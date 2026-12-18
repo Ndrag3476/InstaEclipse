@@ -1,0 +1,7 @@
+[bundle]
+name = "instaeclipse"
+# The reseam bundle was first contributed by DaUnknow1.
+author = "ReSo7200"
+description = "InstaEclipse features for Instagram, loaded at runtime from one embedded module"
+license = "AGPL-3.0"
+format_version = 1

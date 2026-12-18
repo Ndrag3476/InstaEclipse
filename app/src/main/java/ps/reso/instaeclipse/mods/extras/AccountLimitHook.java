@@ -5,16 +5,16 @@ import org.luckypray.dexkit.result.MethodData;
 
 import java.lang.reflect.Method;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 /**
- * Lifts the 5-account login limit. The add-account handler (logs "account_switcher_max_limit_reached")
- * calls a static {@code canAddAccount(session, max)} check ({@code loggedInCount < max}); forcing it
- * true lets the flow continue.
+ * Lifts the logged-in account limit (5). The account switcher's "add account" handler (the method
+ * logging "account_switcher_max_limit_reached") asks a static {@code canAddAccount(session, max)}
+ * check - {@code loggedInCount < max} - and forcing it true lets the add-account flow continue.
  */
 public class AccountLimitHook {
 
@@ -27,11 +27,14 @@ public class AccountLimitHook {
             }
             return null;
         });
-        if (check == null) return;
+        if (check == null) {
+            FeatureStatusTracker.setMissing("unlimitedAccounts");
+            return;
+        }
         XposedBridge.hookMethod(check, new XC_MethodHook() {
             @Override
             protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                if (FeatureFlags.unlimitedAccounts) param.setResult(true);
+                if (FeatureFlags.unlimitedAccounts && !param.hasThrowable()) param.setResult(true);
             }
         });
         FeatureStatusTracker.setHooked("unlimitedAccounts");

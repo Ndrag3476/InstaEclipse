@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.misc;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import android.app.Activity;
 import android.graphics.Color;
@@ -14,7 +15,6 @@ import android.widget.Toast;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
-import org.luckypray.dexkit.query.matchers.ClassMatcher;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.result.MethodData;
 
@@ -22,76 +22,94 @@ import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.Xposed.Module;
 import ps.reso.instaeclipse.mods.feed.HideSuggestedFeedItemsHook;
 import ps.reso.instaeclipse.mods.ui.UIHookManager;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
+import ps.reso.instaeclipse.utils.core.IgModels;
+import ps.reso.instaeclipse.utils.core.StringTables;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Like undo window (#235): a like is held for {@link #DELAY_MS} behind a small "Liked · UNDO" bar
  * and only then sent; tapping UNDO drops it.
  *
- * Every post/reel like and unlike request goes through one builder (X.0J8f.A04 on 455, X.0E0b.A05
- * on 452, X.0A0e.A05 on 451) — the feed double-tap/heart, reels and the other surfaces call it.
- * Instagram flips the media's local has_liked state BEFORE calling it, so "media reads as liked"
- * means this call is a like (unlikes are sent immediately).
- *
- * Anchor: the strings "source_of_like" + "fetchLikeCount". Up to 452 both lived in the one sender
- * method; on 455 they split across two methods of the same builder class (source_of_like in the
- * analytics-map helper, fetchLikeCount in the sender), so we anchor the CLASS on both and then
- * pick the void sender method inside it by its own "fetchLikeCount" + a Media parameter.
+ * Every post/reel like and unlike request goes through one builder (X.0E0b.A05 on 452,
+ * X.0A0e.A05 on 451) - the feed double-tap/heart, reels and the other surfaces call it. Instagram
+ * flips the media's local has_liked state BEFORE calling it, so "media reads as liked" means this
+ * call is a like (unlikes are sent immediately). Anchor: "source_of_like" + "fetchLikeCount".
  *
  * Undo only cancels the request; the heart may stay filled until the post is refreshed.
- *
- * <p>Ask before liking holds the heart button's tap before Instagram fills it (see
- * {@link #hookHeartButtons}); other likes (double tap) are held here at the sender.
  */
 public class LikeUndoHook {
 
     private static final String TAG = "(InstaEclipse | LikeUndo): ";
-    // Bumped (…V2) when the sender's resolution was re-anchored for IG 455: a stale method cached
-    // under the old key by an older module build on the same IG version must not be reused.
-    private static final String CACHE_KEY = "LikeUndoSenderV2";
+    private static final String CACHE_KEY = "LikeUndoSender";
     private static final long DELAY_MS = 4000;
+    private static final float BAR_TEXT_SP = 15f; // undo bar text size
+    private static final int BAR_BG = 0xEE262626; // undo bar background
     private static final ThreadLocal<Boolean> REPLAYING = new ThreadLocal<>();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
+    static final String[] LIKE_PATH_STRINGS = {"media/%s/%s/", "like", "unlike"};
+
+    private static Method firstTakingMedia(List<MethodData> found) {
+        for (MethodData md : found) {
+            try {
+                Method m = md.getMethodInstance(Module.hostClassLoader);
+                for (Class<?> p : m.getParameterTypes())
+                    if (IgModels.isMediaClass(p.getName())) return m;
+            } catch (Throwable ignored) { }
+        }
+        return null;
+    }
+
     public void install(DexKitBridge bridge) {
+        IgModels.ensure(bridge, Module.hostClassLoader);
         Method target = DexKitCache.isCacheValid() ? DexKitCache.loadMethod(CACHE_KEY, Module.hostClassLoader) : null;
         if (target == null) {
             try {
-                // Primary (IG 455+): the two anchor strings no longer share one method. On 455 the
-                // builder class LX/0J8f splits them — "source_of_like" into its analytics-map helper
-                // (returns Map), "fetchLikeCount" into the actual sender (the void builder that fills
-                // the GraphQL/REST like|unlike request and fires it). Requiring both in one method
-                // matches nothing, so anchor the CLASS on both strings (unique to it) and then pick
-                // the sender method inside it: the void method carrying the method-local
-                // "fetchLikeCount" and taking a com.instagram.feed.media.Media.
-                List<MethodData> primary = DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                        .declaredClass(ClassMatcher.create().usingStrings("source_of_like", "fetchLikeCount"))
-                        .usingStrings("fetchLikeCount")
+                // 452 and older: the builder itself logs "source_of_like" + "fetchLikeCount".
+                List<MethodData> found = DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                        .usingStrings("source_of_like", "fetchLikeCount")
                         .returnType("void")));
-                target = pickMediaSender(primary);
-                // Fallback (IG ≤452): both strings co-located in the single sender method. Inert on
-                // 455 (nothing matches both in one method) but keeps the old builds resolvable.
-                List<MethodData> fallback = java.util.Collections.emptyList();
+                target = firstTakingMedia(found);
                 if (target == null) {
-                    fallback = DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                            .usingStrings("source_of_like", "fetchLikeCount")
+                    // 457+: "source_of_like" moved into a params helper and "fetchLikeCount" into a
+                    // GraphQL builder; the sender still formats "media/%s/%s/" with "like"/"unlike".
+                    List<MethodData> alt = DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                            .usingStrings(LIKE_PATH_STRINGS)
                             .returnType("void")));
-                    target = pickMediaSender(fallback);
+                    found = alt;
+                    target = firstTakingMedia(found);
                 }
                 if (target == null) {
-                    ModuleLog.line(TAG + "❌ like sender not found (" + primary.size()
-                            + " primary, " + fallback.size() + " fallback candidates)");
+                    // Builds that moved the path/verb literals into a shared string table
+                    // (String A00(int) packed-switch): match the sender by table index + invoke.
+                    List<MethodData> viaTable = StringTables.findMethodUsingStrings(bridge,
+                            m -> m.returnType("void"), LIKE_PATH_STRINGS);
+                    if (!viaTable.isEmpty()) found = viaTable;
+                    target = firstTakingMedia(viaTable);
+                }
+                if (target == null) {
+                    // Last resort: every user of the path format (inline or via a table) that
+                    // returns void and takes a Media.
+                    List<MethodData> users = new java.util.ArrayList<>();
+                    for (MethodData md : StringTables.findUsers(bridge, LIKE_PATH_STRINGS[0]))
+                        if ("void".equals(md.getReturnTypeName())) users.add(md);
+                    if (!users.isEmpty()) found = users;
+                    target = firstTakingMedia(users);
+                }
+                if (target == null) {
+                    ModuleLog.line(TAG + "❌ like sender not found (" + found.size() + " candidates)");
+                    FeatureStatusTracker.setMissing("LikeUndo");
+                    FeatureStatusTracker.setMissing("ConfirmLikes");
                     return;
                 }
                 DexKitCache.saveMethod(CACHE_KEY, target);
@@ -107,10 +125,9 @@ public class LikeUndoHook {
                 if (!(FeatureFlags.likeUndo || FeatureFlags.confirmLikes) || REPLAYING.get() == Boolean.TRUE) return;
                 Object media = null;
                 for (Object a : param.args) {
-                    if (a != null && a.getClass().getName().equals("com.instagram.feed.media.Media")) { media = a; break; }
+                    if (IgModels.isMedia(a)) { media = a; break; }
                 }
                 if (media == null || !HideSuggestedFeedItemsHook.isLiked(media)) return; // unlike → send now
-                // A heart tap confirmed a moment ago: Instagram sends it now, unless Undo holds it.
                 boolean confirmed = !FeatureFlags.confirmLikes || System.currentTimeMillis() <= confirmedUntil;
                 if (confirmed && !FeatureFlags.likeUndo) return;
                 Activity act = UIHookManager.getCurrentActivity();
@@ -120,6 +137,7 @@ public class LikeUndoHook {
                 Object self = param.thisObject;
                 Object[] args = param.args.clone();
                 if (!confirmed) MAIN.post(() -> confirm(act, () -> {
+                    confirmedUntil = System.currentTimeMillis() + 3000;
                     if (FeatureFlags.likeUndo) hold(act, method, self, args);
                     else send(method, self, args);
                 }));
@@ -133,37 +151,13 @@ public class LikeUndoHook {
         FeatureStatusTracker.setHooked("ConfirmLikes");
     }
 
-    /**
-     * The like sender among DexKit candidates: the method that takes a com.instagram.feed.media.Media
-     * (Instagram flips the media's local has_liked before calling it, so the arg tells like from
-     * unlike). Returns the first such method, or null if none qualifies.
-     */
-    private static Method pickMediaSender(List<MethodData> found) {
-        for (MethodData md : found) {
-            Method m;
-            try {
-                m = md.getMethodInstance(Module.hostClassLoader);
-            } catch (NoSuchMethodException e) {
-                continue;
-            }
-            for (Class<?> p : m.getParameterTypes()) {
-                if (p.getName().equals("com.instagram.feed.media.Media")) return m;
-            }
-        }
-        return null;
-    }
+    private static volatile long confirmedUntil;
+    private static boolean replayingTap;
 
     /** Post like buttons (feed, carousel slide, reels): their heart shows "selected" once liked. */
     private static final String[] HEARTS = {"row_feed_button_like", "row_feed_media_per_media_like_button", "clips_ufi_like_button"};
     private static final java.util.Set<Integer> heartIds = new java.util.HashSet<>();
-    private static volatile long confirmedUntil;
-    private static boolean replayingTap;
 
-    /**
-     * Ask before liking holds the heart tap itself, before Instagram fills the heart, and replays it
-     * on Like; the like then passes the sender for a moment. Double-tap likes have no button, so
-     * they are still held at the sender (the heart may stay filled after Cancel).
-     */
     private static void hookHeartButtons() {
         XposedBridge.hookAllMethods(View.class, "performClick", new XC_MethodHook() {
             @Override
@@ -196,12 +190,6 @@ public class LikeUndoHook {
         });
     }
 
-    /**
-     * Ask before liking, for hearts that aren't Views (the Compose feed heart on 451): the like
-     * entry (X.0A0e.A04 on 451, X.0E0b.A04 on 452; it takes the Activity and the Media, in the
-     * sender's class) updates the post's like state and then calls the sender. Held here, before
-     * the heart fills, so Cancel leaves it empty; Like replays it.
-     */
     private static void hookLikeEntry(Method sender) {
         int hooked = 0;
         for (Method m : sender.getDeclaringClass().getDeclaredMethods()) {
@@ -210,7 +198,7 @@ public class LikeUndoHook {
             boolean activity = false, media = false;
             for (Class<?> p : m.getParameterTypes()) {
                 if (p == Activity.class) activity = true;
-                if (p.getName().equals("com.instagram.feed.media.Media")) media = true;
+                if (IgModels.isMediaClass(p.getName())) media = true;
             }
             if (!activity || !media) continue;
             XposedBridge.hookMethod(m, new XC_MethodHook() {
@@ -220,7 +208,7 @@ public class LikeUndoHook {
                             || System.currentTimeMillis() <= confirmedUntil) return;
                     Object media = null;
                     for (Object a : param.args) {
-                        if (a != null && a.getClass().getName().equals("com.instagram.feed.media.Media")) { media = a; break; }
+                        if (IgModels.isMedia(a)) { media = a; break; }
                     }
                     if (media == null || HideSuggestedFeedItemsHook.isLiked(media)) return; // already liked: not a new like
                     Activity act = UIHookManager.getCurrentActivity();
@@ -248,24 +236,6 @@ public class LikeUndoHook {
         return UIHookManager.getCurrentActivity();
     }
 
-    private static void hold(Activity act, Member method, Object self, Object[] args) {
-        ModuleLog.line(TAG + "like held for " + DELAY_MS + " ms");
-        MAIN.post(() -> {
-            final boolean[] undone = {false};
-            final View bar = showBar(act, () -> undone[0] = true);
-            MAIN.postDelayed(() -> {
-                removeBar(bar);
-                if (undone[0]) {
-                    ModuleLog.line(TAG + "like cancelled by UNDO");
-                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(act, I18n.t(act, R.string.ig_like_undo_cancelled), Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                send(method, self, args);
-            }, DELAY_MS);
-        });
-    }
-
-    /** Ask before liking: the like goes out only on Like; Cancel drops it. */
     private static void confirm(Activity act, Runnable onLike) {
         try {
             ps.reso.instaeclipse.utils.dialog.IeDialog dlg = new ps.reso.instaeclipse.utils.dialog.IeDialog(act)
@@ -297,6 +267,35 @@ public class LikeUndoHook {
         }
     }
 
+    private static void hold(Activity act, Member method, Object self, Object[] args) {
+        ModuleLog.line(TAG + "like held for " + DELAY_MS + " ms");
+        MAIN.post(() -> {
+            final boolean[] undone = {false};
+            final View bar = showBar(act, () -> undone[0] = true);
+            MAIN.postDelayed(() -> {
+                removeBar(bar);
+                if (undone[0]) {
+                    ModuleLog.line(TAG + "like cancelled by UNDO");
+                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(act, I18n.t(act, R.string.ig_like_undo_cancelled), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (act == null || act.isFinishing() || act.isDestroyed()) {
+                    ModuleLog.line(TAG + "like not sent: activity gone");
+                    return;
+                }
+                try {
+                    REPLAYING.set(Boolean.TRUE);
+                    XposedBridge.invokeOriginalMethod(method, self, args);
+                    ModuleLog.line(TAG + "like sent after the undo window");
+                } catch (Throwable t) {
+                    ModuleLog.line(TAG + "⚠️ send failed: " + t);
+                } finally {
+                    REPLAYING.remove();
+                }
+            }, DELAY_MS);
+        });
+    }
+
     private static View showBar(Activity act, Runnable onUndo) {
         try {
             ViewGroup decor = (ViewGroup) act.getWindow().getDecorView();
@@ -304,12 +303,12 @@ public class LikeUndoHook {
             TextView tv = new TextView(act);
             tv.setText(I18n.t(act, R.string.ig_like_undo_bar));
             tv.setTextColor(Color.WHITE);
-            tv.setTextSize(15);
+            tv.setTextSize(BAR_TEXT_SP);
             tv.setGravity(Gravity.CENTER);
             int ph = (int) (16 * d), pv = (int) (12 * d);
             tv.setPadding(ph, pv, ph, pv);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xEE262626);
+            bg.setColor(BAR_BG);
             bg.setCornerRadius(12 * d);
             tv.setBackground(bg);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(

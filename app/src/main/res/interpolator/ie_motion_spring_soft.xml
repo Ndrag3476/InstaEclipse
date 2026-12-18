@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mirror of Motion.SPRING_SOFT (B8 8.0, inert): cubic-bezier(0.22, 1, 0.36, 1).
+     Motion's static PathInterpolator fields stay the API - they are
+     context-free and IG-side callers use them directly; loading this file
+     needs a Context. Keep in sync with Motion.java. -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:controlX1="0.22"
+    android:controlY1="1.0"
+    android:controlX2="0.36"
+    android:controlY2="1.0" />

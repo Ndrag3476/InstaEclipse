@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.extras;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import android.view.View;
 
@@ -8,9 +9,9 @@ import org.luckypray.dexkit.result.MethodData;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
@@ -43,13 +44,26 @@ public class ReelsControlsHook {
                     "android_purge_26_q2_ClipsViewerExperimentUtil_isOptInAutoscrollEnabled")) {
                 if ("boolean".equals(md.getReturnTypeName())) return md.getMethodInstance(cl);
             }
+            // 457+: the purge marker is gone; the opt-in gate is a static
+            // boolean (UserSession, boolean) that compares a MobileConfig string with "auto_scroll".
+            for (MethodData md : DexKitQueryCache.findMethod(bridge, org.luckypray.dexkit.query.FindMethod.create()
+                    .matcher(org.luckypray.dexkit.query.matchers.MethodMatcher.create()
+                            .usingStrings("auto_scroll")
+                            .modifiers(java.lang.reflect.Modifier.STATIC)
+                            .paramTypes("com.instagram.common.session.UserSession", "boolean")
+                            .returnType("boolean")))) {
+                return md.getMethodInstance(cl);
+            }
             return null;
         });
-        if (gate == null) return;
+        if (gate == null) {
+            FeatureStatusTracker.setMissing("reelsAutoScroll");
+            return;
+        }
         XposedBridge.hookMethod(gate, new XC_MethodHook() {
             @Override
             protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                if (FeatureFlags.reelsAutoScroll) param.setResult(true);
+                if (FeatureFlags.reelsAutoScroll && !param.hasThrowable()) param.setResult(true);
             }
         });
         FeatureStatusTracker.setHooked("reelsAutoScroll");
@@ -58,8 +72,12 @@ public class ReelsControlsHook {
 
     private void installScrollLock(DexKitBridge bridge, ClassLoader cl) {
         Method bind = ExtrasLookup.method("Extras_ReelsPagerBind", cl, () -> {
-            for (MethodData md : ExtrasLookup.byStrings(bridge, "android_purge_26_q3_ClipsViewPagerImpl_getViewAtIndex")) {
-                if (!md.isConstructor()) return md.getMethodInstance(cl);
+            // 457+ dropped the "android_purge_26_q3_" prefix from the marker.
+            for (String marker : new String[]{"android_purge_26_q3_ClipsViewPagerImpl_getViewAtIndex",
+                    "ClipsViewPagerImpl_getViewAtIndex"}) {
+                for (MethodData md : ExtrasLookup.byStrings(bridge, marker)) {
+                    if (!md.isConstructor()) return md.getMethodInstance(cl);
+                }
             }
             return null;
         });
@@ -73,14 +91,22 @@ public class ReelsControlsHook {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) throws Throwable { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                     if (!(pager.get(param.thisObject) instanceof View vp)) return;
+                    // A main-thread cache miss inside setEnabled kicks a background
+                    // resolve and returns false this bind (LazyScanGuard); only count
+                    // it as a failure when the lock is actually on - with it off the
+                    // flag is already in its default state and nothing was attempted.
                     if (!ViewPager2Input.setEnabled(vp, !FeatureFlags.reelsLockScroll) && !failLogged) {
                         failLogged = true;
-                        ModuleLog.line(TAG + "❌ ViewPager2 user-input flag not resolved");
+                        if (FeatureFlags.reelsLockScroll) {
+                            ModuleLog.line(TAG + "❌ ViewPager2 user-input flag not resolved");
+                        }
                     }
                 }
             });
             FeatureStatusTracker.setHooked("reelsLockScroll");
             ModuleLog.line(TAG + "✅ pager " + bind.getDeclaringClass().getName() + "." + pager.getName());
+        } else {
+            FeatureStatusTracker.setMissing("reelsLockScroll");
         }
 
         // Pull-to-refresh on top of the Reels pager would still reload the feed.
@@ -89,7 +115,7 @@ public class ReelsControlsHook {
             XposedHelpers.findAndHookMethod(refresh, "onInterceptTouchEvent", android.view.MotionEvent.class, new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                    if (FeatureFlags.reelsLockScroll) param.setResult(false);
+                    if (FeatureFlags.reelsLockScroll && !param.hasThrowable()) param.setResult(false);
                 }
             });
         } catch (Throwable t) {
@@ -98,7 +124,7 @@ public class ReelsControlsHook {
     }
 
     private static Field viewPagerField(Class<?> c) {
-        for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+        for (Field f : c.getDeclaredFields()) {
             if (f.getType().getName().equals("androidx.viewpager2.widget.ViewPager2")) {
                 f.setAccessible(true);
                 return f;

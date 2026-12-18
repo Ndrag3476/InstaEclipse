@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.feed;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -10,14 +11,13 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.Xposed.Module;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Auto-expand feed captions (#246): no "… more" truncation.
@@ -38,6 +38,8 @@ public class ExpandCaptionsHook {
     private static final ThreadLocal<Integer> IN_BUILDER = new ThreadLocal<>();
 
     public void install(DexKitBridge bridge) {
+        if (!ps.reso.instaeclipse.utils.feature.FeatureFlags.expandCaptions
+                && !DexKitCache.isCacheValid()) return;
         List<Method> pair = DexKitCache.isCacheValid() ? DexKitCache.loadMethods(CACHE_KEY, Module.hostClassLoader) : null;
         if (pair == null || pair.size() != 2) {
             pair = find(bridge);
@@ -93,6 +95,7 @@ public class ExpandCaptionsHook {
                 }
             }
             ModuleLog.line(TAG + "❌ caption builder / truncation helper not found");
+            FeatureStatusTracker.setMissing("ExpandCaptions");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
         }

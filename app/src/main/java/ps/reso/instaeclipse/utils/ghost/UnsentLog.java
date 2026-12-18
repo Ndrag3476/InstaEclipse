@@ -1,6 +1,6 @@
 package ps.reso.instaeclipse.utils.ghost;
 
-import ps.reso.instaeclipse.xposedcompat.AndroidAppHelper;
+import ps.reso.instaeclipse.compat.AndroidAppHelper;
 import android.content.Context;
 import android.util.AtomicFile;
 
@@ -20,7 +20,7 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * Persistent log of messages that were unsent (or deleted) by the other party, captured by
  * KeepUnsentMessagesHook. Stored as JSON in Instagram's own filesDir, so it survives thread
  * refreshes and app restarts (unlike the in-thread copy, which IG re-syncs away). Read back by the
- * in-IG "Unsent Messages" viewer (DialogUtils) — both run in the Instagram process, so no
+ * in-IG "Unsent Messages" viewer (DialogUtils) - both run in the Instagram process, so no
  * cross-process channel is needed.
  *
  * Each entry: { t: captured-at epoch millis, s: sender (best-effort), m: message text }.
@@ -30,9 +30,12 @@ public class UnsentLog {
     public static class Entry {
         public final long time;       // when we captured it (wall clock)
         public final String thread;   // thread id it belongs to (for per-thread filtering)
-        public final String id;       // message id (lets a kept bubble be re-marked after a restart; may be "")
         public final String sender;   // best-effort sender label (may be "")
         public final String text;
+        public final String id;       // message id (a kept bubble is marked again after a restart; may be "")
+        public Entry(long time, String thread, String sender, String text) {
+            this(time, thread, "", sender, text);
+        }
         public Entry(long time, String thread, String id, String sender, String text) {
             this.time = time; this.thread = thread; this.id = id == null ? "" : id;
             this.sender = sender; this.text = text;
@@ -71,7 +74,7 @@ public class UnsentLog {
             cache.addAll(next);
         } catch (Throwable t) {
             loadFailed = true;
-            ModuleLog.line("(IE|UnsentLog) local history could not be loaded");
+            ModuleLog.line("(InstaEclipse | UnsentLog) local history could not be loaded");
         }
     }
 
@@ -80,7 +83,7 @@ public class UnsentLog {
         try {
             writeSnapshot(file(), cache);
         } catch (Throwable t) {
-            ModuleLog.line("(IE|UnsentLog) local history save failed");
+            ModuleLog.line("(InstaEclipse | UnsentLog) local history save failed");
         }
     }
 
@@ -113,7 +116,7 @@ public class UnsentLog {
             for (Entry entry : entries) {
                 JSONObject object = new JSONObject();
                 object.put("t", entry.time); object.put("th", entry.thread);
-                object.put("id", entry.id);
+                if (!entry.id.isEmpty()) object.put("id", entry.id);
                 object.put("s", entry.sender); object.put("m", entry.text);
                 array.put(object);
             }
@@ -138,12 +141,14 @@ public class UnsentLog {
         if (text == null || text.isEmpty()) return;
         ensureLoaded();
         String th = thread == null ? "" : thread;
+        // The same message again, e.g. after a restart: a message is unsent only once.
+        if (id != null && !id.isEmpty()) for (Entry e : cache) if (id.equals(e.id)) return;
         // Skip if the same text was just logged for this thread (avoid reconcile-driven dupes).
         for (int i = cache.size() - 1, seen = 0; i >= 0 && seen < 10; i--, seen++) {
             Entry e = cache.get(i);
-            if (th.equals(e.thread) && text.equals(e.text)) return;
+            if (th.equals(e.thread) && text.equals(e.text) && (id == null || id.isEmpty() || e.id.isEmpty())) return;
         }
-        cache.add(new Entry(System.currentTimeMillis(), th, id == null ? "" : id, sender == null ? "" : sender, text));
+        cache.add(new Entry(System.currentTimeMillis(), th, id, sender == null ? "" : sender, text));
         while (cache.size() > MAX_ENTRIES) cache.remove(0);
         persist();
     }

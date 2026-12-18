@@ -25,9 +25,9 @@ import android.widget.Toast;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
@@ -36,20 +36,22 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 /**
  * Upload an Instant from gallery (#199). The quicksnap camera is Jetpack Compose with a suspend,
- * obfuscated send pipeline, so the payload isn't rebuilt. Instead:
- *   1. Camera-open (a QuickSnapCameraViewModel instance method fires) injects a floating "Gallery"
- *      chip onto the host Activity's decor (module decor-overlay pattern, regardless of Compose).
- *   2. Chip launches the system image picker.
- *   3. Pick arrives via base Activity.onActivityResult (filtered by a unique request code, so IG's
- *      Activity subclassing doesn't matter), decoded to a Bitmap and marked pending.
- *   4. On shutter, QuickSnapCameraViewModel.A02(Context,Bitmap,Bitmap,…) fires; the captured Bitmap
- *      (arg1) is swapped for the gallery bitmap and IG builds+sends the payload.
+ * obfuscated send pipeline, so we don't build the payload. Instead:
+ *   1. Detect the camera is open (a QuickSnapCameraViewModel instance method fires) and inject a
+ *      floating "Gallery" chip onto the hosting Activity's decor (the module's decor-overlay
+ *      pattern - works regardless of the Compose content).
+ *   2. The chip launches the system image picker.
+ *   3. We receive the pick by hooking base Activity.onActivityResult (filtered by a unique request
+ *      code, so IG's Activity subclassing doesn't matter), decode it to a Bitmap, and mark it
+ *      pending.
+ *   4. When the user taps the shutter, QuickSnapCameraViewModel.A02(Context,Bitmap,Bitmap,…) fires;
+ *      we swap the captured Bitmap (arg1) for the gallery bitmap and let IG build+send the payload.
  */
 public class InstantUploadHook {
 
     private static final String VM_CLASS =
             "com.instagram.quicksnap.camera.domain.QuickSnapCameraViewModel";
-    private static final int PICK_REQUEST = 0x1E5A; // unique request code for the picker
+    private static final int PICK_REQUEST = 0x1E5A; // unique request code for our picker
 
     static volatile Bitmap pendingBitmap;
     private static volatile long pendingSetAt = 0;   // when pendingBitmap was armed (staleness guard)
@@ -60,11 +62,11 @@ public class InstantUploadHook {
     private static View chipIcon;              // gallery glyph (idle state)
     private static ImageView chipThumb;        // picked photo, circle-cropped (ready state)
     private static View chipBadge;             // green check badge (ready state)
-    private static Activity chipHost;          // Activity the overlay is injected on
+    private static Activity chipHost;          // the Activity we injected them on
     private static boolean lifecycleRegistered = false;
-    // True while the gallery picker is on top of the camera. The camera pauses/stops while the
-    // picker is open; the chip must survive that, or backing out without choosing leaves the
-    // camera with no Gallery chip until it is reopened.
+    // True while OUR gallery picker is on top of the camera. The camera screen pauses/stops while
+    // the picker is open; the chip must survive that, otherwise backing out of the picker without
+    // choosing anything leaves the camera with no Gallery chip until it is reopened.
     private static volatile boolean pickerOpen = false;
 
     public void install(ClassLoader cl) {
@@ -79,8 +81,8 @@ public class InstantUploadHook {
             Class<?> vm = XposedHelpers.findClass(VM_CLASS, cl);
             SwapBinding binding = SwapBinding.resolve(vm, android.content.Context.class, Bitmap.class);
             if (binding == null) {
-                ModuleLog.line("(IE|InstantUpload) photo handoff unresolved or ambiguous");
-                if (FeatureFlags.uploadInstants) FeatureStatusTracker.setBroken("UploadInstants");
+                ModuleLog.line("(InstaEclipse | InstantUpload) photo handoff unresolved or ambiguous");
+                FeatureStatusTracker.setBroken("UploadInstants");
                 return;
             }
             XC_MethodHook swap = new XC_MethodHook() {
@@ -103,20 +105,20 @@ public class InstantUploadHook {
                             if (!binding.replace(p.args, selected, secondary)) return;
                             if (pendingBitmap == selected) pendingBitmap = null;
                             FeedVideoDownloadHook.mainHandler.post(InstantUploadHook::removeChip);
-                            ModuleLog.line("(IE|InstantUpload) ✅ swapped in gallery bitmap");
+                            ModuleLog.line("(InstaEclipse | InstantUpload) ✅ swapped in gallery bitmap");
                         }
                     } catch (Throwable t) {
-                        ModuleLog.line("(IE|InstantUpload) ❌ swap: " + t);
+                        ModuleLog.line("(InstaEclipse | InstantUpload) ❌ swap: " + t);
                     }
                 }
             };
             binding.method.setAccessible(true);
             XposedBridge.hookMethod(binding.method, swap);
             FeatureStatusTracker.setHooked("UploadInstants");
-            ModuleLog.line("(IE|InstantUpload) ✅ capture handler hooked");
+            ModuleLog.line("(InstaEclipse | InstantUpload) ✅ capture handler hooked");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|InstantUpload) ⚠️ swap install: " + t.getMessage());
-            if (FeatureFlags.uploadInstants) FeatureStatusTracker.setBroken("UploadInstants");
+            ModuleLog.line("(InstaEclipse | InstantUpload) ⚠️ swap install: " + t.getMessage());
+            FeatureStatusTracker.setBroken("UploadInstants");
         }
     }
 
@@ -137,19 +139,8 @@ public class InstantUploadHook {
         }
 
         static SwapBinding resolve(Class<?> vm, Class<?> contextType, Class<?> bitmapType) {
-            // ≤452 published the capture handoff as a STATIC helper that carries its own view-model
-            // in an argument slot (onCaptured$3$1 invoke-static). 455 moved the photo handoff onto
-            // the view model itself (onCaptured$3$1 invoke-virtual A15), so the view model is now the
-            // receiver and no longer a parameter. Prefer the static shape for the older builds; fall
-            // back to the instance shape only when no unique static handoff exists.
-            SwapBinding found = resolveStatic(vm, contextType, bitmapType);
-            if (found != null) return found;
-            return resolveInstance(vm, contextType, bitmapType);
-        }
-
-        private static SwapBinding resolveStatic(Class<?> vm, Class<?> contextType, Class<?> bitmapType) {
             SwapBinding found = null;
-            for (Method method : ps.reso.instaeclipse.utils.core.SafeReflect.methods(vm)) {
+            for (Method method : vm.getDeclaredMethods()) {
                 if (!Modifier.isStatic(method.getModifiers()) || method.getReturnType() != Object.class) continue;
                 Class<?>[] p = method.getParameterTypes();
                 if (p.length < 4 || p[0] != contextType || p[1] != bitmapType) continue;
@@ -172,37 +163,25 @@ public class InstantUploadHook {
                 if (found != null) return null;
                 found = new SwapBinding(method, bitmapType, legacy ? 2 : -1, legacy ? 3 : ownerIndex);
             }
-            return found;
-        }
-
-        /**
-         * 455 handoff: an instance method on the view model
-         *   A15(Context, Bitmap, model, …, String, String, …, float, long, boolean) → Object
-         * taking the captured Bitmap at arg[1]. Because it is an instance method, the view model is
-         * the receiver (thisObject), not a parameter — so there is NO owner slot, which is exactly
-         * what tells the single photo handoff apart from the static video/File path (A06, which still
-         * carries a File + an owner slot). Anchored on: non-static, returns Object, Context+Bitmap
-         * lead, a model type at arg[2], a single Bitmap, zero owner slots, and no File. On 455 only
-         * A15 satisfies this, so the match is unique.
-         */
-        private static SwapBinding resolveInstance(Class<?> vm, Class<?> contextType, Class<?> bitmapType) {
-            SwapBinding found = null;
-            for (Method method : ps.reso.instaeclipse.utils.core.SafeReflect.methods(vm)) {
-                if (Modifier.isStatic(method.getModifiers()) || method.getReturnType() != Object.class) continue;
-                if (method.isSynthetic() || method.isBridge()) continue;
+            if (found != null) return found;
+            // 457+: the photo handoff became an instance method of the view model
+            // (A1C(Context, Bitmap, …)Object on 457.0.0.55.73, called from onCaptured); the
+            // video handoff stays static and takes a File. Only a unique single-Bitmap,
+            // File-free, owner-free instance suspend method qualifies.
+            for (Method method : vm.getDeclaredMethods()) {
+                if (Modifier.isStatic(method.getModifiers()) || method.getReturnType() != Object.class
+                        || method.isSynthetic() || method.isBridge()) continue;
                 Class<?>[] p = method.getParameterTypes();
-                if (p.length < 4 || p[0] != contextType || p[1] != bitmapType) continue;
-                if (!modelType(p[2], bitmapType) || p[2] == vm) continue;
-                int bitmaps = 0, owners = 0;
-                boolean hasFile = false;
+                if (p.length < 4 || p[0] != contextType || p[1] != bitmapType || !modelType(p[2], bitmapType)) continue;
+                int bitmaps = 0;
+                boolean ok = true;
                 for (Class<?> type : p) {
                     if (type == bitmapType) bitmaps++;
-                    if (type == vm) owners++;
-                    if (type == java.io.File.class) hasFile = true;
+                    if (type == vm || type == java.io.File.class) ok = false;
                 }
-                if (hasFile || bitmaps != 1 || owners != 0) continue;
-                if (found != null) return null;                 // ambiguous: bail, keep it safe
-                found = new SwapBinding(method, bitmapType, -1, -1); // no secondary, no owner slot
+                if (!ok || bitmaps != 1) continue;
+                if (found != null) return null;
+                found = new SwapBinding(method, bitmapType, -1, -1);
             }
             return found;
         }
@@ -213,11 +192,8 @@ public class InstantUploadHook {
         }
 
         boolean accepts(Object[] args) {
-            // vmIndex < 0: instance handoff (455) — the view model is the receiver, not an argument,
-            // so there is no owner slot in args to validate.
             return args != null && args.length == method.getParameterCount()
-                    && bitmapType.isInstance(args[1])
-                    && (vmIndex < 0 || vmType.isInstance(args[vmIndex]))
+                    && bitmapType.isInstance(args[1]) && (vmIndex < 0 || vmType.isInstance(args[vmIndex]))
                     && (secondaryBitmapIndex < 0 || args[secondaryBitmapIndex] == null
                     || bitmapType.isInstance(args[secondaryBitmapIndex]));
         }
@@ -242,7 +218,7 @@ public class InstantUploadHook {
         try {
             Class<?> vm = XposedHelpers.findClass(VM_CLASS, cl);
             // Hook the VM's no-arg void instance methods structurally (not a hardcoded letter like
-            // "A15") — any one firing means the quicksnap camera VM is live, i.e. the camera is
+            // "A15") - any one firing means the quicksnap camera VM is live, i.e. the camera is
             // on screen. Injection is idempotent + gated to the modal, so hooking several is safe.
             XC_MethodHook onActive = new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p) { ps.reso.instaeclipse.utils.core.JitGuard.tick(p.method);
@@ -253,16 +229,16 @@ public class InstantUploadHook {
                 }
             };
             int n = 0;
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(vm)) {
+            for (Method m : vm.getDeclaredMethods()) {
                 if (Modifier.isStatic(m.getModifiers())) continue;
                 if (m.getParameterCount() != 0) continue;
                 if (m.getReturnType() != void.class) continue;
                 if (m.isSynthetic() || m.isBridge()) continue;
                 try { XposedBridge.hookMethod(m, onActive); n++; } catch (Throwable ignored) {}
             }
-            ModuleLog.line("(IE|InstantUpload) ✅ camera-open hooked (" + n + " VM methods)");
+            ModuleLog.line("(InstaEclipse | InstantUpload) ✅ camera-open hooked (" + n + " VM methods)");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|InstantUpload) ⚠️ camera-open: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | InstantUpload) ⚠️ camera-open: " + t.getMessage());
         }
     }
 
@@ -279,10 +255,10 @@ public class InstantUploadHook {
         if (lifecycleRegistered) return;
         try {
             android.app.Application app = (android.app.Application)
-                    ps.reso.instaeclipse.xposedcompat.AndroidAppHelper.currentApplication();
+                    ps.reso.instaeclipse.compat.AndroidAppHelper.currentApplication();
             if (app == null) {
                 if (attempt < 30) FeedVideoDownloadHook.mainHandler.postDelayed(() -> registerLifecycle(attempt + 1), 1000);
-                else ModuleLog.line("(IE|InstantUpload) ⚠️ no Application; chip lifecycle not registered");
+                else ModuleLog.line("(InstaEclipse | InstantUpload) ⚠️ no Application; chip lifecycle not registered");
                 return;
             }
             app.registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
@@ -295,7 +271,7 @@ public class InstantUploadHook {
                     if (a == watchHost) stopWatch();
                     if (a == chipHost) { pickerOpen = false; removeChip(); }
                 }
-                // If focus moves to any other screen, the chip must not follow — kill it. It is
+                // If focus moves to any other screen, the chip must not follow - kill it. It is
                 // re-injected only when the quicksnap camera signals open again (A15).
                 @Override public void onActivityResumed(Activity a) {
                     if (chip != null && a != chipHost) removeChip();
@@ -308,9 +284,9 @@ public class InstantUploadHook {
                 @Override public void onActivitySaveInstanceState(Activity a, android.os.Bundle b) {}
             });
             lifecycleRegistered = true;
-            ModuleLog.line("(IE|InstantUpload) ✅ lifecycle registered");
+            ModuleLog.line("(InstaEclipse | InstantUpload) ✅ lifecycle registered");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|InstantUpload) ❌ lifecycle: " + t);
+            ModuleLog.line("(InstaEclipse | InstantUpload) ❌ lifecycle: " + t);
         }
     }
 
@@ -404,7 +380,7 @@ public class InstantUploadHook {
         preview = null;
     }
 
-    /** Strip the leading emoji/✓ the chip strings carry — the button draws real icons instead. */
+    /** Strip the leading emoji/✓ the chip strings carry - the button draws real icons instead. */
     static String cleanLabel(String s) {
         if (s == null) return "";
         int i = 0;
@@ -463,8 +439,8 @@ public class InstantUploadHook {
 
     private static void injectChip(Activity act) {
         try {
-            // Only inject on the camera's own modal window — never the long-lived MainTabActivity
-            // (which would glue the chip app-wide).
+            // Only inject on the camera's own modal window - never the long-lived MainTabActivity
+            // (which would glue the chip app-wide). The quicksnap camera runs in a modal activity.
             if (!act.getClass().getName().contains("ModalActivity")) return;
             if (chip != null && chipHost == act) return; // already showing on this screen
             removeChip();                                 // clear any stale chip from a prior screen
@@ -473,7 +449,7 @@ public class InstantUploadHook {
             if (!(decor instanceof ViewGroup)) return;
 
             // A round dark button in IG's own control style (like the flash/flip discs), sitting in
-            // the "Friends" row directly under the flash button — clear of shutter, flash and pill.
+            // the "Friends" row directly under the flash button - clear of shutter, flash and pill.
             int btnSize = dp(act, 48), badgeSize = dp(act, 18), box = btnSize + dp(act, 6);
             FrameLayout c = new FrameLayout(act);
             c.setClipChildren(false);
@@ -566,9 +542,9 @@ public class InstantUploadHook {
             chipHost = act;
             applyChipState(act, null);
             watchCamera();
-            ModuleLog.line("(IE|InstantUpload) ✅ gallery chip injected");
+            ModuleLog.line("(InstaEclipse | InstantUpload) ✅ gallery chip injected");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|InstantUpload) ❌ chip: " + t);
+            ModuleLog.line("(InstaEclipse | InstantUpload) ❌ chip: " + t);
         }
     }
 
@@ -588,8 +564,7 @@ public class InstantUploadHook {
             if (host == null || !FeatureFlags.uploadInstants) return;
             boolean hasCam = hasCameraView(host);
             // 2 s margin: the quicksnap view model can start just before its modal reports resumed.
-            boolean on = hasCam && (quickSnapActiveAt >= watchStartedAt - 2000 || isQuickSnapCamera(host))
-                    && cameraOnScreen(host);
+            boolean on = hasCam && quickSnapActiveAt >= watchStartedAt - 2000 && cameraOnScreen(host);
             if (on && (chip == null || chipHost != host)) injectChip(host);
             if (chip != null && chipHost == host) {
                 int vis = on || pickerOpen ? View.VISIBLE : View.GONE;
@@ -630,26 +605,6 @@ public class InstantUploadHook {
         } catch (Throwable t) {
             return true;
         }
-    }
-
-    /** Opened straight from the Instants stack, the camera never touches its view model until the
-     *  grid is opened, so the screen is recognised by its own views instead: the quicksnap camera
-     *  draws named com.instagram.quicksnap.camera.ui views (cover frame, dual bounds); the chat
-     *  camera does not. Remembered per window once seen. */
-    private static final java.util.Map<Activity, Boolean> quickSnapHosts = new java.util.WeakHashMap<>();
-
-    private static boolean isQuickSnapCamera(Activity act) {
-        if (Boolean.TRUE.equals(quickSnapHosts.get(act))) return true;
-        boolean found = hasQuickSnapView(act.getWindow().getDecorView(), 0);
-        if (found) quickSnapHosts.put(act, true);
-        return found;
-    }
-
-    private static boolean hasQuickSnapView(View v, int depth) {
-        if (v.getClass().getName().startsWith("com.instagram.quicksnap.camera.ui.")) return true;
-        if (depth > 40 || !(v instanceof android.view.ViewGroup g)) return false;
-        for (int i = 0; i < g.getChildCount(); i++) if (hasQuickSnapView(g.getChildAt(i), depth + 1)) return true;
-        return false;
     }
 
     @SuppressLint("DiscouragedApi")
@@ -724,13 +679,13 @@ public class InstantUploadHook {
                                 ps.reso.instaeclipse.utils.toast.IeToast.makeText(act, I18n.t(act, R.string.ig_instant_upload_ready),
                                         Toast.LENGTH_LONG).show();
                             } catch (Throwable t) {
-                                ModuleLog.line("(IE|InstantUpload) ❌ result: " + t);
+                                ModuleLog.line("(InstaEclipse | InstantUpload) ❌ result: " + t);
                             }
                         }
                     });
-            ModuleLog.line("(IE|InstantUpload) ✅ picker-result hooked");
+            ModuleLog.line("(InstaEclipse | InstantUpload) ✅ picker-result hooked");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|InstantUpload) ⚠️ picker-result: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | InstantUpload) ⚠️ picker-result: " + t.getMessage());
         }
     }
 
@@ -761,7 +716,7 @@ public class InstantUploadHook {
             }
             return bmp;
         } catch (Throwable t) {
-            ModuleLog.line("(IE|InstantUpload) ❌ decode: " + t);
+            ModuleLog.line("(InstaEclipse | InstantUpload) ❌ decode: " + t);
             return null;
         }
     }

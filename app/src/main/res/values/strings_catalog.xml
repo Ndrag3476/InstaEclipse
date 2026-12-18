@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="badge_new">New</string>
+    <string name="cat_section_privacy">Privacy</string>
+    <string name="cat_section_gestures">Gestures</string>
+    <string name="cat_section_personal">Personal</string>
+    <string name="cat_items_count">%1$d items</string>
+    <string name="cat_text_hint">One per line</string>
+    <string name="cat_more_options">More options</string>
+
+
+
+    <string name="ig_open_links_here">Open Instagram links here</string>
+    <string name="ig_open_links_here_hint">Opens Android\'s Open by default page for Instagram, where you choose whether instagram.com links from other apps open here.</string>
+    <string name="ig_open_links_here_failed">Couldn\'t open Android settings</string>
+
+    <string name="ig_dialog_dev_open_ig">Open Instagram developer options</string>
+    <string name="ig_dialog_dev_open_ig_needs_dev">Turn on Developer mode above, then restart Instagram. After that this opens Instagram\'s own developer settings. The first time, Instagram may need a moment to download that screen.</string>
+
+</resources>

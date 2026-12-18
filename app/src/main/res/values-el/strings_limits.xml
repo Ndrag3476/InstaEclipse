@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">Ανενεργό</string>
+    <string name="ig_minutes">%1$d λεπ.</string>
+    <string name="ig_focus_schedule">Πρόγραμμα εστίασης</string>
+    <string name="ig_focus_schedule_desc">Αυτές τις ώρες λειτουργούν μόνο τα μηνύματα. Δεν αλλάζει όσο είναι σε εξέλιξη.</string>
+    <string name="ig_focus_schedule_until">Μόνο μηνύματα έως %1$s</string>
+    <string name="ig_focus_schedule_from">Από</string>
+    <string name="ig_focus_schedule_to">Έως</string>
+    <string name="ig_focus_schedule_invalid">Διάλεξε τουλάχιστον μία ημέρα και δύο διαφορετικές ώρες</string>
+    <string name="ig_reels_limit">Όριο Reels</string>
+    <string name="ig_reels_break">Διάρκεια διαλείμματος</string>
+    <string name="ig_reels_break_title">Ώρα για διάλειμμα</string>
+    <string name="ig_reels_break_message">Έφτασες το όριο Reels. Τα Reels ανοίγουν ξανά σε %1$s.</string>
+    <string name="ig_reels_break_back">Τα Reels ανοίγουν ξανά σε %1$s</string>
+    <string name="ig_export_media_missing">Αυτό το αρχείο δεν αποθηκεύτηκε</string>
+    <string name="ig_export_media_partly">Αποθηκεύτηκαν %1$d αρχεία, %2$d δεν αποθηκεύτηκαν</string>
+    <string name="ig_reels_limit_by_count">Όριο με αριθμό</string>
+    <string name="ig_reels_limit_by_time">Όριο με χρόνο</string>
+    <string name="ig_reels_limit_count_label">Reels</string>
+    <string name="ig_reels_limit_time_label">Χρόνος</string>
+    <string name="ig_minutes_unit">λεπτά</string>
+    <string name="ig_edge_to_edge">Από άκρη σε άκρη (επανεκκινήστε το Instagram)</string>
+</resources>

@@ -357,4 +357,20 @@ public class UnsentRetentionStateTest {
         assertEquals(Collections.singletonList(existing), live);
         assertEquals(Collections.singletonList(cached), removed); assertEquals(0, state.size());
     }
+
+    @Test public void aPartOfTheThreadOnlyGetsItsOwnMissingMessagesBack() {
+        Object older = "older", gone = "gone";
+        assertTrue(state.protect(entry, store, "101", "201", "older", "102", older));
+        assertTrue(state.protect(entry, store, "101", "201", "gone", "102", gone));
+        List<Object> part = new ArrayList<>(List.of("first", "last"));
+        UnsentRetentionState.Validator plain = new UnsentRetentionState.Validator() {
+            public String identity(Object candidate) { return (String) candidate; }
+            public boolean received(UnsentRetentionState.Record record, Object candidate) { return true; }
+            public int insertionIndex(UnsentRetentionState.Record record, List<Object> live) { return 1; }
+        };
+        // "older" is kept too, but lies outside this part and is still in the thread
+        assertEquals(1, state.reconcile(entry, part, null, plain, java.util.Set.of("gone")));
+        assertEquals(List.of("first", "gone", "last"), part);
+        assertEquals(2, state.size());
+    }
 }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">Wyłączone</string>
+    <string name="ig_minutes">%1$d min</string>
+    <string name="ig_focus_schedule">Harmonogram skupienia</string>
+    <string name="ig_focus_schedule_desc">W tych godzinach działają tylko wiadomości. Nie można go zmienić, gdy trwa.</string>
+    <string name="ig_focus_schedule_until">Tylko wiadomości do %1$s</string>
+    <string name="ig_focus_schedule_from">Od</string>
+    <string name="ig_focus_schedule_to">Do</string>
+    <string name="ig_focus_schedule_invalid">Wybierz co najmniej jeden dzień i dwie różne godziny</string>
+    <string name="ig_reels_limit">Limit Reels</string>
+    <string name="ig_reels_break">Długość przerwy</string>
+    <string name="ig_reels_break_title">Czas na przerwę</string>
+    <string name="ig_reels_break_message">Osiągnięto limit Reels. Otworzą się ponownie za %1$s.</string>
+    <string name="ig_reels_break_back">Reels otworzą się ponownie za %1$s</string>
+    <string name="ig_export_media_missing">Nie udało się zapisać tego pliku</string>
+    <string name="ig_export_media_partly">Zapisane pliki: %1$d, niezapisane: %2$d</string>
+    <string name="ig_reels_limit_by_count">Limit liczby</string>
+    <string name="ig_reels_limit_by_time">Limit czasu</string>
+    <string name="ig_reels_limit_count_label">Liczba Reels</string>
+    <string name="ig_reels_limit_time_label">Czas oglądania</string>
+    <string name="ig_minutes_unit">minuty</string>
+    <string name="ig_edge_to_edge">Od krawędzi do krawędzi (uruchom ponownie Instagram)</string>
+</resources>

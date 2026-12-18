@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Persistent, size-bounded ring buffer of log lines, used to power the in-app log viewer
- * (LoggingFragment). Runs independently in whichever process calls init() — Instagram's
+ * (LoggingFragment). Runs independently in whichever process calls init() - Instagram's
  * hooked process and the companion app each keep their own buffer/file, since a hooked
  * process can't directly read another process's memory.
  *
@@ -52,8 +52,14 @@ public final class Logging {
     // CannotDeliverBroadcastException instead of ever seeing the intent.
     private static final int IPC_MAX_CHARS = 150000;
     private static final long MAX_FILE_BYTES = 4 * 1024 * 1024;
+    // Hard ceiling for the companion-side mirror file. Every flush already truncates and
+    // rewrites it from the (MAX_FILE_BYTES-bounded) ring, but any write that pushes the counted
+    // size past this budget compacts it immediately instead of letting the file grow.
+    static final long MAX_MIRROR_BYTES = 2 * MAX_FILE_BYTES;
     private static final int MAX_LINES = 10000;
-    private static final int MAX_LINE_CHARS = 4096;
+    // One entry (message + full stack trace with causes). 4096 used to cut real stack traces
+    // short; the byte budget above still bounds the whole buffer.
+    static final int MAX_LINE_CHARS = 32 * 1024;
     private static final int MAX_ENTRY_CHARS = MAX_LINE_CHARS + 128;
 
     private static final Object LOCK = new Object();
@@ -76,7 +82,8 @@ public final class Logging {
     private static int lastBodyRepeat = 1;
 
     // Mirror into the companion app's storage (Instagram process only).
-    private static final Uri MIRROR_URI = Uri.parse("content://ps.reso.instaeclipse.logmirror/log");
+    private static final String MIRROR = "ps.reso.instaeclipse.logmirror";
+    private static final Uri MIRROR_URI = Uri.parse("content://" + MIRROR + "/log");
     private static Context mirrorContext;
     private static ParcelFileDescriptor mirrorPfd;
     // Mirror and log-file state is only touched on the IO thread; LOCK guards LINES alone, so
@@ -144,6 +151,10 @@ public final class Logging {
         h.post(() -> {
             ParcelFileDescriptor fresh = null;
             try {
+                android.content.pm.ProviderInfo owner = app.getPackageManager().resolveContentProvider(MIRROR, 0);
+                if (owner == null || !ps.reso.instaeclipse.BuildConfig.APPLICATION_ID.equals(owner.packageName)
+                        || !ps.reso.instaeclipse.utils.ipc.CompanionTrust.isGenuine(app))
+                    throw new SecurityException("not the companion's");
                 ParcelFileDescriptor pfd = app.getContentResolver().openFileDescriptor(MIRROR_URI, "wa");
                 if (pfd != null) {
                     // dup() + close(): the PFD from ContentResolver pins a stable provider
@@ -196,7 +207,33 @@ public final class Logging {
         } catch (Throwable t) {
             // EBADF/EPIPE etc.: drop it; the companion's next request re-attaches.
             closeMirror();
+            return;
         }
+        // rewriteMirror() never writes more than MAX_FILE_BYTES, so this cannot recurse.
+        if (overMirrorBudget(mirrorBytes)) rewriteMirror(snapshotLines());
+    }
+
+    static boolean overMirrorBudget(long bytes) {
+        return bytes > MAX_MIRROR_BYTES;
+    }
+
+    /** Newline-terminated UTF-8 of the newest lines that fit in MAX_FILE_BYTES. */
+    static byte[] mirrorPayload(List<String> lines) {
+        ArrayDeque<byte[]> kept = new ArrayDeque<>();
+        long total = 0;
+        for (int i = lines.size() - 1; i >= 0; i--) {
+            byte[] b = (lines.get(i) + '\n').getBytes(StandardCharsets.UTF_8);
+            if (total + b.length > MAX_FILE_BYTES) break;
+            total += b.length;
+            kept.addFirst(b);
+        }
+        byte[] out = new byte[(int) total];
+        int pos = 0;
+        for (byte[] b : kept) {
+            System.arraycopy(b, 0, out, pos, b.length);
+            pos += b.length;
+        }
+        return out;
     }
 
     private static void rewriteMirror(java.util.List<String> lines) {
@@ -208,9 +245,8 @@ public final class Logging {
             return;
         }
         mirrorBytes = 0;
-        StringBuilder sb = new StringBuilder(lines.size() * 96);
-        for (String s : lines) sb.append(s).append('\n');
-        if (sb.length() > 0) writeMirror(sb.toString().getBytes(StandardCharsets.UTF_8));
+        byte[] payload = mirrorPayload(lines);
+        if (payload.length > 0) writeMirror(payload);
     }
 
     private static void ensureIoThread() {
@@ -232,7 +268,8 @@ public final class Logging {
             ArrayDeque<String> tail = new ArrayDeque<>();
             while ((line = readBoundedLine(br)) != null) {
                 if (tail.size() == MAX_LINES) tail.removeFirst();
-                tail.addLast(line);
+                // History written by older builds may predate redaction.
+                tail.addLast(LogRedact.line(line));
             }
             history.addAll(tail);
         } catch (Throwable ignored) {}
@@ -254,10 +291,9 @@ public final class Logging {
 
     public static void append(String line) {
         if (line == null || line.isEmpty()) return;
-        if (line.length() > MAX_LINE_CHARS) {
-            int end = Character.isHighSurrogate(line.charAt(MAX_LINE_CHARS - 1)) ? MAX_LINE_CHARS - 1 : MAX_LINE_CHARS;
-            line = line.substring(0, end) + " [truncated]";
-        }
+        // Safety net: no URL (signed CDN links, share links) reaches the buffer, file, mirror,
+        // export or crash-report tail with its path/query intact. Call sites redact ids too.
+        line = LogExport.clampEntry(LogRedact.line(line), MAX_LINE_CHARS);
         String time = TS.get().format(new Date());
         synchronized (LOCK) {
             if (line.equals(lastBody) && !LINES.isEmpty()) {
@@ -407,6 +443,13 @@ public final class Logging {
         }
     }
 
+    /** Changes whenever the buffer changes; lets the Logs tab poll cheaply. */
+    public static long revision() {
+        synchronized (LOCK) {
+            return revision;
+        }
+    }
+
     public static String getSnapshot() {
         synchronized (LOCK) {
             return buildSnapshot(false);
@@ -425,6 +468,6 @@ public final class Logging {
         for (String s : LINES) sb.append(s).append('\n');
         String snap = sb.toString();
         if (!forIpc || snap.length() <= IPC_MAX_CHARS) return snap;
-        return "(truncated — older lines omitted)\n\n" + snap.substring(snap.length() - IPC_MAX_CHARS + 40);
+        return "(truncated: older lines omitted)\n\n" + snap.substring(snap.length() - IPC_MAX_CHARS + 40);
     }
 }

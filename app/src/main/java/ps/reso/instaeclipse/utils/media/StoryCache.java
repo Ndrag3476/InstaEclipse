@@ -1,6 +1,6 @@
 package ps.reso.instaeclipse.utils.media;
 
-import ps.reso.instaeclipse.xposedcompat.AndroidAppHelper;
+import ps.reso.instaeclipse.compat.AndroidAppHelper;
 import android.content.Context;
 
 import org.json.JSONArray;
@@ -77,7 +77,7 @@ public class StoryCache {
                 cache.add(new Entry(o.optString("id"), o.optString("author"), o.optString("url"),
                         o.optBoolean("video"), o.optString("path"), o.optLong("at"), o.optLong("expiringAt")));
             }
-        } catch (Throwable t) { ModuleLog.line("(IE|StoryCache) load failed: " + t); }
+        } catch (Throwable t) { ModuleLog.line("(InstaEclipse | StoryCache) load failed: " + t); }
         prune();
     }
 
@@ -94,7 +94,7 @@ public class StoryCache {
             }
             // temp file + rename: a crash mid-write keeps the previous version intact
             ps.reso.instaeclipse.utils.core.AtomicFiles.write(f, arr.toString());
-        } catch (Throwable t) { ModuleLog.line("(IE|StoryCache) save failed: " + t); }
+        } catch (Throwable t) { ModuleLog.line("(InstaEclipse | StoryCache) save failed: " + t); }
     }
 
     /** Drops entries older than 24h, then oldest-first while over the size cap; deletes their files. */
@@ -152,7 +152,7 @@ public class StoryCache {
 
     /**
      * Captures a story: downloads its media to the private cache dir and indexes it. Runs the
-     * network I/O on the caller's thread — call from a background executor. No-op if already cached.
+     * network I/O on the caller's thread - call from a background executor. No-op if already cached.
      */
     public static void capture(String id, String author, String url, boolean video, long expiringAt) {
         if (id == null || id.isEmpty() || url == null || url.isEmpty()) return;
@@ -168,8 +168,8 @@ public class StoryCache {
                 persist();
                 prune();
             }
-            ModuleLog.line("(IE|StoryCache) cached story " + id + " by " + author);
-        } catch (Throwable t) { ModuleLog.line("(IE|StoryCache) capture failed: " + t); }
+            ModuleLog.line("(InstaEclipse | StoryCache) cached story " + ps.reso.instaeclipse.utils.log.LogRedact.id(id) + " by " + ps.reso.instaeclipse.utils.log.LogRedact.id(author));
+        } catch (Throwable t) { ModuleLog.line("(InstaEclipse | StoryCache) capture failed: " + t); }
     }
 
     private static boolean download(String urlStr, File out) {
@@ -185,7 +185,7 @@ public class StoryCache {
             }
             return out.length() > 0;
         } catch (Throwable t) {
-            ModuleLog.line("(IE|StoryCache) download failed: " + t);
+            ModuleLog.line("(InstaEclipse | StoryCache) download failed: " + t);
             //noinspection ResultOfMethodCallIgnored
             out.delete();
             return false;

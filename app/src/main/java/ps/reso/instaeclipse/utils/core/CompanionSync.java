@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import ps.reso.instaeclipse.compat.XSharedPreferences;
 import ps.reso.instaeclipse.utils.feature.FeatureManager;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
@@ -38,6 +39,7 @@ public final class CompanionSync {
         return t;
     });
 
+    private static XSharedPreferences companion;
     private static long lastPull;
 
     private CompanionSync() {}
@@ -56,10 +58,10 @@ public final class CompanionSync {
         try {
             // Small file, throttled, off the main thread: always re-read (hasFileChanged() missed
             // same-size rewrites).
-            Map<String, ?> all = ps.reso.instaeclipse.xposedcompat.CompanionPrefs.all();
+            Map<String, ?> all = readCompanion(context);
             if (all == null || all.isEmpty()) return false;
 
-            SharedPreferences ig = context.getSharedPreferences("instaeclipse_prefs", Context.MODE_PRIVATE);
+            SharedPreferences ig = context.getSharedPreferences(ps.reso.instaeclipse.utils.core.SettingsManager.PREF_NAME, Context.MODE_PRIVATE);
             SharedPreferences.Editor e = ig.edit();
             int applied = 0;
             boolean airplaneChanged = false;
@@ -93,6 +95,70 @@ public final class CompanionSync {
     }
 
     /**
+     * Reads the companion's settings. Primary: the companion's {@link PrefsSyncProvider} pull,
+     * which works on every framework. Fallback: framework remote preferences (API 102, only
+     * when the framework reports PROP_CAP_REMOTE). Fails closed: an empty map leaves
+     * Instagram's own stored settings untouched.
+     */
+    /**
+     * One companion string setting, read live through the same trusted pull as {@link #pull}
+     * (provider first, remote prefs fallback, fails closed to {@code def}). For cold-start /
+     * missed-broadcast fallbacks such as the download folder. Does IPC: call off the main thread.
+     */
+    public static String readCompanionString(Context context, String key, String def) {
+        try {
+            Map<String, ?> all = readCompanion(context);
+            Object v = all == null ? null : all.get(key);
+            return v instanceof String ? (String) v : def;
+        } catch (Throwable t) {
+            return def;
+        }
+    }
+
+    static Map<String, ?> readCompanion(Context context) {
+        Map<String, Object> viaProvider = pullFromProvider(context);
+        if (viaProvider != null) return viaProvider;
+        try {
+            if (companion == null) {
+                companion = new XSharedPreferences(CommonUtils.MY_PACKAGE_NAME, "instaeclipse_cache");
+            }
+            companion.reload();
+            Map<String, ?> remote = companion.getAll();
+            return remote == null ? java.util.Collections.emptyMap() : filterCompanion(PrefsMerge.readableBy(context.getPackageName(), remote));
+        } catch (Throwable t) {
+            return java.util.Collections.emptyMap();
+        }
+    }
+
+    /** Provider pull, or null when the companion provider is missing, foreign or refuses. */
+    private static Map<String, Object> pullFromProvider(Context context) {
+        try {
+            if (!genuineProvider(context)) return null;
+            android.os.Bundle r = context.getContentResolver()
+                    .call(PrefsSyncProvider.URI, PrefsSyncProvider.METHOD_PULL, null, null);
+            if (r == null) return null;
+            Map<String, Object> raw = new java.util.HashMap<>();
+            for (String k : r.keySet()) raw.put(k, r.get(k));
+            return filterCompanion(raw);
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse) Sync: companion pull via provider unavailable: " + t.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    /** A patched Instagram also runs without the companion, so the owner of the authority has to be checked. */
+    private static boolean genuineProvider(Context context) {
+        android.content.pm.ProviderInfo pi = context.getPackageManager().resolveContentProvider(PrefsSyncProvider.AUTHORITY, 0);
+        return pi != null && CommonUtils.MY_PACKAGE_NAME.equals(pi.packageName)
+                && ps.reso.instaeclipse.utils.ipc.CompanionTrust.isGenuine(context);
+    }
+
+    /** Re-applies the export rules on the receiving side (secrets never accepted, size capped). */
+    static Map<String, Object> filterCompanion(Map<String, ?> raw) {
+        return PrefsMerge.exportForInstagram(raw);
+    }
+
+    /**
      * Instagram -> companion: pushes Instagram's settings (with their __igts_ / __applied_
      * stamps) to the companion's {@link PrefsSyncProvider}, which keeps any newer companion
      * change (see {@link PrefsMerge}). Called at startup and after every in-app change, so the
@@ -114,7 +180,8 @@ public final class CompanionSync {
 
     private static void push(Context context) {
         try {
-            Map<String, ?> all = context.getSharedPreferences("instaeclipse_prefs", Context.MODE_PRIVATE).getAll();
+            if (!genuineProvider(context)) return;
+            Map<String, ?> all = context.getSharedPreferences(ps.reso.instaeclipse.utils.core.SettingsManager.PREF_NAME, Context.MODE_PRIVATE).getAll();
             android.os.Bundle b = new android.os.Bundle();
             for (Map.Entry<String, ?> entry : all.entrySet()) {
                 String k = entry.getKey();
@@ -125,6 +192,7 @@ public final class CompanionSync {
                 else if (v instanceof Integer) b.putInt(k, (Integer) v);
                 else b.putString(k, (String) v);
             }
+            SupportMemory.describe(context, b);
             android.os.Bundle r = context.getContentResolver()
                     .call(PrefsSyncProvider.URI, PrefsSyncProvider.METHOD_PUSH, null, b);
             int n = r != null ? r.getInt(PrefsSyncProvider.RESULT_UPDATED, 0) : 0;
@@ -139,7 +207,7 @@ public final class CompanionSync {
     /** Live broadcast applied: remember its stamp so the next pull doesn't apply it again. */
     public static void markApplied(Context context, String key, long ts) {
         if (key == null || ts <= 0) return;
-        context.getSharedPreferences("instaeclipse_prefs", Context.MODE_PRIVATE)
+        context.getSharedPreferences(ps.reso.instaeclipse.utils.core.SettingsManager.PREF_NAME, Context.MODE_PRIVATE)
                 .edit().putLong(APPLIED + key, ts).apply();
     }
 }

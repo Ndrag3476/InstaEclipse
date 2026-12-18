@@ -1,6 +1,6 @@
 package ps.reso.instaeclipse.mods.misc;
 
-import ps.reso.instaeclipse.xposedcompat.AndroidAppHelper;
+import ps.reso.instaeclipse.compat.AndroidAppHelper;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,8 +13,8 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.toast.CustomToast;
@@ -22,8 +22,11 @@ import ps.reso.instaeclipse.utils.tracker.FollowIndicatorTracker;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 
 /**
- * Follower toast. IGNetworkInterceptor delegates here on each /friendships/show/ request;
- * registers callbacks, parses the response, shows the toast.
+ * Handles the follow-status (follower toast) feature.
+ *
+ * IGNetworkInterceptor hooks TigonServiceLayer.startRequest and delegates here
+ * whenever a /friendships/show/ request is detected. This class owns all the
+ * callback registration, response parsing, and toast display logic.
  */
 public class FollowStatusHook {
 
@@ -36,8 +39,9 @@ public class FollowStatusHook {
             Collections.synchronizedSet(new HashSet<>());
 
     /**
-     * Called per TigonServiceLayer request. On a /friendships/show/ call, captures the userId
-     * and registers response callbacks to parse follow status when the response arrives.
+     * Entry point called from IGNetworkInterceptor for every TigonServiceLayer request.
+     * If the request is a /friendships/show/ call, captures the userId and registers
+     * response callbacks so the follow status can be parsed when the response arrives.
      */
     public static void handleRequest(URI uri, Object[] args) {
         String path = uri.getPath();
@@ -54,8 +58,9 @@ public class FollowStatusHook {
     }
 
     /**
-     * Hooks {@code cb}'s non-static, non-nullary methods once per class and maps its
-     * identity-hash → userId, to parse the response when the callback fires.
+     * Lazily hooks all non-static, non-nullary methods of {@code cb}'s class and
+     * stores the identity-hash → userId mapping so we can parse the response when
+     * the callback fires.
      */
     private static void registerCallback(Object cb, String userId) {
         if (cb == null) return;
@@ -65,7 +70,7 @@ public class FollowStatusHook {
         if (sHookedCallbackClasses.contains(className)) return;
         sHookedCallbackClasses.add(className);
 
-        for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(cb.getClass())) {
+        for (Method m : cb.getClass().getDeclaredMethods()) {
             if (java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
             if (m.getParameterCount() == 0) continue;
             try {
@@ -87,7 +92,8 @@ public class FollowStatusHook {
                             }
                         }
 
-                        // response body is often a field on the callback, not an arg
+                        // TigonServiceLayer often stores the response body as a field on
+                        // the callback instance rather than passing it as an argument.
                         Boolean followedByFromObj = parseFollowedBy(p.thisObject);
                         if (followedByFromObj != null) {
                             sPendingCallbacks.remove(hash);
@@ -101,8 +107,9 @@ public class FollowStatusHook {
     }
 
     /**
-     * "followed_by" boolean from {@code arg} (String, byte[], or object holding the body),
-     * or null when it carries no friendship data.
+     * Attempts to find and return the "followed_by" boolean from {@code arg},
+     * which may be a String, byte[], or object with a body-accessor method.
+     * Returns null if the argument doesn't contain friendship data.
      */
     private static Boolean parseFollowedBy(Object arg) {
         // Depth 3: Callback -> Response Wrapper -> Payload/Body
@@ -116,8 +123,9 @@ public class FollowStatusHook {
     }
 
     /**
-     * {@code obj} as a JSON string containing "followed_by", or null. Checks the value,
-     * accessors, and up to 2 levels of declared fields (arg- and thisObject-based responses).
+     * Converts {@code obj} to a JSON string containing "followed_by", or null.
+     * Checks the value itself, common accessor methods, and up to 2 levels of
+     * declared fields - covers both arg-based and thisObject-based responses.
      */
     private static String toJsonString(Object obj) {
         return toJsonString(obj, 2);
@@ -126,6 +134,7 @@ public class FollowStatusHook {
     private static String toJsonString(Object obj, int depth) {
         if (obj == null || depth < 0) return null;
 
+        // Direct ByteBuffer handling
         if (obj instanceof java.nio.ByteBuffer) {
             try {
                 java.nio.ByteBuffer dup = ((java.nio.ByteBuffer) obj).duplicate();
@@ -143,11 +152,11 @@ public class FollowStatusHook {
             } catch (Throwable ignored) {}
         }
 
-        // scan fields for the body inside wrapper objects
+        // Recursive field scanning to find the body inside wrapper objects
         if (depth > 0) {
             Class<?> cls = obj.getClass();
             while (cls != null && cls != Object.class) {
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+                for (Field f : cls.getDeclaredFields()) {
                     if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                     f.setAccessible(true);
                     try {
@@ -179,7 +188,7 @@ public class FollowStatusHook {
                 if (FeatureFlags.showFollowerToast)
                     CustomToast.showCustomToast(ctx, "(" + userId + ") " + statusStr);
 
-                // clear tracker to avoid duplicate callback triggers
+                // Clear tracker so we don't process duplicate callback triggers
                 FollowIndicatorTracker.currentlyViewedUserId = null;
             } catch (Throwable ignored) {}
         });

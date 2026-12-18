@@ -1,47 +1,175 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- 0.7: fixed, branded dark scheme (no Dynamic Colors) so the companion app carries the same
-         identity as the in-IG dialog sheet regardless of the device wallpaper. -->
-    <style name="Theme.InstaEclipse" parent="Theme.Material3.Dark.NoActionBar">
-        <!-- System bars: dark surfaces need light (white) icons, so the *light bar* flags stay false. -->
-        <item name="android:statusBarColor">@color/ie_surface</item>
-        <item name="android:navigationBarColor">@color/ie_surface_container</item>
-        <item name="android:windowLightStatusBar" tools:targetApi="23">false</item>
+    <!-- Companion base theme, dark. Appearance puts the light colours and the component styles on top. -->
+    <style name="Theme.InstaEclipse" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
+        <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
 
         <!-- Primary / accent -->
-        <item name="colorPrimary">@color/ie_primary</item>
-        <item name="colorOnPrimary">@color/ie_on_primary</item>
-        <item name="colorPrimaryContainer">@color/ie_primary_container</item>
-        <item name="colorOnPrimaryContainer">@color/ie_on_primary_container</item>
-
-        <item name="colorSecondary">@color/ie_secondary</item>
-        <item name="colorOnSecondary">@color/ie_on_secondary</item>
-        <item name="colorSecondaryContainer">@color/ie_secondary_container</item>
-        <item name="colorOnSecondaryContainer">@color/ie_on_secondary_container</item>
-
-        <item name="colorTertiary">@color/ie_tertiary</item>
-        <item name="colorOnTertiary">@color/ie_on_tertiary</item>
-        <item name="colorTertiaryContainer">@color/ie_tertiary_container</item>
-        <item name="colorOnTertiaryContainer">@color/ie_on_tertiary_container</item>
+        <item name="colorPrimary">?attr/iePrimary</item>
+        <item name="colorOnPrimary">?attr/ieOnPrimary</item>
+        <item name="colorPrimaryContainer">?attr/iePrimaryContainer</item>
+        <item name="colorOnPrimaryContainer">?attr/ieOnPrimaryContainer</item>
+        <item name="colorSecondary">?attr/ieSecondary</item>
+        <item name="colorOnSecondary">?attr/ieOnSecondary</item>
+        <item name="colorSecondaryContainer">?attr/ieSecondaryContainer</item>
+        <item name="colorOnSecondaryContainer">?attr/ieOnSecondaryContainer</item>
+        <item name="colorTertiary">?attr/ieTertiary</item>
+        <item name="colorOnTertiary">?attr/ieOnTertiary</item>
+        <item name="colorTertiaryContainer">?attr/ieTertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">?attr/ieOnTertiaryContainer</item>
 
         <!-- Surfaces / background -->
-        <item name="android:colorBackground">@color/ie_background</item>
-        <item name="colorOnBackground">@color/ie_on_surface</item>
-        <item name="colorSurface">@color/ie_surface</item>
-        <item name="colorOnSurface">@color/ie_on_surface</item>
-        <item name="colorSurfaceVariant">@color/ie_surface_variant</item>
-        <item name="colorOnSurfaceVariant">@color/ie_on_surface_variant</item>
-        <item name="colorSurfaceContainerLowest">@color/ie_surface_lowest</item>
-        <item name="colorSurfaceContainerLow">@color/ie_surface_low</item>
-        <item name="colorSurfaceContainer">@color/ie_surface_container</item>
-        <item name="colorSurfaceContainerHigh">@color/ie_surface_high</item>
-        <item name="colorSurfaceContainerHighest">@color/ie_surface_highest</item>
+        <item name="android:colorBackground">?attr/ieBackground</item>
+        <item name="colorOnBackground">?attr/ieOnSurface</item>
+        <item name="colorSurface">?attr/ieSurface</item>
+        <item name="colorOnSurface">?attr/ieOnSurface</item>
+        <item name="colorSurfaceVariant">?attr/ieSurfaceVariant</item>
+        <item name="colorOnSurfaceVariant">?attr/ieOnSurfaceVariant</item>
+        <item name="colorSurfaceContainerLowest">?attr/ieSurfaceLowest</item>
+        <item name="colorSurfaceContainerLow">?attr/ieSurfaceLow</item>
+        <item name="colorSurfaceContainer">?attr/ieSurfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">?attr/ieSurfaceHigh</item>
+        <item name="colorSurfaceContainerHighest">?attr/ieSurfaceHighest</item>
+        <item name="colorOutline">?attr/ieOutline</item>
+        <item name="colorOutlineVariant">?attr/ieOutlineVariant</item>
+        <item name="colorError">?attr/ieError</item>
+        <item name="colorOnError">?attr/ieOnError</item>
+        <item name="colorAccent">?attr/iePrimary</item>
+        <item name="colorControlActivated">?attr/iePrimary</item>
+        <item name="colorControlNormal">?attr/ieOnSurfaceVariant</item>
+        <item name="android:textColorPrimary">?attr/ieOnSurface</item>
+        <item name="android:textColorSecondary">?attr/ieOnSurfaceVariant</item>
+        <item name="android:textColorLink">?attr/iePrimary</item>
+        <item name="elevationOverlayEnabled">false</item>
 
-        <!-- Lines / errors -->
-        <item name="colorOutline">@color/ie_outline</item>
-        <item name="colorOutlineVariant">@color/ie_outline_variant</item>
-        <item name="colorError">@color/ie_error</item>
-        <item name="colorOnError">@color/ie_on_error</item>
+        <!-- Native sans-serif defaults (a theme-level fontFamily would
+             override every textAppearance's weight, so it is set via appearances only). -->
+        <item name="android:textAppearance">@style/TextAppearance.IE.Default</item>
+        <item name="android:textAppearanceSmall">@style/TextAppearance.IE.Default.Small</item>
+        <item name="android:textAppearanceMedium">@style/TextAppearance.IE.Default.Medium</item>
+        <item name="android:textAppearanceLarge">@style/TextAppearance.IE.Default.Large</item>
+        <item name="textAppearanceDisplayLarge">@style/TextAppearance.IE.Display.Large</item>
+        <item name="textAppearanceDisplayMedium">@style/TextAppearance.IE.Display.Medium</item>
+        <item name="textAppearanceDisplaySmall">@style/TextAppearance.IE.Display.Small</item>
+
+        <!-- Editorial titles and compact rows; sp follows the user's font scale. -->
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.IE.LargeTitle</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.IE.Title1</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.IE.Title2</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.IE.Title3</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.IE.Headline</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.IE.Subhead.Emphasized</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.IE.Body</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.IE.Subhead</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.IE.Footnote</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.IE.Label</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.IE.Caption.Emphasized</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.IE.Caption2</item>
+
+        <!-- Component defaults -->
+        <item name="materialCardViewStyle">@style/Widget.IE.Card</item>
+        <item name="materialButtonStyle">@style/Widget.IE.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Widget.IE.Button.Outlined</item>
+        <item name="borderlessButtonStyle">@style/Widget.IE.Button.Text</item>
+        <item name="chipStyle">@style/Widget.IE.Chip</item>
+        <item name="materialSwitchStyle">@style/Widget.IE.Switch</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.IE.Dialog</item>
+        <item name="extendedFloatingActionButtonStyle">@style/Widget.IE.ExtendedFab</item>
+        <item name="linearProgressIndicatorStyle">@style/Widget.IE.LinearProgress</item>
+        <item name="shapeAppearanceCornerSmall">@style/ShapeAppearance.IE.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.IE.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/ShapeAppearance.IE.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/ShapeAppearance.IE.ExtraLarge</item>
+
+        <!-- Palette tokens: default mapping to ie_* colors. Appearance palette
+             overlays (themes_palettes.xml) remap these attrs; all code and layouts
+             resolve ie* attrs so a palette recolors every surface at once. -->
+        <item name="iePrimary">@color/ie_primary</item>
+        <item name="ieOnPrimary">@color/ie_on_primary</item>
+        <item name="iePrimaryContainer">@color/ie_primary_container</item>
+        <item name="ieOnPrimaryContainer">@color/ie_on_primary_container</item>
+        <item name="ieSecondary">@color/ie_secondary</item>
+        <item name="ieOnSecondary">@color/ie_on_secondary</item>
+        <item name="ieSecondaryContainer">@color/ie_secondary_container</item>
+        <item name="ieOnSecondaryContainer">@color/ie_on_secondary_container</item>
+        <item name="ieTertiary">@color/ie_tertiary</item>
+        <item name="ieOnTertiary">@color/ie_on_tertiary</item>
+        <item name="ieTertiaryContainer">@color/ie_tertiary_container</item>
+        <item name="ieOnTertiaryContainer">@color/ie_on_tertiary_container</item>
+        <item name="ieBackground">@color/ie_background</item>
+        <item name="ieSurface">@color/ie_surface</item>
+        <item name="ieOnSurface">@color/ie_on_surface</item>
+        <item name="ieSurfaceVariant">@color/ie_surface_variant</item>
+        <item name="ieOnSurfaceVariant">@color/ie_on_surface_variant</item>
+        <item name="ieSurfaceLowest">@color/ie_surface_lowest</item>
+        <item name="ieSurfaceLow">@color/ie_surface_low</item>
+        <item name="ieSurfaceContainer">@color/ie_surface_container</item>
+        <item name="ieSurfaceHigh">@color/ie_surface_high</item>
+        <item name="ieSurfaceHighest">@color/ie_surface_highest</item>
+        <item name="ieOutline">@color/ie_outline</item>
+        <item name="ieOutlineVariant">@color/ie_outline_variant</item>
+        <item name="ieError">@color/ie_error</item>
+        <item name="ieOnError">@color/ie_on_error</item>
+        <item name="ieGlassFill">@color/ie_glass_fill</item>
+        <item name="ieGlassFillRaised">@color/ie_glass_fill_raised</item>
+        <item name="ieGlassOutline">@color/ie_glass_outline</item>
+        <item name="ieGlassSpecular">@color/ie_glass_specular</item>
+        <item name="ieGlassSheen">@color/ie_glass_sheen</item>
+        <item name="ieGlassChrome">@color/ie_glass_chrome</item>
+        <item name="ieGlassChromeFallback">@color/ie_glass_chrome_fallback</item>
+        <item name="ieGlassIndicator">@color/ie_glass_indicator</item>
+        <item name="ieSeparator">@color/ie_separator</item>
+        <item name="ieMeshBase">@color/ie_mesh_base</item>
+        <item name="ieOk">@color/ie_ok</item>
+        <item name="ieWarn">@color/ie_warn</item>
+        <item name="ieLogOk">@color/ie_log_ok</item>
+        <item name="ieLogWarn">@color/ie_log_warn</item>
+        <item name="ieOnAccentTile">@color/ie_on_accent_tile</item>
+        <item name="ieDialogBg">@color/ie_dialog_bg</item>
+        <item name="ieDialogGlass">@color/ie_dialog_glass</item>
+        <item name="ieIconTile">@color/ie_icon_tile</item>
+        <item name="ieFillTertiary">@color/ie_fill_tertiary</item>
+        <item name="ieSwitchTrackOff">@color/ie_switch_track_off</item>
+        <item name="ieSwitchOn">@color/ie_switch_on</item>
+        <item name="ieSwitchThumb">@color/ie_switch_thumb</item>
+        <item name="ieGlassRim">@color/ie_glass_rim</item>
+        <item name="ieFillCapsule">@color/ie_fill_capsule</item>
+        <item name="ieNavItem">?attr/ieOnSurfaceVariant</item>
+        <item name="ieGlassEffects">true</item>
+    </style>
+
+    <!-- Dialogs keep the same opaque neutral card language on every API level. -->
+    <style name="ThemeOverlay.IE.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.IE.Dialog</item>
+        <item name="backgroundTint">?attr/ieDialogBg</item>
+        <item name="android:backgroundDimAmount">0.55</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/MaterialAlertDialog.IE.Title</item>
+        <!-- Neutral sheet: no Material tonal (primary-tinted) surface overlay. -->
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="colorControlActivated">?attr/iePrimary</item>
+        <item name="checkboxStyle">@style/Widget.IE.CheckBox</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.IE.Button.DialogText</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.IE.Button.DialogText</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.IE.Button.DialogText</item>
+    </style>
+
+    <!-- Launch window: a plain background in the phone's own light or dark. -->
+    <style name="Theme.IE.Splash" parent="Theme.InstaEclipse">
+        <item name="android:windowBackground">@color/ie_launch_background</item>
+    </style>
+
+    <!-- Glass dialog: opaque enough to stay readable, hairline rim, 24dp corners, no blur smear. -->
+    <style name="ThemeOverlay.IE.Dialog.Glass" parent="ThemeOverlay.IE.Dialog">
+        <item name="backgroundTint">?attr/ieDialogGlass</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.IE.Dialog.Glass</item>
+        <item name="android:windowBlurBehindEnabled" tools:targetApi="31">false</item>
+        <item name="listPreferredItemHeight">56dp</item>
     </style>
 </resources>

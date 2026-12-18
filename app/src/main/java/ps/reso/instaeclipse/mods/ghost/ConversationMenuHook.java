@@ -15,9 +15,9 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.WeakHashMap;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.dialog.DialogUtils;
 import ps.reso.instaeclipse.utils.dialog.IeDialog;
@@ -31,6 +31,8 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
 /** One owner for optional shortcuts and the non-destructive title gesture. */
 public final class ConversationMenuHook {
     private static final String HIDE = "ie_hidechat_btn", UNSENT = "ie_unsent_btn";
+    private static final int BUTTON_SIZE_DP = 40; // header shortcut button size
+    private static final int BUTTON_PAD_DP = 9; // header shortcut button padding
     private static final Map<Activity, Registration> registrations = new WeakHashMap<>();
     private static final Map<View, WeakReference<Registration>> titles = new WeakHashMap<>();
     private static boolean installed;
@@ -41,14 +43,14 @@ public final class ConversationMenuHook {
         installed = true;
         // Hook the actual superclass callback; inherited methods and renamed Activities work too.
         XposedBridge.hookAllMethods(Activity.class, "onPostResume", new XC_MethodHook() {
-            @Override protected void afterHookedMethod(MethodHookParam p) { ps.reso.instaeclipse.utils.core.JitGuard.tick(p.method);
+            @Override protected void afterHookedMethod(MethodHookParam p) {
                 Activity a = (Activity) p.thisObject;
-                if (!"com.instagram.android".equals(a.getPackageName())) return;
+                if (!ps.reso.instaeclipse.utils.core.CommonUtils.SUPPORTED_PACKAGES.contains(a.getPackageName())) return;
                 register(a);
             }
         });
         XC_MethodHook release = new XC_MethodHook() {
-            @Override protected void beforeHookedMethod(MethodHookParam p) { ps.reso.instaeclipse.utils.core.JitGuard.tick(p.method);
+            @Override protected void beforeHookedMethod(MethodHookParam p) {
                 Dialog dialog = openDialog.get();
                 if (dialog != null && dialog.getOwnerActivity() == p.thisObject) dialog.dismiss();
                 Registration r = registrations.remove((Activity) p.thisObject);
@@ -59,7 +61,7 @@ public final class ConversationMenuHook {
         XposedBridge.hookAllMethods(Activity.class, "onDestroy", release);
         // No replacement native click/long-click listener is ever installed.
         XposedBridge.hookAllMethods(View.class, "performLongClick", new XC_MethodHook() {
-            @Override protected void beforeHookedMethod(MethodHookParam p) { ps.reso.instaeclipse.utils.core.JitGuard.tick(p.method);
+            @Override protected void beforeHookedMethod(MethodHookParam p) {
                 View v = (View) p.thisObject;
                 WeakReference<Registration> ref = titles.get(v);
                 Registration registration = ref == null ? null : ref.get();
@@ -201,8 +203,8 @@ public final class ConversationMenuHook {
         button.setTag(tag);
         button.setImageDrawable(icon);
         button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int size = Math.round(40 * a.getResources().getDisplayMetrics().density);
-        int pad = Math.round(9 * a.getResources().getDisplayMetrics().density);
+        int size = Math.round(BUTTON_SIZE_DP * a.getResources().getDisplayMetrics().density);
+        int pad = Math.round(BUTTON_PAD_DP * a.getResources().getDisplayMetrics().density);
         button.setPadding(pad, pad, pad, pad);
         button.setContentDescription(I18n.t(a, labelRes));
         button.setFocusable(true);
@@ -221,7 +223,19 @@ public final class ConversationMenuHook {
         ArrayList<Runnable> actions = new ArrayList<>();
         if (FeatureFlags.hideSpecificChats || hidden) {
             labels.add(I18n.t(a, hidden ? R.string.ie_unhide_this_chat : R.string.ie_hide_this_chat));
-            actions.add(() -> setHidden(a, snapshot, !hidden));
+            actions.add(() -> {
+                if (!CurrentConversation.revalidate(a, snapshot)) { message(a, R.string.ie_chat_changed); return; }
+                if (!hidden && !FeatureFlags.hideSpecificChats) { message(a, R.string.ie_chat_changed); return; }
+                View title = find(a, "header_title");
+                if (title == null) title = find(a, "thread_title");
+                String label = title instanceof TextView ? ((TextView) title).getText().toString() : "";
+                ps.reso.instaeclipse.utils.ghost.HiddenThreadStore.Result result =
+                        HiddenThreads.setHidden(snapshot.accountId, snapshot.threadId, label, !hidden);
+                if (!result.success) { message(a, R.string.ie_hidden_save_failed); return; }
+                HideChatsHook.refreshAccount(snapshot.accountId);
+                message(a, hidden ? R.string.ig_hide_chat_unhidden : R.string.ig_hide_chat_hidden);
+                if (!hidden) a.onBackPressed();
+            });
         }
         if (FeatureFlags.keepUnsentMessages) {
             labels.add(I18n.t(a, R.string.ie_view_deleted_for_chat));
@@ -229,7 +243,7 @@ public final class ConversationMenuHook {
                 if (!CurrentConversation.revalidate(a, snapshot) || !FeatureFlags.keepUnsentMessages) {
                     message(a, R.string.ie_chat_changed); return;
                 }
-                DialogUtils.showThreadUnsent(a, snapshot.threadId, chatTitle(a), () -> show(a));
+                DialogUtils.showThreadUnsent(a, snapshot.threadId);
             });
         }
         if (labels.isEmpty()) { message(a, R.string.ie_chat_features_disabled); return; }
@@ -252,7 +266,11 @@ public final class ConversationMenuHook {
                 || !CurrentConversation.revalidate(a, snapshot)) {
             message(a, R.string.ig_hide_chat_no_thread); return;
         }
-        DialogUtils.showThreadUnsent(a, snapshot.threadId, chatTitle(a));
+        DialogUtils.showThreadUnsent(a, snapshot.threadId);
+    }
+
+    private static void message(Activity a, int resource) {
+        if (a != null) Toast.makeText(a, I18n.t(a, resource), Toast.LENGTH_LONG).show();
     }
 
     /** The open chat's name from its header, so lists are titled by person, not thread id. */
@@ -260,34 +278,5 @@ public final class ConversationMenuHook {
         View title = find(a, "header_title");
         if (title == null) title = find(a, "thread_title");
         return title instanceof TextView ? ((TextView) title).getText().toString().trim() : "";
-    }
-
-    /** Label for the header menu entry: hide or unhide, by this chat's state on this account. */
-    public static String hideLabel(Activity a) {
-        CurrentConversation.Snapshot s = CurrentConversation.resolve(a);
-        boolean hidden = s != null && HiddenThreads.isHidden(s.accountId, s.threadId);
-        return I18n.t(a, hidden ? R.string.ie_unhide_this_chat : R.string.ie_hide_this_chat);
-    }
-
-    /** Hide or unhide the open chat for the current account (header menu entry). */
-    public static void toggleHidden(Activity a) {
-        CurrentConversation.Snapshot s = CurrentConversation.resolve(a);
-        if (s == null) { message(a, R.string.ig_hide_chat_no_thread); return; }
-        setHidden(a, s, !HiddenThreads.isHidden(s.accountId, s.threadId));
-    }
-
-    private static void setHidden(Activity a, CurrentConversation.Snapshot snapshot, boolean hide) {
-        if (!CurrentConversation.revalidate(a, snapshot)) { message(a, R.string.ie_chat_changed); return; }
-        if (hide && !FeatureFlags.hideSpecificChats) { message(a, R.string.ie_chat_changed); return; }
-        ps.reso.instaeclipse.utils.ghost.HiddenThreadStore.Result result =
-                HiddenThreads.setHidden(snapshot.accountId, snapshot.threadId, chatTitle(a), hide);
-        if (!result.success) { message(a, R.string.ie_hidden_save_failed); return; }
-        HideChatsHook.refreshAccount(snapshot.accountId);
-        message(a, hide ? R.string.ig_hide_chat_hidden : R.string.ig_hide_chat_unhidden);
-        if (hide) a.onBackPressed();
-    }
-
-    private static void message(Activity a, int resource) {
-        if (a != null) ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, resource), Toast.LENGTH_LONG).show();
     }
 }

@@ -8,25 +8,26 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.core.SettingsManager;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
+import ps.reso.instaeclipse.R;
+import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Custom UI font: replace Instagram's text typeface with a user-supplied .ttf/.otf.
  *
- * Framework-level (version-proof, no obfuscated names): every IG typeface load goes through
- * android.graphics.Typeface.createFromAsset / createFromFile (IG's TypefaceRepository uses
- * createFromAsset for bundled fonts and createFromFile for downloaded ones). Those are hooked to
- * return the user's font when enabled. This build ships no icon-glyph font (icons are vector
- * drawables), so replacing the text typeface doesn't break icons; asset names that look like an
- * icon/glyph font are skipped anyway as a safeguard.
+ * Framework-level (version-proof, no obfuscated names): every IG typeface load ultimately goes
+ * through android.graphics.Typeface.createFromAsset / createFromFile (IG's TypefaceRepository uses
+ * createFromAsset for bundled fonts and createFromFile for downloaded ones). We hook those and
+ * return the user's font when the feature is on. This build ships no icon-glyph font (icons are
+ * vector drawables), so replacing the text typeface doesn't break icons; we still skip any asset
+ * whose name looks like an icon/glyph font as a safeguard.
  *
- * Font is picked via the system file picker (ACTION_GET_CONTENT) and copied into the module's
+ * The font is picked via the system file picker (ACTION_GET_CONTENT) and copied into the module's
  * filesDir; applied on the next process start (Typeface results are cached by IG).
  */
 public class CustomFontHook {
@@ -52,8 +53,8 @@ public class CustomFontHook {
         // installed when a custom font is active (a newly picked font asks for an IG restart anyway).
         if (FeatureFlags.customFontEnabled || FeatureFlags.customEmojiEnabled) installTypefaceHooks();
         installPickResultHook();
-        if (FeatureFlags.customFontEnabled) FeatureStatusTracker.setHooked("CustomFont");
-        ModuleLog.line("(IE|Font) ✅ installed");
+        FeatureStatusTracker.setHooked("CustomFont");
+        ModuleLog.line("(InstaEclipse | Font) ✅ installed");
     }
 
     private void installTypefaceHooks() {
@@ -64,10 +65,10 @@ public class CustomFontHook {
                 // Safeguard: don't replace an icon/glyph font.
                 for (Object a : p.args) {
                     if (a instanceof String s) {
-                        String low = s.toLowerCase();
+                        String low = s.toLowerCase(java.util.Locale.ROOT);
                         if (low.contains("icon") || low.contains("glyph")) return;
                     } else if (a instanceof File f) {
-                        String low = f.getName().toLowerCase();
+                        String low = f.getName().toLowerCase(java.util.Locale.ROOT);
                         if (low.contains("icon") || low.contains("glyph")) return;
                     }
                 }
@@ -123,7 +124,7 @@ public class CustomFontHook {
                 if (Boolean.TRUE.equals(loading.get()) || p.getResult() == null) return;
                 try { // same safeguard as above: leave icon/glyph fonts alone
                     Object path = XposedHelpers.getObjectField(p.thisObject, "mPath");
-                    if (path != null && (path.toString().toLowerCase().contains("icon") || path.toString().toLowerCase().contains("glyph"))) return;
+                    if (path != null && (path.toString().toLowerCase(java.util.Locale.ROOT).contains("icon") || path.toString().toLowerCase(java.util.Locale.ROOT).contains("glyph"))) return;
                 } catch (Throwable ignored) {}
                 Typeface tf = getActiveTypeface();
                 if (tf != null) p.setResult(Typeface.create(tf, weightOf((Typeface) p.getResult()), ((Typeface) p.getResult()).isItalic()));
@@ -155,7 +156,7 @@ public class CustomFontHook {
             }
             try {
                 XposedHelpers.callStaticMethod(Typeface.class, "setDefault", Typeface.DEFAULT);
-            } catch (Throwable t) { ModuleLog.line("(IE|Font) setDefault: " + t); }
+            } catch (Throwable t) { ModuleLog.line("(InstaEclipse | Font) setDefault: " + t); }
             try {
                 @SuppressWarnings("unchecked")
                 java.util.Map<String, Typeface> orig = (java.util.Map<String, Typeface>)
@@ -164,7 +165,7 @@ public class CustomFontHook {
                 java.util.Map<String, Typeface> map = new android.util.ArrayMap<>(orig.size());
                 map.putAll(orig);
                 for (java.util.Map.Entry<String, Typeface> e : orig.entrySet()) {
-                    String k = e.getKey().toLowerCase();
+                    String k = e.getKey().toLowerCase(java.util.Locale.ROOT);
                     if (!(k.startsWith("sans-serif") || k.startsWith("roboto") || k.startsWith("google-sans"))
                             || k.contains("mono")) continue;
                     Typeface old = e.getValue();
@@ -172,11 +173,11 @@ public class CustomFontHook {
                     n++;
                 }
                 XposedHelpers.setStaticObjectField(Typeface.class, "sSystemFontMap", map);
-            } catch (Throwable t) { ModuleLog.line("(IE|Font) system map: " + t); }
+            } catch (Throwable t) { ModuleLog.line("(InstaEclipse | Font) system map: " + t); }
         } finally {
             loading.set(Boolean.FALSE);
         }
-        ModuleLog.line("(IE|Font) system defaults replaced: " + n);
+        ModuleLog.line("(InstaEclipse | Font) system defaults replaced: " + n);
     }
 
     private void installPickResultHook() {
@@ -197,7 +198,7 @@ public class CustomFontHook {
                                         FeatureFlags.customEmojiEnabled = true;
                                         SettingsManager.saveAllFlags();
                                         ps.reso.instaeclipse.utils.toast.IeToast.makeText(act,
-                                                "Emoji font saved — restart Instagram to apply", android.widget.Toast.LENGTH_LONG).show();
+                                                "Emoji font saved. Restart Instagram to apply", android.widget.Toast.LENGTH_LONG).show();
                                     } else {
                                         ps.reso.instaeclipse.utils.toast.IeToast.makeText(act,
                                                 "Couldn't load that font file", android.widget.Toast.LENGTH_SHORT).show();
@@ -208,15 +209,17 @@ public class CustomFontHook {
                                     FeatureFlags.customFontEnabled = true;
                                     SettingsManager.saveAllFlags();
                                     ps.reso.instaeclipse.utils.toast.IeToast.makeText(act,
-                                            "Font saved — restart Instagram to apply", android.widget.Toast.LENGTH_LONG).show();
+                                            "Font saved. Restart Instagram to apply", android.widget.Toast.LENGTH_LONG).show();
                                 } else {
                                     ps.reso.instaeclipse.utils.toast.IeToast.makeText(act,
                                             "Couldn't load that font file", android.widget.Toast.LENGTH_SHORT).show();
                                 }
-                            } catch (Throwable t) { ModuleLog.line("(IE|Font) result: " + t); }
+                            } catch (Throwable t) { ModuleLog.line("(InstaEclipse | Font) result: " + t); }
                         }
                     });
-        } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | Font) ⚠️ font/emoji picker result hook failed, picked files won't be saved: " + t);
+        }
     }
 
     private static Typeface getUserFont() {
@@ -228,7 +231,7 @@ public class CustomFontHook {
             userFont = Typeface.createFromFile(path);
             loadedFrom = path;
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Font) load failed: " + t);
+            ModuleLog.line("(InstaEclipse | Font) load failed: " + t);
             userFont = null;
         } finally {
             loading.set(Boolean.FALSE);
@@ -262,7 +265,7 @@ public class CustomFontHook {
         if (combo != null && key.equals(comboKey)) return combo;
         try {
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
-                // Pre-29: no CustomFallbackBuilder — fall back to just the text font.
+                // Pre-29: no CustomFallbackBuilder - fall back to just the text font.
                 combo = getUserFont();
             } else {
                 android.graphics.fonts.Font primary = new android.graphics.fonts.Font.Builder(
@@ -282,7 +285,7 @@ public class CustomFontHook {
             }
             comboKey = key;
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Emoji) combo build failed: " + t);
+            ModuleLog.line("(InstaEclipse | Emoji) combo build failed: " + t);
             combo = getUserFont();
         }
         return combo;
@@ -317,7 +320,7 @@ public class CustomFontHook {
             loadedFrom = FeatureFlags.customFontPath;
             return true;
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Font) saveFont: " + t);
+            ModuleLog.line("(InstaEclipse | Font) saveFont: " + t);
             return false;
         }
     }
@@ -339,7 +342,7 @@ public class CustomFontHook {
             i.addCategory(Intent.CATEGORY_OPENABLE);
             act.startActivityForResult(Intent.createChooser(i, title), req);
         } catch (Throwable t) {
-            ps.reso.instaeclipse.utils.toast.IeToast.makeText(act, "Can't open file picker here", android.widget.Toast.LENGTH_SHORT).show();
+            ps.reso.instaeclipse.utils.toast.IeToast.makeText(act, I18n.t(act, R.string.ig_font_picker_failed), android.widget.Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -350,10 +353,10 @@ public class CustomFontHook {
     // a MetadataRepoLoaderCallback. All of it is located by emoji2's own strings, not by X.* name.
 
     /**
-     * Font-fallback method: rather than feed EmojiCompat a special metadata font (which needs a
-     * NotoColorEmojiCompat-format file), EmojiCompat is disabled so it stops converting emoji into
+     * Font-fallback method: rather than feeding EmojiCompat a special metadata font (which requires
+     * a NotoColorEmojiCompat-format file), we DISABLE EmojiCompat so it stops converting emoji into
      * its-own-font spans. Emoji then render through the normal text pipeline, where the emoji font
-     * is added as a fallback family on the active typeface (see getCombo). Works with any plain
+     * is added as a fallback family on the active typeface (see getCombo). This works with any plain
      * color-emoji .ttf (CBDT/CBLC + cmap), e.g. a raw Apple emoji font.
      *
      * Disable = make the metadata loader worker report failure to its callback (onFailed, see
@@ -363,14 +366,14 @@ public class CustomFontHook {
         // Version-proof: the androidx.emoji2 FontRequestMetadataLoader worker run() is anchored by
         // emoji2's own library strings (X.00aO.run on IG 451). The old hardcoded X.00aC#EXz path
         // matched a single build only (an ANR reporter on 447.0.0.1, absent on 451), so it is gone.
-        if (!installEmojiWorkerHook(cl)) ModuleLog.line("(IE|Emoji) ⚠️ emoji2 loader worker not found");
+        if (!installEmojiWorkerHook(cl)) ModuleLog.line("(InstaEclipse | Emoji) ⚠️ emoji2 loader worker not found");
     }
 
     private boolean installEmojiWorkerHook(final ClassLoader cl) {
         try {
             if (ps.reso.instaeclipse.Xposed.Module.dexKitBridge == null) return false;
             java.util.List<org.luckypray.dexkit.result.MethodData> found =
-                    DexKitQueryCache.findMethod(ps.reso.instaeclipse.Xposed.Module.dexKitBridge, 
+                    ps.reso.instaeclipse.utils.core.DexKitQueryCache.findMethod(ps.reso.instaeclipse.Xposed.Module.dexKitBridge,
                             org.luckypray.dexkit.query.FindMethod.create().matcher(
                                     org.luckypray.dexkit.query.matchers.MethodMatcher.create()
                                             .name("run")
@@ -378,13 +381,13 @@ public class CustomFontHook {
             int n = 0;
             for (org.luckypray.dexkit.result.MethodData md : found) {
                 java.lang.reflect.Method run = md.getMethodInstance(cl);
-                ps.reso.instaeclipse.xposedcompat.XposedBridge.hookMethod(run, new XC_MethodHook() {
+                ps.reso.instaeclipse.compat.XposedBridge.hookMethod(run, new XC_MethodHook() {
                     @Override protected void beforeHookedMethod(MethodHookParam p) { ps.reso.instaeclipse.utils.core.JitGuard.tick(p.method);
                         if (!FeatureFlags.customEmojiEnabled) return;
                         try {
                             if (failEmojiLoad(p.thisObject, 0)) {
                                 p.setResult(null);
-                                ModuleLog.line("(IE|Emoji) EmojiCompat disabled — emoji via font fallback");
+                                ModuleLog.line("(InstaEclipse | Emoji) EmojiCompat disabled: emoji via font fallback");
                             }
                         } catch (Throwable ignored) {}
                     }
@@ -392,23 +395,23 @@ public class CustomFontHook {
                 n++;
             }
             if (n == 0) return false;
-            if (FeatureFlags.customEmojiEnabled) FeatureStatusTracker.setHooked("CustomEmoji");
-            ModuleLog.line("(IE|Emoji) ✅ hook installed (emoji2 loader worker x" + n + ")");
+            FeatureStatusTracker.setHooked("CustomEmoji");
+            ModuleLog.line("(InstaEclipse | Emoji) ✅ hook installed (emoji2 loader worker x" + n + ")");
             return true;
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Emoji) ⚠️ worker hook: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | Emoji) ⚠️ worker hook: " + t.getMessage());
             return false;
         }
     }
 
     /**
      * Finds the MetadataRepoLoaderCallback reachable from the worker (worker -> loader -> callback,
-     * depth ≤ 2) — an abstract class with a void (Throwable) method (onFailed) — and calls onFailed.
+     * depth ≤ 2) - an abstract class with a void (Throwable) method (onFailed) - and calls onFailed.
      */
     private static boolean failEmojiLoad(Object obj, int depth) throws Exception {
         if (obj == null || depth > 2) return false;
         for (Class<?> c = obj.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                 if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                 Class<?> t = f.getType();
                 if (!t.getName().startsWith("X.")) continue;
@@ -416,7 +419,7 @@ public class CustomFontHook {
                 Object v = f.get(obj);
                 if (v == null) continue;
                 if (java.lang.reflect.Modifier.isAbstract(t.getModifiers()) && !t.isInterface()) {
-                    for (java.lang.reflect.Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(t)) {
+                    for (java.lang.reflect.Method m : t.getDeclaredMethods()) {
                         Class<?>[] pt = m.getParameterTypes();
                         if (m.getReturnType() == void.class && pt.length == 1 && pt[0] == Throwable.class) {
                             m.setAccessible(true);
@@ -449,7 +452,7 @@ public class CustomFontHook {
             combo = null; // force rebuild with the new emoji font
             return true;
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Emoji) saveEmoji: " + t);
+            ModuleLog.line("(InstaEclipse | Emoji) saveEmoji: " + t);
             return false;
         }
     }

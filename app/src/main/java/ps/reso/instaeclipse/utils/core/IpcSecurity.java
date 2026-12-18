@@ -16,7 +16,8 @@ import java.security.SecureRandom;
  *
  * <ul>
  *   <li><b>Companion → Instagram</b>: receivers inside Instagram are registered with
- *   {@link #PERMISSION}, a signature-level permission only the companion APK holds. Other
+ *   {@link #PERMISSION}, a signature-level permission only the companion APK holds, and check at
+ *   every command that it is (see {@code CompanionTrust}). Other
  *   installed apps can no longer flip settings, overwrite mc_overrides.json or restore
  *   arbitrary backups by broadcasting to Instagram.</li>
  *   <li><b>Instagram → companion</b>: Instagram receives a private, expiring Binder reply capability.
@@ -33,8 +34,8 @@ public final class IpcSecurity {
 
     private IpcSecurity() {}
 
-    /** Registers a receiver in the hooked app that only accepts broadcasts from the companion. */
-    public static void registerCompanionOnlyReceiver(Context context, BroadcastReceiver receiver,
+    /** Registers a receiver in the hooked app that only accepts broadcasts from the genuine companion. */
+    public static void registerCompanionOnlyReceiver(Context context, ps.reso.instaeclipse.utils.ipc.CompanionReceiver receiver,
                                                      IntentFilter filter) {
         ContextCompat.registerReceiver(context, receiver, filter, PERMISSION, null,
                 ContextCompat.RECEIVER_EXPORTED);
@@ -44,7 +45,7 @@ public final class IpcSecurity {
     public static ps.reso.instaeclipse.utils.ipc.ModuleReplies.Pending requestReply(
             Context context, Intent request, String replyAction, BroadcastReceiver receiver) {
         Intent addressed = new Intent(request);
-        if (addressed.getPackage() == null) addressed.setPackage(CommonUtils.IG_PACKAGE_NAME);
+        if (addressed.getPackage() == null) addressed.setPackage(CommonUtils.activeInstagramPackage(context));
         return ps.reso.instaeclipse.utils.ipc.ModuleReplies.request(context, addressed,
                 data -> receiver.onReceive(context, new Intent(replyAction).putExtras(data)));
     }
@@ -52,8 +53,7 @@ public final class IpcSecurity {
     /** Authoritative UID and pinned signing history are required for provider access too. */
     public static String supportedCallerPackage(Context context, int callingUid) {
         if (context == null || callingUid == android.os.Process.myUid()) return null;
-        return ps.reso.instaeclipse.utils.ipc.CompanionBridge.isTrustedCaller(context, callingUid)
-                ? CommonUtils.IG_PACKAGE_NAME : null;
+        return ps.reso.instaeclipse.utils.ipc.CompanionBridge.trustedCallerPackage(context, callingUid);
     }
 
     public static String newNonce() {

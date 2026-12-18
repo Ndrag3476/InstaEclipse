@@ -14,12 +14,37 @@ body:
       label: Pre-submission checklist
       description: You must check every box before submitting.
       options:
-        - label: I have searched [existing issues](https://github.com/ReSo7200/InstaEclipse/issues) and this feature has **not already been requested**.
+        - label: I have searched the existing issues and this feature has **not already been requested**.
           required: true
         - label: This is a feature request for **InstaEclipse**, not a general Instagram feature.
           required: true
         - label: I understand that submitting duplicate requests or ignoring this checklist may result in being blocked from the repo.
           required: true
+
+  - type: input
+    id: instaeclipse_version
+    attributes:
+      label: InstaEclipse Version
+      placeholder: e.g. 1.0.0
+    validations:
+      required: false
+
+  - type: input
+    id: instagram_version
+    attributes:
+      label: Instagram Version
+      placeholder: e.g. 457.0.0.55.73 (from APKMirror)
+    validations:
+      required: false
+
+  - type: input
+    id: framework_version
+    attributes:
+      label: Framework & Version
+      description: InstaEclipse 1.0.0 needs libxposed API 102 (for example Vector 2.2, LSPosed 2.1 or LSPatch 1.0).
+      placeholder: e.g. Vector 2.2
+    validations:
+      required: false
 
   - type: textarea
     id: summary
@@ -34,7 +59,7 @@ body:
     id: motivation
     attributes:
       label: Why is this useful?
-      description: Explain the use case: why would this benefit users?
+      description: When would you use it, and who else would it help?
     validations:
       required: true
 

@@ -15,8 +15,8 @@ import java.lang.reflect.Field;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.core.JitGuard;
 import ps.reso.instaeclipse.utils.core.SettingsManager;
@@ -35,7 +35,7 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * or the SavedCollection parcelable. Locked ids are the "lockedCollections" pref.
  */
 public class LockedCollectionsHook {
-    private static final String TAG = "(IE|LockedColl) ";
+    private static final String TAG = "(InstaEclipse | LockedColl) ";
     private static final String BTN_TAG = "ie_lock_collection_btn";
     private static final String ARG_PREFIX = "SaveFragment.ARGUMENT_SAVED_";
     private static boolean prompting;
@@ -118,7 +118,7 @@ public class LockedCollectionsHook {
                 Object v = args.get(k);
                 if (v instanceof Parcelable p && p.getClass().getName().endsWith("SavedCollection")) {
                     for (Class<?> c = p.getClass(); c != null && c != Object.class; c = c.getSuperclass())
-                        for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+                        for (Field f : c.getDeclaredFields()) {
                             if (f.getType() != String.class) continue;
                             f.setAccessible(true);
                             Object s = f.get(p);
@@ -187,10 +187,7 @@ public class LockedCollectionsHook {
             View options = null;
             for (int i = g.getChildCount() - 1; i >= 0 && options == null; i--)
                 if (g.getChildAt(i).isClickable() && g.getChildAt(i).getVisibility() == View.VISIBLE) options = g.getChildAt(i);
-            // While the collection loads (and while leaving it) there is no Options button yet and
-            // the right-most clickable is the back arrow + title block; going before it would push
-            // them aside. Wait for Options: the bar's layout listener calls this again.
-            if (options == null || options.getWidth() == 0 || options.getLeft() < g.getWidth() / 2) return;
+            if (options == null) return;
             android.widget.ImageView btn = new android.widget.ImageView(a);
             btn.setTag(BTN_TAG);
             btn.setScaleType(android.widget.ImageView.ScaleType.CENTER);
@@ -249,6 +246,7 @@ public class LockedCollectionsHook {
         else flip.run();
     }
 
+    /** Covers a locked collection until unlocked; cancelling leaves it. */
     /** The collection screen (and its grid/reels child fragments, which carry the same arguments)
      *  stays hidden behind one passcode prompt; Cancel leaves it. */
     private static void gate(Activity a, Object frag, View root) {

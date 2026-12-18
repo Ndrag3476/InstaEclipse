@@ -20,8 +20,8 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.core.JitGuard;
 import ps.reso.instaeclipse.utils.dialog.IeDialog;
@@ -47,8 +47,7 @@ import ps.reso.instaeclipse.utils.toast.IeToast;
  * Instagram's own listener is kept and used again when the switch is off.
  */
 public final class AppIconPickerHook {
-    private static final String TAG = "(IE|AppIcon) ";
-    private static final String PKG = "com.instagram.android";
+    private static final String TAG = "(InstaEclipse | AppIcon) ";
     private static final String BASE = "com.instagram.android.activity.MainTabActivity";
     /** alias suffix (empty = the default icon), mipmap name, label */
     private static final String[][] ICONS = {
@@ -90,7 +89,7 @@ public final class AppIconPickerHook {
                         protected void beforeHookedMethod(MethodHookParam param) { JitGuard.tick(param.method);
                             if (!FeatureFlags.freeAppIcons || Boolean.TRUE.equals(OURS.get())) return;
                             ComponentName c = (ComponentName) param.args[0];
-                            if (c != null && PKG.equals(c.getPackageName()) && c.getClassName().startsWith(BASE)) {
+                            if (c != null && ps.reso.instaeclipse.mods.core.CloneResources.host().equals(c.getPackageName()) && c.getClassName().startsWith(BASE)) {
                                 ModuleLog.line(TAG + "kept the picked icon: Instagram tried to set " + c.getClassName()
                                         + " to " + param.args[1]);
                                 param.setResult(null);
@@ -102,6 +101,7 @@ public final class AppIconPickerHook {
             ModuleLog.line(TAG + "✅ installed");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
+            FeatureStatusTracker.setBroken("FreeAppIcons", String.valueOf(t));
         }
     }
 
@@ -159,7 +159,7 @@ public final class AppIconPickerHook {
     private static int current(PackageManager pm) {
         for (int i = 1; i < ICONS.length; i++) {
             try {
-                if (pm.getComponentEnabledSetting(new ComponentName(PKG, BASE + "." + ICONS[i][0]))
+                if (pm.getComponentEnabledSetting(new ComponentName(ps.reso.instaeclipse.mods.core.CloneResources.host(), BASE + "." + ICONS[i][0]))
                         == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return i;
             } catch (Throwable ignored) {}
         }
@@ -265,12 +265,12 @@ public final class AppIconPickerHook {
         OURS.set(true);
         try {
             String target = pick == 0 ? BASE : BASE + "." + ICONS[pick][0];
-            pm.setComponentEnabledSetting(new ComponentName(PKG, target),
+            pm.setComponentEnabledSetting(new ComponentName(ps.reso.instaeclipse.mods.core.CloneResources.host(), target),
                     PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
             for (int i = 0; i < ICONS.length; i++) {
                 if (i == pick) continue;
                 String other = i == 0 ? BASE : BASE + "." + ICONS[i][0];
-                pm.setComponentEnabledSetting(new ComponentName(PKG, other),
+                pm.setComponentEnabledSetting(new ComponentName(ps.reso.instaeclipse.mods.core.CloneResources.host(), other),
                         PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
             }
             ModuleLog.line(TAG + "icon set to " + target);

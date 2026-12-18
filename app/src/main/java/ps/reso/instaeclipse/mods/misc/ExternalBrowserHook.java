@@ -5,8 +5,8 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.net.Uri;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
@@ -17,8 +17,8 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * IG opens web links with an explicit Intent to its in-app browser activity
  * (com.instagram.inappbrowser.fragments.BrowserLiteInMainProcessIGActivity on 451, or
  * com.facebook.browser.lite.BrowserLiteActivity) carrying the URL as the Intent data. Every in-process
- * activity start goes through android.app.Instrumentation#execStartActivity, hooked here
- * (framework API — no IG class names or DexKit needed) and, for an in-app-browser Intent with an
+ * activity start goes through android.app.Instrumentation#execStartActivity, so we hook that
+ * (framework API - no IG class names or DexKit needed) and, for an in-app-browser Intent with an
  * external http(s) URL, rewrite the Intent in place into a plain ACTION_VIEW for the system's default
  * browser. The l.instagram.com link shim is unwrapped to the real destination, and IG's private
  * extras are dropped (another app must never have to unparcel IG classes). Instagram/Facebook URLs
@@ -41,9 +41,9 @@ public class ExternalBrowserHook {
                 }
             }).size();
             FeatureStatusTracker.setHooked("OpenLinksExternally");
-            ModuleLog.line("(IE|ExtBrowser) ✅ hooked execStartActivity x" + n);
+            ModuleLog.line("(InstaEclipse | ExtBrowser) ✅ hooked execStartActivity x" + n);
         } catch (Throwable t) {
-            ModuleLog.line("(IE|ExtBrowser) ❌ install: " + t);
+            ModuleLog.line("(InstaEclipse | ExtBrowser) ❌ install: " + t);
         }
     }
 
@@ -64,9 +64,9 @@ public class ExternalBrowserHook {
             intent.replaceExtras((android.os.Bundle) null);
             intent.addCategory(Intent.CATEGORY_BROWSABLE);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            ModuleLog.probe("(IE|ExtBrowser) opening externally: " + target.getHost());
+            ModuleLog.probe("(InstaEclipse | ExtBrowser) opening externally: " + target.getHost());
         } catch (Throwable t) {
-            ModuleLog.line("(IE|ExtBrowser) ⚠️ redirect: " + t);
+            ModuleLog.line("(InstaEclipse | ExtBrowser) ⚠️ redirect: " + t);
         }
     }
 

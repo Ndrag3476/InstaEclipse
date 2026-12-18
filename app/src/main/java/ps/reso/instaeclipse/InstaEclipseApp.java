@@ -13,5 +13,6 @@ public class InstaEclipseApp extends Application {
         // modern flavor: mirrors "instaeclipse_cache" into Vector's remote preferences (libxposed
         // API 102, read by the hooked app); legacy flavor: no-op (Instagram uses XSharedPreferences)
         RemotePrefsMirror.start(this);
+        ps.reso.instaeclipse.utils.core.CompanionPrefs.loadTested(this);
     }
 }

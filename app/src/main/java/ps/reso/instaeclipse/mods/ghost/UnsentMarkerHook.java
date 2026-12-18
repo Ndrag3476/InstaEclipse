@@ -15,6 +15,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -38,10 +39,12 @@ import ps.reso.instaeclipse.mods.ui.UIHookManager;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
+import ps.reso.instaeclipse.utils.ghost.CurrentConversation;
+import ps.reso.instaeclipse.utils.ghost.CurrentThreadTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 
 /**
  * Marks rows the other side unsent but "Keep received unsent messages in chat" kept (#222): a small
@@ -54,12 +57,15 @@ import ps.reso.instaeclipse.xposedcompat.XposedBridge;
  * decoration is cleared before every bind so a recycled row never keeps it; visible rows refresh
  * when a message is retained or settings change.
  *
+ * <p>A chat drawn with Compose has no such rows: there the pill is drawn over the chat's view, at the place
+ * {@link ComposeChatRows} gives for each kept message, and nothing is faded.
+ *
  * <p>Fail safe: if the bind method or holder fields can't be resolved, nothing is hooked. Every
  * callback swallows its errors.
  */
 final class UnsentMarkerHook {
 
-    private static final String TAG = "(IE|UnsentMarker) ";
+    private static final String TAG = "(InstaEclipse | UnsentMarker) ";
     private static final String BIND_ANCHOR = "RV onBindViewHolder type=0x%X";
     private static final String CACHE_KEY = "UnsentMarker_bind";
     private static final String SESSION = "com.instagram.common.session.UserSession";
@@ -76,7 +82,7 @@ final class UnsentMarkerHook {
     private static Field itemViewField, ownerField;
     private static Matcher matcher;
     private static int listId = -1;
-    private static boolean installed;
+    private static boolean installed, compose;
 
     /** Decorated rows; touched on the main thread only. */
     private static final Map<View, Mark> MARKS = new WeakHashMap<>();
@@ -87,6 +93,13 @@ final class UnsentMarkerHook {
 
     static void install(DexKitBridge bridge, ClassLoader loader, Class<?> message, Matcher match) {
         if (installed || message == null || match == null) return;
+        if (!compose && ComposeChatRows.install(bridge, loader)) {
+            compose = true;
+            matcher = match;
+            CurrentThreadTracker.addScreenListener(screen -> {
+                if (enabled() && matcher.any()) markComposeChat(screen, 0);
+            });
+        }
         try {
             recyclerView = loader.loadClass("androidx.recyclerview.widget.RecyclerView");
             Method bind = findBind(bridge, loader);
@@ -154,7 +167,7 @@ final class UnsentMarkerHook {
     }
 
     static boolean enabled() {
-        return installed && FeatureFlags.keepUnsentMessages && FeatureFlags.keepUnsentInChat
+        return (installed || compose) && FeatureFlags.keepUnsentMessages && FeatureFlags.keepUnsentInChat
                 && !FeatureFlags.hideUnsentLabel;
     }
 
@@ -239,7 +252,7 @@ final class UnsentMarkerHook {
 
     private static void mark(View row) {
         if (MARKS.containsKey(row)) return;
-        Badge badge = new Badge(row);
+        Badge badge = new Badge(row, false);
         View.OnLayoutChangeListener layout = (v, l, t, r, b, ol, ot, or, ob) ->
                 badge.setBounds(0, 0, r - l, b - t);
         Mark m = new Mark(badge, layout);
@@ -273,13 +286,77 @@ final class UnsentMarkerHook {
         row.invalidate();
     }
 
+    /** Hosts of Compose chats that draw their marks. */
+    private static final Set<View> HOSTS = Collections.newSetFromMap(new WeakHashMap<>());
+
+    private static Handler search;
+
+    /** Lets the Compose chat in {@code screen} draw marks; its list appears shortly after the chat opened. Main thread. */
+    private static void markComposeChat(View screen, int tries) {
+        View host = ComposeChatRows.hostIn(screen);
+        if (host == null) {
+            if (search == null) search = new Handler(Looper.getMainLooper());
+            search.removeCallbacksAndMessages(null); // the newest screen is the one to search
+            if (tries < 10) search.postDelayed(() -> markComposeChat(screen, tries + 1), 300);
+            return;
+        }
+        if (HOSTS.add(host)) new ComposeMarks(host);
+        host.invalidate();
+    }
+
+    /** Draws the pill on every kept message of one Compose chat and follows its scrolling. */
+    private static final class ComposeMarks extends Drawable
+            implements ViewTreeObserver.OnPreDrawListener, View.OnAttachStateChangeListener {
+        private final View host;
+        private final Badge badge;
+        private List<ComposeChatRows.Row> rows = Collections.emptyList();
+
+        ComposeMarks(View host) {
+            this.host = host;
+            badge = new Badge(host, true);
+            host.getOverlay().add(this);
+            host.addOnAttachStateChangeListener(this);
+            if (host.isAttachedToWindow()) onViewAttachedToWindow(host);
+        }
+
+        @Override public void onViewAttachedToWindow(View v) { host.getViewTreeObserver().addOnPreDrawListener(this); }
+        @Override public void onViewDetachedFromWindow(View v) { host.getViewTreeObserver().removeOnPreDrawListener(this); }
+
+        @Override
+        public boolean onPreDraw() {
+            List<ComposeChatRows.Row> now = enabled() && matcher.any() && host.isShown()
+                    ? ComposeChatRows.rows(host, matcher::retained) : Collections.emptyList();
+            if (!ComposeChatRows.samePlaces(rows, now)) {
+                if (rows.isEmpty()) ModuleLog.line(TAG + "marked " + now.size() + " kept message(s) in a Compose chat");
+                rows = now;
+                host.invalidate();
+            }
+            return true;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            for (ComposeChatRows.Row row : rows) {
+                // not on a row that is nearly scrolled out
+                if (row.bottom - row.top >= badge.height()) badge.draw(canvas, host.getWidth(), row.top, row.bottom);
+            }
+        }
+
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(ColorFilter cf) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
     /** Re-evaluates the rows on screen: after a message is kept, or the settings change. */
     static void refreshVisible() {
-        if (!installed) return;
+        if (!installed && !compose) return;
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
-                Activity a = UIHookManager.getCurrentActivity();
+                Activity a = CurrentConversation.foreground();
+                if (a == null) a = UIHookManager.getCurrentActivity();
                 if (a == null || a.getWindow() == null) return;
+                if (compose) markComposeChat(a.getWindow().getDecorView(), 10);
+                if (!installed) return;
                 @SuppressLint("DiscouragedApi")
                 int id = a.getResources().getIdentifier("message_list", "id", a.getPackageName());
                 View list = id != 0 ? a.getWindow().getDecorView().findViewById(id) : null;
@@ -320,6 +397,7 @@ final class UnsentMarkerHook {
 
     /** "⊘ Unsent" pill drawn at the end of the row, vertically centred. */
     private static final class Badge extends Drawable {
+        private static final float RADIUS = 4.5f;
         private final View row;
         private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -328,8 +406,12 @@ final class UnsentMarkerHook {
         private final float d;
         private final RectF pill = new RectF();
 
-        Badge(View row) {
+        /** Compose bubbles are wider, so there the pill has no icon and sits closer to the edge. */
+        private final boolean narrow;
+
+        Badge(View row, boolean narrow) {
             this.row = row;
+            this.narrow = narrow;
             Context c = row.getContext();
             d = c.getResources().getDisplayMetrics().density;
             String l;
@@ -339,7 +421,7 @@ final class UnsentMarkerHook {
                     & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             int fg = dark ? 0xFFD8D8D8 : 0xFF5A5A5A;
             text.setColor(fg);
-            text.setTextSize(11 * c.getResources().getDisplayMetrics().scaledDensity);
+            text.setTextSize((narrow ? 10 : 11) * c.getResources().getDisplayMetrics().scaledDensity);
             text.setTypeface(Typeface.DEFAULT_BOLD);
             fill.setColor(dark ? 0xE0303033 : 0xE0EFEFF2);
             icon.setColor(fg);
@@ -350,23 +432,36 @@ final class UnsentMarkerHook {
 
         @Override
         public void draw(Canvas canvas) {
-            int w = row.getWidth(), h = row.getHeight();
+            draw(canvas, row.getWidth(), 0, row.getHeight());
+        }
+
+        float height() {
+            Paint.FontMetrics fm = text.getFontMetrics();
+            return Math.max(fm.descent - fm.ascent, 2 * RADIUS * d) + 6 * d;
+        }
+
+        /** The pill at the end of a row {@code w} wide. */
+        void draw(Canvas canvas, int w, float rowTop, float rowBottom) {
+            float h = rowBottom - rowTop;
             if (w <= 0 || h <= 0) return;
-            float r = 4.5f * d, padH = 7 * d, gap = 4 * d, margin = 10 * d;
+            float r = RADIUS * d, padH = (narrow ? 5 : 7) * d, gap = 4 * d, margin = (narrow ? 4 : 10) * d;
+            float iconW = narrow ? 0 : 2 * r + gap;
             float tw = text.measureText(label);
             Paint.FontMetrics fm = text.getFontMetrics();
-            float ph = Math.max(fm.descent - fm.ascent, 2 * r) + 6 * d;
-            float pw = padH + 2 * r + gap + tw + padH;
+            float ph = height();
+            float pw = padH + iconW + tw + padH;
             boolean rtl = row.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             float left = rtl ? margin : w - margin - pw;
-            float top = (h - ph) / 2f;
+            float top = rowTop + (h - ph) / 2f;
             pill.set(left, top, left + pw, top + ph);
             canvas.drawRoundRect(pill, ph / 2f, ph / 2f, fill);
             float cx = left + padH + r, cy = top + ph / 2f;
-            canvas.drawCircle(cx, cy, r, icon);
-            float k = r * 0.7071f;
-            canvas.drawLine(cx - k, cy - k, cx + k, cy + k, icon);
-            canvas.drawText(label, cx + r + gap, cy - (fm.ascent + fm.descent) / 2f, text);
+            if (!narrow) {
+                canvas.drawCircle(cx, cy, r, icon);
+                float k = r * 0.7071f;
+                canvas.drawLine(cx - k, cy - k, cx + k, cy + k, icon);
+            }
+            canvas.drawText(label, left + padH + iconW, cy - (fm.ascent + fm.descent) / 2f, text);
         }
 
         @Override public void setAlpha(int alpha) {}

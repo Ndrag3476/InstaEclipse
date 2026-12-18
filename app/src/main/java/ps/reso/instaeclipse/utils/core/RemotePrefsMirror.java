@@ -21,7 +21,7 @@ import io.github.libxposed.service.XposedServiceHelper;
  */
 public final class RemotePrefsMirror {
 
-    private static final String TAG = "IE|RemotePrefs";
+    private static final String TAG = "InstaEclipse|RemotePrefs";
     private static final String GROUP = "instaeclipse_cache";
 
     private static SharedPreferences local;

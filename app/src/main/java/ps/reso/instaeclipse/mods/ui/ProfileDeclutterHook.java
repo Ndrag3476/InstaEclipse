@@ -9,8 +9,8 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.core.JitGuard;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
@@ -38,7 +38,7 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * from a story is unaffected) and links/song still exist in the data, they are only not drawn.
  */
 public class ProfileDeclutterHook {
-    private static final String TAG = "(IE|ProfileDeclutter) ";
+    private static final String TAG = "(InstaEclipse | ProfileDeclutter) ";
     private static final Set<View> watched = Collections.newSetFromMap(new WeakHashMap<>());
 
     // Resource ids, resolved once from the first profile/activity we see (0 = not found in this build).

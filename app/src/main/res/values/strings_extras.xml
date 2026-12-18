@@ -1,45 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ig_caption_copy_no_hashtags">Copy without Hashtags</string>
-    <string name="ig_dialog_clean_feed_following_only">Following-only Feed</string>
-    <string name="ig_dialog_menu_extras">Extras</string>
-    <string name="ig_dialog_extras_no_swipe_camera">Disable Swipe to Camera</string>
-    <string name="ig_dialog_extras_reels_auto_scroll">Reels Auto-Scroll Option</string>
-    <string name="ig_dialog_extras_reels_lock_scroll">Lock Reels Scrolling</string>
-    <string name="ig_dialog_extras_unlimited_accounts">Unlimited Accounts</string>
-    <string name="ig_dialog_extras_airplane_mode">Airplane Mode (appear offline)</string>
+    <string name="ig_caption_copy_no_hashtags">Copy without hashtags</string>
+    <string name="ig_dialog_clean_feed_following_only">Following-only feed</string>
+    <string name="ig_dialog_extras_no_swipe_camera">Disable swipe to camera</string>
+    <string name="ig_dialog_extras_reels_auto_scroll">Reels auto-scroll option</string>
+    <string name="ig_dialog_extras_reels_lock_scroll">Lock Reels scrolling</string>
+    <string name="ig_dialog_extras_unlimited_accounts">Unlimited accounts</string>
+    <string name="ig_dialog_extras_airplane_mode">Airplane mode (appear offline)</string>
     <string name="ig_dialog_extras_high_res_images">Load highest resolution images</string>
     <string name="ig_dialog_extras_hide_onboarding">Hide contact and location onboarding prompts</string>
     <string name="ig_dialog_extras_fix_notifications">Fix legacy notification registration on Android 12+</string>
     <string name="ig_dialog_extras_hide_stories_tray">Hide story tray only</string>
-    <string name="ig_dialog_extras_share_domain">Custom Share Domain</string>
+    <string name="ig_dialog_extras_share_domain">Custom share domain</string>
     <string name="ig_dialog_extras_share_domain_off">Off</string>
     <string name="ig_dialog_extras_share_domain_hint">Replaces instagram.com in links you copy or share, e.g. for embed previews. Leave empty to turn off.</string>
     <string name="ig_dialog_extras_share_domain_invalid">Invalid domain</string>
-    <string name="ig_dialog_extras_startup_tab">Startup Tab</string>
+    <string name="ig_dialog_extras_startup_tab">Startup tab</string>
     <string name="ig_media_open_with">Open with…</string>
     <string name="ig_lock_try_again_in">Too many tries. Try again in %1$d s</string>
+    <string name="ig_lock_passcode_hint">Passcode</string>
+    <string name="ig_lock_biometric_title">Unlock Instagram</string>
+    <string name="ig_lock_biometric_description">Unlock with your fingerprint</string>
+    <string name="ig_lock_biometric_negative">Use passcode</string>
     <string name="loc_picker_locating">Finding place…</string>
     <string name="loc_picker_unnamed">Unnamed place</string>
     <string name="ig_dialog_location_current_title">Current location</string>
     <string name="ig_dialog_location_recent">Recent places</string>
     <string name="ig_dialog_location_applied">Location applied</string>
-    <string name="ig_dialog_extras_reels_blur_bars">Blur the bars around Reels</string>
-    <string name="ig_dialog_extras_round_reel_corners">Round Reel corners</string>
-    <string name="ig_dialog_reels_clean_up">Clean up Reels</string>
-    <string name="ig_dialog_extras_reels_hide_follow">Hide Follow button</string>
-    <string name="ig_dialog_extras_reels_hide_meta_ai">Hide Meta AI prompts</string>
-    <string name="ig_dialog_extras_reels_hide_pills">Hide template and audio pills</string>
-    <string name="ig_dialog_extras_reels_hide_comment_bar">Hide comment bar</string>
-    <string name="ig_dialog_extras_safe_pacing">Lower ban risk (slower bulk actions)</string>
-
-    <!-- Group / mute Instagram's notifications (ported from HushGram) -->
-    <string name="ig_notif_group_title">Group notifications</string>
-    <string name="ig_notif_group_sub">Puts Instagram\'s notifications in one group that shows how many it holds, so they don\'t fill your notification shade. Tapping one still opens it.</string>
-    <string name="ig_notif_group_by_type">Group by type</string>
-    <string name="ig_notif_group_by_type_sub">A group for each kind of notification, such as comments or messages, instead of one group.</string>
-    <string name="ig_notif_mute_title">Mute notification types</string>
-    <string name="ig_notif_mute_sub">Drop chosen notification channels before they reach the shade, such as promo pushes.</string>
-    <string name="ig_notif_mute_empty">No notification channels yet. Open Instagram and let it post a notification first, then they appear here.</string>
-    <string name="ig_notif_mute_count">Mute notification types (%1$d muted)</string>
 </resources>

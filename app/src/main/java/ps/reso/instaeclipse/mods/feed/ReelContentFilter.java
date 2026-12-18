@@ -16,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
+import ps.reso.instaeclipse.utils.core.IgModels;
 import ps.reso.instaeclipse.utils.core.SafeReflect;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
@@ -56,6 +57,8 @@ public final class ReelContentFilter {
     private static volatile List<Method> labelTextGetters  = Collections.emptyList();  // attribution_label_text        -> String
 
     private static volatile boolean resolved;
+    /** 457+: Media has no per-field getters; every JSON field is read through one generic accessor. */
+    private static volatile boolean generic;
 
     /** Longest-String getters per caption-object class, resolved once per class. */
     private static final ConcurrentHashMap<Class<?>, Method[]> CAPTION_STRINGS = new ConcurrentHashMap<>();
@@ -70,6 +73,13 @@ public final class ReelContentFilter {
     public static synchronized void install(DexKitBridge bridge, ClassLoader classLoader) {
         if (resolved) return;
         resolved = true;
+        IgModels.ensure(bridge, classLoader);
+        Class<?> media = IgModels.mediaClass(classLoader);
+        generic = media != null && !MEDIA.equals(media.getName()) && IgModels.accessor(media) != null;
+        if (generic) {
+            ModuleLog.line(TAG + "✅ reading " + media.getName() + " by field");
+            return;
+        }
         likeGetter   = resolveCountGetter(bridge, classLoader, "ReelLikeGetter", "like_count");
         viewGetter   = resolveCountGetter(bridge, classLoader, "ReelViewGetter", "view_count");
         playGetter   = resolveCountGetter(bridge, classLoader, "ReelPlayGetter", "play_count");
@@ -98,7 +108,7 @@ public final class ReelContentFilter {
 
     /** True when at least one getter was found, so the feature can report itself hooked. */
     public static boolean isReady() {
-        return likeGetter != null || viewGetter != null || playGetter != null
+        return generic || likeGetter != null || viewGetter != null || playGetter != null
                 || captionGetter != null || aiLabelGetter != null;
     }
 
@@ -126,6 +136,12 @@ public final class ReelContentFilter {
     // ── AI label ────────────────────────────────────────────────────────────
 
     private static boolean isAiLabeled(Object media) {
+        if (generic) {
+            Object label = IgModels.read(media, "ai_label_info");
+            if (!Boolean.TRUE.equals(IgModels.readBoolean(label, "should_read_attribution_label"))) return false;
+            String shown = IgModels.readString(label, "attribution_label_text");
+            return shown != null && !shown.isEmpty();
+        }
         Object info = call(aiLabelGetter, media);
         if (info == null) return false;
         Object reads = callFirst(readsLabelGetters, info);
@@ -140,14 +156,22 @@ public final class ReelContentFilter {
         int minViews = FeatureFlags.reelMinViews;
         int minLikes = FeatureFlags.reelMinLikes;
         if (minViews > 0) {
-            Integer views = firstCount(playGetter, igPlayGetter, viewGetter, media);
+            Integer views = generic ? firstCount(media, "play_count", "ig_play_count", "view_count")
+                    : firstCount(playGetter, igPlayGetter, viewGetter, media);
             if (views != null && views < minViews) return true;
         }
         if (minLikes > 0) {
-            Object likes = call(likeGetter, media);
+            Object likes = generic ? IgModels.read(media, "like_count") : call(likeGetter, media);
             if (likes instanceof Integer && ((Integer) likes) < minLikes) return true;
         }
         return false;
+    }
+
+    private static Integer firstCount(Object media, String... fields) {
+        for (String field : fields) {
+            if (IgModels.read(media, field) instanceof Integer i) return i;
+        }
+        return null;
     }
 
     private static Integer firstCount(Method a, Method b, Method c, Object media) {
@@ -185,8 +209,10 @@ public final class ReelContentFilter {
 
     /** The reel's caption text: the longest plausible String getter on the caption object, or null. */
     static String captionText(Object media) {
-        Object caption = call(captionGetter, media);
+        Object caption = generic ? IgModels.read(media, "caption") : call(captionGetter, media);
         if (caption == null) return null;
+        String direct = IgModels.readString(caption, "text");
+        if (direct != null) return direct;
         String best = null;
         for (Method m : captionStringGetters(caption.getClass())) {
             try {

@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.devops;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -8,13 +9,12 @@ import org.luckypray.dexkit.result.MethodData;
 import java.lang.reflect.Method;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 public class BuildExpiredPopupHook {
 
@@ -23,7 +23,7 @@ public class BuildExpiredPopupHook {
 
     public void install(DexKitBridge bridge, ClassLoader classLoader) {
 
-        // No-op the method that shows the popup — blocks all three internal paths:
+        // No-op the method that shows the popup - blocks all three internal paths:
         //   1. lockout_active pref = true  → shows immediately
         //   2. snooze expired              → shows via snooze dialog
         //   3. age threshold exceeded      → shows force-update dialog
@@ -36,8 +36,9 @@ public class BuildExpiredPopupHook {
             }
         };
 
-        // Secondary: snooze-expired boolean check, forced false so it keeps
-        // reporting "not expired" if the show method isn't found.
+        // Secondary defence: hook the snooze-expired boolean check.
+        // Returns false so even if the show method is not found, the snooze
+        // check keeps reporting "not expired".
         XC_MethodHook falseHook = new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
@@ -83,7 +84,7 @@ public class BuildExpiredPopupHook {
 
                 XposedBridge.hookMethod(method, noOpHook);
                 DexKitCache.saveMethod(CACHE_SHOW, method);
-                ModuleLog.line("(IE|BuildExpired) ✅ hooked show-popup → "
+                ModuleLog.line("(InstaEclipse | BuildExpired) ✅ hooked show-popup → "
                         + md.getClassName() + "." + md.getName());
                 FeatureStatusTracker.setHooked("RemoveBuildExpiredPopup");
                 hookedMain = true;
@@ -91,7 +92,7 @@ public class BuildExpiredPopupHook {
             }
 
             if (!hookedMain) {
-                ModuleLog.line("(IE|BuildExpired) ⚠️ show-popup method not found, falling back to boolean hook only");
+                ModuleLog.line("(InstaEclipse | BuildExpired) ⚠️ show-popup method not found, falling back to boolean hook only");
             }
 
             // Secondary: hook the snooze-expired boolean check
@@ -106,7 +107,7 @@ public class BuildExpiredPopupHook {
 
                 XposedBridge.hookMethod(method, falseHook);
                 DexKitCache.saveMethod(CACHE_CHECK, method);
-                ModuleLog.line("(IE|BuildExpired) ✅ hooked snooze-check → "
+                ModuleLog.line("(InstaEclipse | BuildExpired) ✅ hooked snooze-check → "
                         + md.getClassName() + "." + md.getName());
                 if (!hookedMain) {
                     FeatureStatusTracker.setHooked("RemoveBuildExpiredPopup");
@@ -115,7 +116,7 @@ public class BuildExpiredPopupHook {
             }
 
         } catch (Throwable t) {
-            ModuleLog.line("(IE|BuildExpired) ❌ install: " + t);
+            ModuleLog.line("(InstaEclipse | BuildExpired) ❌ install: " + t);
         }
     }
 }

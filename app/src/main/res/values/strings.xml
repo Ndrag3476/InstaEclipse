@@ -1,199 +1,124 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- app wide -->
     <string name="app_name">InstaEclipse</string>
-    <string name="module_description">Enhance your Instagram experience</string>
-    <string name="version" translatable="false">v0.8.3</string>
+    <string name="home_compat_msg_checked_offline" tools:ignore="MissingTranslation">InstaEclipse %3$s\'s hooks were checked offline on this exact Instagram version (%1$s): every lookup was run against this APK with the hook checker. It has not been tested on a device yet, so a feature can still misbehave. If something breaks, look for ❌ lines in Logs.</string>
+    <string name="home_compat_dialog_title" tools:ignore="MissingTranslation">Instagram %1$s</string>
+    <string name="home_compat_msg_tested" tools:ignore="MissingTranslation">InstaEclipse %3$s was tested on a device with this exact Instagram version (%1$s). Every hook should load.</string>
+    <string name="home_compat_msg_untested_build" tools:ignore="MissingTranslation">You have %1$s. InstaEclipse %3$s was checked on %2$s, the same major version, so most features should work. If something breaks, look for ❌ lines in Logs.</string>
+    <string name="home_compat_msg_newer" tools:ignore="MissingTranslation">You have %1$s, which is newer than the versions InstaEclipse %3$s was checked on (newest stable: %2$s). Instagram changes its code with every update, so some features may not load until InstaEclipse is updated. Lines marked ❌ in Logs show which ones.\n\nFor the best results, install %2$s.</string>
+    <string name="home_compat_msg_newer_alpha" tools:ignore="MissingTranslation">You have %1$s, an alpha build from the Play Store testing programme. It is newer than the versions InstaEclipse %3$s was checked on (newest alpha: %2$s), and alpha builds change every few days, so some features may not load. Lines marked ❌ in Logs show which ones.\n\nFor the best results, install %2$s.</string>
+    <string name="home_compat_msg_older" tools:ignore="MissingTranslation">You have %1$s, which is older than the versions InstaEclipse %3$s was checked on. Some features may not load. Install %2$s for the best results.</string>
+    <string name="home_compat_msg_unknown" tools:ignore="MissingTranslation">InstaEclipse %3$s couldn\'t read the Instagram version (%1$s). It was checked on %2$s.</string>
+    <string name="home_compat_get_tested" tools:ignore="MissingTranslation">Get %1$s</string>
+    <string name="version" translatable="false">v1.0.0</string>
     <string name="home">Home</string>
     <string name="features">Features</string>
     <string name="help">Help</string>
-    <string name="instagram_version">Version</string>
 
     <!-- home -->
     <string name="back">Back</string>
-    <string name="apply_changes">Apply Changes</string>
-    <string name="multiple_versions_detected">⚠️ Multiple versions detected</string>
-    <string name="module_disabled">Module is not enabled. Please enable it.</string>
 
-    <string name="module_status">Module Status:</string>
 
-    <string name="module_status_disabled">Module Status: Disabled</string>
-    <string name="request_enable_module">Please enable the module in Xposed Installer.</string>
 
-    <string name="module_status_enabled_no_root">Module Status: Enabled (No Root Access)</string>
-    <string name="request_enable_root">Root access is required for auto-restart. Manual restart required.</string>
 
-    <string name="module_status_enabled">Module Status: Enabled</string>
-    <string name="module_active">The module is active and working.</string>
 
-    <string name="checking_instagram">Checking Instagram</string>
-    <string name="installed_instagram_version">Instagram is installed</string>
     <string name="not_installed_instagram">Instagram is not installed</string>
-    <string name="error_instagram">Error checking Instagram status</string>
 
-    <string name="launch_instagram">Launch Instagram</string>
-    <string name="download_apk">Download APK</string>
-    <string name="how_to_use">How to use</string>
-    <string name="usage_instructions">Hold down the search icon</string>
+    <string name="discord_soon">Opening soon</string>
+    <string name="home_which">Which Instagram</string>
+    <string name="home_which_now">Using %1$s · %2$d installed</string>
+    <string name="ie_updates">Updates</string>
+    <string name="ie_auto_fixes">Get fixes automatically</string>
+    <string name="ie_auto_fixes_hint">Instagram checks for signed InstaEclipse fixes and uses them the next time it starts. No reinstall and no new patch needed.</string>
     <string name="contributors">Contributors</string>
-    <string name="special_thanks">Special Thanks</string>
 
     <!-- Don't translate! -->
-    <string name="instagram_logo" translatable="false">Instagram Logo</string>
-    <string name="instagram_info" translatable="false">instagram_info</string>
+    <string name="clear_search">Clear search</string>
 
     <!-- help -->
-    <string name="help_amp_troubleshooting">Help &amp; Troubleshooting</string>
-    <string name="find_updates_and_documentation">Find updates and documentation.</string>
-    <string name="go_to_github">Go to GitHub</string>
-    <string name="find_support">Find support.</string>
-    <string name="go_to_telegram">Go to Telegram</string>
-    <string name="instaeclipse_telegram_group" translatable="false">InstaEclipse Telegram Group</string>
 
     <!-- Don't translate! -->
-    <string name="instaeclipse_github" translatable="false">InstaEclipse GitHub</string>
-    <string name="github">GitHub</string>
-    <string name="telegram">Telegram</string>
-    <string name="help_community">Community</string>
 
     <!-- faq -->
-    <string name="frequently_asked_questions">Frequently Asked Questions</string>
-    <string name="faq_1"><b>1. Crashes or won\'t open after a Play Store update?</b>\n- Install Instagram from APKMirror instead of the Play Store.</string>
-    <string name="faq_2"><b>2. Module not loading?</b>\n- Turn InstaEclipse off and on again in Vector, then restart Instagram.</string>
-    <string name="faq_3"><b>3. A feature stopped working?</b>\n- Force stop Instagram and open it again.</string>
-    <string name="faq_4"><b>4. Developer Options crash Instagram?</b>\n- Follow the Developer Options guide in this Help tab.</string>
-    <string name="faq_5"><b>5. Developer Options show odd labels or numbers?</b>\n- Use a Beta or Alpha build. Stable builds are obfuscated.</string>
-    <string name="faq_6"><b>6. Distraction Free is on but content still shows?</b>\n- Force stop Instagram, then clear its cache.</string>
 
     <!-- guide -->
-    <string name="module_not_working_title">Module still isn\'t working?</string>
 
     <!-- features fragment section headers -->
-    <string name="feat_categories">Categories:</string>
-    <string name="feat_tools">Tools:</string>
     <string name="feat_group_appearance">Appearance</string>
+    <string name="feat_appstyle_title">App appearance</string>
     <string name="feat_group_privacy">Privacy</string>
     <string name="feat_group_media">Media</string>
     <string name="feat_group_tools">Tools</string>
     <string name="feat_features">Features:</string>
     <string name="feat_config">Config:</string>
     <string name="feat_options">Options:</string>
-    <string name="feat_quick_toggle">Quick Toggle:</string>
-    <string name="feat_danger_zone">Danger Zone:</string>
-    <string name="feat_download_folder">Download Folder:</string>
-    <string name="feat_downloader_set_folder">Set Download Folder Location</string>
+    <string name="feat_quick_toggle">Quick toggle:</string>
+    <string name="feat_danger_zone">Danger zone:</string>
+    <string name="feat_download_folder">Download folder:</string>
+    <string name="feat_downloader_set_folder">Set download folder location</string>
     <string name="feat_downloader_selected">Selected: %1$s</string>
-    <string name="feat_downloader_reset_folder">Reset Download Folder</string>
+    <string name="feat_downloader_reset_folder">Reset download folder</string>
 
     <!-- features -->
-    <string name="developer_options">Developer Options</string>
-    <string name="ghost_mode">Ghost Mode</string>
-    <string name="distraction_free">Distraction Free</string>
-    <string name="remove_ads">Remove Ads</string>
-    <string name="remove_analytics">Remove Analytics</string>
 
-    <string name="enable_disable_all">Enable/Disable All</string>
 
     <!-- Don't translate! -->
-    <string name="hint" translatable="false">Hint</string>
 
     <!-- ghost -->
-    <string name="ghost_mode_options">Ghost Mode Options</string>
-    <string name="typing">Typing</string>
     <string name="story">Story</string>
-    <string name="view_once">View Once</string>
     <string name="live">Live</string>
-    <string name="direct_messages">Direct Messages</string>
-    <string name="disable_typing">Typing</string>
-    <string name="screen_shot">Screenshot</string>
 
     <!-- developer_options -->
-    <string name="developer_options_guide">Developer Options Guide</string>
-    <string name="dev_options_version_req">Use it on Beta/Alpha versions only!</string>
-    <string name="dev_options_req">Make sure you are signed in first!</string>
 
-    <string name="dev_options_1">1. Open Instagram and hold the Home button.</string>
-    <string name="dev_options_2">2. Navigate to Developer Options > MetaConfig Settings &amp; Overrides.</string>
-    <string name="dev_options_3">3. Search for \'Employee\' and enable the following options:</string>
-    <string name="dev_options_4">4. Finally, disable the Developer Options from the module to prevent app crashes.</string>
 
     <!-- Don't translate! -->
     <string name="is_employee" translatable="false">• is employee</string>
-    <string name="is_employee_or_test_user" translatable="false">• is employee or test user</string>
-    <string name="employee_options" translatable="false">• employee options</string>
 
     <!-- distraction free -->
-    <string name="distraction_free_options">Distraction Free Options</string>
-    <string name="disable_stories">Disable Stories</string>
-    <string name="disable_feed">Disable Feed</string>
-    <string name="disable_reels">Disable Reels</string>
-    <string name="disable_explore">Disable Explore</string>
-    <string name="disable_comments">Disable Comments</string>
 
     <!-- Miscellaneous -->
-    <string name="misc">Miscellaneous</string>
-    <string name="miscellaneous_options">Miscellaneous Options</string>
-    <string name="story_flipping">Disable Story Flipping</string>
-    <string name="video_autoplay">Disable Video Auto play</string>
-    <string name="follower_toast">Show Follower Toast</string>
-    <string name="hooked_methods_toast">Show Enabled Features Toast</string>
 
     <!-- contributor card -->
-    <string name="contributor_name">Contributor Name</string>
 
     <!-- ================================================================ -->
-    <!-- Dialog strings — used in the host (Instagram) process via I18n   -->
+    <!-- Dialog strings - used in the host (Instagram) process via I18n   -->
     <!-- ================================================================ -->
 
     <!-- Common -->
     <string name="ig_dialog_title" translatable="false">InstaEclipse 🌘</string>
     <string name="ig_dialog_subtitle">Tap a section to configure</string>
     <string name="ig_dialog_close">Close</string>
-    <string name="ig_dialog_enable_disable_all">Enable/Disable All</string>
+    <string name="ig_dialog_enable_disable_all">Enable/disable all</string>
     <string name="ig_dialog_error">Error</string>
     <string name="ig_dialog_ok">OK</string>
     <string name="ig_dialog_yes">Yes</string>
     <string name="ig_dialog_cancel">Cancel</string>
 
     <!-- Main menu items -->
-    <string name="ig_dialog_menu_clean_feed">Clean Feed</string>
-    <string name="ig_dialog_menu_dev_options">Developer Options</string>
-    <string name="ig_dialog_menu_ghost_settings">Ghost Mode Settings</string>
-    <string name="ig_dialog_menu_ad_analytics">Ad/Analytics Block</string>
-    <string name="ig_dialog_menu_distraction_free">Distraction-Free Instagram</string>
-    <string name="ig_dialog_menu_misc">Misc Features</string>
+    <string name="ig_dialog_menu_clean_feed">Clean feed</string>
+    <string name="ig_dialog_menu_dev_options">Developer options</string>
+    <string name="ig_dialog_menu_ghost_settings">Ghost mode settings</string>
+    <string name="ig_dialog_menu_distraction_free">Distraction-free Instagram</string>
     <string name="ig_dialog_menu_downloader">Downloader</string>
     <string name="ig_dialog_menu_location">Location</string>
-    <string name="ig_dialog_menu_quality">Video Quality</string>
-    <string name="ig_dialog_menu_theme">Custom Theme</string>
+    <string name="ig_dialog_menu_theme">Custom theme</string>
 
     <!-- Logging -->
     <string name="logging">Logs</string>
-    <string name="logging_clear">Clear</string>
     <string name="logging_copy">Copy</string>
-    <string name="logging_copied">Copied to clipboard</string>
-    <string name="logging_companion">InstaEclipse</string>
-    <string name="logging_instagram">Instagram</string>
-    <string name="logging_instagram_timeout">Instagram did not respond in time. Showing companion logs only.</string>
-    <string name="logging_no_target">Install a supported Instagram app first.</string>
-    <string name="logging_empty_reply">(empty buffer - open Instagram with the module enabled)</string>
-    <string name="logging_placeholder">No logs loaded yet.</string>
-    <string name="logging_lines_format">%1$d lines</string>
-    <string name="ig_dialog_menu_backup_restore">Backup &amp; Restore</string>
+    <string name="logging_instagram_timeout">Instagram didn\'t answer in time. Showing the saved log.</string>
+    <string name="ig_dialog_menu_backup_restore">Backup &amp; restore</string>
     <string name="ig_dialog_menu_about">About</string>
-    <string name="ig_dialog_menu_restart">Restart App</string>
+    <string name="ig_dialog_menu_restart">Restart app</string>
 
     <!-- Section titles -->
-    <string name="ig_dialog_section_clean_feed">Clean Feed</string>
-    <string name="ig_dialog_section_dev_options">Developer Options</string>
-    <string name="ig_dialog_section_ghost_mode">Ghost Mode</string>
-    <string name="ig_dialog_section_ad_analytics">Ad/Analytics Block</string>
-    <string name="ig_dialog_section_distraction_free">Distraction-Free Instagram</string>
-    <string name="ig_dialog_section_misc">Miscellaneous</string>
+    <string name="ig_dialog_section_dev_options">Developer options</string>
+    <string name="ig_dialog_section_ghost_mode">Ghost mode</string>
+    <string name="ig_dialog_section_distraction_free">Distraction-free Instagram</string>
     <string name="ig_dialog_section_location">Location</string>
-    <string name="ig_dialog_section_quality">Video Quality</string>
 
     <!-- Video Quality -->
-    <string name="ig_dialog_quality_force_reels">Force Reels Quality</string>
+    <string name="ig_dialog_quality_force_reels">Force Reels quality</string>
     <string name="ig_dialog_quality_auto">Auto</string>
     <string name="ig_dialog_quality_360">360p</string>
     <string name="ig_dialog_quality_480">480p</string>
@@ -201,74 +126,71 @@
     <string name="ig_dialog_quality_1080">1080p</string>
 
     <!-- Custom Theme -->
-    <string name="theme_title">Custom Theme</string>
-    <string name="theme_enable">Enable Custom Theme</string>
-    <string name="theme_customize">Customize Theme…</string>
+    <string name="theme_title">Custom theme</string>
+    <string name="theme_enable">Enable custom theme</string>
+    <string name="theme_customize">Customize theme…</string>
     <string name="theme_section_presets">Presets</string>
-    <string name="theme_section_custom">Custom Colors</string>
+    <string name="theme_section_custom">Custom colors</string>
     <string name="theme_section_colors">Colors</string>
-    <string name="theme_section_fonts">Fonts &amp; Emoji</string>
-    <string name="theme_collapse_section">Collapse section</string>
-    <string name="theme_expand_section">Expand section</string>
-    <string name="theme_reset_custom">Reset to Default</string>
+    <string name="theme_section_fonts">Fonts &amp; emoji</string>
+    <string name="theme_section_expanded">Expanded</string>
+    <string name="theme_section_collapsed">Collapsed</string>
+    <string name="theme_reset_custom">Reset to default</string>
     <string name="theme_saved">Theme saved</string>
     <string name="theme_pick_color">Pick a color</string>
     <string name="theme_apply_color">Apply</string>
-    <!-- Advanced Theme Extras -->
-    <string name="theme_section_extras">Theme extras</string>
-    <string name="theme_dynamic_accent">Material You accent</string>
-    <string name="theme_oled_surfaces">Pure black (OLED) surfaces</string>
-    <string name="theme_accent_only">Recolor accent only</string>
-    <string name="theme_accent_color">Accent color</string>
-    <string name="theme_dynamic_accent_unsupported">Material You needs Android 12 or newer</string>
     <string name="theme_rgba_format">R %1$d  G %2$d  B %3$d  A %4$d</string>
     <string name="theme_alpha_format">Opacity: %1$d%%</string>
+    <string name="theme_alpha_label">Alpha</string>
+    <string name="theme_hex_invalid">Enter a valid hex color (#RRGGBB or #AARRGGBB).</string>
     <string name="theme_slot_background">Background</string>
     <string name="theme_slot_surface">Surface</string>
-    <string name="theme_slot_primary_text">Primary Text</string>
-    <string name="theme_slot_secondary_text">Secondary Text</string>
+    <string name="theme_slot_primary_text">Primary text</string>
+    <string name="theme_slot_secondary_text">Secondary text</string>
     <string name="theme_slot_accent">Accent</string>
     <string name="theme_slot_button">Button</string>
     <string name="theme_slot_icon">Icon</string>
     <string name="theme_slot_glyph">Glyph</string>
     <string name="theme_slot_divider">Divider</string>
     <string name="theme_slot_border">Border</string>
-    <string name="theme_slot_status_bar">Status Bar</string>
-    <string name="theme_slot_navigation">Navigation Bar</string>
+    <string name="theme_slot_status_bar">Status bar</string>
+    <string name="theme_slot_navigation">Navigation bar</string>
     <string name="theme_slot_link">Link</string>
     <string name="theme_slot_error">Error</string>
     <string name="theme_slot_destructive">Destructive</string>
-    <string name="ig_dialog_quality_max">Max Available</string>
+    <string name="ig_dialog_quality_max">Max available</string>
 
     <!-- Location Spoof -->
-    <string name="ig_dialog_location_spoof_enable">Spoof GPS Location</string>
-    <string name="ig_dialog_location_pick">Pick Location on Map</string>
+    <string name="ig_dialog_location_spoof_enable">Spoof GPS location</string>
+    <string name="ig_dialog_location_pick">Pick location on map</string>
     <string name="ig_dialog_location_unset">No location set</string>
-    <string name="ig_dialog_location_current">Current: %1$.4f, %2$.4f</string>
-    <string name="loc_picker_title">Pick Location</string>
     <string name="loc_picker_search_hint">Search city, address, or place</string>
-    <string name="loc_picker_use">Use this Location</string>
+    <string name="loc_picker_use">Use this location</string>
     <string name="loc_picker_search_failed">Location not found</string>
     <string name="loc_picker_search_error">Search failed: %1$s</string>
     <string name="ig_dialog_section_downloader">Downloader</string>
-    <string name="ig_dialog_section_downloader_settings">Downloader Settings</string>
-    <string name="ig_dialog_section_backup_restore">Backup &amp; Restore</string>
+    <string name="ig_dialog_section_downloader_settings">Downloader settings</string>
+    <string name="ig_dialog_section_backup_restore">Backup &amp; restore</string>
     <string name="ig_dialog_section_about">About</string>
-    <string name="ig_dialog_section_restart">Restart App</string>
-    <string name="ig_dialog_section_quick_toggle">Customize Quick Toggle</string>
+    <string name="ig_dialog_section_restart">Restart app</string>
+    <string name="ig_dialog_section_quick_toggle">Customize quick toggle</string>
 
     <!-- Developer options -->
-    <string name="ig_dialog_dev_enable">Enable Developer Mode</string>
-    <string name="ig_dialog_dev_import">Import Dev Config</string>
-    <string name="ig_dialog_dev_export">Export Dev Config</string>
-    <string name="ig_dialog_dev_restore_default_config">Restore to Default Config</string>
+    <string name="ig_dialog_dev_enable">Enable developer mode</string>
+    <string name="ig_dialog_dev_import">Import dev config</string>
+    <string name="ig_dialog_dev_export">Export dev config</string>
+    <string name="ig_dialog_dev_restore_default_config">Restore to default config</string>
     <string name="ig_dialog_dev_restore_default_config_confirm">This will overwrite the current Developer Config with the bundled default. Continue?</string>
     <string name="ig_toast_default_config_restored">✅ Default config restored.</string>
-    <string name="ig_dialog_dev_remove_build_expired">Remove Build Expired Popup</string>
-    <string name="ig_dialog_clear_cache">Clear Hooks Cache</string>
-    <string name="ig_dialog_section_clear_cache">Clear Hooks Cache</string>
+    <string name="ig_dialog_dev_remove_build_expired">Remove build expired popup</string>
+    <string name="ig_dialog_clear_cache">Clear hooks cache</string>
+    <string name="ig_dialog_section_clear_cache">Clear hooks cache</string>
     <string name="ig_dialog_clear_cache_message">⚠️ This will force InstaEclipse to re-scan Instagram on next launch. The app will restart.</string>
-    <string name="ig_dialog_clear_cache_now">Clear Cache &amp; Restart</string>
+    <string name="ig_dialog_clear_cache_now">Clear cache &amp; restart</string>
+    <string name="ig_dialog_safety_pause">Reset paused features</string>
+    <string name="ig_dialog_section_safety_pause">Reset paused features</string>
+    <string name="ig_dialog_safety_pause_message">InstaEclipse paused part of its startup after repeated crashes on this Instagram version, to keep Instagram opening normally. Resetting clears the pause; Instagram will restart and retry. Updating Instagram or InstaEclipse also clears the pause automatically.</string>
+    <string name="ig_dialog_safety_pause_now">Reset &amp; restart</string>
     <string name="ig_dialog_unable_open_ui">Unable to open InstaEclipse UI.</string>
     <string name="ig_dialog_instagram_not_ready">Instagram is not open or ready.</string>
     <string name="ig_dialog_mc_overrides_not_found">mc_overrides.json not found.</string>
@@ -281,7 +203,7 @@
     <string name="ig_toast_config_import_failed">❌ Failed to import config.</string>
 
     <!-- JsonImportActivity -->
-    <string name="json_select_config">Select JSON Config</string>
+    <string name="json_select_config">Select JSON config</string>
     <string name="json_target_not_specified">❌ Target package not specified.</string>
     <string name="json_sent">✅ Sent to Instagram.</string>
     <string name="json_not_valid">❌ Not a valid JSON file.</string>
@@ -289,19 +211,17 @@
     <string name="json_cancelled">Cancelled or no file selected.</string>
 
     <!-- Ghost Mode options -->
-    <string name="ig_dialog_ghost_hide_dm_seen">Hide DM Seen</string>
-    <string name="ig_dialog_ghost_mark_read_local">Mark chats read on this device</string>
-    <string name="ig_dialog_ghost_mark_read_local_hint">While Hide DM Seen is on, opening a chat clears its \"new messages\" highlight on your phone without letting the other person know you saw it. Turn this off to leave chats showing as unread in the list.</string>
-    <string name="ig_dialog_ghost_hide_typing">Hide Typing Indicator</string>
-    <string name="ig_dialog_ghost_hide_story_views">Hide Story Views</string>
-    <string name="ig_dialog_ghost_hide_live_presence">Hide Live Presence</string>
-    <string name="ig_dialog_ghost_allow_screenshots_dms">Allow Screenshots in DMs</string>
-    <string name="ig_dialog_ghost_bypass_screenshot">Bypass Screenshot Detection</string>
-    <string name="ig_dialog_ghost_hide_view_once">Hide View Once Opened</string>
-    <string name="ig_dialog_ghost_permanent_view_once">Unlock View-Once/Twice</string>
-    <string name="ig_dialog_ghost_keep_disappearing">Keep Disappearing Messages</string>
-    <string name="ig_dialog_ghost_keep_unsent">Log Unsent Messages</string>
-    <string name="ig_dialog_ghost_chat_export">Export-Chat Button in Chats</string>
+    <string name="ig_dialog_ghost_hide_dm_seen">Hide DM seen</string>
+    <string name="ig_dialog_ghost_hide_typing">Hide typing indicator</string>
+    <string name="ig_dialog_ghost_hide_story_views">Hide story views</string>
+    <string name="ig_dialog_ghost_hide_live_presence">Hide live presence</string>
+    <string name="ig_dialog_ghost_allow_screenshots_dms">Allow screenshots in DMs</string>
+    <string name="ig_dialog_ghost_bypass_screenshot">Bypass screenshot detection</string>
+    <string name="ig_dialog_ghost_hide_view_once">Hide view once opened</string>
+    <string name="ig_dialog_ghost_permanent_view_once">Unlock view-once/twice</string>
+    <string name="ig_dialog_ghost_keep_disappearing">Keep disappearing messages</string>
+    <string name="ig_dialog_ghost_keep_unsent">Log unsent messages</string>
+    <string name="ig_dialog_ghost_chat_export">Export-chat button in chats</string>
     <string name="ig_chat_export">Export chat</string>
     <string name="ig_locked_coll_setting">Lockable Saved collections (🔒 button in a collection; uses the passcode set in Instagram)</string>
     <string name="ig_locked_coll_setting_short">Lockable Saved collections (🔒 in a collection)</string>
@@ -315,7 +235,6 @@
     <string name="ig_locked_coll_need_passcode">Set a passcode first: InstaEclipse settings in Instagram, Lock</string>
     <string name="ig_saved_on_profile">Saved button on your profile (restart Instagram)</string>
     <string name="ig_saved_on_profile_button">Saved</string>
-    <string name="ig_nav_tab_search">Search</string>
     <string name="ig_nav_tab_order">Tab order</string>
     <string name="ig_nav_tab_order_hint">Use the arrows to reorder the bottom bar. Hidden tabs keep their place. Takes effect when you return to Instagram.</string>
     <string name="ig_nav_tab_order_reset">Reset</string>
@@ -326,15 +245,12 @@
     <string name="ig_share_dl_saving">InstaEclipse: saving %1$d file(s)…</string>
     <string name="ig_share_dl_not_found">InstaEclipse: could not load that post</string>
     <string name="ig_thread_menu">InstaEclipse chat actions</string>
-    <string name="ig_unsent_messages">Unsent messages</string>
-    <string name="ig_hide_chat_toggle">Hide / unhide chat</string>
     <string name="ig_chat_export_working">Exporting loaded messages…</string>
     <string name="ig_chat_export_done">Exported %1$d messages to %2$s</string>
     <string name="ig_chat_export_load_all">Load the whole chat first (jumps to the first message)</string>
     <string name="ig_chat_export_media">Download media into the export folder</string>
-    <string name="ig_chat_export_media_progress">Downloading media %1$d/%2$d…</string>
     <string name="ig_chat_export_done_media">Exported %1$d messages and %2$d media files to %3$s</string>
-    <string name="ig_export_media_saved">Export saved — %1$d media file(s) in %2$s</string>
+    <string name="ig_export_media_saved">Export saved: %1$d media file(s) in %2$s</string>
     <!-- Short labels for the "features loaded" toast grid (kept concise so the dense grid fits) -->
     <string name="ig_feat_edit_history">Edit history</string>
     <string name="ig_feat_lock_collections">Lock collections</string>
@@ -347,25 +263,20 @@
     <string name="ig_feat_max_upload_quality">Max upload quality</string>
     <string name="ig_feat_photo_zoom">Photo zoom</string>
     <string name="ig_chat_export_none">No messages loaded for this chat yet</string>
-    <string name="ig_dialog_ghost_jump_first">Jump-to-First-Message Button in Chats</string>
+    <string name="ig_dialog_ghost_jump_first">Jump-to-first-message button in chats</string>
     <string name="ig_jump_first_message">Jump to first message</string>
     <string name="ig_jump_first_loading">Loading older messages… tap again to stop</string>
     <string name="ig_jump_first_done">Reached the first message</string>
     <string name="ig_jump_first_stopped">Stopped</string>
-    <string name="ig_dialog_ghost_edit_history">Keep Edit History of Messages</string>
-    <string name="ig_dialog_unsent_title">Unsent Messages</string>
+    <string name="ig_dialog_ghost_edit_history">Keep edit history of messages</string>
+    <string name="ig_dialog_unsent_title">Unsent messages</string>
     <string name="ig_dialog_unsent_clear">Clear this chat\'s log</string>
-    <string name="ig_unsent_search">Search kept messages</string>
-    <string name="ig_unsent_search_hint">Text, name or chat</string>
-    <string name="ig_unsent_search_go">Search</string>
-    <string name="ig_unsent_search_none">Nothing matches.</string>
-    <string name="ig_unsent_export_all">Export all chats as JSON</string>
     <string name="ig_dialog_unsent_export">Export as JSON</string>
     <string name="ig_dialog_unsent_exported">Saved to %1$s</string>
     <string name="ig_dialog_auto_clear_cache">Auto-clear cache when large</string>
     <string name="ig_dialog_auto_clear_cache_size">Clear above: %1$d MB (tap to change)</string>
-    <string name="ig_dialog_section_auto_clear_cache">Auto-Clear Cache</string>
-    <string name="ig_dialog_auto_clear_cache_desc">Clears Instagram\'s media cache and its analytics/telemetry junk (app_analytics — often the biggest storage hog) when you leave the app, if it\'s over the chosen size. Instagram regenerates all of it — your data, logins and downloads are never touched. Use Clear now to clear and restart immediately.</string>
+    <string name="ig_dialog_section_auto_clear_cache">Auto-clear cache</string>
+    <string name="ig_dialog_auto_clear_cache_desc">Clears Instagram\'s media cache when you leave the app, if it\'s over the chosen size. Only cache is cleared (Instagram rebuilds it). Your data, logins and downloads are never touched.</string>
     <string name="ig_dialog_misc_remove_meta_ai">Remove Meta AI</string>
     <string name="ig_dialog_misc_lock_dms">Lock DMs</string>
     <string name="ig_dialog_misc_lock_dms_set">Set / change code</string>
@@ -379,84 +290,73 @@
     <string name="ig_dialog_misc_lock_whole_app">Lock whole app</string>
     <string name="ig_dialog_misc_lock_section">Lock</string>
     <string name="ig_dialog_misc_lock_fingerprint">Use fingerprint to unlock</string>
-    <string name="ig_hide_chats_title">Hide Specific Chats</string>
+    <string name="ig_hide_chats_title">Hide specific chats</string>
     <string name="ig_translate_text">Translate</string>
-    <string name="ig_dialog_downloader_offer_audio">Offer Audio-Only Download for Videos</string>
+    <string name="ig_dialog_downloader_offer_audio">Offer audio-only download for videos</string>
     <string name="ig_download_choice_title">Download</string>
     <string name="ig_download_choice_video">Video</string>
     <string name="ig_download_choice_audio">Audio only (.m4a)</string>
-    <string name="ig_download_choice_save">Save to device</string>
     <string name="ig_download_choice_copy_image">Copy image</string>
-    <string name="ig_dialog_downloader_offer_copy_image">Add Copy Image to the Post Menu</string>
-    <string name="ig_toast_copy_image_video">This slide is a video — nothing to copy</string>
+    <string name="ig_dialog_downloader_offer_copy_image">Add copy image to the post menu</string>
+    <string name="ig_toast_copy_image_video">This slide is a video: nothing to copy</string>
     <string name="ig_toast_copying_image">Copying image…</string>
     <string name="ig_toast_image_copied">Image copied to clipboard</string>
     <string name="ig_toast_downloading_audio">Downloading audio…</string>
     <string name="ig_toast_audio_saved">Audio saved</string>
-    <string name="ig_dialog_misc_hide_chats">Hide Specific Chats</string>
+    <string name="ig_dialog_misc_hide_chats">Hide specific chats</string>
     <string name="ig_hide_chats_manage">Manage hidden chats</string>
     <string name="ig_hide_chats_empty">No hidden chats. Open a chat, tap the InstaEclipse button in its header and choose Hide / unhide chat.</string>
     <string name="ig_hide_chats_unhide">Unhide</string>
     <string name="ig_hide_chats_hint">To hide a chat, open it, tap the InstaEclipse button in the chat header and choose Hide / unhide chat.</string>
-    <string name="ig_lock_passcode_hint">Set your passcode from inside Instagram (open the InstaEclipse menu → Lock).</string>
-    <string name="ig_theme_font_hint">Pick your font &amp; emoji files from inside Instagram (InstaEclipse menu → Custom Theme).</string>
-    <string name="ig_hide_chat_hidden">Chat hidden — it will disappear from your inbox</string>
+    <string name="ig_hide_chat_hidden">Chat hidden: it will disappear from your inbox</string>
     <string name="ig_hide_chat_unhidden">Chat unhidden</string>
     <string name="ig_hide_chat_no_thread">Couldn\'t identify this chat</string>
-    <string name="ig_story_cache_title">Cache Stories (24h)</string>
-    <string name="ig_dialog_misc_cache_stories">Cache Stories for 24h</string>
-    <string name="ig_instant_history_title">Keep viewed Instants</string>
-    <string name="ig_instant_history_view">View past Instants</string>
-    <string name="ig_instant_history_empty">No Instants yet. Turn this on and open some Instants, they will be kept here.</string>
-    <string name="ig_instant_history_clear">Clear past Instants</string>
-    <string name="ig_instant_history_clear_confirm">Delete all kept Instants? This cannot be undone.</string>
-    <string name="ig_story_pinned_title">Keep stories from chosen accounts</string>
-    <string name="ig_story_pinned_note">Stories you view from these accounts are kept until the limit is reached, then the oldest are replaced.</string>
-    <string name="ig_story_pinned_users">Usernames, separated by spaces or commas</string>
-    <string name="ig_story_pinned_limit">Stories to keep per account</string>
+    <string name="ig_story_cache_title">Cache stories (24h)</string>
+    <string name="ig_dialog_misc_cache_stories">Cache stories for 24h</string>
     <string name="ig_story_cache_view">View cached stories</string>
-    <string name="ig_story_cache_empty">No cached stories yet. Turn this on, then view some stories — they\'ll be kept here for 24 hours.</string>
+    <string name="ig_story_cache_empty">No cached stories yet. Turn this on, then view some stories: they\'ll be kept here for 24 hours.</string>
     <string name="ig_story_cache_clear">Clear cached stories</string>
     <string name="ig_story_cache_clear_confirm">Delete all cached stories? This cannot be undone.</string>
     <string name="ig_story_cache_cleared">Cached stories cleared</string>
-    <string name="ig_story_cache_count">%1$d cached stories</string>
     <string name="ig_story_cache_saving">Saving cached story…</string>
     <string name="ig_story_cache_saved">Cached story saved</string>
     <string name="ig_story_cache_save_fail">Couldn\'t save cached story</string>
-    <string name="ig_custom_font_title">Custom Font</string>
-    <string name="ig_dialog_misc_custom_font">Custom Font</string>
+    <string name="ig_story_open_failed">Couldn\'t open story</string>
+    <string name="ig_custom_font_title">Custom font</string>
+    <string name="ig_dialog_misc_custom_font">Custom font</string>
     <string name="ig_custom_font_pick">Pick font file (.ttf / .otf)</string>
-    <string name="ig_custom_emoji_title">Custom Emoji</string>
-    <string name="ig_dialog_misc_custom_emoji">Custom Emoji</string>
+    <string name="ig_custom_emoji_title">Custom emoji</string>
+    <string name="ig_dialog_misc_custom_emoji">Custom emoji</string>
     <string name="ig_custom_emoji_pick">Pick emoji font (.ttf / .otf)</string>
+    <string name="ig_font_picker_failed">Can\'t open file picker here</string>
     <string name="ig_dialog_unsent_clear_confirm">Delete this chat\'s saved unsent messages? This cannot be undone.</string>
     <string name="ig_dialog_unsent_clear_yes">Clear</string>
     <string name="ig_dialog_unsent_cleared">Unsent log cleared</string>
     <string name="ig_dialog_unsent_empty">No unsent messages captured yet</string>
     <string name="ig_dialog_unsent_unknown_chat">Unknown chat</string>
-    <string name="ig_dialog_customize_quick_toggle">Customize Quick Toggle</string>
+    <string name="ig_dialog_customize_quick_toggle">Customize quick toggle</string>
 
     <!-- Quick Toggle options -->
-    <string name="ig_dialog_quick_hide_seen">Include Hide DM Seen</string>
-    <string name="ig_dialog_quick_hide_typing">Include Hide Typing Indicator</string>
-    <string name="ig_dialog_quick_disable_screenshot">Include Bypass Screenshot Detection</string>
-    <string name="ig_dialog_quick_hide_view_once">Include Hide View Once Opened</string>
-    <string name="ig_dialog_quick_hide_story_seen">Include Hide Story Views</string>
-    <string name="ig_dialog_quick_hide_live_seen">Include Hide Live Presence</string>
-    <string name="ig_dialog_quick_keep_ephemeral">Include Keep Disappearing Messages</string>
-    <string name="ig_dialog_quick_permanent_view">Include Unlock View-Once/Twice</string>
-    <string name="ig_dialog_quick_allow_screenshots">Include Allow Screenshots in DMs</string>
+    <string name="ig_dialog_quick_hide_seen">Include hide DM seen</string>
+    <string name="ig_dialog_quick_hide_typing">Include hide typing indicator</string>
+    <string name="ig_dialog_quick_disable_screenshot">Include bypass screenshot detection</string>
+    <string name="ig_dialog_quick_hide_view_once">Include hide view once opened</string>
+    <string name="ig_dialog_quick_hide_story_seen">Include hide story views</string>
+    <string name="ig_dialog_quick_hide_live_seen">Include hide live presence</string>
+    <string name="ig_dialog_quick_keep_ephemeral">Include keep disappearing messages</string>
+    <string name="ig_dialog_quick_permanent_view">Include unlock view-once/twice</string>
+    <string name="ig_dialog_quick_allow_screenshots">Include allow screenshots in DMs</string>
 
     <!-- Ad / Analytics options -->
-    <string name="ig_dialog_ad_block_ads">Block Ads</string>
-    <string name="ig_dialog_ad_block_analytics">Block Analytics</string>
-    <string name="ig_dialog_ad_disable_tracking">Disable Tracking Links</string>
-    <string name="ig_dialog_open_links_externally">Open Links in External Browser</string>
+    <string name="ig_dialog_ad_block_ads">Block ads</string>
+    <string name="ig_dialog_ad_block_analytics">Block analytics</string>
+    <string name="ig_dialog_ad_disable_tracking">Disable tracking links</string>
+    <string name="ig_dialog_open_links_externally">Open links in external browser</string>
     <string name="theme_light_mode">Light mode</string>
     <string name="theme_dark_mode">Dark mode</string>
-    <string name="ig_dialog_translate_messages">Translate Button in Chats</string>
+    <string name="ig_dialog_translate_messages">Translate button in chats</string>
     <string name="ig_chat_translate_row">Translate with app</string>
-    <string name="ig_dialog_bulk_unsend">Unsend Multiple Messages</string>
+    <string name="ig_dialog_bulk_unsend">Unsend multiple messages</string>
     <string name="ig_bulk_unsend_row">Unsend multiple</string>
     <string name="ig_bulk_unsend_go">Unsend</string>
     <string name="ig_bulk_unsend_done">Unsent %1$d message(s)</string>
@@ -470,41 +370,19 @@
 
     <!-- Distraction-Free options -->
     <string name="ig_dialog_distraction_extreme_mode">Extreme Mode (Irreversible until reinstall)</string>
-    <string name="ig_dialog_distraction_disable_stories">Disable Stories</string>
-    <string name="ig_dialog_distraction_disable_feed">Disable Feed</string>
+    <string name="ig_dialog_distraction_disable_stories">Disable stories</string>
+    <string name="ig_dialog_distraction_disable_feed">Disable feed</string>
     <string name="ig_dialog_distraction_disable_reels">Disable Reels</string>
-    <string name="ig_dialog_distraction_disable_reels_except_dm">Disable Reels Except in DMs</string>
+    <string name="ig_dialog_distraction_disable_reels_except_dm">Disable Reels except in DMs</string>
     <string name="ig_dialog_distraction_disable_explore">Disable Explore</string>
-    <string name="ig_dialog_distraction_disable_comments">Disable Comments</string>
+    <string name="ig_dialog_distraction_disable_comments">Disable comments</string>
     <string name="ig_dialog_distraction_extreme_title">Activate Extreme Mode?</string>
     <string name="ig_dialog_distraction_extreme_message">Once activated, you cannot disable Distraction-Free Mode until you reinstall the app. Continue?</string>
 
     <!-- Clean Feed options -->
-    <string name="ig_dialog_clean_feed_hide_suggested">Hide Suggestions in Feed</string>
-    <string name="ig_dialog_clean_feed_hide_threads">Hide Threads Suggestions</string>
-    <string name="ig_dialog_clean_feed_hide_liked">Hide Posts You Already Liked</string>
-    <string name="ig_dialog_clean_feed_hide_suggested_reels">Hide Suggestions in Reels</string>
-    <string name="ig_dialog_clean_feed_hide_paid">Hide Paid Partnerships &amp; Sponsored Posts</string>
-    <string name="ig_dialog_menu_explore">Explore</string>
-    <string name="ig_explore_hide_grid">Hide Explore Grid</string>
-    <string name="ig_explore_no_personalization">Explore Without Personalization</string>
-    <string name="ig_explore_hide_search_suggestions">Hide Search Suggestions</string>
-
-    <!-- Reel content filters -->
-    <string name="ig_reels_filter_section">Content filters</string>
-    <string name="ig_reels_filter_ai">Hide AI-labeled reels</string>
-    <string name="ig_reels_filter_caption">Hide reels by caption words</string>
-    <string name="ig_reels_filter_caption_hint">Words or phrases, one per line or comma-separated</string>
-    <string name="ig_reels_filter_language">Hide reels by language</string>
-    <string name="ig_reels_filter_language_hint">Languages to hide (e.g. Arabic, hi, Spanish)</string>
-    <string name="ig_reels_filter_low_views">Hide low-view / low-like reels</string>
-    <string name="ig_reels_filter_min_views">Minimum views</string>
-    <string name="ig_reels_filter_min_likes">Minimum likes</string>
-    <string name="ig_reels_filter_caption_title">Caption word filter</string>
-    <string name="ig_reels_filter_language_title">Language filter</string>
-    <string name="ig_reels_filter_threshold_title">View / like thresholds</string>
-    <string name="ig_nav_settings_title">Navigation settings</string>
-    <string name="ig_nav_tabs_title">Hide navigation tabs</string>
+    <string name="ig_dialog_clean_feed_hide_suggested">Hide suggestions in feed</string>
+    <string name="ig_dialog_clean_feed_hide_threads">Hide Threads suggestions</string>
+    <string name="ig_dialog_clean_feed_hide_liked">Hide posts you already liked</string>
     <string name="ig_nav_name_home">Home</string>
     <string name="ig_nav_name_reels">Reels</string>
     <string name="ig_nav_name_create">Create</string>
@@ -520,167 +398,41 @@
     <string name="ig_nav_tab_profile">Hide Profile tab</string>
 
     <!-- Miscellaneous options -->
-    <string name="ig_dialog_misc_disable_story_autoswipe">Disable Story Auto-Swipe</string>
-    <string name="ig_dialog_misc_disable_video_autoplay">Disable Video Autoplay</string>
-    <string name="ig_dialog_misc_spoof_last_seen">Spoof Last Seen (freeze)</string>
-    <string name="ig_dialog_misc_disable_repost">Disable Repost</string>
-    <string name="ig_dialog_clean_feed_expand_captions">Always Show Full Captions (restart IG)</string>
-    <string name="ig_dialog_clean_feed_hide_plus">Hide Instagram Plus Upsells</string>
-    <string name="ig_dialog_clean_feed_hide_community_notes">Hide Community Notes</string>
-    <string name="ig_dialog_misc_profile_follows_label">Show \"Follows You\" on Profiles</string>
-    <string name="ig_dialog_fancy_bio_font">Fancy Fonts in Bio</string>
+    <string name="ig_dialog_misc_disable_story_autoswipe">Disable story auto-swipe</string>
+    <string name="ig_dialog_misc_disable_video_autoplay">Disable video autoplay</string>
+    <string name="ig_dialog_misc_spoof_last_seen">Spoof last seen (freeze)</string>
+    <string name="ig_dialog_misc_disable_repost">Disable repost</string>
+    <string name="ig_dialog_clean_feed_expand_captions">Always show full captions (restart IG)</string>
+    <string name="ig_dialog_clean_feed_hide_plus">Hide Instagram Plus upsells</string>
+    <string name="ig_dialog_clean_feed_hide_community_notes">Hide community notes</string>
+    <string name="ig_dialog_misc_profile_follows_label">Show \"Follows you\" on profiles</string>
+    <string name="ig_dialog_fancy_bio_font">Fancy fonts in bio</string>
+    <string name="ig_dialog_confirm_follow">Ask before following</string>
+    <string name="ig_dialog_confirm_unfollow">Ask before unfollowing or cancelling a request</string>
+    <string name="ig_confirm_follow_title">Follow?</string>
     <string name="ig_fancy_font_button">Fancy font</string>
     <string name="ig_fancy_font_title">Bio font</string>
     <string name="ig_fancy_font_note">Pick a style and what you type next uses it; text already there stays as it is. Latin and Greek letters and numbers get every style, strikethrough and underline work in every language.</string>
     <string name="ig_profile_follows_you">Follows you</string>
     <string name="ig_profile_not_following_you">Doesn\'t follow you</string>
-    <string name="ig_dialog_downloader_offer_media_info">Add Media Info to the Post Menu</string>
-    <string name="ig_dialog_downloader_offer_speed">Add Playback Speed to the Post Menu</string>
-    <string name="ig_dialog_downloader_reel_scrubber">Always Show the Reel Seek Bar</string>
-    <string name="ig_dialog_reels_hold_left_slow">Hold the Left Side for Slow Motion (0.5×)</string>
-    <string name="ig_dialog_feed_video_tap_pause">Tap a Feed Video to Pause</string>
-    <string name="ig_dialog_feed_video_seek_bar">Seek Bar on Feed Videos</string>
-    <string name="ig_dialog_feed_video_hold_2x">Hold a Feed Video for 2×</string>
-    <string name="ig_dialog_feed_video_double_tap_skip">Double-Tap a Feed Video to Skip</string>
-    <string name="ig_feed_video_skip_seconds">Skip length</string>
-    <string name="ig_dialog_feed_video_controls">Video controls</string>
-    <string name="ig_dialog_max_upload_quality">Always Upload at Highest Quality</string>
+    <string name="ig_menu_search_hint">Search settings</string>
+    <string name="ig_menu_search_empty">No settings match</string>
+    <string name="ig_dialog_downloader_offer_media_info">Add media info to the post menu</string>
+    <string name="ig_dialog_downloader_offer_speed">Add playback speed to the post menu</string>
+    <string name="ig_dialog_downloader_reel_scrubber">Always show the reel seek bar</string>
+    <string name="ig_dialog_reels_hold_left_slow">Hold the left side for slow motion (0.5×)</string>
+    <string name="ig_dialog_max_upload_quality">Always upload at highest quality</string>
     <string name="ig_media_info_title">Media info</string>
     <string name="ig_media_info_copy">Copy</string>
     <string name="ig_playback_speed_title">Playback speed</string>
-    <string name="ig_background_play_title">Keep Playing in the Background</string>
-    <string name="ig_video_pip_title">Reels Picture-in-Picture</string>
-    <string name="requires_android_15">Requires Android 15+</string>
-    <string name="ig_playback_speed_next">Speed set — applies to the next video that starts</string>
-    <string name="ig_dialog_distraction_hide_notes_tray">Hide Notes in Messages</string>
-    <string name="ig_hide_dm_suggestions">Hide suggested accounts in Messages</string>
-    <string name="ig_data_backup">Back Up Data (deleted messages, analyzed profiles…)</string>
-    <string name="ig_data_restore">Restore Data</string>
-    <string name="ig_data_backup_saved">Backup saved: %1$s</string>
-    <string name="ig_data_backup_failed">Backup failed</string>
-    <string name="ig_data_restore_done">Restored %1$d files. Restarting Instagram…</string>
-    <string name="ig_data_restore_failed">Could not restore this backup</string>
-    <string name="ig_post_counts_feature">Edit Counts on Your Posts (only you)</string>
-    <string name="ig_post_counts_title">Edit counts</string>
-    <string name="ig_post_counts_hint">Shown only on this phone. Leave a field empty to keep the real number.</string>
-    <string name="ig_post_counts_likes">Likes</string>
-    <string name="ig_post_counts_comments">Comments</string>
-    <string name="ig_post_counts_reposts">Reposts</string>
-    <string name="ig_post_counts_shares">Shares</string>
-    <string name="ig_post_counts_keep">Keep real</string>
-    <string name="ig_post_counts_reset">Reset</string>
-    <string name="ig_post_counts_saved">Counts saved</string>
-    <string name="ig_dl_companion_fallback">Couldn\'t reach the InstaEclipse app, so this was saved to Download. To use your folder, let InstaEclipse run in the background: not in Sleeping apps (Samsung), autostart on (Xiaomi), battery unrestricted.</string>
-    <string name="background_access_title">Let InstaEclipse run in the background</string>
-    <string name="background_access_message">Downloads to your folder are saved by this app, started from Instagram. If the phone keeps it asleep, they go to Download instead. Allow it to run unrestricted. On Samsung also keep it out of Sleeping apps; on Xiaomi turn on Autostart.</string>
-    <string name="background_access_allow">Allow</string>
-    <string name="background_access_later">Later</string>
-    <string name="folder_access_lost_title">Choose your download folder again</string>
-    <string name="folder_access_lost_message">InstaEclipse no longer has access to your download folder (this happens after reinstalling or clearing data), so downloads go to Download. Choose the folder again to fix it.</string>
-    <string name="folder_access_lost_choose">Choose folder</string>
-    <string name="ig_profile_menu_tools">Profile Menu: Copy Username, Bio &amp; Download All</string>
-    <string name="ig_profile_spoofer">Profile Spoofer (only on this phone)</string>
-    <string name="ig_profile_spoofer_edit">Edit Spoofed Profile</string>
-    <string name="ig_profile_spoofer_followers">Followers</string>
-    <string name="ig_profile_spoofer_following">Following</string>
-    <string name="ig_profile_spoofer_posts">Posts</string>
-    <string name="ig_profile_spoofer_verified">Show the verified badge</string>
-    <string name="ig_profile_spoofer_editor_title">Edit how your profile looks to you</string>
-    <string name="ig_profile_spoofer_note">Only you see this, on this phone, on your own profile. Nothing is sent to Instagram. Leave a field empty to keep the real value.</string>
-    <string name="ig_profile_spoofer_section_identity">Identity</string>
-    <string name="ig_profile_spoofer_section_stats">Stats</string>
-    <string name="ig_profile_spoofer_section_badge">Badge</string>
-    <string name="ig_profile_spoofer_section_copy">Copy a profile</string>
-    <string name="ig_profile_spoofer_copy_hint">Username to copy</string>
-    <string name="ig_profile_spoofer_copy_button">Open profile</string>
-    <string name="ig_profile_spoofer_copy_note">Opens that profile in Instagram. Tap the three dots menu there and choose Use as spoofed profile. Your Followers and Following lists then show that account\'s lists.</string>
-    <string name="ig_profile_spoofer_copy_failed">Enter a valid username.</string>
-    <string name="ig_profile_spoofer_use_profile">Use as spoofed profile</string>
-    <string name="ig_profile_spoofer_copied">Profile copied into the spoofer</string>
-    <string name="ig_profile_spoofer_copy_missing">Could not read this profile yet. Wait for it to load and try again.</string>
-    <string name="ig_profile_spoofer_restart">Instagram keeps the copied profile in memory until it restarts. Restart it now to show your own profile again?</string>
-    <string name="ig_profile_spoofer_restart_later">Later</string>
-    <string name="ig_profile_spoofer_restart_toast">Restart Instagram to show your own profile again.</string>
-    <string name="ig_profile_spoofer_section_picture">Picture</string>
-    <string name="ig_profile_spoofer_username">Username</string>
-    <string name="ig_profile_spoofer_name">Name</string>
-    <string name="ig_profile_spoofer_bio">Bio</string>
-    <string name="ig_profile_spoofer_keep_real">Keep real</string>
-    <string name="ig_profile_spoofer_choose_photo">Choose photo</string>
-    <string name="ig_profile_spoofer_remove_photo">Remove</string>
-    <string name="ig_profile_spoofer_photo_in_app">Opens the InstaEclipse app to choose the photo.</string>
-    <string name="ig_profile_spoofer_photo_failed">Couldn\'t read this picture</string>
-    <string name="ig_profile_spoofer_photo_saved">Profile picture set</string>
-    <string name="ig_profile_spoofer_reset_all">Reset all</string>
-    <string name="ig_profile_spoofer_save">Save</string>
-    <string name="ig_profile_copy_username">Copy username</string>
-    <string name="ig_profile_copy_bio">Copy bio</string>
-    <string name="ig_profile_no_bio">This profile has no bio</string>
-    <string name="ig_profile_download_all">Download all posts</string>
-    <string name="ig_profile_dl_collecting">Collecting posts… %1$d found</string>
-    <string name="ig_profile_dl_found">%1$d posts found. Download them all?</string>
-    <string name="ig_profile_dl_started">Downloading %1$d posts…</string>
-    <string name="ig_profile_dl_none">No posts found on this profile</string>
-    <string name="ig_profile_dl_how_many">How many posts?</string>
-    <string name="ig_profile_dl_latest">Latest %1$d</string>
-    <string name="ig_profile_dl_all">All posts</string>
-    <string name="ig_profile_dl_custom">Choose a number…</string>
-    <string name="ig_profile_dl_number_hint">Number of newest posts</string>
-    <string name="ig_confirm_likes">Ask Before Liking</string>
-    <string name="ig_confirm_follows">Ask Before Following</string>
-    <string name="ig_confirm_like_title">Like this post?</string>
-    <string name="ig_confirm_like_message">You tapped like. Send it?</string>
-    <string name="ig_confirm_like_yes">Like</string>
-    <string name="ig_confirm_follow_title">Follow?</string>
-    <string name="ig_confirm_follow_message">Follow @%1$s?</string>
-    <string name="ig_confirm_follow_message_any">Follow this account?</string>
-    <string name="ig_confirm_follow_yes">Follow</string>
-    <string name="ig_profile_analyzer">Profile Analyzer: Watch Followers &amp; Following</string>
-    <string name="ig_pa_analyze">Analyze profile</string>
-    <string name="ig_pa_watchlist">Watchlist</string>
-    <string name="ig_pa_followers">Followers</string>
-    <string name="ig_pa_following">Following</string>
-    <string name="ig_pa_loading_title">Analyzing @%1$s · %2$s</string>
-    <string name="ig_pa_no_id">Couldn\'t read this profile. Open it again and retry.</string>
-    <string name="ig_pa_cant_open">Couldn\'t open @%1$s\'s followers list. A private account you don\'t follow can\'t be analyzed. Otherwise open their Followers list and tap Analyze.</string>
-    <string name="ig_pa_wrong_tab">Open a profile\'s Followers or Following tab to analyze it.</string>
-    <string name="ig_pa_switch_tab">Open the %1$s tab; the analysis continues there.</string>
-    <string name="ig_pa_next">%2$s loaded (%1$d). Loading %3$s…</string>
-    <string name="ig_pa_partial">The list didn\'t finish loading, so nothing was saved. Try again.</string>
-    <string name="ig_pa_left">Analysis stopped: the list was closed.</string>
-    <string name="ig_pa_first">First snapshot saved: %1$d followers, %2$d following. Analyze again later to see what changed.</string>
-    <string name="ig_pa_since">Changes since %1$s</string>
-    <string name="ig_pa_counts">%1$d followers · %2$d following</string>
-    <string name="ig_pa_no_changes">No changes since the last analysis.</string>
-    <string name="ig_pa_sec_b_followed">@%1$s started following (%2$d)</string>
-    <string name="ig_pa_sec_b_unfollowed">@%1$s unfollowed (%2$d)</string>
-    <string name="ig_pa_sec_gained">New followers of @%1$s (%2$d)</string>
-    <string name="ig_pa_sec_lost">Stopped following @%1$s (%2$d)</string>
-    <string name="ig_pa_ev_b_followed">@%1$s followed them</string>
-    <string name="ig_pa_ev_b_unfollowed">@%1$s unfollowed them</string>
-    <string name="ig_pa_ev_gained">Started following @%1$s</string>
-    <string name="ig_pa_ev_lost">Stopped following @%1$s</string>
-    <string name="ig_pa_log">Change log</string>
-    <string name="ig_pa_log_empty">No changes recorded yet.</string>
-    <string name="ig_pa_analysis_of">Analysis · %1$s</string>
-    <string name="ig_pa_remove">Remove from watchlist</string>
-    <string name="ig_pa_removed">Removed @%1$s from the watchlist</string>
-    <string name="ig_pa_open_profile">Open profile</string>
-    <string name="ig_pa_never">Not analyzed yet</string>
-    <string name="ig_pa_watch_empty">No watched profiles yet. On a profile, tap ⋮ → Analyze profile.</string>
-    <string name="ig_pa_watch_hint">Tap a profile to see its change log. To update one, open it and tap ⋮ → Analyze profile.</string>
-    <string name="ig_pa_watch_row">%1$d followers · %2$d following · %3$s</string>
-    <string name="ig_pa_watch_changes">changes: %1$d</string>
-    <string name="ig_pa_tap_hint">Tap a name to open the profile, hold it to copy the username.</string>
-    <string name="ig_hide_instants">Hide Instants</string>
-    <string name="ig_back_leaves_home">Back on Home leaves Instagram</string>
-    <string name="ig_dialog_downloader_voice">Download Voice Messages (long-press)</string>
-    <string name="ig_dialog_downloader_dm_media">Download DM Photos &amp; Videos (long-press)</string>
-    <string name="ig_dialog_misc_viewer_search">Search Your Story Viewers</string>
+    <string name="ig_playback_speed_next">Speed set: applies to the next video that starts</string>
+    <string name="ig_dialog_distraction_hide_notes_tray">Hide notes in messages</string>
+    <string name="ig_dialog_downloader_voice">Download voice messages (long-press)</string>
+    <string name="ig_dialog_downloader_dm_media">Download DM photos &amp; videos (long-press)</string>
+    <string name="ig_dialog_misc_viewer_search">Search your story viewers</string>
     <string name="ig_viewer_search_hint">Search viewers</string>
-    <string name="ig_dialog_misc_comment_search">Search Comments</string>
+    <string name="ig_dialog_misc_comment_search">Search comments</string>
     <string name="ig_comment_search">Search comments</string>
-    <string name="ig_comment_search_hint">Search %1$d loaded comments</string>
     <string name="ig_comment_search_load_all">Load all</string>
     <string name="ig_comment_search_stop">Stop</string>
     <string name="ig_comment_search_field_hint">Search by name or words</string>
@@ -694,15 +446,12 @@
     <string name="ig_comment_export_working">Exporting loaded comments…</string>
     <string name="ig_comment_export_post_media">Also save the post\'s photos/videos</string>
     <string name="ig_comment_export_done">Exported %1$d comments to %2$s</string>
-    <string name="ig_dialog_misc_follow_export">Export Followers/Following to CSV</string>
-    <string name="ig_feat_followers_history">Followers History (who unfollowed you)</string>
+    <string name="ig_dialog_misc_follow_export">Export followers/following to CSV</string>
+    <string name="ig_feat_followers_history">Followers history (who unfollowed you)</string>
     <string name="ig_followers_history">Followers history</string>
     <string name="ig_followers_history_first">Saved your first list: %1$d followers. Check again later to see who unfollowed or followed you.</string>
     <string name="ig_followers_history_changes">Since %1$s: %2$d unfollowed, %3$d new</string>
     <string name="ig_followers_history_summary">%1$d followers · checked %2$s</string>
-    <string name="ig_followers_history_week">Last 7 days: %1$d unfollowed, %2$d new</string>
-    <string name="ig_followers_alert_fewer">You have %1$d fewer followers than at your last check on %2$s. Open Followers and tap Followers history to see who.</string>
-    <string name="ig_followers_alert_stale">Your last followers check was %1$d days ago. Open Followers and tap Followers history.</string>
     <string name="ig_followers_history_empty">No changes recorded yet.</string>
     <string name="ig_followers_history_unfollowed">Unfollowed you</string>
     <string name="ig_followers_history_followed">Followed you</string>
@@ -716,60 +465,56 @@
     <string name="ig_follow_export_loading">Loading accounts… %1$d so far.
 Stay on this screen until it finishes.</string>
     <string name="ig_follow_export_stop">Stop &amp; save</string>
-    <string name="ig_dialog_misc_like_undo">Undo Window for Likes (4 s)</string>
+    <string name="ig_dialog_misc_like_undo">Undo window for likes (4 s)</string>
     <string name="ig_like_undo_bar">❤ Liked · UNDO</string>
-    <string name="ig_like_undo_cancelled">Like cancelled — refresh to update the heart</string>
-    <string name="ig_dialog_misc_exact_timestamps">Show Exact Dates Instead of \"2h ago\"</string>
+    <string name="ig_like_undo_cancelled">Like cancelled: refresh to update the heart</string>
+    <string name="ig_dialog_misc_exact_timestamps">Show exact dates instead of \"2h ago\"</string>
     <string name="ig_timestamp_format">Date format</string>
     <string name="ig_timestamp_format_default">Device default</string>
     <string name="ig_timestamp_format_custom">Custom…</string>
     <string name="ig_timestamp_format_custom_hint">Letters: yyyy year · MM month · MMM month name · dd day · EEE weekday · HH hour (24h) · h hour (12h) · mm minutes · ss seconds · a AM/PM. Put other text in \'single quotes\'.</string>
     <string name="ig_timestamp_format_invalid">Not a valid format</string>
-    <string name="ig_dialog_misc_hide_share_create_group">Hide \"Create group\" on Share Sheet</string>
-    <string name="ig_dialog_misc_show_feature_toasts">Show Feature Toasts</string>
-    <string name="ig_stop_background_heartbeat">Stop Background Heartbeat</string>
-    <string name="ig_stop_upload_alarm">Stop Analytics Upload Alarm</string>
-    <string name="ig_stop_background_prefetch">Stop Background Prefetch</string>
-    <string name="ig_dialog_misc_show_follower_toast">Show Follower Toast</string>
-    <string name="ig_dialog_misc_view_story_mentions">View Story Mentions</string>
+    <string name="ig_dialog_misc_hide_share_create_group">Hide \"Create group\" on share sheet</string>
+    <string name="ig_dialog_misc_show_feature_toasts">Show feature toasts</string>
+    <string name="ig_dialog_misc_show_follower_toast">Show follower toast</string>
+    <string name="ig_dialog_misc_view_story_mentions">View story mentions</string>
     <string name="ig_dialog_misc_disable_discover_people">Disable Discover People</string>
-    <string name="ig_dialog_misc_copy_comment">Copy Comment</string>
-    <string name="ig_dialog_misc_disable_double_tap_like">Disable Double Tap to Like</string>
-    <string name="ig_dialog_misc_copy_caption">Copy Caption</string>
-    <string name="ig_dialog_misc_photo_zoom">Photo Zoom (Long-Press)</string>
+    <string name="ig_dialog_misc_copy_comment">Copy comment</string>
+    <string name="ig_dialog_misc_disable_double_tap_like">Disable double tap to like</string>
+    <string name="ig_dialog_misc_copy_caption">Copy caption</string>
+    <string name="ig_dialog_misc_photo_zoom">Photo zoom (long-press)</string>
 
     <!-- Comment Copy dialog (runs in IG process) -->
-    <string name="ig_comment_copy_title">Copy Comment</string>
+    <string name="ig_comment_copy_title">Copy comment</string>
     <string name="ig_comment_gif_downloading">Downloading comment media…</string>
     <string name="ig_comment_copy_media_link">Copy GIF / image link</string>
-    <string name="ig_comment_copy_full">Copy Full Comment</string>
-    <string name="ig_comment_select_part">Select Part to Copy</string>
-    <string name="ig_comment_select_title">Select to Copy</string>
-    <string name="ig_comment_copy_selected">Copy Selected</string>
+    <string name="ig_comment_copy_full">Copy full comment</string>
+    <string name="ig_comment_select_part">Select part to copy</string>
+    <string name="ig_comment_select_title">Select to copy</string>
+    <string name="ig_comment_copy_selected">Copy selected</string>
     <string name="ig_toast_comment_copied">✅ Copied to clipboard!</string>
 
     <!-- Caption Copy menu + dialog (runs in IG process) -->
-    <string name="ig_caption_copy_menu_item">Copy Caption</string>
-    <string name="ig_caption_translate_menu_item">Translate Caption</string>
+    <string name="ig_caption_copy_menu_item">Copy caption</string>
+    <string name="ig_caption_translate_menu_item">Translate caption</string>
     <string name="ig_caption_translate_full">Full caption</string>
     <string name="ig_caption_translate_no_hashtags">Without hashtags</string>
-    <string name="ig_caption_copy_title">Copy Caption</string>
-    <string name="ig_caption_copy_full">Copy Full Caption</string>
+    <string name="ig_caption_copy_title">Copy caption</string>
+    <string name="ig_caption_copy_full">Copy full caption</string>
     <string name="ig_caption_copy_none">No caption on this post</string>
     <string name="ig_caption_copied">✅ Caption copied to clipboard!</string>
 
     <!-- Downloader options -->
-    <string name="ig_dialog_downloader_settings">Downloader Settings</string>
-    <string name="ig_dialog_downloader_posts">Download Posts</string>
-    <string name="ig_dialog_downloader_stories">Download Stories</string>
+    <string name="ig_dialog_downloader_posts">Download posts</string>
+    <string name="ig_dialog_downloader_stories">Download stories</string>
     <string name="ig_dialog_downloader_reels">Download Reels</string>
-    <string name="ig_dialog_downloader_profiles">Download Profile Pictures</string>
-    <string name="ig_dialog_downloader_folder">Download Folder</string>
-<string name="ig_dialog_downloader_username_subfolder">Save in Username Subfolder</string>
-    <string name="ig_dialog_downloader_add_timestamp">Add Timestamp to Filename</string>
+    <string name="ig_dialog_downloader_profiles">Download profile pictures</string>
+    <string name="ig_dialog_downloader_folder">Download folder</string>
+<string name="ig_dialog_downloader_username_subfolder">Save in username subfolder</string>
+    <string name="ig_dialog_downloader_add_timestamp">Add timestamp to filename</string>
     <string name="ig_dialog_downloader_cannot_open_picker">Cannot open folder picker here</string>
-    <string name="ig_dialog_downloader_copy_link">Copy Media Link</string>
-    <string name="ig_copy_link_title">Copy Media Link</string>
+    <string name="ig_dialog_downloader_copy_link">Copy media link</string>
+    <string name="ig_copy_link_title">Copy media link</string>
     <string name="ig_copy_link_copied">Media link copied to clipboard</string>
     <string name="ig_copy_link_none">No media link found for this post</string>
     <string name="ig_copy_link_slide">Slide %1$d of %2$d</string>
@@ -777,51 +522,49 @@ Stay on this screen until it finishes.</string>
     <string name="ig_copy_link_copied_all">%1$d media links copied</string>
     <string name="ig_instant_save_title">Save Instants</string>
     <string name="ig_dialog_misc_save_instants">Save Instants (long-press to save)</string>
+    <!-- #62: local auto-save only - the file lands on this phone like "Save Instants" does; the Instant is NOT reopenable inside Instagram (server-side seen gate). -->
+    <string name="ig_keep_viewed_instants_title">Save Instants when you open them</string>
+    <string name="ig_dialog_misc_keep_viewed_instants">Save Instants when you open them</string>
     <string name="ig_instant_saving">Saving Instant…</string>
     <string name="ig_instant_saved">Instant saved</string>
     <string name="ig_instant_save_none">No Instant media found</string>
-    <string name="ig_instant_upload_title">Upload Instant from Gallery</string>
-    <string name="ig_dialog_misc_upload_instants">Upload Instant from Gallery</string>
+    <string name="ig_instant_upload_title">Upload Instant from gallery</string>
+    <string name="ig_dialog_misc_upload_instants">Upload Instant from gallery</string>
     <string name="ig_instant_upload_chip">🖼 Gallery</string>
-    <string name="ig_instant_upload_chip_ready">✓ Ready — tap shutter</string>
+    <string name="ig_instant_upload_chip_ready">✓ Ready: tap shutter</string>
     <string name="ig_instant_upload_ready">Picked! Tap the shutter to send it as an Instant</string>
     <string name="ig_instant_upload_fail">Couldn\'t load that image</string>
 
     <!-- Backup &amp; Restore -->
-    <string name="ig_dialog_backup_settings">Backup Settings</string>
-    <string name="ig_dialog_restore_settings">Restore Settings</string>
+    <string name="ig_dialog_backup_settings">Backup settings</string>
+    <string name="ig_dialog_restore_settings">Restore settings</string>
     <string name="ig_dialog_backup_failed">Failed to create backup: %1$s</string>
 
     <!-- About -->
-    <string name="ig_dialog_about_created_by" translatable="false">Created by @reso7200</string>
-    <string name="ig_dialog_about_github">GitHub</string>
-    <string name="ig_dialog_about_telegram">Telegram</string>
 
     <!-- Restart -->
     <string name="ig_dialog_restart_message">⚠️ Clear app cache and restart?</string>
-    <string name="ig_dialog_restart_now">Restart Now</string>
+    <string name="ig_dialog_restart_now">Restart now</string>
     <string name="ig_dialog_restart_not_found">Could not find the app to restart.</string>
     <string name="ig_dialog_restart_failed">Restart failed: %1$s</string>
 
     <!-- Toast: Ghost mode quick toggle -->
-    <string name="ig_toast_ghost_no_options">No Ghost Mode options selected!</string>
-    <string name="ig_toast_ghost_enabled">Ghost Mode Enabled</string>
-    <string name="ig_toast_ghost_disabled">Ghost Mode Disabled</string>
-    <string name="ig_toast_seen_sent">✅ Seen Sent</string>
-    <string name="ig_toast_channel_seen_sent">✅ Channel Seen Sent</string>
+    <string name="ig_toast_ghost_no_options">No ghost mode options selected!</string>
+    <string name="ig_toast_ghost_enabled">Ghost mode enabled</string>
+    <string name="ig_toast_ghost_disabled">Ghost mode disabled</string>
+    <string name="ig_toast_seen_sent">✅ Seen sent</string>
+    <string name="ig_toast_channel_seen_sent">✅ Channel seen sent</string>
 
     <!-- Toast: Follower status -->
     <string name="ig_toast_follows_you">follows you ✅</string>
     <string name="ig_toast_not_follows_you">doesn\'t follow you ❌</string>
 
     <!-- Toast: App settings -->
-    <string name="ig_toast_settings_applied">Settings Applied!</string>
     <string name="ig_toast_restart_manual">Please kill Instagram manually for changes to take effect.</string>
     <string name="ig_toast_settings_restored">Settings restored successfully.</string>
     <string name="ig_toast_restore_failed">Restore failed: %1$s</string>
 
     <!-- Toast: Download folder -->
-    <string name="ig_toast_download_folder_set">Download folder: %1$s</string>
     <string name="ig_toast_download_folder_updated">Download folder updated!</string>
     <string name="ig_toast_download_folder_reset">Download folder reset to Default</string>
 
@@ -852,10 +595,10 @@ Stay on this screen until it finishes.</string>
     <string name="ig_toast_downloading_all_n_items">Downloading all %1$d items…</string>
     <string name="ig_toast_all_items_saved">All %1$d items saved to InstaEclipse folder</string>
     <string name="ig_toast_items_partial_saved">%1$d of %2$d items saved (%3$d failed)</string>
-    <string name="ig_toast_no_reel_url_scroll">No reel URL found — scroll the reel first</string>
+    <string name="ig_toast_no_reel_url_scroll">No reel URL found: scroll the reel first</string>
     <string name="ig_toast_no_download_folder">No download folder set</string>
     <string name="ig_toast_file_saved">Saved: %1$s</string>
-    <string name="ig_toast_features_loaded">InstaEclipse Loaded 🎯</string>
+    <string name="ig_toast_features_loaded">InstaEclipse loaded 🎯</string>
 
     <!-- Downloader carousel UI -->
     <string name="ig_dl_title">Download</string>
@@ -865,7 +608,7 @@ Stay on this screen until it finishes.</string>
     <string name="ig_highlight_done">Highlight saved: %1$d of %2$d items</string>
     <string name="ig_story_mark_seen">Mark as seen</string>
     <string name="ig_story_marked_seen">Marked as seen</string>
-    <string name="ig_story_mark_seen_none">Nothing to send for this story yet — let it play first</string>
+    <string name="ig_story_mark_seen_none">Nothing to send for this story yet: let it play first</string>
     <string name="ig_dl_carousel_subtitle">Carousel • %1$d items</string>
     <string name="ig_dl_carousel_current">Download current (%1$d of %2$d)</string>
     <string name="ig_dl_carousel_all">Download all %1$d items</string>
@@ -877,74 +620,271 @@ Stay on this screen until it finishes.</string>
     <string name="ig_story_download_video_music">Download video with music</string>
 
     <!-- Story mentions -->
-    <string name="ig_btn_view_mentions">View Mentions</string>
+    <string name="ig_btn_view_mentions">View mentions</string>
     <string name="ig_toast_mention_copied">@%1$s copied</string>
     <string name="ig_toast_all_mentions_copied">All mentions copied</string>
 
     <!-- Story mentions dialog -->
-    <string name="ig_mention_dialog_title">Story Mentions</string>
+    <string name="ig_mention_dialog_title">Story mentions</string>
     <string name="ig_mention_subtitle">%1$d mention(s) • tap to copy</string>
     <string name="ig_mention_no_mentions">No mentions found in this story</string>
-    <string name="ig_mention_copy_all">Copy All</string>
+    <string name="ig_mention_copy_all">Copy all</string>
 
     <!-- Update check dialog -->
-    <string name="ig_update_title">Update Available</string>
+    <string name="ig_update_title">Update available</string>
     <string name="ig_update_message">A new version (%1$s) is available. Would you like to update now?</string>
     <string name="ig_update_button">Update</string>
     <string name="ig_update_later">Later</string>
-    <string name="ig_update_error_message">Failed to check for updates. Please try again later.</string>
 
-    <string name="ig_spoof_device">Spoof device (HDR video)</string>
-    <string name="ig_spoof_device_note">Instagram sees this phone as the chosen device. This unlocks HDR video and other features Instagram limits to those phones, and adds the matching developer options. Restart Instagram to apply. Instagram may ask you to confirm your account once.</string>
-    <string name="ig_dialog_downloader_stickers">Download Stickers and GIFs in DMs (long-press)</string>
-    <string name="ig_feat_sticker_download">Sticker download</string>
-    <string name="ig_story_tray_size">Story tray size</string>
-    <string name="ig_story_ring_color">Unseen story ring color</string>
-    <string name="ig_story_ring_default">Instagram default</string>
-    <string name="ig_story_ring_mode_default" translatable="false">Instagram</string>
-    <string name="ig_story_ring_solid">One color</string>
-    <string name="ig_story_ring_gradient">Gradient</string>
-    <string name="ig_story_ring_stops_hint">Tap a color to edit it, hold it to remove it</string>
-    <string name="ig_feed_corner_radius">Rounded post corners</string>
-    <string name="ig_disable_search_history">Don\'t Save Searches</string>
-    <string name="ig_call_confirm">Ask Before Calling</string>
-    <string name="ig_call_confirm_audio">Start an audio call?</string>
-    <string name="ig_call_confirm_video">Start a video call?</string>
-    <string name="ig_call_confirm_call">Call</string>
-    <string name="ig_call_block_title">Block Incoming Calls</string>
-    <string name="ig_call_block_note">Choose who can ring your phone with an Instagram call. A blocked call just goes unanswered for the caller — nothing is sent to Instagram.</string>
-    <string name="ig_call_block_mode">Who can call you</string>
-    <string name="ig_call_block_mode_everyone">Everyone (off)</string>
-    <string name="ig_call_block_mode_nobody">Nobody</string>
-    <string name="ig_call_block_mode_only">Only people on the list</string>
-    <string name="ig_call_block_mode_except">Everyone except the list</string>
-    <string name="ig_call_block_accounts">Accounts (one per line)</string>
-    <string name="ig_call_block_accounts_hint">Caller name or user id, one per line</string>
-    <string name="ie_call_block_chat">Block calls from this chat</string>
-    <string name="ie_call_unblock_chat">Unblock calls from this chat</string>
-    <string name="ie_call_block_chat_on">Calls from this chat blocked</string>
-    <string name="ie_call_block_chat_off">Calls from this chat unblocked</string>
-    <string name="ig_confirm_refresh">Ask Before Refreshing the Feed</string>
+    <!-- Safe pacing (0.8.4) -->
+    <string name="ie_safe_pacing">Safe pacing for bulk actions</string>
+    <string name="ie_safe_pacing_hint">Waits a random 0.7–1.6 s between items, and 3–6 s every 8 items, in bulk unsend, Download all and comment search. Recommended.</string>
+    <string name="ie_clone_dialog">Package: %1$s\n\nSigning key (SHA-256):\n%2$s\n\nOnly trust a clone you installed from a source you trust.</string>
+    <string name="ie_clone_trust">Trust</string>
+    <string name="ie_clone_untrust">Stop trusting</string>
+    <string name="ie_clone_trusted_toast">Trusted. Restart the clone app to apply.</string>
+    <string name="ie_clone_trust_failed">Could not read a single signing key for this app</string>
+    <string name="ie_crash_raw">Raw crash file</string>
+    <string name="ie_crash_raw_off">Off. Crash reports contain text only</string>
+    <string name="ie_crash_raw_on">On for the next native crash</string>
+    <string name="ie_crash_raw_warning">The next native crash of Instagram will also save Android\'s raw crash file. It can contain private data from Instagram\'s memory, such as messages. Only send it to someone you trust, never post it. It turns off again after one report.</string>
+    <string name="ie_crash_raw_allow">Turn on once</string>
+    <string name="ie_crash_folder_updated">Crash report folder updated</string>
+    <string name="ie_crash_folder_failed">Could not get access to that folder</string>
+    <string name="ie_pacing_progress">%1$d of %2$d done</string>
+    <string name="ie_pacing_stop">Stop</string>
+    <string name="ie_pacing_hide">Hide</string>
+    <string name="ie_pacing_stopped">Stopped after %1$d of %2$d</string>
+    <string name="app_description">Enhance your Instagram experience</string>
+    <string name="community_no_browser">No app can open this link. It was copied to the clipboard.</string>
+    <!-- Update manager (Requirement #6 / A11) -->
+    <string name="update_title">Updates</string>
+    <string name="update_installed">Installed: %1$s</string>
+    <string name="update_latest">Latest: %1$s</string>
+    <string name="update_latest_pre">Latest: %1$s (pre-release)</string>
+    <string name="update_prerelease_tag">pre-release</string>
+    <string name="update_channel_prerelease">Include pre-releases</string>
+    <string name="update_channel_prerelease_sub">Test builds can have bugs. Stable releases are the default.</string>
+    <string name="update_changelog">What\'s new</string>
+    <string name="update_check">Check now</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_download">Download</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_install">Install</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_open_releases">Releases page</string>
+    <string name="update_downloading_cd">Download progress</string>
+    <string name="update_status_checking">Checking for a new version…</string>
+    <string name="update_status_up_to_date">You have the latest version.</string>
+    <string name="update_status_available">A new version is available. Read the notes below, then download it.</string>
+    <string name="update_status_page_only">A new version is available. This release has no verified in-app download; open the Releases page.</string>
+    <string name="update_status_downloading">Downloading %1$s of %2$s</string>
+    <string name="update_status_downloading_unknown">Downloading %1$s</string>
+    <string name="update_status_ready">Downloaded and verified (checksum and signature). Tap Install; Android will ask you to confirm.</string>
+    <string name="update_status_unavailable">Could not load releases. Check your connection, or open the Releases page.</string>
+    <string name="update_src_offline">Offline: showing data from %1$s.</string>
+    <string name="update_src_rate_limited">Too many checks for now; showing saved data. Try again after %1$s.</string>
+    <string name="update_last_checked">Last checked: %1$s</string>
+    <string name="update_src_legacy">Limited information (fallback source). Use the Releases page to download.</string>
+    <string name="update_err_network">Download failed. Check your connection and retry.</string>
+    <string name="update_err_storage">Not enough free storage for the download.</string>
+    <string name="update_err_too_large">The download is larger than expected and was stopped.</string>
+    <string name="update_err_no_checksum">This release has no checksum, so it cannot be verified. Use the Releases page.</string>
+    <string name="update_err_checksum">Checksum mismatch: the file was damaged or changed. It was deleted.</string>
+    <string name="update_err_invalid">The downloaded file is not a valid APK. It was deleted.</string>
+    <string name="update_err_package">The downloaded APK is a different app. It was deleted.</string>
+    <string name="update_err_downgrade">The downloaded APK is not newer than the installed version. It was deleted.</string>
+    <string name="update_err_signature">The downloaded APK is not signed by the InstaEclipse developer. It was deleted.</string>
+    <string name="update_err_host">The download tried to leave the official source and was blocked.</string>
+    <string name="update_err_no_installer">No app on this device can install APKs. Use the Releases page.</string>
+    <string name="update_perm_title">Allow installing the update</string>
+    <string name="update_perm_message">Android needs your permission for InstaEclipse to open the installer. Turn on \"Allow from this source\", then come back. Nothing is installed without your confirmation.</string>
+    <string name="update_perm_open">Open settings</string>
+    <!-- In-Instagram menu redesign: full-page header, view toggle, bottom bar, section descriptions -->
+    <string name="menu_desc_ghost">Hide seen, typing, story views and more</string>
+    <string name="menu_desc_hidechats">Keep chosen chats out of your inbox</string>
+    <string name="menu_desc_lock">Passcode for DMs, the app or saved posts</string>
+    <string name="menu_desc_ads">Block ads, trackers and Meta AI</string>
+    <string name="menu_desc_location">Share a location of your choice</string>
+    <string name="menu_desc_like_protect">Confirm before a like goes out</string>
+    <string name="menu_desc_security">App lock, biometrics and locked areas</string>
+    <string name="menu_desc_messages">Keep unsent, edited and disappearing messages</string>
+    <string name="menu_desc_alerts">Custom notifications for chats and events</string>
+    <string name="menu_desc_unsent">Messages others took back</string>
+    <string name="menu_desc_feed">Clean up posts, suggestions and counts</string>
+    <string name="menu_desc_navigation">Hide tabs and change their order</string>
+    <string name="menu_desc_reels">Scrolling, playback and buttons in Reels</string>
+    <string name="menu_desc_stories">Story tray, viewer and links</string>
+    <string name="menu_desc_profiles">Follow labels, bio and profile tools</string>
+    <string name="menu_desc_interactions">Likes, comments and captions</string>
+    <string name="menu_desc_filter">Hide posts by word, type or account</string>
+    <string name="menu_desc_gestures">Swipes, taps, zoom and previews</string>
+    <string name="menu_desc_discover">Zoom, swipe and pause while browsing</string>
+    <string name="menu_desc_story_organizer">Sort and group the story tray</string>
+    <string name="menu_desc_instants">Save and upload Instants</string>
+    <string name="menu_desc_downloader">Save posts, reels, stories and voice notes</string>
+    <string name="menu_desc_postmenu">Extra actions on posts and upload quality</string>
+    <string name="menu_desc_quality">Reels quality, photo resolution and upload quality</string>
+    <string name="menu_desc_history">Posts and reels you have seen</string>
+    <string name="menu_desc_media_center">Browse, share and delete your downloads</string>
+    <string name="menu_desc_analyzer">Followers, unfollowers and mutuals</string>
+    <string name="menu_desc_theme">Colors, fonts and emoji</string>
+    <string name="menu_desc_distract">Turn off feeds, reels and comments</string>
+    <string name="menu_desc_foldable">Layouts for foldables and tablets</string>
+    <string name="menu_desc_app">Accounts, notifications and pacing</string>
+    <string name="menu_desc_dev">Instagram developer and test options</string>
+    <string name="menu_desc_restart">Restart Instagram to apply changes</string>
+    <string name="menu_desc_safety_pause">Retry features paused after startup crashes</string>
+    <string name="menu_desc_clear_cache">Free space used by Instagram\'s cache</string>
+    <string name="menu_desc_auto_clear_cache">Clear the cache when it grows too big</string>
+
+    <!-- Ported feature strings -->
+    <string name="ig_confirm_refresh">Ask before refreshing the feed</string>
     <string name="ig_confirm_refresh_question">Refresh the feed?</string>
     <string name="ig_confirm_refresh_action">Refresh</string>
-    <!-- #299: trust an Instagram that isn't signed by Instagram -->
-    <string name="home_signer_untrusted">Not signed by Instagram · Tap to trust</string>
-    <string name="home_signer_trusted">Trusted by you</string>
-    <string name="home_signer_trust_title">Trust this Instagram?</string>
-    <string name="home_signer_trust_message">This Instagram isn\'t signed by Instagram, so it may be modified. InstaEclipse blocks downloads and settings sync with it until you trust it.\n\nTrust it only if you installed it yourself. Only this signing key (%1$s…) is trusted; a differently signed Instagram is blocked again.</string>
-    <string name="home_signer_trust">Trust</string>
-    <string name="home_signer_untrust_title">Stop trusting this Instagram?</string>
-    <string name="home_signer_untrust_message">Downloads and settings sync with this Instagram (key %1$s…) will be blocked again.</string>
-    <string name="home_signer_untrust">Stop trusting</string>
-    <string name="ie_unsent_label">Unsent</string>
-    <string name="ie_hide_unsent_label">Hide the Unsent label on kept messages</string>
-    <string name="ig_voice_messages">Voice messages</string>
-    <string name="ig_dialog_voice_messages_list">Voice Messages in Chat Details</string>
-    <string name="ig_voice_messages_loaded">Only messages loaded in the chat are listed. Scroll up in the chat to load older ones.</string>
-    <string name="ig_voice_messages_empty">No voice messages in the loaded part of this chat.</string>
-    <string name="ig_voice_messages_no_chat">Open this chat first, then try again.</string>
-    <string name="ig_voice_play_failed">Couldn\'t play this voice message</string>
-    <string name="ig_voice_you">You</string>
-    <string name="ig_glass_tab_bar_section">Navigation bar</string>
-    <string name="ig_glass_tab_bar">Glass navigation bar (restart Instagram)</string>
+    <string name="ig_confirm_follows">Ask before following</string>
+    <string name="ig_confirm_likes">Ask before liking</string>
+    <string name="ig_call_confirm">Ask before calling</string>
+    <string name="ig_call_confirm_audio">Start an audio call?</string>
+    <string name="ig_call_confirm_call">Call</string>
+    <string name="ig_call_confirm_video">Start a video call?</string>
+    <string name="ig_disable_search_history">Don\'t save searches</string>
+    <string name="ig_hide_dm_suggestions">Hide suggested accounts in Messages</string>
+    <string name="ig_hide_instants">Hide Instants</string>
+    <string name="ig_back_leaves_home">Back on Home leaves Instagram</string>
+    <string name="ig_feed_corner_radius">Rounded post corners</string>
+    <string name="ig_story_tray_size">Story tray size</string>
+    <string name="ig_story_ring_color">Unseen story ring color (not in the home tray)</string>
+    <string name="ig_story_ring_default">Instagram default</string>
+    <string name="ig_spoof_device">Spoof device (HDR video)</string>
+    <string name="ig_spoof_device_note">Instagram sees this phone as the chosen device. This unlocks HDR video and other features Instagram limits to those phones, and adds the matching developer options. Restart Instagram to apply. Instagram may ask you to confirm your account once.</string>
+    <string name="ig_profile_spoofer">Profile spoofer (only on this phone)</string>
+    <string name="ig_profile_spoofer_edit">Edit spoofed profile</string>
+    <string name="ig_profile_spoofer_editor_title">Edit how your profile looks to you</string>
+    <string name="ig_profile_spoofer_name">Name</string>
+    <string name="ig_profile_spoofer_username">Username</string>
+    <string name="ig_profile_spoofer_bio">Bio</string>
+    <string name="ig_profile_spoofer_followers">Followers</string>
+    <string name="ig_profile_spoofer_following">Following</string>
+    <string name="ig_profile_spoofer_posts">Posts</string>
+    <string name="ig_profile_spoofer_verified">Show the verified badge</string>
+    <string name="ig_profile_spoofer_photo_failed">Couldn\'t read this picture</string>
+    <string name="ig_profile_spoofer_choose_photo">Choose photo</string>
+    <string name="ig_profile_spoofer_remove_photo">Remove</string>
+    <string name="ig_profile_spoofer_section_identity">Identity</string>
+    <string name="ig_profile_spoofer_section_stats">Stats</string>
+    <string name="ig_profile_spoofer_section_picture">Picture</string>
+    <string name="ig_profile_spoofer_section_badge">Badge</string>
+    <string name="ig_profile_spoofer_save">Save</string>
+    <string name="ig_profile_spoofer_reset_all">Reset all</string>
+    <string name="ig_profile_spoofer_keep_real">Keep real</string>
+    <string name="ig_profile_spoofer_note">Only you see this, on this phone, on your own profile. Nothing is sent to Instagram. Leave a field empty to keep the real value.</string>
+    <string name="ig_profile_menu_tools">Profile menu: copy username, bio &amp; download all</string>
+    <string name="ig_profile_analyzer">Profile analyzer: watch followers &amp; following</string>
+    <string name="ig_post_counts_feature">Edit counts on your posts (only you)</string>
+    <string name="ig_post_counts_title">Edit counts</string>
+    <string name="ig_post_counts_hint">Shown only on this phone. Leave a field empty to keep the real number.</string>
+    <string name="ig_post_counts_likes">Likes</string>
+    <string name="ig_post_counts_comments">Comments</string>
+    <string name="ig_post_counts_reposts">Reposts</string>
+    <string name="ig_post_counts_shares">Shares</string>
+    <string name="ig_post_counts_keep">Keep real</string>
+    <string name="ig_post_counts_reset">Reset</string>
+    <string name="ig_post_counts_saved">Counts saved</string>
+    <string name="ig_data_restore_failed">Could not restore this backup</string>
+    <string name="ig_dialog_downloader_stickers">Download stickers and GIFs in DMs (long-press)</string>
+    <string name="menu_quality">Quality</string>
+    <string name="ie_info_allow_screenshots">Instagram blocks screenshots and screen recording in some chats and for view-once media. This lifts that block on your device. To also keep the other person from being notified, turn on Ghost mode › Bypass screenshot detection.</string>
+    <string name="ie_info_bypass_screenshot">Stops Instagram from telling the other person when you take a screenshot of a chat or view-once media. To be able to take screenshots at all, also turn on Messages › Allow screenshots in DMs.</string>
+    <string name="ie_info_edit_history">When someone edits a message, the earlier versions are kept so you can see what it said before.</string>
+    <string name="ie_info_hide_view_once">Normally Instagram tells the sender when you open their view-once photo or video. With this on, that “opened” notice is not sent. The media is still consumed normally; to keep it in the chat, use Unlock view-once/twice (it blocks the notice on its own).</string>
+    <string name="ie_info_keep_disappearing">Messages from Vanish Mode are no longer deleted from your chat after you have seen them. They stay visible until you remove them yourself.</string>
+    <string name="ie_info_keep_unsent">When someone unsends a message, a private copy is saved on your device, grouped per chat. You can read it later under Unsent messages. The sender is not notified.</string>
+    <string name="ie_info_permanent_view">Photos and videos sent as view-once or view-twice are shown like normal media, so they stay in the chat and can be opened again and saved. To make this work, the “seen/opened” notice is also blocked (even if Hide view once opened is off), otherwise Instagram would use up the media on its server. The sender will not see it as opened. Experimental: it may not work with every Instagram version.</string>
+    <string name="ie_msg_group_chat_tools">Chat tools</string>
+    <string name="ie_msg_group_edits">Edits</string>
+    <string name="ie_msg_group_inbox">Inbox cleanup</string>
+    <string name="ie_msg_group_screenshots">Screenshots</string>
+    <string name="ie_msg_group_unsend">Unsent messages</string>
+    <string name="ie_msg_group_vanish">Disappearing messages</string>
+    <string name="ie_msg_group_view_once">View-once media</string>
+    <string name="ie_msg_screenshots_hint">Screenshots in DMs also need Ghost mode › Bypass screenshot detection, otherwise the other person may be notified.</string>
+    <string name="ig_confirm_follow_message">Follow @%1$s?</string>
+    <string name="ig_confirm_follow_message_any">Follow this account?</string>
+    <string name="ig_confirm_follow_yes">Follow</string>
+    <string name="ig_confirm_like_message">You tapped like. Send it?</string>
+    <string name="ig_confirm_like_title">Like this post?</string>
+    <string name="ig_confirm_like_yes">Like</string>
+    <string name="ig_data_backup_failed">Backup failed</string>
+    <string name="ig_data_backup_saved">Backup saved: %1$s</string>
+    <string name="ig_data_restore_done">Restored %1$d files. Restarting Instagram…</string>
+    <string name="ig_feat_sticker_download">Sticker download</string>
+    <string name="ig_pa_analysis_of">Analysis · %1$s</string>
+    <string name="ig_pa_analyze">Analyze profile</string>
+    <string name="ig_pa_actions">Profile actions</string>
+    <string name="ig_pa_nothing">Nothing to do for this profile</string>
+    <string name="ig_pa_cant_open">Couldn\'t open @%1$s\'s followers list. A private account you don\'t follow can\'t be analyzed. Otherwise open their Followers list and tap Analyze.</string>
+    <string name="ig_pa_counts">%1$d followers · %2$d following</string>
+    <string name="ig_pa_ev_b_followed">@%1$s followed them</string>
+    <string name="ig_pa_ev_b_unfollowed">@%1$s unfollowed them</string>
+    <string name="ig_pa_ev_gained">Started following @%1$s</string>
+    <string name="ig_pa_ev_lost">Stopped following @%1$s</string>
+    <string name="ig_pa_first">First snapshot saved: %1$d followers, %2$d following. Analyze again later to see what changed.</string>
+    <string name="ig_pa_followers">Followers</string>
+    <string name="ig_pa_following">Following</string>
+    <string name="ig_pa_left">Analysis stopped: the list was closed.</string>
+    <string name="ig_pa_loading_title">Analyzing @%1$s · %2$s</string>
+    <string name="ig_pa_log">Change log</string>
+    <string name="ig_pa_log_empty">No changes recorded yet.</string>
+    <string name="ig_pa_never">Not analyzed yet</string>
+    <string name="ig_pa_next">%2$s loaded (%1$d). Loading %3$s…</string>
+    <string name="ig_pa_no_changes">No changes since the last analysis.</string>
+    <string name="ig_pa_no_id">Couldn\'t read this profile. Open it again and retry.</string>
+    <string name="ig_pa_open_profile">Open profile</string>
+    <string name="ig_pa_partial">The list didn\'t finish loading, so nothing was saved. Try again.</string>
+    <string name="ig_pa_remove">Remove from watchlist</string>
+    <string name="ig_pa_removed">Removed @%1$s from the watchlist</string>
+    <string name="ig_pa_sec_b_followed">@%1$s started following (%2$d)</string>
+    <string name="ig_pa_sec_b_unfollowed">@%1$s unfollowed (%2$d)</string>
+    <string name="ig_pa_sec_gained">New followers of @%1$s (%2$d)</string>
+    <string name="ig_pa_sec_lost">Stopped following @%1$s (%2$d)</string>
+    <string name="ig_pa_since">Changes since %1$s</string>
+    <string name="ig_pa_switch_tab">Open the %1$s tab; the analysis continues there.</string>
+    <string name="ig_pa_tap_hint">Tap a name to open the profile, hold it to copy the username.</string>
+    <string name="ig_pa_watch_changes">changes: %1$d</string>
+    <string name="ig_pa_watch_empty">No watched profiles yet. On a profile, tap ⋮ → Analyze profile.</string>
+    <string name="ig_pa_watch_hint">Tap a profile to see its change log. To update one, open it and tap ⋮ → Analyze profile.</string>
+    <string name="ig_pa_watch_row">%1$d followers · %2$d following · %3$s</string>
+    <string name="ig_pa_watchlist">Watchlist</string>
+    <string name="ig_pa_wrong_tab">Open a profile\'s Followers or Following tab to analyze it.</string>
+    <string name="ig_profile_copy_bio">Copy bio</string>
+    <string name="ig_profile_copy_username">Copy username</string>
+    <string name="ig_profile_dl_all">All posts</string>
+    <string name="ig_profile_dl_collecting">Collecting posts… %1$d found</string>
+    <string name="ig_profile_dl_custom">Choose a number…</string>
+    <string name="ig_profile_dl_found">%1$d posts found. Download them all?</string>
+    <string name="ig_profile_dl_how_many">How many posts?</string>
+    <string name="ig_profile_dl_latest">Latest %1$d</string>
+    <string name="ig_profile_dl_none">No posts found on this profile</string>
+    <string name="ig_profile_dl_number_hint">Number of newest posts</string>
+    <string name="ig_profile_dl_started">Downloading %1$d posts…</string>
+    <string name="ig_profile_download_all">Download all posts</string>
+    <string name="ig_profile_spoofer_photo_in_app">Opens the InstaEclipse app to choose the photo.</string>
+    <string name="ig_profile_spoofer_photo_saved">Profile picture set</string>
+    <string name="ig_story_ring_gradient">Gradient</string>
+    <string name="ig_story_ring_mode_default" translatable="false">Instagram</string>
+    <string name="ig_story_ring_solid">One color</string>
+    <string name="ig_story_ring_stops_hint">Tap a color to edit it, hold it to remove it</string>
+    <string name="info">More info</string>
+    <string name="ie_info_confirm_calls">Shows a confirmation dialog before audio or video calls start in chats, so a stray tap cannot place a call.</string>
+    <string name="ie_info_confirm_likes">Asks before every like is sent.</string>
+    <string name="ie_info_confirm_follows">Asks before following or unfollowing anyone, so an accidental tap cannot change your following list.</string>
+    <string name="ie_info_confirm_refresh">Asks before pull-to-refresh reloads the home feed.</string>
+    <string name="ie_info_back_leaves_home">Pressing Back on the scrolled home feed now leaves Instagram instead of jumping back to the top.</string>
+    <string name="ie_info_disable_search_history">Searches you make are not saved into Recent searches.</string>
+    <string name="ie_info_hide_instants">Hides the floating Instants (quicksnap) stack from your inbox.</string>
+    <string name="ie_info_hide_dm_suggestions">Hides the Suggested-for-you account rows under the DM inbox.</string>
+    <string name="ie_info_sticker_download">Adds a download option for stickers and GIFs received in DMs.</string>
+    <string name="ie_info_profile_menu_tools">Adds copy-username, copy-bio and download-all-posts actions to profile menus.</string>
+    <string name="ie_info_profile_analyzer">Watch other profiles and compare their followers and following between analyses to see who followed or unfollowed.</string>
 </resources>

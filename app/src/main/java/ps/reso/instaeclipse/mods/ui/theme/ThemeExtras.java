@@ -10,13 +10,13 @@ import ps.reso.instaeclipse.utils.feature.FeatureFlags;
  * ({@link IgThemeEngine} / {@link IgColorRemapEngine}) rather than forking it.
  *
  * <ul>
- *   <li><b>Material You accent</b> ({@link FeatureFlags#themeDynamicAccent}) — the active palette's
+ *   <li><b>Material You accent</b> ({@link FeatureFlags#themeDynamicAccent}) - the active palette's
  *       accent / button / link slots are replaced with the Android system (wallpaper) accent, read
  *       from {@code android.R.color.system_accent1_*} on API 31+.</li>
- *   <li><b>OLED surfaces</b> ({@link FeatureFlags#themeOledSurfaces}) — the active palette's base
+ *   <li><b>OLED surfaces</b> ({@link FeatureFlags#themeOledSurfaces}) - the active palette's base
  *       surfaces (background, surface, status / navigation bars) are forced to true black so sheets,
  *       dialogs and menus render pure-black while the theme keeps its accent and text colors.</li>
- *   <li><b>Accent-only recolor</b> ({@link FeatureFlags#themeAccentOnly}) — a cut-down engine mode
+ *   <li><b>Accent-only recolor</b> ({@link FeatureFlags#themeAccentOnly}) - a cut-down engine mode
  *       (see {@link IgThemeEngine#isAccentOnlyMode()}) that recolors just Instagram's blue accent
  *       and leaves every other color stock. The accent source is this class's {@link #accentColor()}
  *       (a picked color, or the Material You accent when that layer is also on).</li>
@@ -69,7 +69,7 @@ public final class ThemeExtras {
     private static Context context() {
         try {
             Context c = ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
-            if (c == null) c = ps.reso.instaeclipse.xposedcompat.AndroidAppHelper.currentApplication();
+            if (c == null) c = ps.reso.instaeclipse.compat.AndroidAppHelper.currentApplication();
             return c;
         } catch (Throwable t) {
             return null;

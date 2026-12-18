@@ -1,4 +1,7 @@
 package ps.reso.instaeclipse.mods.misc;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
+
+import ps.reso.instaeclipse.utils.core.IgModels;
 
 import android.app.Activity;
 import android.graphics.Color;
@@ -36,28 +39,25 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 import ps.reso.instaeclipse.utils.users.UserUtils;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Export a followers / following list to CSV (#224).
  *
- * FollowListFragment = class whose method uses one of the anchor strings below:
- * "User Exited Follow List Fragment" (onDestroy; X.0CSK on 455, X.0H5s on 452) is the primary
- * anchor, with the older "Invalid entry type for FollowListFragment" (X.0D9r on 452, X.0D96 on
- * 451 — dropped on 455) kept as a fallback. After its onViewCreated a small "Export CSV" pill is added;
+ * FollowListFragment = class whose method uses "Invalid entry type for FollowListFragment"
+ * (X.0D9r on 452, X.0D96 on 451). After its onViewCreated a small "Export CSV" pill is added;
  * on tap, every com.instagram.user.model.User held by the list's adapter (the ListView inside
  * the fragment) is written as username,full_name,id. No scrolling: on tap, IG's own list pager
  * (X.0DRF on 452: fragment field with isLoading(), next max_id in its String field) is asked for the
- * next page until there is no next_max_id — IG sends the API requests and parses each page into the
- * adapter — then every user in the adapter's row lists is written (so the profile owner and the
+ * next page until there is no next_max_id - IG sends the API requests and parses each page into the
+ * adapter - then every user in the adapter's row lists is written (so the profile owner and the
  * logged-in user, held in plain fields, are left out). A progress dialog keeps the user on the list
  * (IG's pager only runs while it is open); "Stop & save" ends early.
  *
@@ -70,30 +70,16 @@ import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
  */
 public class FollowListExportHook {
 
-    private static final String TAG = "(IE|FollowExport) ";
-    private static final String USER = "com.instagram.user.model.User";
+    private static final String TAG = "(InstaEclipse | FollowExport) ";
     private static Method fullNameGetter;
     private static volatile boolean loading;
 
     public void install(DexKitBridge bridge, ClassLoader cl) {
         try {
-            Class<?> frag = null;
-            // Try the 455 anchor first, then fall back to the old (pre-455) one; only after BOTH
-            // fail is "FollowListFragment not found" logged. Never hardcode the obfuscated class name.
-            for (String anchor : new String[]{
-                    "User Exited Follow List Fragment",          // IG 455 (X.0CSK.onDestroy)
-                    "Invalid entry type for FollowListFragment"  // fallback: 452/451 and earlier
-            }) {
-                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                        .usingStrings(anchor)))) {
-                    frag = cl.loadClass(md.getClassName());
-                    break;
-                }
-                if (frag != null) break;
-            }
-            if (frag == null) { ModuleLog.line(TAG + "❌ FollowListFragment not found"); return; }
+            Class<?> frag = findFragment(bridge, cl);
+            if (frag == null) { ModuleLog.line(TAG + "❌ FollowListFragment not found"); FeatureStatusTracker.setMissing("FollowListExport"); FeatureStatusTracker.setMissing("FollowersHistory"); return; }
             for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                    .declaredClass(USER).paramCount(0).returnType("java.lang.String").usingNumbers(-1677176261)))) {
+                    .declaredClass(IgModels.userClassName()).paramCount(0).returnType("java.lang.String").usingNumbers(-1677176261)))) {
                 fullNameGetter = md.getMethodInstance(cl); // "full_name".hashCode()
                 break;
             }
@@ -101,18 +87,19 @@ public class FollowListExportHook {
             for (Class<?> c = frag; c != null && ovc == null; c = c.getSuperclass()) {
                 try { ovc = c.getDeclaredMethod("onViewCreated", View.class, android.os.Bundle.class); } catch (NoSuchMethodException ignored) {}
             }
-            if (ovc == null) { ModuleLog.line(TAG + "❌ onViewCreated not found"); return; }
+            if (ovc == null) { ModuleLog.line(TAG + "❌ onViewCreated not found"); FeatureStatusTracker.setMissing("FollowListExport"); FeatureStatusTracker.setMissing("FollowersHistory"); return; }
             fragClass = frag;
             XposedBridge.hookMethod(ovc, new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                    if ((!FeatureFlags.followListExport && !FeatureFlags.followersHistory && !FeatureFlags.profileAnalyzer)
-                            || !fragClass.isInstance(param.thisObject)) return;
+                    if ((!FeatureFlags.followListExport && !FeatureFlags.followersHistory && !FeatureFlags.profileAnalyzer
+                            && !FeatureFlags.ownAnalyzer) || !fragClass.isInstance(param.thisObject)) return;
                     if (param.args[0] instanceof View root) {
                         live.put(param.thisObject, root);
                         Object frag = param.thisObject;
                         root.post(() -> {
                             if (FeatureFlags.followListExport) addPill(root);
+                            if (FeatureFlags.ownAnalyzer) OwnAnalyzer.watchList(root, frag);
                             boolean history = FeatureFlags.followersHistory && ownFollowersOf(frag) != null;
                             if (history) addHistoryPill(root);
                             if (FeatureFlags.profileAnalyzer) {
@@ -131,9 +118,40 @@ public class FollowListExportHook {
             FeatureStatusTracker.setHooked("FollowListExport");
             FeatureStatusTracker.setHooked("FollowersHistory");
             FeatureStatusTracker.setHooked("ProfileAnalyzer");
+            OwnAnalyzer.ready();
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
         }
+    }
+
+    /** IG <= 452: the only user of "Invalid entry type for FollowListFragment". IG 457 throws a
+     *  generic "Invalid entry type" there, so fall back to the fragment's own analytics/arguments
+     *  strings, keeping only a Fragment subclass that declares onViewCreated (the arguments
+     *  builder X.0E7E uses the same strings). */
+    /** Old anchor (substring match, IG <= 452) first, then the exact 457 strings. */
+    static final String LEGACY_ANCHOR = "Invalid entry type for FollowListFragment";
+    static final String[] EXACT_ANCHORS = {"FollowListFragment", "FollowListFragment.LazyLoading"};
+
+    private static Class<?> findFragment(DexKitBridge bridge, ClassLoader cl) throws Throwable {
+        for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                .usingStrings(LEGACY_ANCHOR)))) {
+            return cl.loadClass(md.getClassName());
+        }
+        Class<?> fragmentBase = cl.loadClass("androidx.fragment.app.Fragment");
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (String anchor : EXACT_ANCHORS) {
+            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                    .usingEqStrings(List.of(anchor))))) {
+                if (!seen.add(md.getClassName())) continue;
+                Class<?> c;
+                try { c = cl.loadClass(md.getClassName()); } catch (Throwable t) { continue; }
+                if (!fragmentBase.isAssignableFrom(c)) continue;
+                try { c.getDeclaredMethod("onViewCreated", View.class, android.os.Bundle.class); }
+                catch (NoSuchMethodException e) { continue; }
+                return c;
+            }
+        }
+        return null;
     }
 
     /** Live list fragments → their root view (followers / following / mutual tabs each have one). */
@@ -202,11 +220,11 @@ public class FollowListExportHook {
     private static void findPager(DexKitBridge bridge, ClassLoader cl) throws Throwable {
         // pager = fragment field whose class has isLoading() and keeps the next max_id in a String field
         for (Class<?> c = fragClass; c != null && pagerField == null; c = c.getSuperclass())
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+            for (Field f : c.getDeclaredFields()) {
                 try {
                     Method il = f.getType().getDeclaredMethod("isLoading");
                     if (il.getReturnType() != boolean.class) continue;
-                    for (Field sf : ps.reso.instaeclipse.utils.core.SafeReflect.fields(f.getType()))
+                    for (Field sf : f.getType().getDeclaredFields())
                         if (sf.getType() == String.class && !Modifier.isStatic(sf.getModifiers())) { sf.setAccessible(true); nextMaxIdField = sf; }
                     if (nextMaxIdField == null) continue;
                     f.setAccessible(true);
@@ -236,10 +254,6 @@ public class FollowListExportHook {
         loadAll(root, frag, I18n.t(root.getContext(), titleRes), done);
     }
 
-    static boolean isLoading() { return loading; }
-
-    static void stopLoading() { loading = false; }
-
     static void loadAll(View root, Object frag, CharSequence title, java.util.function.Consumer<Boolean> done) {
         Object pager = null;
         try { if (pagerField != null) pager = pagerField.get(frag); } catch (Throwable ignored) {}
@@ -249,7 +263,7 @@ public class FollowListExportHook {
         Handler h = new Handler(Looper.getMainLooper());
         ps.reso.instaeclipse.utils.dialog.IeDialog dlg = progressDialog(root.getContext(), title);
         new Runnable() {
-            int idle = 0, pages = 0;
+            int idle = 0;
             boolean first = true;
             boolean stopped = false;
             @Override public void run() {
@@ -258,7 +272,7 @@ public class FollowListExportHook {
                     // isLoading() is the footer-spinner flag (true while more pages exist), so don't gate
                     // on it: the load-more method itself skips when a request is in flight or failed.
                     more = nextMaxIdField.get(pg) != null;
-                    if (more) { pagerLoadMore.invoke(pg); pages++; }
+                    if (more) pagerLoadMore.invoke(pg);
                     if (first) { first = false; ModuleLog.line(TAG + "pager start: more=" + more); }
                 } catch (Throwable t) {
                     ModuleLog.line(TAG + "⚠️ pager: " + t);
@@ -277,10 +291,103 @@ public class FollowListExportHook {
                     done.accept(complete);
                     return;
                 }
-                // With Lower ban risk on, paced like a person scrolling, with a longer rest every 10 pages (see Pace).
-                h.postDelayed(this, more ? ps.reso.instaeclipse.utils.core.Pace.next(500, pages, 1500, 3000, 10, 6000, 10000) : (ps.reso.instaeclipse.utils.core.Pace.on() ? 1500 : 500));
+                h.postDelayed(this, 500);
             }
         }.run();
+    }
+
+    /**
+     * Analyzer full update: like {@link #loadAll}, but at a person's pace. One page is asked for,
+     * then nothing for {@code delayMs} plus up to {@code jitterMs}; at most {@code maxPages} pages.
+     * A page that doesn't arrive (an error, a limit, a check by Instagram) ends it at once, as
+     * incomplete: it is never asked for again in a loop.
+     */
+    /** The last paced run: how many pages it asked for, and whether it stopped for safety. */
+    static volatile int lastPacedPages;
+    static volatile boolean lastPacedSafetyStop;
+
+    static void loadAllPaced(View root, Object frag, CharSequence title, long delayMs, long jitterMs, int maxPages,
+                             java.util.function.Consumer<Boolean> done) {
+        Object pager = null;
+        try { if (pagerField != null) pager = pagerField.get(frag); } catch (Throwable ignored) {}
+        if (pager == null || pagerLoadMore == null) { done.accept(false); return; }
+        loading = true;
+        lastPacedPages = 0;
+        lastPacedSafetyStop = false;
+        final Object pg = pager;
+        Handler h = new Handler(Looper.getMainLooper());
+        java.util.Random random = new java.util.Random();
+        ps.reso.instaeclipse.utils.dialog.IeDialog dlg = progressDialog(root.getContext(), title);
+        new Runnable() {
+            int pages = 0, rowsBefore = -1, waits = 0;
+            boolean asked = false;
+            @Override public void run() {
+                boolean finished = false, complete = false;
+                try {
+                    int rows = rowCount(root);
+                    Object next = nextMaxIdField.get(pg);
+                    android.app.Activity front = ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
+                    String frontName = front != null ? front.getClass().getName().toLowerCase(java.util.Locale.ROOT) : "";
+                    if (frontName.contains("challenge") || frontName.contains("checkpoint") || frontName.contains("loggedout")) {
+                        // Instagram asks the user to confirm something: stop at once and stay stopped
+                        ModuleLog.line(TAG + "paced: Instagram check on screen, stopping");
+                        lastPacedSafetyStop = true;
+                        finished = true;
+                    } else if (!loading || !root.isAttachedToWindow()) finished = true;
+                    else if (next == null) {
+                        finished = true;
+                        complete = true;
+                    } else if (asked && rows <= rowsBefore) {
+                        // the page hasn't arrived: wait a little, then stop for good
+                        if (++waits >= 3) {
+                            ModuleLog.line(TAG + "paced: page " + pages + " did not arrive, stopping");
+                            lastPacedSafetyStop = true;
+                            finished = true;
+                        }
+                    } else if (pages >= maxPages) {
+                        finished = true;
+                    } else {
+                        waits = 0;
+                        rowsBefore = rows;
+                        asked = true;
+                        pages++;
+                        pagerLoadMore.invoke(pg);
+                    }
+                    if (dlg != null) dlg.message(I18n.t(root.getContext(), R.string.ig_follow_export_loading, rows));
+                } catch (Throwable t) {
+                    ModuleLog.line(TAG + "paced: " + t.getClass().getSimpleName());
+                    finished = true;
+                }
+                if (finished) {
+                    loading = false;
+                    try { if (dlg != null) dlg.dismiss(); } catch (Throwable ignored) {}
+                    ModuleLog.line(TAG + "paced: " + pages + " pages, complete=" + complete);
+                    lastPacedPages = pages;
+                    done.accept(complete);
+                    return;
+                }
+                long wait = waits > 0 ? 2500 : delayMs + (long) (random.nextDouble() * jitterMs);
+                // a longer break now and then, as a person reading the list would take
+                if (waits == 0 && pages > 0 && pages % (8 + random.nextInt(5)) == 0) wait += 20_000 + random.nextInt(20_000);
+                h.postDelayed(this, wait);
+            }
+        }.run();
+    }
+
+    /** How many rows the list's adapter holds now (cheap; no walk through the users). */
+    static int rowCount(View root) {
+        AbsListView lv = findList(root);
+        return lv != null && lv.getAdapter() != null ? lv.getAdapter().getCount() : 0;
+    }
+
+    /** True when Instagram's pager for this tab has no next page (the list is loaded to its end). */
+    static boolean atEnd(Object frag) {
+        try {
+            Object pager = pagerField != null ? pagerField.get(frag) : null;
+            return pager != null && nextMaxIdField != null && nextMaxIdField.get(pager) == null;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static void writeCsv(android.content.Context ctx, Map<String, String[]> users, String file) {
@@ -292,12 +399,16 @@ public class FollowListExportHook {
                 out.write(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF}); // UTF-8 BOM for Excel
                 out.write(csv.toString().getBytes(StandardCharsets.UTF_8));
             }
-            ModuleLog.line(TAG + "exported " + users.size() + " users to " + file);
+            ModuleLog.line(TAG + "exported " + users.size() + " users");
             new Handler(Looper.getMainLooper()).post(() ->
                     ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_follow_export_done, users.size(), file), Toast.LENGTH_LONG).show());
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ export: " + t);
         }
+    }
+
+    private static ps.reso.instaeclipse.utils.dialog.IeDialog progressDialog(android.content.Context c, int titleRes) {
+        return progressDialog(c, I18n.t(c, titleRes));
     }
 
     private static ps.reso.instaeclipse.utils.dialog.IeDialog progressDialog(android.content.Context c, CharSequence title) {
@@ -310,7 +421,7 @@ public class FollowListExportHook {
                 ctx = act != null ? act : c;
             }
             ps.reso.instaeclipse.utils.dialog.IeDialog d = new ps.reso.instaeclipse.utils.dialog.IeDialog(ctx)
-                    .title(title)
+                    .title(title.toString())
                     .message(I18n.t(ctx, R.string.ig_follow_export_loading, 0))
                     .cancelable(false); // leaving the list would stop IG's pager
             android.widget.ProgressBar bar = new android.widget.ProgressBar(d.ctx, null, android.R.attr.progressBarStyleHorizontal);
@@ -335,10 +446,18 @@ public class FollowListExportHook {
         if (ad instanceof HeaderViewListAdapter h) ad = h.getWrappedAdapter();
         if (ad == null) return new LinkedHashMap<>();
         // The list's own rows first: users in a list the adapter holds directly. "Suggested for you"
-        // sits in a separate helper object of the adapter, so it is left out (#304). Another layout
+        // sits in a separate helper object of the adapter, so it is left out. Another layout
         // that finds nobody this way keeps the wider walk used before.
         Map<String, String[]> rows = collect(ad, true, true);
         return !rows.isEmpty() ? rows : collect(ad, true, false);
+    }
+
+    /** Only users in a list the adapter holds directly: the list's own rows, never the wider walk. */
+    static Map<String, String[]> listRows(View root) {
+        AbsListView list = findList(root);
+        Adapter ad = list != null ? list.getAdapter() : null;
+        if (ad instanceof HeaderViewListAdapter h) ad = h.getWrappedAdapter();
+        return ad != null ? collect(ad, true, true) : new LinkedHashMap<>();
     }
 
     private static void export(View root, Object frag) {
@@ -353,116 +472,6 @@ public class FollowListExportHook {
         new Thread(() -> writeCsv(ctx, users, file)).start();
     }
 
-    // ---- Whose list, which tab (Profile analyzer) ----
-
-    static final String FOLLOWERS = "FOLLOWERS", FOLLOWING = "FOLLOWING";
-
-    /** A list fragment's arguments: the logged-in user, the profile whose list it is, and the tab. */
-    static final class ListInfo {
-        String self;      // logged-in user id (from the session token argument)
-        String owner;     // the profile whose list this is (FollowListData's numeric String)
-        String type;      // FOLLOWERS / FOLLOWING, or null for other tabs (mutual, suggested, …)
-        String username;  // the profile's username when IG passes it
-        Object frag;
-    }
-
-    /** What {@code frag} lists, from its FollowListFragment.FollowListData argument (IG's list-type
-     *  enum keeps its constant names; its String fields hold the profile's id). */
-    static ListInfo listInfo(Object frag) {
-        try {
-            android.os.Bundle b = (android.os.Bundle) frag.getClass().getMethod("getArguments").invoke(frag);
-            if (b == null) return null;
-            Object token = b.get("IgSessionManager.SESSION_TOKEN_KEY");
-            Object data = b.get("FollowListFragment.FollowListData");
-            if (data == null) return null;
-            ListInfo info = new ListInfo();
-            info.frag = frag;
-            if (token instanceof String t) {
-                String s = t.substring(t.lastIndexOf(':') + 1);
-                if (s.matches("\\d+")) info.self = s;
-            }
-            Object un = b.get("FollowListFragment.Username");
-            if (un instanceof String u && !u.isEmpty()) info.username = u;
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(data.getClass())) {
-                if (Modifier.isStatic(f.getModifiers())) continue;
-                f.setAccessible(true);
-                Object v = f.get(data);
-                if (v instanceof Enum<?> e) {
-                    String n = e.name();
-                    if (n.equals("FOLLOWERS") || n.equals("SELF_FOLLOWERS")) info.type = FOLLOWERS;
-                    else if (n.equals("FOLLOWING") || n.equals("FOLLOWING_SIMPLIFIED") || n.equals("SELF_FOLLOWING")) info.type = FOLLOWING;
-                } else if (v instanceof String s && s.matches("\\d+") && info.owner == null) info.owner = s;
-            }
-            return info.owner != null ? info : null;
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
-    /** Live list fragments of {@code owner}'s {@code type} tab, the one on screen first. */
-    static Object[] listOf(String owner, String type) {
-        Object[] vis = visibleList();
-        if (vis != null) {
-            ListInfo i = listInfo(vis[0]);
-            if (i != null && owner.equals(i.owner) && type.equals(i.type)) return vis;
-        }
-        return null;
-    }
-
-    /**
-     * Shows {@code type}'s tab of the follow list screen that holds {@code frag}: the parent
-     * UnifiedFollowFragment keeps its tabs (IG's list-type enum, constant names kept) in a List and
-     * its ViewPager2 in the "viewPager" field. False when the screen doesn't have that tab.
-     */
-    static boolean showTab(Object frag, String type) {
-        try {
-            Object parent = null;
-            for (Class<?> c = frag.getClass(); c != null && parent == null; c = c.getSuperclass())
-                try {
-                    Field pf = c.getDeclaredField("mParentFragment");
-                    pf.setAccessible(true);
-                    parent = pf.get(frag);
-                } catch (NoSuchFieldException ignored) {}
-            if (parent == null) return false;
-            Object pager = null;
-            List<?> tabs = null;
-            for (Class<?> c = parent.getClass(); c != null && c != Object.class; c = c.getSuperclass())
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
-                    if (Modifier.isStatic(f.getModifiers())) continue;
-                    f.setAccessible(true);
-                    Object v = f.get(parent);
-                    if (v instanceof View vp && pager == null) {
-                        for (Class<?> k = vp.getClass(); k != null; k = k.getSuperclass())
-                            if (k.getName().equals("androidx.viewpager2.widget.ViewPager2")) { pager = vp; break; }
-                    } else if (v instanceof List<?> l && tabs == null && isTabList(l)) tabs = l;
-                }
-            if (pager == null || tabs == null) return false;
-            for (int i = 0; i < tabs.size(); i++) {
-                String n = ((Enum<?>) tabs.get(i)).name();
-                boolean match = FOLLOWERS.equals(type) ? n.equals("FOLLOWERS") || n.equals("SELF_FOLLOWERS")
-                        : n.equals("FOLLOWING") || n.equals("FOLLOWING_SIMPLIFIED") || n.equals("SELF_FOLLOWING");
-                if (match) {
-                    pager.getClass().getMethod("setCurrentItem", int.class).invoke(pager, i);
-                    return true;
-                }
-            }
-        } catch (Throwable t) {
-            ModuleLog.line(TAG + "⚠️ tab: " + t);
-        }
-        return false;
-    }
-
-    private static boolean isTabList(List<?> l) {
-        boolean tab = false;
-        for (Object o : l) {
-            if (!(o instanceof Enum<?> e)) return false;
-            if (e.name().startsWith("FOLLOW")) tab = true;
-        }
-        return tab;
-    }
-
-    static String idOf(Object user) { return userId(user); }
-
     // ---- Followers history ----
 
     /** Your user id when {@code frag} is your own Followers tab, else null. */
@@ -475,7 +484,7 @@ public class FollowListExportHook {
             if (!(token instanceof String t) || data == null) return null;
             String self = t.substring(t.lastIndexOf(':') + 1);
             boolean followers = false, own = false;
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(data.getClass())) {
+            for (Field f : data.getClass().getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers())) continue;
                 f.setAccessible(true);
                 Object v = f.get(data);
@@ -528,7 +537,15 @@ public class FollowListExportHook {
     private static void checkHistory(View root, String self, boolean complete) {
         Activity act = ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
         android.content.Context ctx = act != null ? act : root.getContext();
-        Map<String, String[]> list = listUsers(root);
+        // Only the list's own rows: under an empty or short list Instagram shows "Suggested for
+        // you", and those accounts are not followers. The exact count on the Followers tab says
+        // how many there should be (0 means an empty list really is the whole list).
+        int[] tabs = OwnAnalyzer.readTabCounts(root);
+        int count = tabs != null ? tabs[0] : -1;
+        Map<String, String[]> found = OwnAnalyzer.ownRows(root, count);
+        Map<String, String[]> list = found != null ? found : new LinkedHashMap<>();
+        boolean whole = complete && found != null
+                && (count < 0 ? !list.isEmpty() : OwnAnalyzer.isComplete(count, list.size()));
         Map<String, String[]> users = new LinkedHashMap<>();
         for (Map.Entry<String, String[]> e : list.entrySet()) {
             String id = e.getValue()[2];
@@ -539,7 +556,8 @@ public class FollowListExportHook {
                     ps.reso.instaeclipse.utils.users.FollowersHistory.load(ctx, self);
             ps.reso.instaeclipse.utils.users.FollowersHistory.Result result = null;
             String error = null;
-            if (complete && !users.isEmpty()) {
+            if (whole) {
+                OwnAnalyzer.wholeFollowers(ctx, self, list);
                 result = ps.reso.instaeclipse.utils.users.FollowersHistory.apply(state, users, System.currentTimeMillis());
                 try {
                     ps.reso.instaeclipse.utils.users.FollowersHistory.save(ctx, self, state);
@@ -550,11 +568,11 @@ public class FollowListExportHook {
                 ModuleLog.line(TAG + "history: " + users.size() + " followers, " + result.added.size() + " new events"
                         + (result.first ? " (first check)" : ""));
             } else {
-                ModuleLog.line(TAG + "history: list incomplete (" + users.size() + "), not compared");
+                ModuleLog.line(TAG + "history: list incomplete (" + users.size() + " of " + count + "), not compared");
             }
             final ps.reso.instaeclipse.utils.users.FollowersHistory.Result r = result;
             final String err = error;
-            new Handler(Looper.getMainLooper()).post(() -> showHistory(ctx, self, state, r, complete && !users.isEmpty(), err));
+            new Handler(Looper.getMainLooper()).post(() -> showHistory(ctx, self, state, r, whole, err));
         }).start();
     }
 
@@ -665,13 +683,17 @@ public class FollowListExportHook {
             if (o == null || !seen.add(o)) continue;
             if (o instanceof List<?> l) { for (Object it : l) q.add(new Object[]{it, d + 1, true}); continue; }
             if (o instanceof Map<?, ?> m) { for (Object it : m.values()) q.add(new Object[]{it, d + 1, true}); continue; }
-            if (o.getClass().getName().equals(USER)) {
+            if (IgModels.isUserClass(o.getClass().getName())) {
                 if (rowsOnly && !row) continue; // the profile owner / logged-in user held in plain fields, not a list row
                 String u = UserUtils.callUsernameGetter(o);
                 String id = userId(o);
                 String full = null;
-                try { if (fullNameGetter != null) full = (String) fullNameGetter.invoke(o); } catch (Throwable ignored) {}
-                if (u != null) out.putIfAbsent(id != null ? id : u, new String[]{u, full, id});
+                try { full = fullNameGetter != null ? (String) fullNameGetter.invoke(o) : IgModels.readString(o, "full_name"); } catch (Throwable ignored) {}
+                String pic = null;
+                if (u != null && FeatureFlags.ownAnalyzer) {
+                    try { pic = IgModels.readString(o, "profile_pic_url"); } catch (Throwable ignored) {}
+                }
+                if (u != null) out.putIfAbsent(id != null ? id : u, new String[]{u, full, id, pic});
                 continue;
             }
             if (d >= 4) continue;
@@ -681,7 +703,7 @@ public class FollowListExportHook {
             String n = o.getClass().getName();
             if (!n.startsWith("X.") && !n.startsWith("com.instagram.")) continue;
             for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                for (Field f : k.getDeclaredFields()) {
                     if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || f.getType() == String.class
                             || android.content.Context.class.isAssignableFrom(f.getType()) || View.class.isAssignableFrom(f.getType())) continue;
                     try { f.setAccessible(true); q.add(new Object[]{f.get(o), d + 1, row}); } catch (Throwable ignored) {}
@@ -690,11 +712,110 @@ public class FollowListExportHook {
         return out;
     }
 
+
+    // ---- Whose list, which tab (Profile analyzer; Port) ----
+
+    static final String FOLLOWERS = "FOLLOWERS", FOLLOWING = "FOLLOWING";
+
+    static boolean isLoading() { return loading; }
+
+    static void stopLoading() { loading = false; }
+
+    /** A list fragment's arguments: the logged-in user, the profile whose list it is, and the tab. */
+    static final class ListInfo {
+        String self;
+        String owner;
+        String type;
+        String username;
+        Object frag;
+    }
+
+    static ListInfo listInfo(Object frag) {
+        try {
+            android.os.Bundle b = (android.os.Bundle) frag.getClass().getMethod("getArguments").invoke(frag);
+            if (b == null) return null;
+            Object token = b.get("IgSessionManager.SESSION_TOKEN_KEY");
+            Object data = b.get("FollowListFragment.FollowListData");
+            if (data == null) return null;
+            ListInfo info = new ListInfo();
+            info.frag = frag;
+            if (token instanceof String tk) {
+                String s = tk.substring(tk.lastIndexOf(':') + 1);
+                if (s.matches("\\d+")) info.self = s;
+            }
+            Object un = b.get("FollowListFragment.Username");
+            if (un instanceof String u && !u.isEmpty()) info.username = u;
+            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(data.getClass())) {
+                if (Modifier.isStatic(f.getModifiers())) continue;
+                f.setAccessible(true);
+                Object v = f.get(data);
+                if (v instanceof Enum<?> e) {
+                    String n = e.name();
+                    if (n.equals("FOLLOWERS") || n.equals("SELF_FOLLOWERS")) info.type = FOLLOWERS;
+                    else if (n.equals("FOLLOWING") || n.equals("FOLLOWING_SIMPLIFIED") || n.equals("SELF_FOLLOWING")) info.type = FOLLOWING;
+                } else if (v instanceof String s && s.matches("\\d+") && info.owner == null) info.owner = s;
+            }
+            return info.owner != null ? info : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    static boolean showTab(Object frag, String type) {
+        try {
+            Object parent = null;
+            for (Class<?> c = frag.getClass(); c != null && parent == null; c = c.getSuperclass())
+                try {
+                    Field pf = c.getDeclaredField("mParentFragment");
+                    pf.setAccessible(true);
+                    parent = pf.get(frag);
+                } catch (NoSuchFieldException ignored) {}
+            if (parent == null) return false;
+            Object pager = null;
+            java.util.List<?> tabs = null;
+            for (Class<?> c = parent.getClass(); c != null && c != Object.class; c = c.getSuperclass())
+                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+                    if (Modifier.isStatic(f.getModifiers())) continue;
+                    f.setAccessible(true);
+                    Object v = f.get(parent);
+                    if (v instanceof View vp && pager == null) {
+                        for (Class<?> k = vp.getClass(); k != null; k = k.getSuperclass())
+                            if (k.getName().equals("androidx.viewpager2.widget.ViewPager2")) { pager = vp; break; }
+                    } else if (v instanceof java.util.List<?> l && tabs == null && isTabList(l)) tabs = l;
+                }
+            if (pager == null || tabs == null) return false;
+            for (int i = 0; i < tabs.size(); i++) {
+                String n = ((Enum<?>) tabs.get(i)).name();
+                boolean match = FOLLOWERS.equals(type) ? n.equals("FOLLOWERS") || n.equals("SELF_FOLLOWERS")
+                        : n.equals("FOLLOWING") || n.equals("FOLLOWING_SIMPLIFIED") || n.equals("SELF_FOLLOWING");
+                if (match) {
+                    pager.getClass().getMethod("setCurrentItem", int.class).invoke(pager, i);
+                    return true;
+                }
+            }
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "\u26a0\ufe0f tab: " + t);
+        }
+        return false;
+    }
+
+    private static boolean isTabList(java.util.List<?> l) {
+        boolean tab = false;
+        for (Object o : l) {
+            if (!(o instanceof Enum<?> e)) return false;
+            if (e.name().startsWith("FOLLOW")) tab = true;
+        }
+        return tab;
+    }
+
+    public static String idOf(Object user) { return userId(user); }
+
     private static String userId(Object user) {
-        for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(user.getClass())) {
+        for (Field f : user.getClass().getDeclaredFields()) {
             if (f.getType() != String.class || Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers())) continue;
             try { f.setAccessible(true); Object v = f.get(user); if (v instanceof String s && s.matches("\\d+")) return s; } catch (Throwable ignored) {}
         }
-        return null;
+        Object pk = IgModels.read(user, "pk"); // builds where no field holds it directly
+        return pk != null && pk.toString().matches("\\d+") ? pk.toString() : null;
     }
 }

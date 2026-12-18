@@ -12,8 +12,8 @@ import android.view.ViewGroup;
 import java.util.HashSet;
 import java.util.Set;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
@@ -23,8 +23,8 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  *
  * Two shapes, both anchored on stable names verified on IG 436 / 447 / 451:
  *  - the plain button, view id {@code direct_private_share_create_group_button}, inside
- *    instagram.features.direct.fragment.sharesheet.DirectShareSheetFragment (constraint child).
- *    Collapsed after onViewCreated and kept collapsed on later layouts (IG re-shows it when the
+ *    instagram.features.direct.fragment.sharesheet.DirectShareSheetFragment (constraint child). We
+ *    collapse it after onViewCreated and keep it collapsed on later layouts (IG re-shows it when the
  *    selection changes) via a coalesced global-layout check scoped to the sheet's view.
  *  - the multi-recipient "create group" facepile variants, inflated from layouts
  *    {@code direct_private_share_create_group_facepile_button/_view}: collapsed as they inflate.
@@ -64,7 +64,7 @@ public class ShareSheetCleanupHook {
                     });
             hooked++;
         } catch (Throwable t) {
-            ModuleLog.line("(IE|ShareSheet) ⚠️ onViewCreated: " + t);
+            ModuleLog.line("(InstaEclipse | ShareSheet) ⚠️ onViewCreated: " + t);
         }
 
         XC_MethodHook inflate = new XC_MethodHook() {
@@ -92,11 +92,11 @@ public class ShareSheetCleanupHook {
                     int.class, ViewGroup.class, boolean.class, inflate);
             hooked++;
         } catch (Throwable t) {
-            ModuleLog.line("(IE|ShareSheet) ⚠️ inflate: " + t);
+            ModuleLog.line("(InstaEclipse | ShareSheet) ⚠️ inflate: " + t);
         }
 
         if (hooked > 0) FeatureStatusTracker.setHooked("HideShareCreateGroup");
-        ModuleLog.line("(IE|ShareSheet) ✅ installed (" + hooked + " hooks)");
+        ModuleLog.line("(InstaEclipse | ShareSheet) ✅ installed (" + hooked + " hooks)");
     }
 
     private static void watch(View root) {

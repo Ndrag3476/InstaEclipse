@@ -21,10 +21,10 @@ import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 /**
- * Per-chat read receipts (#227), toggled from inside the chat: with "Send read receipts to specific
+ * Per-chat read receipts (#227), chosen from inside the chat: with "Send read receipts to specific
  * chats" on, the thread header menu gets "Send read receipts in this chat" / "Stop read receipts in
  * this chat". Same triggers and thread-id lookup as HideChatsHook (thread activities' onResume plus
- * the thread-fragment tracker), for ModalActivity or fragment chats alike.
+ * the thread-fragment tracker), so it works whether the chat is a ModalActivity or a fragment.
  * GhostDMSeenHook and the network interceptor let "Seen" through for listed threads.
  */
 public class ReadReceiptChatHook {
@@ -40,7 +40,7 @@ public class ReadReceiptChatHook {
                     if (FeatureFlags.readReceiptChats) a.runOnUiThread(() -> register(a));
                 });
             } catch (Throwable t) {
-                ModuleLog.line("(IE|ReadReceiptChat) ⚠️ hook " + act + ": " + t);
+                ModuleLog.line("(InstaEclipse | ReadReceiptChat) ⚠️ hook " + act + ": " + t);
             }
         }
         CurrentThreadTracker.install(classLoader);
@@ -48,7 +48,7 @@ public class ReadReceiptChatHook {
             if (FeatureFlags.readReceiptChats) register(a);
         });
         FeatureStatusTracker.setHooked("ReadReceiptChats");
-        ModuleLog.line("(IE|ReadReceiptChat) ✅ installed");
+        ModuleLog.line("(InstaEclipse | ReadReceiptChat) ✅ installed");
     }
 
     @SuppressLint("DiscouragedApi")
@@ -71,7 +71,7 @@ public class ReadReceiptChatHook {
                 }
             });
         } catch (Throwable t) {
-            ModuleLog.line("(IE|ReadReceiptChat) ⚠️ register: " + t);
+            ModuleLog.line("(InstaEclipse | ReadReceiptChat) ⚠️ register: " + t);
         }
     }
 
@@ -81,12 +81,6 @@ public class ReadReceiptChatHook {
         if (header == null) return false;
         if (ThreadHeaderMenu.has(a, "read")) return true;
         String threadId = HideChatsHook.resolveThreadId(a);
-        if (threadId == null) {
-            // Chats hosted in the main activity: the open-chat resolver knows which one it is.
-            ps.reso.instaeclipse.utils.ghost.CurrentConversation.Snapshot s =
-                    ps.reso.instaeclipse.utils.ghost.CurrentConversation.resolve(a);
-            if (s != null) threadId = s.threadId;
-        }
         if (threadId == null) return false;
         return addEntry(a, threadId, header);
     }

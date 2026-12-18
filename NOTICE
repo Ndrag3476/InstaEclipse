@@ -1,0 +1,70 @@
+InstaEclipse
+Copyright 2024-2026 ReSo7200 and InstaEclipse contributors
+
+InstaEclipse is created and owned by ReSo7200. The contributors are listed in README.md.
+
+License
+-------
+The combined work, including the APK, is licensed under the GNU General Public License,
+version 3 only (GPL-3.0-only). The full text is in LICENSE.
+
+Why GPL-3.0: this project includes code from HushGram and Hushfacebook, which are GPL-3.0
+(see below). The GPL requires the whole combined work to be distributed under the GPL.
+
+Earlier InstaEclipse code
+-------------------------
+InstaEclipse up to 0.8.3, by ReSo7200 and the contributors, was released under
+the Apache License 2.0. Apache-2.0 allows that code to be included in a GPL-3.0 work. Their
+copyright and license notices are kept, and the Apache-2.0 text is in LICENSES/Apache-2.0.txt.
+Its files remain credited to their authors.
+
+Third-party code
+----------------
+  * HushGram (https://github.com/SysAdminDoc/HushGram) and
+    Hushfacebook (https://github.com/SysAdminDoc/Hushfacebook), including work by Andrew Liang
+    (morphe-patches). GPL-3.0. See third-party/HushGram/LICENSE and third-party/HushGram/NOTICE.md.
+
+Libraries used at build and run time (each under its own license):
+  * DexKit - https://github.com/LuckyPray/DexKit (LGPL-3.0)
+  * LSPosed / Xposed API - https://github.com/JingMatrix/LSPosed (Apache-2.0 for the API)
+  * AndroidX, Material Components, Gson (Apache-2.0)
+  * osmdroid (Apache-2.0)
+  * FilePrefs
+  * Liquid-Glass-Android (com.github.QWEA0:liquidglass) - MIT,
+    https://github.com/QWEA0/Liquid-Glass-Android - see third-party/Liquid-Glass-Android/LICENSE
+
+Bundled assets:
+  * Inter typeface by Rasmus Andersson (app/src/main/res/font/inter*.ttf) - SIL Open Font
+    License 1.1, https://github.com/rsms/inter - see third-party/Inter/LICENSE.txt
+  * Phosphor Icons (app/src/main/res/drawable/ic_ui_*.xml, converted to vector drawables) - MIT,
+    https://github.com/phosphor-icons/core - see third-party/Phosphor/LICENSE
+  * The InstaEclipse app icon and logo are original artwork released under GPL-3.0 with the code.
+
+Source code
+-----------
+Anyone who receives the APK can get the matching source. Ask in the Telegram group,
+https://t.me/EclipseMods_Discussion.
+
+InstaEclipse is not affiliated with, endorsed by, or connected to Meta Platforms, Inc. or Instagram.
+See DISCLAIMER.md.
+
+HyperSpring UI adaptation
+-------------------------
+The companion's TabReveal glass-wave transition is adapted from
+olilio3/HyperSpring (https://github.com/olilio3/HyperSpring),
+Copyright 2026 HyperSpring contributors, Apache License 2.0.
+The companion navigation renderer and the HOME, SLIDERS, LIST, and INFO icon
+drawables are direct, companion-safe adaptations of GlassBar.java and Icons.java
+from olilio3/HyperSpring (https://github.com/olilio3/HyperSpring),
+Copyright 2026 HyperSpring contributors, Apache License 2.0. The reference source
+revision used for the port is a13867b9dac8f9f32cf4316fa684fa561a54a285.
+The rounded-rectangle refraction lens and seven-tap chromatic dispersion in the
+capsule shader are adapted from AndroidLiquidGlass
+(https://github.com/Kyant0/AndroidLiquidGlass), Copyright 2025 Kyant,
+Apache License 2.0.
+The full Apache-2.0 license is retained in LICENSES/Apache-2.0.txt.
+Eclipse changes include per-Activity animation ownership, outgoing snapshots
+instead of live hidden fragments, bounded snapshot allocation, reduced-motion
+handling and restoration of view properties. The navigation port uses Eclipse's
+menu IDs, labels, coral accent, and virtual accessibility nodes.
+No HyperSpring launcher or System UI hooks are included.

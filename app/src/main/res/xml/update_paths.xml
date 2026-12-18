@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Verified update APKs (cache/updates/), for the system installer, and the log someone chose to
+     share (cache/logs/). Always a temporary read grant on one file. -->
+<paths>
+    <cache-path name="updates" path="updates/" />
+    <cache-path name="logs" path="logs/" />
+</paths>

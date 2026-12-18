@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">Söndürülüb</string>
+    <string name="ig_minutes">%1$d dəq</string>
+    <string name="ig_focus_schedule">Fokus cədvəli</string>
+    <string name="ig_focus_schedule_desc">Bu vaxtlarda yalnız mesajlar işləyir. İşlədiyi müddətdə onu dəyişə bilməzsən.</string>
+    <string name="ig_focus_schedule_until">%1$s vaxtına qədər yalnız mesajlar</string>
+    <string name="ig_focus_schedule_from">Başlanğıc</string>
+    <string name="ig_focus_schedule_to">Son</string>
+    <string name="ig_focus_schedule_invalid">Ən azı bir gün və iki fərqli vaxt seç</string>
+    <string name="ig_reels_limit">Reels limiti</string>
+    <string name="ig_reels_break">Fasilənin müddəti</string>
+    <string name="ig_reels_break_title">Fasilə vaxtıdır</string>
+    <string name="ig_reels_break_message">Reels limitinə çatdın. Reels %1$s sonra yenidən açılacaq.</string>
+    <string name="ig_reels_break_back">Reels %1$s sonra yenidən açılacaq</string>
+    <string name="ig_export_media_missing">Bu faylı saxlamaq olmadı</string>
+    <string name="ig_export_media_partly">%1$d fayl saxlandı, %2$d fayl saxlanmadı</string>
+    <string name="ig_reels_limit_by_count">Saya görə limit</string>
+    <string name="ig_reels_limit_by_time">Vaxta görə limit</string>
+    <string name="ig_reels_limit_count_label">Reels sayı</string>
+    <string name="ig_reels_limit_time_label">Baxış vaxtı</string>
+    <string name="ig_minutes_unit">dəqiqə</string>
+    <string name="ig_edge_to_edge">Kənardan kənara (Instagram\'ı yenidən başladın)</string>
+</resources>

@@ -24,7 +24,7 @@ public final class TrackingParamStripper {
     /**
      * Returns the text with tracking params removed from every Instagram link in it, or null when
      * nothing changed. Only the tracking keys are dropped; every other param (e.g. img_index, which
-     * selects the carousel slide — #252), their order and any #fragment are preserved.
+     * selects the carousel slide - #252), their order and any #fragment are preserved.
      */
     public static String strip(String text) {
         if (text == null || !text.toLowerCase(java.util.Locale.ROOT).contains("instagram.com/")) return null;

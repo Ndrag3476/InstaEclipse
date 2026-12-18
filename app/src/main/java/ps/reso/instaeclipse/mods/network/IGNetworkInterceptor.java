@@ -4,33 +4,42 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.net.URI;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
-import ps.reso.instaeclipse.xposedcompat.XC_LoadPackage;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.compat.XposedHelpers;
+import ps.reso.instaeclipse.compat.callbacks.XC_LoadPackage;
 import ps.reso.instaeclipse.mods.misc.FollowStatusHook;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 public class IGNetworkInterceptor {
 
     private static final URI FAKE_URI = URI.create("https://127.0.0.1/404");
     private static final String FAKE_URL = "https://127.0.0.1/404";
 
+    /** Features already reported hooked by this process. The drop hook runs on network threads for
+     *  every request, so {@code FeatureStatusTracker.setHooked} (synchronized sets/maps) must only
+     *  fire on the first matching request per feature, not on each one. */
+    private static final java.util.Set<String> REPORTED_HOOKED =
+            java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
+    private static void markHookedOnce(String name) {
+        if (REPORTED_HOOKED.add(name)) FeatureStatusTracker.setHooked(name);
+    }
+
     /**
      * Neutralise a dropped request by redirecting it to a dead local URL. IG 446+/447.0.0.39+ keeps
      * the request URL in MULTIPLE fields on the request object (e.g. a String copy plus two java.net.URI
-     * copies), and the actual dispatch reads one of the copies — not necessarily the single URI field
-     * resolved for inspection. Rewriting only that one field is silently ignored, so the request
+     * copies), and the actual dispatch reads one of the copies - not necessarily the single URI field
+     * we resolve for inspection. Rewriting only that one field is silently ignored, so the request
      * still goes out. Rewrite EVERY url-bearing field: every java.net.URI field, and every String
      * field that currently holds this request's URL (matched by the original value / same path).
      */
     private static void neutralizeUrlFields(Object requestObj, URI original) {
         String orig = original.toString();
         String origPath = original.getPath();
-        for (java.lang.reflect.Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(requestObj.getClass())) {
+        for (java.lang.reflect.Field f : requestObj.getClass().getDeclaredFields()) {
             try {
                 // Never touch statics: the request class keeps a shared static URI constant
                 // ("https://malformed.url.invalid/") that other requests read.
@@ -51,7 +60,7 @@ public class IGNetworkInterceptor {
      * TigonServiceLayer is the LAST of ~25 decorator layers (RequestCacheServiceLayer,
      * ZeroRewriteAsyncServiceLayer, ...) that all implement the same startRequest interface. A
      * layer that answers from cache never reaches TigonServiceLayer, so also apply the same
-     * (idempotent) drop at the chain ENTRY, AsyncHttpService.startRequest — anchored by its stable
+     * (idempotent) drop at the chain ENTRY, AsyncHttpService.startRequest - anchored by its stable
      * systrace string (present in 447 and 451). Rewritten URLs no longer match any drop rule, so a
      * request passing through both hooks is handled exactly once. Best-effort: on failure the
      * TigonServiceLayer hook alone still applies, as before.
@@ -61,7 +70,7 @@ public class IGNetworkInterceptor {
         try {
             if (ps.reso.instaeclipse.Xposed.Module.dexKitBridge == null) return;
             java.util.List<org.luckypray.dexkit.result.MethodData> found =
-                    DexKitQueryCache.findMethod(ps.reso.instaeclipse.Xposed.Module.dexKitBridge, 
+                    ps.reso.instaeclipse.utils.core.DexKitQueryCache.findMethod(ps.reso.instaeclipse.Xposed.Module.dexKitBridge,
                             org.luckypray.dexkit.query.FindMethod.create().matcher(
                                     org.luckypray.dexkit.query.matchers.MethodMatcher.create()
                                             .name("startRequest")
@@ -88,8 +97,8 @@ public class IGNetworkInterceptor {
      * constructing {@code com.facebook.presence.model.upi.PresenceWriteRequest} with a
      * {@code PresenceStatus} (its 3rd arg): ACTIVE while the app is in front, IDLE from the
      * background. All of these class names are stable (unobfuscated Meta presence model), so no
-     * DexKit is needed. While SpoofLastSeen is on we swap an outgoing ACTIVE for IDLE — the exact
-     * status IG itself sends when backgrounded — so others stop seeing "active now" while the
+     * DexKit is needed. While SpoofLastSeen is on we swap an outgoing ACTIVE for IDLE - the exact
+     * status IG itself sends when backgrounded - so others stop seeing "active now" while the
      * stream, and the presence of people you chat with that comes back on it, are untouched.
      */
     private static void hookActiveStatus(ClassLoader classLoader) {
@@ -104,7 +113,7 @@ public class IGNetworkInterceptor {
             }
             XC_MethodHook swap = new XC_MethodHook() {
                 @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
+                protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                     try {
                         Object[] args = param.args;
                         // The status is the 3rd parameter of the write-request constructor(s).
@@ -141,7 +150,7 @@ public class IGNetworkInterceptor {
                 XposedBridge.hookMethod(c, swap);
                 n++;
             }
-            if (n > 0) FeatureStatusTracker.setHooked("SpoofLastSeen");
+            if (n > 0 && FeatureFlags.spoofLastSeen) markHookedOnce("SpoofLastSeen");
             ModuleLog.line("(InstaEclipse | Interceptor): active-status (presence write) ctor hooks: " + n);
 
             // The green "active now" dot is driven by the realtime connection's foreground app-state,
@@ -153,7 +162,7 @@ public class IGNetworkInterceptor {
             if (rcm != null) {
                 XposedHelpers.findAndHookMethod(rcm, "updateAppStateInternal", boolean.class, new XC_MethodHook() {
                     @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
+                    protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                         try {
                             if (FeatureFlags.spoofLastSeen && Boolean.TRUE.equals(param.args[0])) {
                                 param.args[0] = Boolean.FALSE;
@@ -194,15 +203,11 @@ public class IGNetworkInterceptor {
     public void handleInterceptor(XC_LoadPackage.LoadPackageParam lpparam) {
         try {
             ClassLoader classLoader = lpparam.classLoader;
-
-            // Freeze "last seen" (the live "active now" green dot). Modern IG reports presence by
-            // constructing a PresenceWriteRequest with an ACTIVE status, not over HTTP, so the URL
-            // drops below can't stop it. Swap outgoing ACTIVE -> IDLE instead. See hookActiveStatus.
             hookActiveStatus(classLoader);
 
             // Locate the TigonServiceLayer class dynamically
             Class<?> tigonClass = classLoader.loadClass("com.instagram.api.tigon.TigonServiceLayer");
-            Method[] methods = ps.reso.instaeclipse.utils.core.SafeReflect.methods(tigonClass);
+            Method[] methods = tigonClass.getDeclaredMethods();
 
             Class<?> random_param_1 = null;
             Class<?> random_param_2 = null;
@@ -222,7 +227,7 @@ public class IGNetworkInterceptor {
 
             // Dynamically identify the URI field in the request object
             if (random_param_1 != null) {
-                for (Field field : ps.reso.instaeclipse.utils.core.SafeReflect.fields(random_param_1)) {
+                for (Field field : random_param_1.getDeclaredFields()) {
                     if (field.getType().equals(URI.class)
                             && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                         uriFieldName = field.getName();
@@ -240,21 +245,15 @@ public class IGNetworkInterceptor {
                               try {
                                 Object requestObj = param.args[0];
                                 URI uri = (URI) XposedHelpers.getObjectField(requestObj, finalUriFieldName);
-
-                                uri = redirectToCopiedProfile(requestObj, finalUriFieldName, uri);
+                                uri = redirectToCopiedProfile(requestObj, uri);
 
                                 if (uri != null && uri.getPath() != null) {
-                                    final String host = uri.getHost(); // null for opaque/relative URIs — guard before use
+                                    final String host = uri.getHost(); // null for opaque/relative URIs - guard before use
                                     boolean shouldDrop = false;
 
 
-                                    // Don't save searches (#280): the server keeps Recent from these
-                                    if (FeatureFlags.disableSearchHistory) {
-                                        shouldDrop |= uri.getPath().contains("/fbsearch/register_recent_search_click/");
-                                    }
-
                                     // Ghost Mode URIs
-                                    if (FeatureFlags.isGhostSeen) {
+                                    if (ps.reso.instaeclipse.utils.ghost.GhostSeenBypass.blocksSeen()) {
                                         shouldDrop |= uri.getPath().contains("/threads/") && uri.getPath().contains("/opened")
                                                 && !ps.reso.instaeclipse.utils.ghost.ReadReceiptWhitelist.pathMentionsAllowed(uri.getPath());
                                     }
@@ -267,17 +266,17 @@ public class IGNetworkInterceptor {
                                     if (FeatureFlags.isGhostViewOnce) {
                                         shouldDrop |= uri.getPath().endsWith("/item_replayed/");
                                         shouldDrop |= (uri.getPath().contains("/direct") && uri.getPath().endsWith("/item_seen/"));
-                                        shouldDrop |= uri.getPath().contains("/visual_threads/") && uri.getPath().endsWith("/seen/");
+                                        shouldDrop |= (uri.getPath().contains("/visual_threads/") && uri.getPath().endsWith("/seen/"));
                                     }
                                     if (FeatureFlags.isGhostStory) {
                                         // Version-agnostic: getPath() excludes the ?reel=... query, so it
                                         // reads /api/vN/media/seen/ on both old (v2) and new (447: v1) builds.
                                         shouldDrop |= uri.getPath().contains("/media/seen/");
-                                        FeatureStatusTracker.setHooked("GhostStories");
+                                        markHookedOnce("GhostStories");
                                     }
                                     if (FeatureFlags.isGhostLive) {
                                         shouldDrop |= uri.getPath().contains("/heartbeat_and_get_viewer_count/");
-                                        FeatureStatusTracker.setHooked("GhostLive");
+                                        markHookedOnce("GhostLive");
                                     }
                                     // Remove Meta AI (#179): stop Meta AI from replying/loading.
                                     if (FeatureFlags.removeMetaAI) {
@@ -286,43 +285,47 @@ public class IGNetworkInterceptor {
                                                 || p.contains("/ig_meta_ai_side_chat_new_session/")
                                                 || p.contains("/create_ig_meta_ai_side_chat/")
                                                 || p.contains("/genai/response")
-                                                // AI bots offered in the Messages search (IG 452)
                                                 || p.contains("/direct_v2/search_gen_ai_bots/")
                                                 || (uri.getHost() != null && uri.getHost().contains("aistudio.instagram.com"));
                                     }
 
                                     // Distraction Free
-                                    if (FeatureFlags.disableStories) {
+                                    if (ps.reso.instaeclipse.utils.feature.FocusSchedule.stories()) {
                                         shouldDrop |= uri.getPath().contains("/feed/reels_tray/")
                                                 || uri.getPath().contains("feed/get_latest_reel_media/")
                                                 || uri.getPath().contains("direct_v2/pending_inbox/?visual_message")
                                                 || uri.getPath().contains("stories/hallpass/")
                                                 || uri.getPath().contains("/api/v1/feed/reels_media_stream/");
                                     }
-                                    if (FeatureFlags.disableFeed) {
+                                    if (ps.reso.instaeclipse.utils.feature.FocusSchedule.feed()) {
                                         shouldDrop |= uri.getPath().endsWith("/feed/timeline/");
                                     }
-                                    // disableReelsExceptDM: when ON, DM-opened reels (/api/v1/clips/items/)
-                                    // are allowed and only the reels feed/discover is dropped; when OFF,
+                                    // Full Disable Reels takes precedence over the except-DM exception:
+                                    // when it is on, every clips endpoint is dropped - including
+                                    // "Allow in DM" (disableReelsExceptDM) is the switch that controls DM
+                                    // reels: when it is ON, DM-opened reels (/api/v1/clips/items/) are
+                                    // allowed and only the reels feed/discover is dropped; when it is OFF,
                                     // full Disable Reels drops every clips endpoint including clips/items/.
-                                    if (FeatureFlags.disableReels && !FeatureFlags.disableReelsExceptDM) {
+                                    if (ps.reso.instaeclipse.utils.feature.FocusSchedule.reels() && !ps.reso.instaeclipse.utils.feature.FocusSchedule.reelsExceptDm()) {
                                         shouldDrop |= uri.getPath().endsWith("/qp/batch_fetch/")
                                                 || uri.getPath().contains("api/v1/clips")
                                                 || uri.getPath().contains("clips")
                                                 || uri.getPath().contains("mixed_media")
                                                 || uri.getPath().contains("mixed_media/discover/stream/");
                                     }
-                                    if (FeatureFlags.disableReelsExceptDM) {
-                                        if (uri.getPath().startsWith("/api/v1/direct_v2/")) {
-                                            return;
+                                    if (ps.reso.instaeclipse.utils.feature.FocusSchedule.reelsExceptDm()) {
+                                        // DM requests stay (they borrow the reels player) but must
+                                        // still pass the other drop rules below, so only skip the
+                                        // reels-feed drops here instead of returning.
+                                        if (!uri.getPath().startsWith("/api/v1/direct_v2/")) {
+                                            shouldDrop |= (uri.getPath().startsWith("/api/v1/clips/") && uri.getQuery() != null
+                                                    && (uri.getQuery().contains("next_media_ids=")
+                                                    || uri.getQuery().contains("max_id=")))
+                                                    || uri.getPath().contains("/clips/discover/")
+                                                    || uri.getPath().contains("/mixed_media/discover/stream/");
                                         }
-                                        shouldDrop |= (uri.getPath().startsWith("/api/v1/clips/") && uri.getQuery() != null
-                                                && (uri.getQuery().contains("next_media_ids=")
-                                                || uri.getQuery().contains("max_id=")))
-                                                || uri.getPath().contains("/clips/discover/")
-                                                || uri.getPath().contains("/mixed_media/discover/stream/");
                                     }
-                                    if (FeatureFlags.disableExplore) {
+                                    if (ps.reso.instaeclipse.utils.feature.FocusSchedule.explore()) {
                                         shouldDrop |= uri.getPath().contains("/discover/topical_explore")
                                                 || uri.getPath().contains("/discover/topical_explore_stream")
                                                 || (host != null && host.contains("i.instagram.com") && uri.getPath().contains("/api/v1/fbsearch/top_serp/"));
@@ -341,10 +344,15 @@ public class IGNetworkInterceptor {
                                         shouldDrop |= uri.getPath().contains("/fbsearch/nullstate_dynamic_sections/")
                                                 || uri.getPath().contains("/fbsearch/accounts_recs/");
                                     }
-                                    // Suggested accounts under the DM inbox (#282): the inbox's
+                                    // A tapped result is saved to the account's recent searches by this call.
+                                    if (FeatureFlags.disableSearchHistory) {
+                                        shouldDrop |= uri.getPath().contains("/fbsearch/register_recent_search_click/");
+                                    }
+                                    // Suggested accounts under the DM inbox: the inbox's
                                     // "empty state" unit carries them; the chat list is unaffected.
                                     if (FeatureFlags.hideDmSuggestions) {
                                         shouldDrop |= uri.getPath().contains("/dynamic_onboarding/get_direct_empty_state/");
+                                        markHookedOnce("HideDmSuggestions");
                                     }
                                     if (FeatureFlags.disableComments) {
                                         shouldDrop |= uri.getPath().contains("/api/v1/media/") && uri.getPath().contains("comments/");
@@ -360,15 +368,9 @@ public class IGNetworkInterceptor {
 
                                     // Analytics
                                     if (FeatureFlags.isAnalyticsBlocked) {
-                                        if (ps.reso.instaeclipse.utils.core.Pace.on()) {
-                                            // Lower ban risk: let normal telemetry keep flowing so the
-                                            // account doesn't look headless; drop only the heavy event log.
-                                            shouldDrop |= uri.getPath().contains("/logging_client_events");
-                                        } else {
-                                            shouldDrop |= (host != null && (host.contains("graph.instagram.com")
-                                                    || host.contains("graph.facebook.com")))
-                                                    || uri.getPath().contains("/logging_client_events");
-                                        }
+                                        shouldDrop |= (host != null && (host.contains("graph.instagram.com")
+                                                || host.contains("graph.facebook.com")))
+                                                || uri.getPath().contains("/logging_client_events");
                                     }
 
                                     // Misc
@@ -382,15 +384,16 @@ public class IGNetworkInterceptor {
                                                 || p.contains("/banyan/banyan/")
                                                 || p.endsWith("/last_active/")
                                                 || p.contains("/presence/");
-                                        FeatureStatusTracker.setHooked("SpoofLastSeen");
+                                        markHookedOnce("SpoofLastSeen");
                                     }
-                                    // Disable Repost is handled at the UI/action level in
-                                    // mods.ui.DisableRepostHook, not here: IG applies the repost
-                                    // optimistically client-side, so dropping the request doesn't stop it.
+                                    // NOTE: Disable Repost is handled at the UI/action level in
+                                    // mods.ui.DisableRepostHook - NOT here. Dropping the repost network
+                                    // request is ineffective because IG applies the repost optimistically
+                                    // client-side, so the repost completes even when the request is dropped.
                                     if (FeatureFlags.disableDiscoverPeople) {
                                         shouldDrop |= uri.getPath().contains("/discover/ayml/");
                                         shouldDrop |= uri.getPath().contains("discover/chaining/");
-                                        FeatureStatusTracker.setHooked("DisableDiscoverPeople");
+                                        markHookedOnce("DisableDiscoverPeople");
                                     }
 
                                     if (shouldDrop) {
@@ -399,7 +402,7 @@ public class IGNetworkInterceptor {
 
                                     // Follow status
                                     if (FeatureFlags.showFollowerToast || FeatureFlags.profileFollowsYouLabel) {
-                                        FeatureStatusTracker.setHooked("FollowerToast");
+                                        markHookedOnce("FollowerToast");
                                         FollowStatusHook.handleRequest(uri, param.args);
                                     }
                                 }
@@ -410,12 +413,17 @@ public class IGNetworkInterceptor {
                         };
                 XposedHelpers.findAndHookMethod("com.instagram.api.tigon.TigonServiceLayer", classLoader, "startRequest",
                         random_param_1, random_param_2, random_param_3, dropHook);
+                // The drop hook attached successfully (a lookup failure throws above): report the
+                // features it serves, gated by the same flags the hook body checks. The body's
+                // markHookedOnce calls stay as the once-per-process guard for later requests.
+                FeatureStatusTracker.setHooked("GhostLive");
+                FeatureStatusTracker.setHooked("HideDmSuggestions");
+                FeatureStatusTracker.setHooked("SpoofLastSeen");
+                FeatureStatusTracker.setHooked("DisableDiscoverPeople");
+                FeatureStatusTracker.setHooked("FollowerToast");
+                FeatureStatusTracker.setHooked("HideExploreGrid");
+                FeatureStatusTracker.setHooked("HideSearchSuggestions");
                 hookChainEntry(classLoader, random_param_1, random_param_2, random_param_3, dropHook);
-                // These act on every matching request, so they are in place once the hook is.
-                for (String key : new String[]{"BlockAnalytics", "DisableStoriesSection", "DisableFeedSection",
-                        "DisableReelsSection", "DisableExploreSection", "DisableCommentsSection", "HideDmSuggestions",
-                        "HideExploreGrid", "HideSearchSuggestions"})
-                    FeatureStatusTracker.setHooked(key);
             } else {
                 ModuleLog.line("(InstaEclipse | Interceptor): Could not resolve required classes or fields.");
             }
@@ -435,7 +443,7 @@ public class IGNetworkInterceptor {
                 if (uri.equals(f.get(request))) f.set(request, next);
             }
         }
-        ModuleLog.line("(IE|ProfileSpoof) read redirected: " + what);
+        ModuleLog.line("(InstaEclipse | ProfileSpoof) read redirected: " + what);
         return next;
     }
 
@@ -459,16 +467,16 @@ public class IGNetworkInterceptor {
                         // Reads only: a mutation always goes out as sent.
                         if (text.toLowerCase(java.util.Locale.ROOT).contains("mutation")) continue;
                         bf.set(holder, text.replace(self, target).getBytes(java.nio.charset.StandardCharsets.ISO_8859_1));
-                        ModuleLog.line("(IE|ProfileSpoof) read redirected: graphql body");
+                        ModuleLog.line("(InstaEclipse | ProfileSpoof) read redirected: graphql body");
                     }
                 }
             }
         } catch (Throwable t) {
-            ModuleLog.line("(IE|ProfileSpoof) body swap failed: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | ProfileSpoof) body swap failed: " + t.getMessage());
         }
     }
 
-    private static URI redirectToCopiedProfile(Object request, String field, URI uri) {
+    private static URI redirectToCopiedProfile(Object request, URI uri) {
         try {
             String target = FeatureFlags.spoofTargetId;
             String self = ps.reso.instaeclipse.mods.ui.ProfileSpoofHook.selfId();
@@ -493,7 +501,7 @@ public class IGNetworkInterceptor {
                 return moveRequest(request, uri, path.replace("/" + self + "/", "/" + target + "/"), read);
             }
         } catch (Throwable t) {
-            ModuleLog.line("(IE|ProfileSpoof) redirect failed: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | ProfileSpoof) redirect failed: " + t.getMessage());
         }
         return uri;
     }

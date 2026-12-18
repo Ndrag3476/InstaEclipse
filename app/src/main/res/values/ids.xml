@@ -3,4 +3,9 @@
     <item name="tag_module_dialog_root" type="id" />
     <item name="ie_follows_you_tag" type="id" />
     <item name="ie_fancy_font" type="id" />
+    <item name="ie_base_padding" type="id" />
+    <item name="ie_scroll_sink" type="id" />
+    <item name="ie_base_margin" type="id" />
+    <item name="ie_catalog_subtitle" type="id" />
+    <item name="ie_page_turn" type="id" />
 </resources>

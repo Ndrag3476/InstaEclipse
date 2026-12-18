@@ -1,10 +1,7 @@
 package ps.reso.instaeclipse.utils.ipc;
 
-import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -34,15 +31,6 @@ public final class ModuleReplies {
     private ModuleReplies() { }
 
     public interface Callback { void onReply(Bundle data); }
-
-    /** The permission applies to the broadcaster, not to the hooked host's UID. */
-    public static void registerControlReceiver(Context context, BroadcastReceiver receiver, IntentFilter filter) {
-        if (Build.VERSION.SDK_INT >= 33) {
-            context.registerReceiver(receiver, filter, CONTROL_PERMISSION, null, Context.RECEIVER_EXPORTED);
-        } else {
-            context.registerReceiver(receiver, filter, CONTROL_PERMISSION, null);
-        }
-    }
 
     /** Sends a capability only to an explicitly selected, certificate-verified host. */
     public static Pending request(Context context, Intent request, Callback callback) {
@@ -125,7 +113,7 @@ public final class ModuleReplies {
     /** Reflect the existing settings schema instead of maintaining a second list of feature keys. */
     private static Map<String, Class<?>> preferenceTypes() {
         Map<String, Class<?>> types = new HashMap<>();
-        for (Field field : ps.reso.instaeclipse.utils.core.SafeReflect.fields(FeatureFlags.class)) {
+        for (Field field : FeatureFlags.class.getDeclaredFields()) {
             if (!Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
             Class<?> type = field.getType();
             if (type == boolean.class) types.put(field.getName(), Boolean.class);
@@ -133,6 +121,11 @@ public final class ModuleReplies {
             else if (type == String.class) types.put(field.getName(), String.class);
         }
         for (String flag : ps.reso.instaeclipse.utils.feature.ExtrasFeatures.flags()) types.put(flag, Boolean.class);
+        for (ps.reso.instaeclipse.utils.feature.FeatureCatalog.Entry e
+                : ps.reso.instaeclipse.utils.feature.FeatureCatalog.ALL) {
+            types.put(e.key, e.type == ps.reso.instaeclipse.utils.feature.FeatureCatalog.Type.BOOL ? Boolean.class
+                    : e.type == ps.reso.instaeclipse.utils.feature.FeatureCatalog.Type.TEXT ? String.class : Integer.class);
+        }
         // SettingsManager persists these double-valued flags as strings.
         types.put("spoofLat", String.class);
         types.put("spoofLng", String.class);
@@ -148,13 +141,15 @@ public final class ModuleReplies {
         return actionType && isPreferenceValue(key, value);
     }
 
+    /** The profile picture is a whole photo as text; every other setting is short. */
+    private static int maxChars(String key) {
+        return "spoofAvatar".equals(key) ? ps.reso.instaeclipse.utils.profile.SpoofAvatar.MAX_CHARS
+                : MAX_PREFERENCE_STRING_CHARS;
+    }
+
     public static boolean isPreferenceValue(String key, Object value) {
         Class<?> type = PREFERENCE_TYPES.get(key);
-        if (type == null || !type.isInstance(value)) return false;
-        if (!(value instanceof String)) return true;
-        // The profile spoofer's picture is a small Base64 JPEG, larger than any other string
-        // setting: only that key gets the higher limit, and only for Base64 text.
-        if ("spoofAvatar".equals(key)) return ps.reso.instaeclipse.utils.profile.SpoofAvatar.isValid((String) value);
-        return ((String) value).length() <= MAX_PREFERENCE_STRING_CHARS;
+        return type != null && type.isInstance(value)
+                && (!(value instanceof String) || ((String) value).length() <= maxChars(key));
     }
 }

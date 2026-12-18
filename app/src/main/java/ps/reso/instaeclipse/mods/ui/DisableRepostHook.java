@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.ui;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -10,44 +11,47 @@ import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.result.MethodData;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Disable Repost (feed + reels/clips + profile grid).
  *
- * Repost is applied client-side, so dropping the network request doesn't stop it; IG's own repost
- * code paths are neutralised instead. Two independent paths on 447.0.0.21.81, so two hooks:
+ * Repost is created optimistically/client-side, so dropping the network request does NOT stop
+ * it - IG applies the repost locally regardless. We neutralise IG's OWN repost code paths.
+ * There are two independent paths on 447.0.0.21.81, so this installs two hooks:
  *
- * 1) REELS + PROFILE-GRID — the shared RepostActionHandler. Its void entry points are swallowed,
- *    anchored on IG's stable {@code android_purge_26_q3_*} trace-scope markers (not obfuscated
- *    X.* names):
+ * 1) REELS + PROFILE-GRID - the shared RepostActionHandler. We swallow its void entry points,
+ *    anchored on IG's stable {@code android_purge_26_q3_*} trace-scope markers (never obfuscated
+ *    X.* names), so the tap does nothing:
  *      • RepostActionHandler.handleRepostButtonTapped(...)                         (tap entry)
  *      • OnBoardingExperiencesRepostActionHandlerProxy.handleRepostButtonTapped(...) (proxy)
  *      • RepostActionHandler.performRepostAction(...)                              (executor)
  *    All void → {@code setResult(null)} is a clean skip.
  *
- * 2) HOME FEED (timeline dense-UFI) — a separate path that does NOT route through
- *    RepostActionHandler (the handler hook fires yet the feed repost still commits). The feed tap
- *    drives {@code RepostsRepository.postRepost}, whose coroutine {@code RepostsRepository$postRepost$2}
- *    does BOTH the optimistic "Reposted"/Undo UI apply (OptimisticPostOperation) AND the network
- *    commit (OptimisticNetworkOperation — the {@code xdt_update_media_note_repost_text} mutation).
- *    Skipping the repository's VOID launcher that builds+launches that coroutine runs neither.
- *    Being VOID, {@code setResult(null)} is sentinel-safe — unlike the coroutine body itself, whose
- *    {@code invokeSuspend} must return the exact Kotlin COROUTINE_SUSPENDED / Unit sentinel.
+ * 2) HOME FEED (timeline dense-UFI) - a SEPARATE path that does NOT route through
+ *    RepostActionHandler (proven on-device: the handler hook fires yet the feed repost still
+ *    commits). Empirical instrumentation showed the feed tap drives
+ *    {@code RepostsRepository.postRepost}, whose coroutine {@code RepostsRepository$postRepost$2}
+ *    performs BOTH the optimistic "Reposted"/Undo UI apply (OptimisticPostOperation) AND the
+ *    network commit (OptimisticNetworkOperation - the {@code xdt_update_media_note_repost_text}
+ *    mutation). We skip the repository's VOID launcher that builds+launches that coroutine, so
+ *    nothing runs: no optimistic apply, no network. Being VOID, {@code setResult(null)} is a
+ *    clean, sentinel-safe skip - unlike the coroutine body itself, whose {@code invokeSuspend}
+ *    must return the exact Kotlin COROUTINE_SUSPENDED / Unit sentinel or the machinery crashes.
  *
- *    Launcher resolved WITHOUT obfuscated names: load the stably-named coroutine class
+ *    The launcher is resolved WITHOUT obfuscated names: load the stably-named coroutine class
  *    {@code com.instagram.reposts.data.RepostsRepository$postRepost$2}, take its owning
  *    RepostsRepository class (enclosing class, else its RepostsRepository-typed constructor
- *    param), hook that class's unique {@code void(<params>, kotlin.jvm.functions.Function1)}
+ *    param), and hook that class's unique {@code void(<params>, kotlin.jvm.functions.Function1)}
  *    launcher. likeRepost launches from other classes, so this can't touch it; removeRepost is a
  *    different method, so undo still works.
  *
- * Gated behind {@link FeatureFlags#disableRepost} and wrapped in try/catch; a miss logs and no-ops.
+ * Everything is gated behind {@link FeatureFlags#disableRepost} and wrapped in try/catch: a miss
+ * logs and no-ops, it never crashes IG.
  */
 public class DisableRepostHook {
 
@@ -67,17 +71,17 @@ public class DisableRepostHook {
         total += installFeedCommit(classLoader);
 
         if (total > 0) FeatureStatusTracker.setHooked("DisableRepost");
-        ModuleLog.line("(IE|Repost) ✅ installed: " + total + " method(s)");
+        ModuleLog.line("(InstaEclipse | Repost) ✅ installed: " + total + " method(s)");
     }
 
-    // Reels + profile path — swallow the shared handler's void entry points entirely.
+    // Reels + profile path - swallow the shared handler's void entry points entirely.
     private int installActionHandler(DexKitBridge bridge, ClassLoader classLoader) {
         XC_MethodHook skip = new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                 if (FeatureFlags.disableRepost) {
                     param.setResult(null); // void method → skip original entirely
-                    ModuleLog.line("(IE|Repost) neutralized repost action");
+                    ModuleLog.line("(InstaEclipse | Repost) neutralized repost action");
                 }
             }
         };
@@ -96,20 +100,20 @@ public class DisableRepostHook {
                     } catch (Throwable ignored) {}
                 }
             } catch (Throwable t) {
-                ModuleLog.line("(IE|Repost) ⚠️ anchor " + anchor + ": " + t.getMessage());
+                ModuleLog.line("(InstaEclipse | Repost) ⚠️ anchor " + anchor + ": " + t.getMessage());
             }
         }
         return total;
     }
 
-    // Home-feed path — skip the VOID RepostsRepository.postRepost launcher (sentinel-safe).
+    // Home-feed path - skip the VOID RepostsRepository.postRepost launcher (sentinel-safe).
     private int installFeedCommit(ClassLoader classLoader) {
         XC_MethodHook skipPostRepost = new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                 if (FeatureFlags.disableRepost) {
                     param.setResult(null); // void launcher → coroutine never built/launched
-                    ModuleLog.line("(IE|Repost) neutralized FEED repost (postRepost)");
+                    ModuleLog.line("(InstaEclipse | Repost) neutralized FEED repost (postRepost)");
                 }
             }
         };
@@ -125,7 +129,7 @@ public class DisableRepostHook {
             if (hasPostRepostLauncher(enclosing)) owner = enclosing;
             if (owner == null) {
                 outer:
-                for (Constructor<?> c : ps.reso.instaeclipse.utils.core.SafeReflect.constructors(lambda)) {
+                for (Constructor<?> c : lambda.getDeclaredConstructors()) {
                     for (Class<?> pt : c.getParameterTypes()) {
                         if (hasPostRepostLauncher(pt)) { owner = pt; break outer; }
                     }
@@ -133,11 +137,11 @@ public class DisableRepostHook {
             }
 
             if (owner == null) {
-                ModuleLog.line("(IE|Repost) ⚠️ RepostsRepository owner not resolved");
+                ModuleLog.line("(InstaEclipse | Repost) ⚠️ RepostsRepository owner not resolved");
                 return 0;
             }
 
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(owner)) {
+            for (Method m : owner.getDeclaredMethods()) {
                 if (!isPostRepostLauncher(m)) continue;
                 try {
                     m.setAccessible(true);
@@ -145,18 +149,18 @@ public class DisableRepostHook {
                     total++;
                 } catch (Throwable ignored) {}
             }
-            if (total == 0) ModuleLog.line("(IE|Repost) ⚠️ postRepost launcher not found on "
+            if (total == 0) ModuleLog.line("(InstaEclipse | Repost) ⚠️ postRepost launcher not found on "
                     + owner.getName());
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Repost) ⚠️ feed postRepost hook: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | Repost) ⚠️ feed postRepost hook: " + t.getMessage());
         }
-        ModuleLog.line("(IE|Repost) feed postRepost launcher: " + total + " method(s)");
+        ModuleLog.line("(InstaEclipse | Repost) feed postRepost launcher: " + total + " method(s)");
         return total;
     }
 
     /**
      * A RepostsRepository.postRepost launcher: {@code void} return, exactly two params, the second
-     * being the Kotlin completion callback ({@code kotlin.jvm.functions.Function1} — kept
+     * being the Kotlin completion callback ({@code kotlin.jvm.functions.Function1} - kept
      * un-obfuscated in signatures). On RepostsRepository this uniquely identifies the postRepost
      * launcher (likeRepost is built from other classes; the 10-arg logging overloads don't match).
      */
@@ -171,7 +175,7 @@ public class DisableRepostHook {
         String n = c.getName();
         if (n.startsWith("java.") || n.startsWith("android") || n.startsWith("kotlin.")) return false;
         try {
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(c)) {
+            for (Method m : c.getDeclaredMethods()) {
                 if (isPostRepostLauncher(m)) return true;
             }
         } catch (Throwable ignored) {}

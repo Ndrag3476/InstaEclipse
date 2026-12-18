@@ -24,10 +24,10 @@ import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.xposedcompat.AndroidAppHelper;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.AndroidAppHelper;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 
 /**
  * Keep playing in the background. When you leave Instagram (Home / Recents / switching apps, or the
@@ -38,8 +38,8 @@ import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
  * <p>Instagram's video player is obfuscated, but its pause/stop entry points still carry the literal
  * reason strings {@code "fragment_paused"} and {@code "single_tap_paused"}. We locate every method
  * that references {@code "fragment_paused"} and has a {@code (String)} or {@code (String, boolean)}
- * shape returning {@code void} — the player's {@code pause(reason)} and {@code stop(reason, …)}, plus
- * the separate story player's pause where a build uses one — and guard each at runtime: the call is
+ * shape returning {@code void} - the player's {@code pause(reason)} and {@code stop(reason, …)}, plus
+ * the separate story player's pause where a build uses one - and guard each at runtime: the call is
  * skipped only when the switch is on, the user is leaving the app, and the actual reason passed is
  * {@code "fragment_paused"}. A single-tap pause ({@code "single_tap_paused"}), an audio-focus pause,
  * or any in-app navigation pause is never touched, so normal behaviour is unchanged while you stay in
@@ -53,7 +53,6 @@ import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
 public class BackgroundPlayHook {
 
     private static final String TAG = "(InstaEclipse | BackgroundPlay): ";
-    private static final String FEATURE = "KeepVideoPlayingBackground";
     private static final String REASON_FRAGMENT_PAUSED = "fragment_paused";
 
     /** True while the user is leaving the app, so a fragment-driven pause should be held. */
@@ -85,16 +84,18 @@ public class BackgroundPlayHook {
                             + "(" + params + ")");
                 } catch (Throwable t) {
                     ModuleLog.line(TAG + "skip one candidate: " + t);
+                FeatureStatusTracker.setBroken("KeepVideoPlayingBackground", String.valueOf(t));
                 }
             }
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ player lookup failed: " + t);
+            FeatureStatusTracker.setBroken("KeepVideoPlayingBackground", String.valueOf(t));
         }
 
         if (hooked > 0) {
-            FeatureStatusTracker.setHooked(FEATURE);
-        } else if (FeatureFlags.keepVideoPlayingBackground) {
-            FeatureStatusTracker.setBroken(FEATURE);
+            FeatureStatusTracker.setHooked("KeepVideoPlayingBackground");
+        } else {
+            FeatureStatusTracker.setMissing("KeepVideoPlayingBackground");
             ModuleLog.line(TAG + "❌ no player pause entry point found in this Instagram version");
         }
     }
@@ -121,7 +122,7 @@ public class BackgroundPlayHook {
         try {
             Application app = AndroidAppHelper.currentApplication();
             if (app == null) {
-                ModuleLog.line(TAG + "no application yet — background detection not armed");
+                ModuleLog.line(TAG + "no application yet: background detection not armed");
                 return;
             }
             app.registerActivityLifecycleCallbacks(new Lifecycle());

@@ -8,8 +8,8 @@ import org.luckypray.dexkit.result.MethodData;
 import java.lang.reflect.Method;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
@@ -27,11 +27,11 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  *
  * <p>In the hook, {@link CallBlocker#drop(Object)} inspects the {@code RtcConnectionEntity} arg's
  * {@code toString()} and decides by mode + list; when it says to block, {@code setResult(null)} skips
- * the ring (the method is void). Fails open on any error — the call rings.
+ * the ring (the method is void). Fails open on any error - the call rings.
  */
 public final class CallBlockerHook {
 
-    private static final String TAG = "(IE|CallBlocker) ";
+    private static final String TAG = "(InstaEclipse | CallBlocker) ";
     private static final String CACHE_KEY = "CallBlocker_ring";
     private static final String CACHE_KEY_ARG = "CallBlocker_ring_arg";
 
@@ -51,14 +51,14 @@ public final class CallBlockerHook {
                 MethodData found = resolve(bridge, cl);
                 if (found == null) {
                     ModuleLog.line(TAG + "❌ incoming-call ring method not found");
-                    if (FeatureFlags.callBlockMode != 0) FeatureStatusTracker.setBroken("CallBlocker");
+                    FeatureStatusTracker.setMissing("CallBlocker");
                     return;
                 }
                 ring = found.getMethodInstance(cl);
                 argIndex = entityArgIndex(ring);
                 if (argIndex < 0) {
                     ModuleLog.line(TAG + "❌ no RtcConnectionEntity parameter on " + found.getClassName() + "." + found.getName());
-                    if (FeatureFlags.callBlockMode != 0) FeatureStatusTracker.setBroken("CallBlocker");
+                    FeatureStatusTracker.setMissing("CallBlocker");
                     return;
                 }
                 DexKitCache.saveMethod(CACHE_KEY, ring);
@@ -88,14 +88,14 @@ public final class CallBlockerHook {
             ModuleLog.line(TAG + "✅ " + ring.getDeclaringClass().getName() + "." + ring.getName() + " (arg " + call + ")");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
-            if (FeatureFlags.callBlockMode != 0) FeatureStatusTracker.setBroken("CallBlocker");
+            FeatureStatusTracker.setBroken("CallBlocker");
         }
     }
 
     /**
      * The one void method using the incoming-call string and taking an RtcConnectionEntity. Each
      * candidate is resolved to a java.lang.reflect.Method and filtered by reflection (return void +
-     * an RtcConnectionEntity parameter) — DexKit's own type-string forms vary by version and aren't
+     * an RtcConnectionEntity parameter) - DexKit's own type-string forms vary by version and aren't
      * reliable to compare against.
      */
     private static MethodData resolve(DexKitBridge bridge, ClassLoader cl) {

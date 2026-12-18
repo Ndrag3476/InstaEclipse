@@ -1,4 +1,7 @@
 package ps.reso.instaeclipse.mods.ui;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
+
+import ps.reso.instaeclipse.utils.core.IgModels;
 
 import android.app.Activity;
 import android.graphics.Color;
@@ -23,15 +26,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 import ps.reso.instaeclipse.utils.users.UserUtils;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Search your story's viewers (Instagram Plus–style, our own implementation; no Plus check is
@@ -47,7 +49,7 @@ import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
  */
 public class StoryViewerSearchHook {
 
-    private static final String TAG = "(IE|ViewerSearch) ";
+    private static final String TAG = "(InstaEclipse | ViewerSearch) ";
     private static final Map<Object, String> QUERIES = new WeakHashMap<>();
     private static final Map<Object, Boolean> INJECTED = new WeakHashMap<>();
     private static Method rebuild;
@@ -66,9 +68,9 @@ public class StoryViewerSearchHook {
                 recordClass = cl.loadClass(md.getClassName());
                 break;
             }
-            if (adapter == null) { ModuleLog.line(TAG + "❌ viewer adapter not found"); return; }
+            if (adapter == null) { ModuleLog.line(TAG + "❌ viewer adapter not found"); FeatureStatusTracker.setMissing("StoryViewerSearch"); return; }
             Method build = null;
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(adapter)) {
+            for (Method m : adapter.getDeclaredMethods()) {
                 Class<?>[] p = m.getParameterTypes();
                 if (m.getReturnType() == void.class && p.length == 4 && p[0] == List.class
                         && p[1] == boolean.class && p[2] == boolean.class && p[3] == boolean.class) build = m;
@@ -79,7 +81,7 @@ public class StoryViewerSearchHook {
                 rebuild = md.getMethodInstance(cl);
                 break;
             }
-            if (build == null) { ModuleLog.line(TAG + "❌ row builder not found"); return; }
+            if (build == null) { ModuleLog.line(TAG + "❌ row builder not found"); FeatureStatusTracker.setMissing("StoryViewerSearch"); return; }
             build.setAccessible(true);
             if (rebuild != null) rebuild.setAccessible(true);
 
@@ -112,8 +114,8 @@ public class StoryViewerSearchHook {
     private static String username(Object record) {
         try {
             for (Class<?> k = record.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
-                    if (Modifier.isStatic(f.getModifiers()) || !f.getType().getName().equals("com.instagram.user.model.User")) continue;
+                for (Field f : k.getDeclaredFields()) {
+                    if (Modifier.isStatic(f.getModifiers()) || !IgModels.isUserClass(f.getType().getName())) continue;
                     f.setAccessible(true);
                     return UserUtils.callUsernameGetter(f.get(record));
                 }

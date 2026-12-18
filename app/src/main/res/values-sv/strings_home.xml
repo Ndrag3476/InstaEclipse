@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home dashboard (HomeFragment) -->
+    <string name="home_action_restart">Starta om</string>
+    <string name="home_shortcuts_limit">Du kan fästa upp till %1$d genvägar</string>
+    <string name="home_shortcuts_locked_extreme">Låst av Extremläge</string>
+    <string name="ig_toast_no_app_to_open">Ingen app hittades för att öppna detta</string>
+</resources>

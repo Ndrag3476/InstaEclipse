@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- List-view toggle (InstaEclipse original): three bullets and three lines. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FF000000"
+        android:pathData="M4,5.5a1.5,1.5 0,1 1,0 3a1.5,1.5 0,1 1,0 -3zM4,10.5a1.5,1.5 0,1 1,0 3a1.5,1.5 0,1 1,0 -3zM4,15.5a1.5,1.5 0,1 1,0 3a1.5,1.5 0,1 1,0 -3zM8,6.25h13v1.5h-13zM8,11.25h13v1.5h-13zM8,16.25h13v1.5h-13z" />
+</vector>

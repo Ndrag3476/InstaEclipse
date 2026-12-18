@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">Av</string>
+    <string name="ig_minutes">%1$d min</string>
+    <string name="ig_focus_schedule">Fokusschema</string>
+    <string name="ig_focus_schedule_desc">Under dessa tider fungerar bara meddelanden. Det går inte att ändra medan det pågår.</string>
+    <string name="ig_focus_schedule_until">Bara meddelanden till %1$s</string>
+    <string name="ig_focus_schedule_from">Från</string>
+    <string name="ig_focus_schedule_to">Till</string>
+    <string name="ig_focus_schedule_invalid">Välj minst en dag och två olika tider</string>
+    <string name="ig_reels_limit">Reels-gräns</string>
+    <string name="ig_reels_break">Pausens längd</string>
+    <string name="ig_reels_break_title">Dags för en paus</string>
+    <string name="ig_reels_break_message">Du har nått din Reels-gräns. Reels öppnas igen om %1$s.</string>
+    <string name="ig_reels_break_back">Reels öppnas igen om %1$s</string>
+    <string name="ig_export_media_missing">Filen kunde inte sparas</string>
+    <string name="ig_export_media_partly">%1$d filer sparades, %2$d kunde inte sparas</string>
+    <string name="ig_reels_limit_by_count">Begränsa antal</string>
+    <string name="ig_reels_limit_by_time">Begränsa tid</string>
+    <string name="ig_reels_limit_count_label">Antal Reels</string>
+    <string name="ig_reels_limit_time_label">Tid</string>
+    <string name="ig_minutes_unit">minuter</string>
+    <string name="ig_edge_to_edge">Kant till kant (starta om Instagram)</string>
+</resources>

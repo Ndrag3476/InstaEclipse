@@ -1,19 +1,46 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 31+. Same policy as backup_rules.xml: settings travel, logs never do. -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="file" path="ig_logs/" />
+        <!-- Media Center and Analyzer data stay on this phone (people's names, what was downloaded). -->
+        <exclude domain="database" path="media_center.db" />
+        <exclude domain="database" path="analyzer.db" />
+        <!-- The key that signs a patched Instagram: only the password-protected backup leaves the phone. -->
+        <exclude domain="file" path="signing/" />
+        <exclude domain="file" path="instaeclipse_companion.log" />
+        <exclude domain="file" path="instaeclipse_logging.log" />
+        <!-- Clone trust pins are per install and must be re-approved (CloneTrust). -->
+        <exclude domain="sharedpref" path="instaeclipse_clone_trust.xml" />
+        <!-- Crash-report bookkeeping is per device. -->
+        <exclude domain="sharedpref" path="instaeclipse_crash.xml" />
+        <!-- "Use root" is an explicit choice on each device (RootAccess). -->
+        <exclude domain="sharedpref" path="instaeclipse_root.xml" />
+        <!-- Holds the DM/app lock passcode hash + salt (SettingsManager.PREF_NAME):
+             never back up or transfer it (see backup_rules.xml). -->
+        <exclude domain="sharedpref" path="instaeclipse_prefs.xml" />
+        <!-- Each Instagram on this phone reports its settings again when it starts (InstagramCopies). -->
+        <exclude domain="sharedpref" path="instagram_copies.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="file" path="ig_logs/" />
+        <!-- Media Center and Analyzer data stay on this phone (people's names, what was downloaded). -->
+        <exclude domain="database" path="media_center.db" />
+        <exclude domain="database" path="analyzer.db" />
+        <!-- The key that signs a patched Instagram: only the password-protected backup leaves the phone. -->
+        <exclude domain="file" path="signing/" />
+        <exclude domain="file" path="instaeclipse_companion.log" />
+        <exclude domain="file" path="instaeclipse_logging.log" />
+        <!-- Clone trust pins are per install and must be re-approved (CloneTrust). -->
+        <exclude domain="sharedpref" path="instaeclipse_clone_trust.xml" />
+        <!-- Crash-report bookkeeping is per device. -->
+        <exclude domain="sharedpref" path="instaeclipse_crash.xml" />
+        <!-- "Use root" is an explicit choice on each device (RootAccess). -->
+        <exclude domain="sharedpref" path="instaeclipse_root.xml" />
+        <!-- Holds the DM/app lock passcode hash + salt (SettingsManager.PREF_NAME):
+             never back up or transfer it (see backup_rules.xml). -->
+        <exclude domain="sharedpref" path="instaeclipse_prefs.xml" />
+        <!-- Each Instagram on this phone reports its settings again when it starts (InstagramCopies). -->
+        <exclude domain="sharedpref" path="instagram_copies.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>

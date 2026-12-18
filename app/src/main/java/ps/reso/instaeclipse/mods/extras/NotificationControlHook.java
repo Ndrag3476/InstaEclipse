@@ -22,9 +22,9 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-import ps.reso.instaeclipse.xposedcompat.AndroidAppHelper;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.AndroidAppHelper;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
@@ -170,7 +170,7 @@ public final class NotificationControlHook {
             String channel = notification == null ? null : notification.getChannelId();
             if (channel != null && muted().contains(channel)) {
                 if (mutedLogged.add(channel)) {
-                    ModuleLog.line("(InstaEclipse | NotificationControl): muted " + channel
+                    ModuleLog.line("(InstaEclipse | NotificationControl): muted " + channel.replaceAll("\\d{5,}", "#")
                             + ", kept a notification out of the shade");
                 }
                 return; // dropped: never shown, never counted toward a group
@@ -247,7 +247,7 @@ public final class NotificationControlHook {
         Notification copy = Notification.Builder.recoverBuilder(context, owned).setGroup(group).build();
         if (!logged) {
             logged = true;
-            ModuleLog.line("(InstaEclipse | NotificationControl): posted a notification in " + group);
+            ModuleLog.line("(InstaEclipse | NotificationControl): posted a notification in " + String.valueOf(group).replaceAll("\\d{5,}", "#"));
         }
         return copy;
     }

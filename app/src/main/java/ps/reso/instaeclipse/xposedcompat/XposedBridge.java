@@ -19,6 +19,23 @@ public final class XposedBridge {
         backend = b;
     }
 
+    /**
+     * Loud-unsupported marker for the legacy entry (1.0.0 decision, plan B3 item 3.2):
+     * {@link ps.reso.instaeclipse.Xposed.LegacyEntry} sets this where it installs
+     * the legacy backend, and the module bootstrap then installs nothing. Kept on this
+     * framework-free bridge class (no libxposed types) so the legacy entry can set it without
+     * loading any modern-API class. The modern entry never sets it.
+     */
+    private static volatile boolean legacyUnsupported;
+
+    public static void markLegacyUnsupported() {
+        legacyUnsupported = true;
+    }
+
+    public static boolean isLegacyUnsupported() {
+        return legacyUnsupported;
+    }
+
     public static HookBackend backend() {
         HookBackend b = backend;
         if (b == null) throw new IllegalStateException("InstaEclipse: no Xposed backend installed");

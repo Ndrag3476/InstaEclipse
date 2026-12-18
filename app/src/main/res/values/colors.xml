@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Legacy/semantic colors retain their existing meaning. -->
     <color name="black">#121212</color>
     <color name="red">#FF0000</color>
     <color name="dark_red">#C3172D</color>
@@ -10,39 +11,94 @@
     <color name="warning_yellow">#FFCA28</color>
     <color name="green">#4CAF50</color>
     <color name="dark_green">#21C063</color>
-
-
-    <!-- Bottom Navigation Colors -->
-    <color name="bottom_nav_icon">#8A8A93</color>
-    <color name="bottom_nav_icon_active">#9B99FF</color>
+    <color name="bottom_nav_icon">@color/ie_on_surface_variant</color>
+    <color name="bottom_nav_icon_active">@color/ie_primary</color>
     <color name="purple_200">#9C27B0</color>
 
-    <!-- ==== 0.7 brand palette (fixed dark, mirrors the in-IG dialog sheet) ==== -->
-    <color name="ie_primary">#9B99FF</color>            <!-- indigo accent -->
-    <color name="ie_on_primary">#1B1930</color>
-    <color name="ie_primary_container">#302E5E</color>
-    <color name="ie_on_primary_container">#E2E0FF</color>
-    <color name="ie_secondary">#C7C5F5</color>
-    <color name="ie_on_secondary">#1E1D30</color>
-    <color name="ie_secondary_container">#2C2B45</color>
-    <color name="ie_on_secondary_container">#E4E2FF</color>
-    <color name="ie_tertiary">#FF8199</color>            <!-- pink accent -->
-    <color name="ie_on_tertiary">#3A0E1B</color>
-    <color name="ie_tertiary_container">#5C1E2C</color>
-    <color name="ie_on_tertiary_container">#FFD9E0</color>
+    <!-- Companion colours, dark. themes_light.xml holds the light values. Instagram's
+         own theme engine is separate and never reads these. -->
+    <color name="ie_primary">#FFB1C2</color>
+    <color name="ie_on_primary">#5E1130</color>
+    <color name="ie_primary_container">#7B2946</color>
+    <color name="ie_on_primary_container">#FFD9E0</color>
+    <color name="ie_secondary">#CFB8BB</color>
+    <color name="ie_on_secondary">#22191B</color>
+    <color name="ie_secondary_container">#2E2627</color>
+    <color name="ie_on_secondary_container">#F3DFE1</color>
+    <color name="ie_tertiary">#CFB8BB</color>
+    <color name="ie_on_tertiary">#22191B</color>
+    <color name="ie_tertiary_container">#2E2627</color>
+    <color name="ie_on_tertiary_container">#F3DFE1</color>
 
-    <color name="ie_background">#17171B</color>
-    <color name="ie_surface">#17171B</color>
-    <color name="ie_on_surface">#F2F2F5</color>
-    <color name="ie_surface_variant">#2C2C34</color>
-    <color name="ie_on_surface_variant">#B8B8C0</color>
-    <color name="ie_surface_lowest">#121216</color>
-    <color name="ie_surface_low">#1C1C22</color>
-    <color name="ie_surface_container">#202027</color>
-    <color name="ie_surface_high">#26262E</color>
-    <color name="ie_surface_highest">#303038</color>
-    <color name="ie_outline">#45454F</color>
-    <color name="ie_outline_variant">#2C2C34</color>
-    <color name="ie_error">#FF6B60</color>
-    <color name="ie_on_error">#3A0906</color>
+    <color name="ie_background">#151011</color>
+    <color name="ie_surface">#151011</color>
+    <color name="ie_on_surface">#F3DFE1</color>
+    <color name="ie_surface_variant">#2E2627</color>
+    <color name="ie_on_surface_variant">#CFB8BB</color>
+    <color name="ie_surface_lowest">#100B0C</color>
+    <color name="ie_surface_low">#221B1C</color>
+    <color name="ie_surface_container">#221B1C</color>
+    <color name="ie_surface_high">#2E2627</color>
+    <color name="ie_surface_highest">#393031</color>
+    <color name="ie_outline">#9D8A8D</color>
+    <color name="ie_outline_variant">#524345</color>
+    <color name="ie_error">#FFB4AB</color>
+    <color name="ie_on_error">#690005</color>
+
+    <!-- Legacy glass API: flat neutral cards, no specular sheen or colored mesh. -->
+    <color name="ie_glass_fill">#221B1C</color>
+    <color name="ie_glass_fill_raised">#2E2627</color>
+    <color name="ie_glass_outline">#00FFFFFF</color>
+    <color name="ie_glass_specular">#00FFFFFF</color>
+    <color name="ie_glass_sheen">#00FFFFFF</color>
+    <color name="ie_glass_chrome">#221B1C</color>
+    <color name="ie_glass_chrome_fallback">#221B1C</color>
+    <color name="ie_glass_indicator">#1FFFFFFF</color>
+    <color name="ie_glass_shadow">#00000000</color>
+    <color name="ie_separator">#33CFB8BB</color>
+    <color name="ie_scrim">#8C000000</color>
+    <color name="ie_mesh_base">#151011</color>
+    <color name="ie_mesh_a">#00000000</color>
+    <color name="ie_mesh_b">#00000000</color>
+    <color name="ie_mesh_c">#00000000</color>
+    <color name="ie_mesh_clear">#00000000</color>
+
+    <!-- Semantic statuses remain distinct from the coral brand and readable on OLED. -->
+    <color name="ie_ok">#A6D3A0</color>
+    <color name="ie_warn">#FFCF8F</color>
+    <color name="ie_log_ok">#A6D3A0</color>
+    <color name="ie_log_warn">#FFCF8F</color>
+    <color name="ie_on_accent_tile">@color/ie_primary</color>
+    <color name="ie_dialog_bg">#2E2627</color>
+    <color name="ie_dialog_bg_blur">#2E2627</color>
+    <color name="ie_icon_tile">#2E2627</color>
+    <color name="ie_fill_tertiary">#2E2627</color>
+    <color name="ie_switch_track_off">#393031</color>
+    <color name="ie_switch_on">@color/ie_primary</color>
+    <color name="ie_switch_thumb">#FFFFFF</color>
+    <color name="ie_glass_rim">#00FFFFFF</color>
+    <color name="ie_fill_capsule">#2E2627</color>
+    <!-- Near-opaque dialog surface: readable over any content, hairline rim via the shape. -->
+    <color name="ie_dialog_glass">#2E2627</color>
+    <color name="ie_amoled_black">#000000</color>
+
+    <!-- Category accents (B8 8.0): exact values of the iOS-style palette
+         FeaturesFragment (A_* constants) and the HomeFragment shortcut
+         palette already use; the 8.2 Java pass migrates call sites to these.
+         ie_accent_green is THE green: #30D158 in every dark-context use
+         (Distraction-free / Hide-UI / Nav-tab rows, HomeFragment palette,
+         IG-side DialogUtils). The #32D74B variant seen only in
+         FeaturesFragment's Reels/Stories rows was the same accent in an
+         inconsistent spelling and is deduped to #30D158 there (B8 minimum).
+         Picker RGB channels reuse red/green/blue below
+         (dialog_advanced_color_picker.xml). -->
+    <color name="ie_accent_appearance">#FF375F</color>
+    <color name="ie_accent_privacy">#5E5CE6</color>
+    <color name="ie_accent_media">#FF9F0A</color>
+    <color name="ie_accent_social">#BF5AF2</color>
+    <color name="ie_accent_tools">#8E8E93</color>
+    <color name="ie_accent_green">#30D158</color>
+    <color name="ie_accent_red">#FF453A</color>
+    <color name="ie_accent_blue">#0A84FF</color>
+    <color name="ie_accent_cyan">#64D2FF</color>
 </resources>

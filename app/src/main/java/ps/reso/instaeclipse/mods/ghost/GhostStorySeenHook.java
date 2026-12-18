@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.ghost;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -10,14 +11,13 @@ import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.Map;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.Xposed.Module;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Hide Story / Reel Views.
@@ -27,7 +27,7 @@ import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
  * Two send paths, both building the "media/seen/" request via the item builder (LX/00dT.A04):
  *   1. Batch: reels inserted into the pending map (base A0D(String,Object)/A0E(Map)) and flushed.
  *   2. Immediate: on story-viewer stop/back, the store's A0O(item)V builds+sends one item
- *      directly (bypasses the pending map — this is the path a normal story view takes).
+ *      directly (bypasses the pending map - this is the path a normal story view takes).
  * Fix: no-op BOTH the inserts and the immediate sender, scoped to the store, when the feature
  * is on. All are void / result-unused → NPE-safe (unlike nulling the builder A04).
  *
@@ -65,10 +65,11 @@ public class GhostStorySeenHook {
             }
         }
 
-        // Modern first (447), then legacy (436) — keep the old path for older versions.
+        // Modern first (447), then legacy (436) - keep the old path for older versions.
         if (tryModernBatchBlock(bridge)) return;
         if (tryLegacyBlock(bridge)) return;
         ModuleLog.line("(InstaEclipse | StoryBlock): ❌ Story-seen sender not resolved on any path");
+        FeatureStatusTracker.setMissing("GhostStories");
     }
 
     /** IG 442+/447: block the reel-seen store's inserts + immediate sender. */
@@ -78,7 +79,7 @@ public class GhostStorySeenHook {
                     .matcher(MethodMatcher.create().usingStrings("media/seen/")));
             if (seenMethods.isEmpty()) return false;
 
-            // The (1-arg, object-returning) builder — its declaring class is the pending ITEM.
+            // The (1-arg, object-returning) builder - its declaring class is the pending ITEM.
             MethodData builder = null;
             for (MethodData m : seenMethods) {
                 if (m.getParamTypes().size() == 1 && !"void".equals(String.valueOf(m.getReturnType()))) {
@@ -107,6 +108,7 @@ public class GhostStorySeenHook {
             return true;
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | StoryBlock): ⚠️ modern path error: " + t.getMessage());
+            FeatureStatusTracker.setBroken("GhostStories", String.valueOf(t));
             return false;
         }
     }
@@ -143,7 +145,7 @@ public class GhostStorySeenHook {
         String cn = o.getClass().getName();
         if (!cn.startsWith("X.") && !cn.startsWith("com.instagram.")) return;
         for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                 try { f.setAccessible(true); collectStrings(f.get(o), out, depth + 1, seen); }
                 catch (Throwable ignored) {}
@@ -177,7 +179,7 @@ public class GhostStorySeenHook {
                 REPLAYING.remove();
             }
         }
-        ModuleLog.line("(InstaEclipse | StoryBlock): mark-seen " + mediaId + " -> replayed " + n);
+        ModuleLog.line("(InstaEclipse | StoryBlock): mark-seen " + ps.reso.instaeclipse.utils.log.LogRedact.id(mediaId) + " -> replayed " + n);
         return n;
     }
 
@@ -232,7 +234,7 @@ public class GhostStorySeenHook {
                         && storeClass.isInstance(param.thisObject)) {
                     if (REPLAYING.get() == Boolean.TRUE) return; // our own "Mark as seen" replay
                     rememberBlocked(param);
-                    param.setResult(null); // void: skip the send / queue — nothing reported
+                    param.setResult(null); // void: skip the send / queue - nothing reported
                 }
             }
         };
@@ -242,7 +244,7 @@ public class GhostStorySeenHook {
         // Batch inserts live on the base class (PendingActionStore).
         for (Class<?> c = storeClass.getSuperclass(); c != null && c != Object.class; c = c.getSuperclass()) {
             boolean found = false;
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(c)) {
+            for (Method m : c.getDeclaredMethods()) {
                 if (m.getReturnType() != void.class) continue;
                 Class<?>[] p = m.getParameterTypes();
                 boolean perItem = p.length == 2 && p[0] == String.class && p[1] == Object.class;
@@ -255,8 +257,8 @@ public class GhostStorySeenHook {
         }
 
         // Immediate sender: the store's OWN void method taking a single non-framework object
-        // (the pending item, e.g. LX/00dT). That is A0O — builds+sends one seen directly.
-        for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(storeClass)) {
+        // (the pending item, e.g. LX/00dT). That is A0O - builds+sends one seen directly.
+        for (Method m : storeClass.getDeclaredMethods()) {
             if (m.getReturnType() != void.class) continue;
             Class<?>[] p = m.getParameterTypes();
             if (p.length != 1) continue;

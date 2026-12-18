@@ -1,6 +1,7 @@
 package ps.reso.instaeclipse.mods.misc;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
-import ps.reso.instaeclipse.xposedcompat.AndroidAppHelper;
+import ps.reso.instaeclipse.compat.AndroidAppHelper;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -36,16 +37,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
+import ps.reso.instaeclipse.utils.core.IgModels;
 import ps.reso.instaeclipse.utils.dialog.IeDialog;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Story ⋯ menu extras: "Story Info" (exact times, music, location, hashtags, reshare source, app,
@@ -69,15 +70,27 @@ public class StoryInfoHook {
             "story_quizs", "story_polls", "story_sliders", "story_prompts", "sponsor_tags", "is_paid_partnership", "coauthor_producers",
     };
     private static final Map<String, Method> getters = new LinkedHashMap<>();
+    /** IG 458+: Media has no typed getters; read KEYS through its generic field accessor. */
+    private static volatile boolean hashed;
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     public void install(DexKitBridge bridge, ClassLoader classLoader) {
+        IgModels.ensure(bridge, classLoader);
         resolveGetters(bridge, classLoader);
         if (getters.isEmpty()) {
-            ModuleLog.line("(IE|StoryInfo) ❌ no Media getters found");
-            return;
+            try {
+                Class<?> mediaClass = IgModels.mediaClass(classLoader);
+                hashed = mediaClass != null && IgModels.accessor(mediaClass) != null;
+            } catch (Throwable ignored) {}
+            if (!hashed) {
+                ModuleLog.line("(InstaEclipse | StoryInfo) ❌ no Media getters found");
+                FeatureStatusTracker.setMissing("StoryInfo");
+                return;
+            }
+            ModuleLog.line("(InstaEclipse | StoryInfo) ✅ Media fields via hashed accessor");
+        } else {
+            ModuleLog.line("(InstaEclipse | StoryInfo) getters: " + getters.keySet());
         }
-        ModuleLog.line("(IE|StoryInfo) getters: " + getters.keySet());
         installButtonHook(bridge, classLoader);
         installClickHook(bridge, classLoader);
         FeatureStatusTracker.setHooked("StoryInfo");
@@ -95,7 +108,8 @@ public class StoryInfoHook {
                     Method m = DexKitCache.loadMethod("StoryInfo_" + key, classLoader);
                     if (m != null) { m.setAccessible(true); getters.put(key, m); }
                 }
-                if (!getters.isEmpty()) return;
+                // Empty = the last run found no typed getters (458+): don't redo 27 queries.
+                if (!getters.isEmpty() || found.isEmpty()) return;
             }
         }
         StringBuilder keys = new StringBuilder();
@@ -103,7 +117,7 @@ public class StoryInfoHook {
             try {
                 List<MethodData> found = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                         .matcher(MethodMatcher.create()
-                                .declaredClass("com.instagram.feed.media.Media")
+                                .declaredClass(IgModels.mediaClassName())
                                 .paramCount(0)
                                 .usingEqStrings(List.of(key))));
                 for (MethodData md : found) {
@@ -117,7 +131,7 @@ public class StoryInfoHook {
                     break;
                 }
             } catch (Throwable t) {
-                ModuleLog.line("(IE|StoryInfo) getter " + key + ": " + t);
+                ModuleLog.line("(InstaEclipse | StoryInfo) getter " + key + ": " + t);
             }
         }
         DexKitCache.saveString("StoryInfoKeys", keys.toString());
@@ -136,7 +150,7 @@ public class StoryInfoHook {
                 builders = new ArrayList<>(
                         ps.reso.instaeclipse.mods.media.StoryDownloadHook.storyOptionBuilders(methods, classLoader));
             } catch (Throwable t) {
-                ModuleLog.line("(IE|StoryInfo) ❌ builder DexKit: " + t);
+                ModuleLog.line("(InstaEclipse | StoryInfo) ❌ builder DexKit: " + t);
             }
         }
         if (builders == null || builders.isEmpty()) return;
@@ -165,7 +179,7 @@ public class StoryInfoHook {
                     for (int i = 0; i < add.size(); i++) extended[original.length + i] = add.get(i);
                     param.setResult(extended);
                 } catch (Throwable t) {
-                    ModuleLog.line("(IE|StoryInfo) builder: " + t);
+                    ModuleLog.line("(InstaEclipse | StoryInfo) builder: " + t);
                 }
             }
         };
@@ -173,13 +187,13 @@ public class StoryInfoHook {
         for (Method m : builders) {
             try { XposedBridge.hookMethod(m, hook); hooked++; } catch (Throwable ignored) {}
         }
-        ModuleLog.line("(IE|StoryInfo) ✅ button hook on " + hooked + " builder(s)");
+        ModuleLog.line("(InstaEclipse | StoryInfo) ✅ button hook on " + hooked + " builder(s)");
     }
 
     private void installClickHook(DexKitBridge bridge, ClassLoader classLoader) {
         List<Method> dispatchers = ps.reso.instaeclipse.mods.media.StoryDownloadHook.storyClickDispatchers(bridge, classLoader);
         if (dispatchers.isEmpty()) {
-            ModuleLog.line("(IE|StoryInfo) ❌ click handler not found");
+            ModuleLog.line("(InstaEclipse | StoryInfo) ❌ click handler not found");
             return;
         }
         try {
@@ -206,7 +220,7 @@ public class StoryInfoHook {
                         for (Object a : param.args) if (ctx == null) ctx = StoryMentionHook.findContext(a);
                         if (ctx == null) ctx = ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
                         if (media == null || ctx == null) {
-                            ModuleLog.line("(IE|StoryInfo) ❌ media/context not found");
+                            ModuleLog.line("(InstaEclipse | StoryInfo) ❌ media/context not found");
                             return;
                         }
                         Context c = ctx;
@@ -217,18 +231,18 @@ public class StoryInfoHook {
                                 else if (which == 2) showPolls(c, media);
                                 else showSliders(c, media);
                             } catch (Throwable e) {
-                                ModuleLog.line("(IE|StoryInfo) dialog: " + e);
+                                ModuleLog.line("(InstaEclipse | StoryInfo) dialog: " + e);
                             }
                         });
                     } catch (Throwable e) {
-                        ModuleLog.line("(IE|StoryInfo) click: " + e);
+                        ModuleLog.line("(InstaEclipse | StoryInfo) click: " + e);
                     }
                 }
             };
             for (Method m : dispatchers) XposedBridge.hookMethod(m, clickHook);
-            ModuleLog.line("(IE|StoryInfo) ✅ click hook installed");
+            ModuleLog.line("(InstaEclipse | StoryInfo) ✅ click hook installed");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|StoryInfo) ❌ click hook: " + t);
+            ModuleLog.line("(InstaEclipse | StoryInfo) ❌ click hook: " + t);
         }
     }
 
@@ -246,7 +260,7 @@ public class StoryInfoHook {
 
     private static Object raw(Object media, String key) {
         Method g = getters.get(key);
-        if (g == null) return null;
+        if (g == null) return hashed ? IgModels.read(media, key) : null;
         try { return g.invoke(media); } catch (Throwable t) { return null; }
     }
 
@@ -279,7 +293,7 @@ public class StoryInfoHook {
         Method m = mapMethods.get(c);
         if (m == null) {
             Method zero = null, one = null;
-            for (Method cand : ps.reso.instaeclipse.utils.core.SafeReflect.methods(c)) {
+            for (Method cand : c.getDeclaredMethods()) {
                 if (cand.getReturnType() != Map.class || Modifier.isStatic(cand.getModifiers()) || !cand.isSynthetic()) continue;
                 if (cand.getParameterCount() == 0 && zero == null) zero = cand;
                 else if (cand.getParameterCount() == 1 && one == null
@@ -341,7 +355,7 @@ public class StoryInfoHook {
         // so the named models inside them are still reachable by find().
         Map<String, Object> out = new LinkedHashMap<>();
         for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+            for (Field f : c.getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers())) continue;
                 try {
                     f.setAccessible(true);
@@ -519,7 +533,7 @@ public class StoryInfoHook {
                 String title = str(licensed, "title");
                 String artist = str(licensed, "display_artist");
                 if (title != null) {
-                    String line = artist == null ? title : title + " — " + artist;
+                    String line = artist == null ? title : title + " · " + artist;
                     return new String[]{line, artist == null ? title : title + " " + artist};
                 }
             }
@@ -527,7 +541,7 @@ public class StoryInfoHook {
             if (original != null) {
                 String title = str(original, "original_audio_title");
                 String artist = str(find(original, "ig_artist"), "username");
-                if (title != null) return new String[]{artist == null ? title : title + " — @" + artist, null};
+                if (title != null) return new String[]{artist == null ? title : title + " · @" + artist, null};
             }
         }
         return null;
@@ -564,7 +578,9 @@ public class StoryInfoHook {
     /** A drawable from the module's own resources, in its own colours (no tint). */
     private static android.graphics.drawable.Drawable moduleDrawable(int res) {
         try {
-            return ps.reso.instaeclipse.xposedcompat.ModuleResources.get().getDrawable(res, null);
+            return ps.reso.instaeclipse.compat.XModuleResources
+                    .createInstance(ps.reso.instaeclipse.Xposed.Module.moduleSourceDir, null)
+                    .getDrawable(res, null);
         } catch (Throwable t) {
             return null;
         }
@@ -794,7 +810,7 @@ public class StoryInfoHook {
     private static void collectUsers(Object o, int depth, List<String> out, Set<Object> seen) {
         if (o == null || depth > 5 || o instanceof CharSequence || o instanceof Number || o instanceof Boolean) return;
         if (!seen.add(o)) return;
-        if (o.getClass().getName().equals("com.instagram.user.model.User")) {
+        if (IgModels.isUser(o)) {
             String u = ps.reso.instaeclipse.utils.users.UserUtils.callUsernameGetter(o);
             if (u != null && !u.isEmpty() && !out.contains(u)) out.add(u);
             return;
@@ -804,7 +820,7 @@ public class StoryInfoHook {
         String n = o.getClass().getName();
         if (!n.startsWith("com.instagram.") && !n.startsWith("X.")) return;
         for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass())
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+            for (Field f : c.getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                 try { f.setAccessible(true); collectUsers(f.get(o), depth + 1, out, seen); } catch (Throwable ignored) {}
             }

@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.ui;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -10,19 +11,20 @@ import android.view.ViewGroup;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.lang.reflect.Method;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.result.MethodData;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
+import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Removes Meta AI entry points (GitHub #179) by collapsing the Meta AI XML layouts as they inflate.
@@ -72,7 +74,7 @@ public class RemoveMetaAIHook {
                 if (id != 0) targetLayoutIds.add(id);
             }
             idsResolved = true;
-            ModuleLog.line("(IE|RemoveMetaAI) resolved " + targetLayoutIds.size() + " Meta AI layouts");
+            ModuleLog.line("(InstaEclipse | RemoveMetaAI) resolved " + targetLayoutIds.size() + " Meta AI layouts");
         } catch (Throwable ignored) {}
     }
 
@@ -91,7 +93,7 @@ public class RemoveMetaAIHook {
                     try {
                         String rn = result.getResources().getResourceEntryName(resource);
                         if (rn != null && (rn.contains("meta") || rn.contains("_ai_") || rn.endsWith("_ai")))
-                            ModuleLog.line("(IE|RemoveMetaAI|PROBE) inflated: " + rn);
+                            ModuleLog.line("(InstaEclipse | RemoveMetaAI | PROBE) inflated: " + rn);
                     } catch (Throwable ignored) {}
                     ensureIds(result);
                     if (targetLayoutIds.isEmpty() || !targetLayoutIds.contains(resource)) return;
@@ -115,21 +117,21 @@ public class RemoveMetaAIHook {
             XposedHelpers.findAndHookMethod(LayoutInflater.class, "inflate",
                     int.class, ViewGroup.class, boolean.class, inflateHook);
         } catch (Throwable t) {
-            ModuleLog.line("(IE|RemoveMetaAI) ⚠️ inflate(3) hook: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | RemoveMetaAI) ⚠️ inflate(3) hook: " + t.getMessage());
         }
         try {
             XposedHelpers.findAndHookMethod(LayoutInflater.class, "inflate",
                     int.class, ViewGroup.class, inflateHook);
         } catch (Throwable t) {
-            ModuleLog.line("(IE|RemoveMetaAI) ⚠️ inflate(2) hook: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | RemoveMetaAI) ⚠️ inflate(2) hook: " + t.getMessage());
         }
         FeatureStatusTracker.setHooked("RemoveMetaAI");
-        ModuleLog.line("(IE|RemoveMetaAI) ✅ installed");
+        ModuleLog.line("(InstaEclipse | RemoveMetaAI) ✅ installed");
     }
 
     /**
      * Removes the Meta AI surfaces in Reels and on video posts. Anchored on stable marker
-     * strings verified against the exact installed build (447.0.0.21.81) — the earlier
+     * strings verified against the exact installed build (447.0.0.21.81) - the earlier
      * "..._render"→null anchors sat on trace-scope companion stubs that the live Litho path
      * never invokes, so nothing fired. These target the data/eligibility layer instead, which
      * runs on the normal path and carries stable strings. Needs the DexKit bridge.
@@ -139,16 +141,67 @@ public class RemoveMetaAIHook {
         installVideoAttribution(bridge, classLoader);     // Meta AI attribution subtitle (video posts)
         installReelsOverflowGate(bridge, classLoader);    // reel ⋮ "Ask Meta AI" entrypoint
         installMenuOptionFilter(bridge, classLoader);     // GEN_AI MediaOption rows in overflow menus
+        installInboxSearchHint(bridge, classLoader);
         installSearchSerpMetaAiHcm(bridge, classLoader);  // "Ask Meta AI" card in search results (446+)
         installReelContentDeepDive(bridge, classLoader);  // reel "Ask Meta AI about this" (Content Deep Dive)
+        installSheetRowFilter(bridge, classLoader);       // 457+: per-row adders of the reel ⋮ sheet
     }
 
     /**
-     * Reel "Ask Meta AI about this" — the Content Deep Dive prompt/entry (446+, Litho; appears in the
+     * 457+: the reel ⋮ sheet (ClipsOrganicMediaItemViewMoreOptionsController) no longer builds an
+     * option list - each row is added by a void helper taking a MediaOption$Option (five of them on
+     * 457, e.g. add(Option, holder) and add(Context, Option, section, item)). Every such helper the
+     * controller invokes is hooked and skipped for Meta-AI options (GEN_AI_INFO,
+     * CONTENT_DEEP_DIVE, ...), so those rows are never added. Older builds still go through the
+     * list builders above; this just adds coverage.
+     */
+    private void installSheetRowFilter(DexKitBridge bridge, ClassLoader cl) {
+        final String option = "com.instagram.feed.media.mediaoption.MediaOption$Option";
+        XC_MethodHook skipMetaAi = new XC_MethodHook() {
+            @Override protected void beforeHookedMethod(MethodHookParam p) { ps.reso.instaeclipse.utils.core.JitGuard.tick(p.method);
+                if (!FeatureFlags.removeMetaAI) return;
+                for (Object a : p.args) {
+                    if (a instanceof Enum<?> e && e.getClass().getName().startsWith(option)
+                            && isMetaAiOption(e.name())) { p.setResult(null); return; }
+                }
+            }
+        };
+        List<Method> methods = DexKitCache.methods("MetaAI.sheetRow", cl, () -> {
+            List<Method> out = new java.util.ArrayList<>();
+            try {
+                java.util.Set<String> controllers = new java.util.LinkedHashSet<>();
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                        .usingStrings("ClipsOrganicMediaItemViewMoreOptionsController")))) controllers.add(md.getClassName());
+                java.util.Set<String> seen = new HashSet<>();
+                for (String c : controllers) {
+                    var cd = bridge.getClassData(c);
+                    if (cd == null) continue;
+                    for (MethodData m : cd.getMethods()) {
+                        for (MethodData inv : m.getInvokes()) {
+                            if (!inv.isMethod() || !"void".equals(inv.getReturnTypeName())) continue;
+                            if (!inv.getParamTypeNames().contains(option) || !seen.add(inv.getDescriptor())) continue;
+                            try { out.add(inv.getMethodInstance(cl)); } catch (Throwable ignored) {}
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | RemoveMetaAI) ⚠️ sheet-row filter: " + t.getMessage());
+            }
+            return out;
+        });
+        int n = 0;
+        for (Method m : methods) {
+            try { XposedBridge.hookMethod(m, skipMetaAi); n++; } catch (Throwable ignored) {}
+        }
+        ModuleLog.line("(InstaEclipse | RemoveMetaAI) sheet-row filter: " + n + " method(s)");
+    }
+
+    /**
+     * Reel "Ask Meta AI about this" - the Content Deep Dive prompt/entry (446+, Litho; appears in the
      * reel more-options sheet and as a pill). It is NOT a MediaOption row, so the menu-option filter
      * can't reach it. Kill it at the data layer instead: force its eligibility gate
      * (ClipsMediaInfoComponent.shouldShowContentDeepDivePrompt) to false and no-op its prompt-data
-     * fetcher — with no eligibility and no prompt data, neither the pill nor the menu entry is built.
+     * fetcher - with no eligibility and no prompt data, neither the pill nor the menu entry is built.
      * Anchored on stable trace-marker strings (classes are obfuscated). Both are gated on the flag.
      */
     private void installReelContentDeepDive(DexKitBridge bridge, ClassLoader cl) {
@@ -167,7 +220,7 @@ public class RemoveMetaAIHook {
         hookByMarker(bridge, cl, forceFalse,
                 "android_purge_26_q3_ClipsMediaInfoComponent_shouldShowContentDeepDivePrompt",
                 "cdd-should-show", null);
-        // Also blank the Content Deep Dive UI-state builder (getUiState) — belt and braces if the
+        // Also blank the Content Deep Dive UI-state builder (getUiState) - belt and braces if the
         // gate lives elsewhere: with an empty/blanked ui-state the pill/entry has nothing to show.
         XC_MethodHook blankUiState = new XC_MethodHook() {
             @Override protected void afterHookedMethod(MethodHookParam p) { ps.reso.instaeclipse.utils.core.JitGuard.tick(p.method);
@@ -175,7 +228,7 @@ public class RemoveMetaAIHook {
                 Object r = p.getResult();
                 if (r == null) return;
                 try {
-                    for (java.lang.reflect.Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(r.getClass())) {
+                    for (java.lang.reflect.Field f : r.getClass().getDeclaredFields()) {
                         if (f.getType() != String.class || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                         f.setAccessible(true);
                         if (f.get(r) != null) f.set(r, "");
@@ -197,7 +250,7 @@ public class RemoveMetaAIHook {
 
         // The reel ⋮ more-options menu adds the Meta AI ("GenAI info") row via
         // ClipsOrganicMediaItemViewMoreOptionsController.maybeAddGenAIInfoRow(...). Skip that method
-        // so the row is never appended. Only skip if it's void (a side-effecting row-adder) — never
+        // so the row is never appended. Only skip if it's void (a side-effecting row-adder) - never
         // clobber a method that returns a value the caller uses.
         XC_MethodHook skipIfVoid = new XC_MethodHook() {
             @Override protected void beforeHookedMethod(MethodHookParam p) { ps.reso.instaeclipse.utils.core.JitGuard.tick(p.method);
@@ -216,25 +269,32 @@ public class RemoveMetaAIHook {
      *  methods with that return type (guards the force-false against non-boolean overloads). */
     private void hookByMarker(DexKitBridge bridge, ClassLoader cl, XC_MethodHook hook,
                               String marker, String label, String returnTypeFilter) {
-        int n = 0;
-        try {
-            MethodMatcher mm = MethodMatcher.create().usingStrings(marker);
-            if (returnTypeFilter != null) mm = mm.returnType(returnTypeFilter);
-            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(mm))) {
-                try { XposedBridge.hookMethod(md.getMethodInstance(cl), hook); n++; } catch (Throwable ignored) {}
+        List<Method> methods = DexKitCache.methods("MetaAI.marker." + label, cl, () -> {
+            List<Method> out = new java.util.ArrayList<>();
+            try {
+                MethodMatcher mm = MethodMatcher.create().usingStrings(marker);
+                if (returnTypeFilter != null) mm = mm.returnType(returnTypeFilter);
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(mm))) {
+                    try { out.add(md.getMethodInstance(cl)); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | RemoveMetaAI) ⚠️ " + label + ": " + t.getMessage());
             }
-        } catch (Throwable t) {
-            ModuleLog.line("(IE|RemoveMetaAI) ⚠️ " + label + ": " + t.getMessage());
+            return out;
+        });
+        int n = 0;
+        for (Method m : methods) {
+            try { XposedBridge.hookMethod(m, hook); n++; } catch (Throwable ignored) {}
         }
-        ModuleLog.line("(IE|RemoveMetaAI) " + label + ": " + n + " method(s)");
+        ModuleLog.line("(InstaEclipse | RemoveMetaAI) " + label + ": " + n + " method(s)");
     }
 
     /**
-     * Search-results "Ask Meta AI" HCM card (IG 446+, Litho-rendered — not XML-inflatable). The
+     * Search-results "Ask Meta AI" HCM card (IG 446+, Litho-rendered - not XML-inflatable). The
      * card's data comes from ClipsTopSerpDataSource.createDefaultMetaAIHcmFetchResults(...); if that
-     * produces no results, no card is shown. Anchored on the method's stable trace-marker string
-     * (the class itself is obfuscated); its result is emptied at runtime. Only collection/map results
-     * are cleared; anything else is left untouched (and its type logged) so the SERP is never broken.
+     * produces no results, no card is shown. We anchor on the method's stable trace-marker string
+     * (the class itself is obfuscated) and empty its result at runtime. Only collection/map results
+     * are cleared; anything else is left untouched (and its type logged) so we never break the SERP.
      */
     private void installSearchSerpMetaAiHcm(DexKitBridge bridge, ClassLoader cl) {
         XC_MethodHook neuter = new XC_MethodHook() {
@@ -246,20 +306,27 @@ public class RemoveMetaAIHook {
                     if (r instanceof java.util.Collection) { ((java.util.Collection<?>) r).clear(); }
                     else if (r instanceof java.util.Map) { ((java.util.Map<?, ?>) r).clear(); }
                     else if (r instanceof Object[]) { p.setResult(java.util.Arrays.copyOf((Object[]) r, 0)); }
-                    else { ModuleLog.probe("(IE|RemoveMetaAI) serp-hcm result type=" + r.getClass().getName()); }
+                    else { ModuleLog.probe("(InstaEclipse | RemoveMetaAI) serp-hcm result type=" + r.getClass().getName()); }
                 } catch (Throwable ignored) {}
             }
         };
-        int n = 0;
-        try {
-            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                    .usingStrings("android_purge_26_q2_ClipsTopSerpDataSource_createDefaultMetaAIHcmFetchResults")))) {
-                try { XposedBridge.hookMethod(md.getMethodInstance(cl), neuter); n++; } catch (Throwable ignored) {}
+        List<Method> methods = DexKitCache.methods("MetaAI.serpHcm", cl, () -> {
+            List<Method> out = new java.util.ArrayList<>();
+            try {
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                        .usingStrings("android_purge_26_q2_ClipsTopSerpDataSource_createDefaultMetaAIHcmFetchResults")))) {
+                    try { out.add(md.getMethodInstance(cl)); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | RemoveMetaAI) ⚠️ search-serp-hcm: " + t.getMessage());
             }
-        } catch (Throwable t) {
-            ModuleLog.line("(IE|RemoveMetaAI) ⚠️ search-serp-hcm: " + t.getMessage());
+            return out;
+        });
+        int n = 0;
+        for (Method m : methods) {
+            try { XposedBridge.hookMethod(m, neuter); n++; } catch (Throwable ignored) {}
         }
-        ModuleLog.line("(IE|RemoveMetaAI) search-serp-hcm: " + n + " method(s)");
+        ModuleLog.line("(InstaEclipse | RemoveMetaAI) search-serp-hcm: " + n + " method(s)");
     }
 
     /**
@@ -280,29 +347,35 @@ public class RemoveMetaAIHook {
                 "android_purge_26_q3_MetaAiClipsEligibilityFetcher_onClipsItemsRequestFinished",
                 "android_purge_26_q3_MetaAiClipsEligibilityFetcher_onClipsItemsRequestSuccess", // IG 446+
         };
-        int n = 0;
-        java.util.Set<String> hooked = new HashSet<>();
-        for (String a : anchors) {
-            try {
-                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create()
-                        .matcher(MethodMatcher.create().usingStrings(a)))) {
-                    String key = md.getDescriptor();
-                    if (!hooked.add(key)) continue; // both markers live on the same method
-                    try { XposedBridge.hookMethod(md.getMethodInstance(cl), skip); n++; }
-                    catch (Throwable ignored) {}
+        List<Method> methods = DexKitCache.methods("MetaAI.reelsCard", cl, () -> {
+            List<Method> out = new java.util.ArrayList<>();
+            java.util.Set<String> hooked = new HashSet<>();
+            for (String a : anchors) {
+                try {
+                    for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create()
+                            .matcher(MethodMatcher.create().usingStrings(a)))) {
+                        String key = md.getDescriptor();
+                        if (!hooked.add(key)) continue; // both markers live on the same method
+                        try { out.add(md.getMethodInstance(cl)); } catch (Throwable ignored) {}
+                    }
+                } catch (Throwable t) {
+                    ModuleLog.line("(InstaEclipse | RemoveMetaAI) ⚠️ reels-card anchor " + a + ": " + t.getMessage());
                 }
-            } catch (Throwable t) {
-                ModuleLog.line("(IE|RemoveMetaAI) ⚠️ reels-card anchor " + a + ": " + t.getMessage());
             }
+            return out;
+        });
+        int n = 0;
+        for (Method m : methods) {
+            try { XposedBridge.hookMethod(m, skip); n++; } catch (Throwable ignored) {}
         }
-        ModuleLog.line("(IE|RemoveMetaAI) reels-card eligibility: " + n + " method(s)");
+        ModuleLog.line("(InstaEclipse | RemoveMetaAI) reels-card eligibility: " + n + " method(s)");
     }
 
     /**
      * Meta AI attribution subtitle on video posts (the "… Meta AI" row on the media). It is
-     * built by MetaAIVideoAttributionSubtitleUseCase.getUiState(Media)->uiState. The result can't
-     * be nulled (a downstream final field would NPE), so the UI-state's String fields are blanked
-     * — the row then renders no Meta AI text. Anchored on the use-case's stable marker string.
+     * built by MetaAIVideoAttributionSubtitleUseCase.getUiState(Media)->uiState. We can't null
+     * the result (a downstream final field would NPE), so we blank the UI-state's String fields
+     * - the row then renders no Meta AI text. Anchored on the use-case's stable marker string.
      */
     private void installVideoAttribution(DexKitBridge bridge, ClassLoader cl) {
         XC_MethodHook blank = new XC_MethodHook() {
@@ -311,7 +384,7 @@ public class RemoveMetaAIHook {
                 Object r = p.getResult();
                 if (r == null) return;
                 try {
-                    for (java.lang.reflect.Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(r.getClass())) {
+                    for (java.lang.reflect.Field f : r.getClass().getDeclaredFields()) {
                         if (f.getType() != String.class) continue;
                         if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                         f.setAccessible(true);
@@ -320,30 +393,36 @@ public class RemoveMetaAIHook {
                 } catch (Throwable ignored) {}
             }
         };
-        int n = 0;
-        try {
-            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create()
-                    .matcher(MethodMatcher.create()
-                            .usingStrings("android_purge_26_q3_MetaAIVideoAttributionSubtitleUseCase_getUiState")))) {
-                try { XposedBridge.hookMethod(md.getMethodInstance(cl), blank); n++; }
-                catch (Throwable ignored) {}
+        List<Method> methods = DexKitCache.methods("MetaAI.videoAttribution", cl, () -> {
+            List<Method> out = new java.util.ArrayList<>();
+            try {
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create()
+                        .matcher(MethodMatcher.create()
+                                .usingStrings("android_purge_26_q3_MetaAIVideoAttributionSubtitleUseCase_getUiState")))) {
+                    try { out.add(md.getMethodInstance(cl)); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | RemoveMetaAI) ⚠️ video-attribution: " + t.getMessage());
             }
-        } catch (Throwable t) {
-            ModuleLog.line("(IE|RemoveMetaAI) ⚠️ video-attribution: " + t.getMessage());
+            return out;
+        });
+        int n = 0;
+        for (Method m : methods) {
+            try { XposedBridge.hookMethod(m, blank); n++; } catch (Throwable ignored) {}
         }
-        ModuleLog.line("(IE|RemoveMetaAI) video-attribution: " + n + " method(s)");
+        ModuleLog.line("(InstaEclipse | RemoveMetaAI) video-attribution: " + n + " method(s)");
     }
 
     // Meta-AI-reels-entrypoint eligibility gate. The reel more-options "blue circle" Meta AI
     // entrypoint (and its sibling contextual entrypoints) is built only when this boolean returns
     // true; the sheet builder checks it and skips the whole entrypoint block otherwise, and the
     // header binder re-checks it at render. It is a boolean(UserSession) that reads exactly two
-    // MobileConfig ids — anchored on those (both present + co-located in this build), never an
+    // MobileConfig ids - anchored on those (both present + co-located in this build), never an
     // obfuscated name. The standard rows (Download / Copy Link / Save / Copy Caption) are built in
     // a different method that doesn't consult this gate, so they're unaffected.
     private static final long META_AI_GATE_ID_1 = 0x81111100005b47L;
     private static final long META_AI_GATE_ID_2 = 0x81106e000057c2L;
-    // IG 451.0.0.20.80: same gate (X.05cD.A0B — "A && !B" over two MobileConfig booleans, the first
+    // IG 451.0.0.20.80: same gate (X.05cD.A0B - "A && !B" over two MobileConfig booleans, the first
     // boolean(UserSession) the reel sheet's getBottomSheetHeaderItems builder calls), new ids.
     // Re-derive on a new build: find the builder via the marker
     // "android_purge_26_q3_ClipsOrganicMediaItemViewMoreOptionsController_getBottomSheetHeaderItems"
@@ -351,32 +430,86 @@ public class RemoveMetaAIHook {
     private static final long META_AI_GATE_451_ID_1 = 0x8110d700005b5bL;
     private static final long META_AI_GATE_451_ID_2 = 0x81103500005795L;
 
+    // IG 459: the gates live together on the Meta AI config class (X.03wX), each still "A && !B":
+    // A0C opens the "About this reel" / "Ask Meta AI" block of the post and reel menus, A0F its
+    // second surface. The class's inverted check (A0E) calls A0C and follows it by itself.
+    private static final long META_AI_GATE_459_MENU = 0x810fa800005972L;
+    private static final long META_AI_GATE_459_SECOND = 0x81109500115facL;
+    private static final long META_AI_GATE_459_OFF = 0x810f1100005581L;
+
     private void installReelsOverflowGate(DexKitBridge bridge, ClassLoader classLoader) {
         XC_MethodHook forceFalse = new XC_MethodHook() {
             @Override protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                 if (FeatureFlags.removeMetaAI) param.setResult(false);
             }
         };
-        int n = hookGate(bridge, classLoader, forceFalse, new Number[]{META_AI_GATE_451_ID_1, META_AI_GATE_451_ID_2});
+        int n = hookGate(bridge, classLoader, forceFalse, new Number[]{META_AI_GATE_459_MENU, META_AI_GATE_459_OFF})
+                + hookGate(bridge, classLoader, forceFalse, new Number[]{META_AI_GATE_459_SECOND, META_AI_GATE_459_OFF});
+        if (n == 0) n = hookGate(bridge, classLoader, forceFalse, new Number[]{META_AI_GATE_451_ID_1, META_AI_GATE_451_ID_2});
         if (n == 0) n = hookGate(bridge, classLoader, forceFalse, new Number[]{META_AI_GATE_ID_1, META_AI_GATE_ID_2});
         if (n == 0) n = hookGate(bridge, classLoader, forceFalse, new Number[]{META_AI_GATE_ID_1});
         if (n == 0) n = hookGate(bridge, classLoader, forceFalse, new Number[]{META_AI_GATE_ID_2});
-        ModuleLog.line("(IE|RemoveMetaAI) reels-overflow gate: " + n + " method(s)");
+        ModuleLog.line("(InstaEclipse | RemoveMetaAI) reels-overflow gate: " + n + " method(s)");
     }
 
-    private int hookGate(DexKitBridge bridge, ClassLoader cl, XC_MethodHook hook, Number[] ids) {
-        int n = 0;
+    /**
+     * Inbox search box: "Search or ask Meta AI" back to "Search". The inbox builds the row's presenter
+     * once with nine booleans (X.06TF on 459, X.01z3 on 452: the only constructor of that shape); the
+     * third says "Meta AI is in the inbox search", the fourth "use its wording". With only the wording
+     * off, a Meta AI button takes its place, so both go.
+     */
+    private void installInboxSearchHint(DexKitBridge bridge, ClassLoader cl) {
         try {
-            MethodMatcher m = MethodMatcher.create()
-                    .returnType("boolean")
-                    .paramTypes("com.instagram.common.session.UserSession")
-                    .usingNumbers(ids);
-            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(m))) {
-                try { XposedBridge.hookMethod(md.getMethodInstance(cl), hook); n++; }
-                catch (Throwable ignored) {}
+            Class<?>[] shape = new Class<?>[10];
+            java.util.Arrays.fill(shape, boolean.class);
+            shape[0] = cl.loadClass("com.instagram.common.session.UserSession");
+            String name = DexKitCache.isCacheValid() ? DexKitCache.loadString("MetaAI.inboxSearchRow") : null;
+            if (name == null) {
+                String[] types = new String[10];
+                java.util.Arrays.fill(types, "boolean");
+                types[0] = shape[0].getName();
+                List<MethodData> found = new java.util.ArrayList<>();
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(
+                        MethodMatcher.create().name("<init>").paramTypes(types)))) found.add(md);
+                if (found.size() != 1) {
+                    ModuleLog.line("(InstaEclipse | RemoveMetaAI): inbox search hint: " + found.size() + " candidates, not hooked");
+                    return;
+                }
+                name = found.get(0).getClassName();
+                DexKitCache.saveString("MetaAI.inboxSearchRow", name);
             }
+            XposedBridge.hookMethod(cl.loadClass(name).getDeclaredConstructor(shape), new XC_MethodHook() {
+                @Override protected void beforeHookedMethod(MethodHookParam p) {
+                    if (FeatureFlags.removeMetaAI) p.args[INBOX_META_AI] = p.args[INBOX_META_AI_WORDING] = false;
+                }
+            });
+            ModuleLog.line("(InstaEclipse | RemoveMetaAI): ✅ inbox search hint: " + name);
         } catch (Throwable t) {
-            ModuleLog.line("(IE|RemoveMetaAI) ⚠️ overflow gate: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | RemoveMetaAI): ❌ inbox search hint: " + t);
+        }
+    }
+
+    private static final int INBOX_META_AI = 3, INBOX_META_AI_WORDING = 4;
+
+    private int hookGate(DexKitBridge bridge, ClassLoader cl, XC_MethodHook hook, Number[] ids) {
+        List<Method> methods = DexKitCache.methods("MetaAI.gate." + java.util.Arrays.toString(ids), cl, () -> {
+            List<Method> out = new java.util.ArrayList<>();
+            try {
+                MethodMatcher m = MethodMatcher.create()
+                        .returnType("boolean")
+                        .paramTypes("com.instagram.common.session.UserSession")
+                        .usingNumbers(ids);
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(m))) {
+                    try { out.add(md.getMethodInstance(cl)); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | RemoveMetaAI) ⚠️ overflow gate: " + t.getMessage());
+            }
+            return out;
+        });
+        int n = 0;
+        for (Method method : methods) {
+            try { XposedBridge.hookMethod(method, hook); n++; } catch (Throwable ignored) {}
         }
         return n;
     }
@@ -384,8 +517,8 @@ public class RemoveMetaAIHook {
     /**
      * Drops the Meta AI item ("Ask Meta AI" / GenAI info) from the reel/post overflow (⋮) menus.
      * Those menus are built from lists of com.instagram.feed.media.mediaoption.MediaOption$Option;
-     * the list builders are hooked (anchored by their referenced enum fields) and any option whose
-     * enum name is a Meta-AI one is removed. Stable-field anchored — no obfuscated X.* names.
+     * we hook the list builders (anchored by their referenced enum fields) and remove any option
+     * whose enum name is a Meta-AI one. Stable-field anchored - no obfuscated X.* names.
      */
     private void installMenuOptionFilter(DexKitBridge bridge, ClassLoader cl) {
         final String od = "Lcom/instagram/feed/media/mediaoption/MediaOption$Option;";
@@ -401,7 +534,7 @@ public class RemoveMetaAIHook {
                         lastMenuLog = now;
                         StringBuilder sb = new StringBuilder();
                         for (Object o : src) sb.append(o).append(",");
-                        ModuleLog.line("(IE|RemoveMetaAI|PROBE) menu opts=[" + sb + "]");
+                        ModuleLog.line("(InstaEclipse | RemoveMetaAI | PROBE) menu opts=[" + sb + "]");
                     }
                     List<Object> keep = new java.util.ArrayList<>(src.size());
                     boolean changed = false;
@@ -416,12 +549,12 @@ public class RemoveMetaAIHook {
             }
         };
         // Any option-list builder that references the GEN_AI_INFO enum field is, by construction, a
-        // menu that can contain the Meta AI item — post overflow, reel ⋮, or otherwise. Anchoring on
+        // menu that can contain the Meta AI item - post overflow, reel ⋮, or otherwise. Anchoring on
         // that single stable field (rather than a specific neighbour-field combo) catches every
         // surface across builds; IG 446 moved the reel ⋮ menu to a different builder than the old
         // PLAYBACK_CONTROLS+UNSAVE ArrayList, which is why the narrow reel matcher missed it.
         // Anchor on every Meta-AI menu enum constant: GEN_AI_INFO (post overflow), GEN_AI, and
-        // CONTENT_DEEP_DIVE — the reel ⋮ "Ask Meta AI about this" entry (its prompt string is
+        // CONTENT_DEEP_DIVE - the reel ⋮ "Ask Meta AI about this" entry (its prompt string is
         // meta_ai_content_deep_dive_prompt_v2), which neither GEN_AI anchor caught.
         for (String constName : new String[]{"GEN_AI_INFO", "GEN_AI", "CONTENT_DEEP_DIVE"}) {
             String field = od + "->" + constName + ":" + od;
@@ -430,7 +563,7 @@ public class RemoveMetaAIHook {
             hookBuilder(bridge, cl, filter, FindMethod.create().matcher(MethodMatcher.create()
                     .returnType("java.util.ArrayList").addUsingField(field)), "arraylist-" + constName);
         }
-        // Reel options list (ArrayList referencing PLAYBACK_CONTROLS + UNSAVE) — kept for builds
+        // Reel options list (ArrayList referencing PLAYBACK_CONTROLS + UNSAVE) - kept for builds
         // where the reel menu builder does not statically reference GEN_AI_INFO.
         hookBuilder(bridge, cl, filter, FindMethod.create().matcher(MethodMatcher.create()
                 .returnType("java.util.ArrayList")
@@ -439,19 +572,26 @@ public class RemoveMetaAIHook {
     }
 
     private void hookBuilder(DexKitBridge bridge, ClassLoader cl, XC_MethodHook hook, FindMethod q, String label) {
-        try {
-            int n = 0;
-            for (MethodData md : DexKitQueryCache.findMethod(bridge, q)) {
-                try { XposedBridge.hookMethod(md.getMethodInstance(cl), hook); n++; } catch (Throwable ignored) {}
+        List<Method> methods = DexKitCache.methods("MetaAI.builder." + label, cl, () -> {
+            List<Method> out = new java.util.ArrayList<>();
+            try {
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, q)) {
+                    try { out.add(md.getMethodInstance(cl)); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | RemoveMetaAI) ⚠️ " + label + ": " + t.getMessage());
             }
-            ModuleLog.line("(IE|RemoveMetaAI) " + label + " filter: " + n + " method(s)");
-        } catch (Throwable t) {
-            ModuleLog.line("(IE|RemoveMetaAI) ⚠️ " + label + ": " + t.getMessage());
+            return out;
+        });
+        int n = 0;
+        for (Method method : methods) {
+            try { XposedBridge.hookMethod(method, hook); n++; } catch (Throwable ignored) {}
         }
+        ModuleLog.line("(InstaEclipse | RemoveMetaAI) " + label + " filter: " + n + " method(s)");
     }
 
-    private static boolean isMetaAiOption(String name) {
-        String n = name.toUpperCase();
+    static boolean isMetaAiOption(String name) {
+        String n = name.toUpperCase(java.util.Locale.ROOT);
         return n.contains("GEN_AI") || n.contains("GENAI") || n.contains("META_AI")
                 || n.contains("METAAI") || n.contains("ASK_META")
                 || n.contains("CONTENT_DEEP_DIVE"); // reel ⋮ "Ask Meta AI about this" (446+)
@@ -469,6 +609,11 @@ public class RemoveMetaAIHook {
     private static final java.util.Set<View> watchedSheetDecors =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
+    /** Debounce: a layout pass can fire many times per second while the feed animates. */
+    private static volatile boolean sheetSweepPending;
+    /** Cached getIdentifier results (-2 = not resolved yet). */
+    private static volatile int composerId = -2, sheetId = -2;
+
     /** Arm a one-time global-layout listener that collapses the Content Deep Dive section whenever
      *  a reel/post action sheet is shown. Called from UIHookManager.setupHooks on every resume. */
     public static void watchActionSheet(Activity a) {
@@ -477,7 +622,12 @@ public class RemoveMetaAIHook {
             final View decor = a.getWindow() != null ? a.getWindow().getDecorView() : null;
             if (decor == null || !watchedSheetDecors.add(decor)) return;
             decor.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-                if (FeatureFlags.removeMetaAI) sweepActionSheet(decor);
+                if (!FeatureFlags.removeMetaAI || sheetSweepPending) return;
+                sheetSweepPending = true;
+                decor.postDelayed(() -> {
+                    sheetSweepPending = false;
+                    if (decor.isAttachedToWindow()) sweepActionSheet(decor);
+                }, 250);
             });
         } catch (Throwable ignored) {}
     }
@@ -485,16 +635,19 @@ public class RemoveMetaAIHook {
     @SuppressLint("DiscouragedApi")
     private static void sweepActionSheet(View root) {
         try {
-            Resources res = root.getResources();
-            String pkg = root.getContext().getPackageName();
-            int composerId = res.getIdentifier("row_thread_composer_container", "id", pkg);
-            int sheetId = res.getIdentifier("action_sheet_container", "id", pkg);
+            if (composerId == -2) {
+                Resources res = root.getResources();
+                String pkg = root.getContext().getPackageName();
+                composerId = res.getIdentifier("row_thread_composer_container", "id", pkg);
+                sheetId = res.getIdentifier("action_sheet_container", "id", pkg);
+            }
             if (composerId == 0) return;
+            // No action sheet on screen: skip the whole decor walk (this runs per layout).
+            View sheet = sheetId != 0 ? root.findViewById(sheetId) : null;
+            if (sheetId != 0 && sheet == null) return;
             java.util.List<View> composers = new java.util.ArrayList<>();
-            findViewsById(root, composerId, composers);
+            findViewsById(sheet != null ? sheet : root, composerId, composers);
             for (View composer : composers) {
-                // Only inside an action sheet — never the DM thread composer.
-                if (sheetId != 0 && findAncestorById(composer, sheetId) == null) continue;
                 View recycler = findAncestorOfClass(composer, "RecyclerView");
                 if (!(recycler instanceof ViewGroup rv)) { collapse(composer); continue; }
                 // Find the recycler item (direct child of the RecyclerView) that holds the composer.
@@ -521,12 +674,6 @@ public class RemoveMetaAIHook {
         if (v.getId() == id) out.add(v);
         if (v instanceof ViewGroup vg)
             for (int i = 0; i < vg.getChildCount(); i++) findViewsById(vg.getChildAt(i), id, out);
-    }
-
-    private static View findAncestorById(View v, int id) {
-        for (android.view.ViewParent p = v.getParent(); p instanceof View pv; p = pv.getParent())
-            if (pv.getId() == id) return pv;
-        return null;
     }
 
     private static View findAncestorOfClass(View v, String simpleNameContains) {

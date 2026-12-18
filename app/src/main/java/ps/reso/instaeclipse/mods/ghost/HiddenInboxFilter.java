@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.ghost;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -15,8 +16,8 @@ import java.util.Set;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
@@ -24,7 +25,6 @@ import ps.reso.instaeclipse.utils.ghost.CurrentConversation;
 import ps.reso.instaeclipse.utils.ghost.HiddenThreads;
 import ps.reso.instaeclipse.utils.ghost.InboxListFilter;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /** Local inbox-result projection only. Header actions live in the shared discreet-menu hook. */
 final class HiddenInboxFilter {
@@ -50,25 +50,25 @@ final class HiddenInboxFilter {
                     if (validMethod(method)) methods.add(method);
                 }
                 DexKitCache.saveMethods(CACHE, methods);
-            } catch (Throwable failure) { ModuleLog.line("(IE|HideChats) inbox discovery failed"); }
+            } catch (Throwable failure) { ModuleLog.line("(InstaEclipse | HideChats) inbox discovery failed"); FeatureStatusTracker.lookupFailed(); }
         }
         int hooked = 0;
         for (Method method : methods) {
             try {
                 XposedBridge.hookMethod(method, new XC_MethodHook() {
-                    @Override protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                    @Override protected void afterHookedMethod(MethodHookParam param) {
                         if (param.hasThrowable()) return;
                         rememberInboxStore(param.thisObject);
                         String requestAccount = CurrentConversation.accountIdOf(param.thisObject);
                         Integer request = requestAccount == null ? null : pendingRefresh.remove(requestAccount);
-                        if (request != null) ModuleLog.line("(IE|HideChats) local inbox rebuild observed, request=" + request);
-                        if (!observed) { observed = true; ModuleLog.line("(IE|HideChats) inbox builder executed"); }
+                        if (request != null) ModuleLog.line("(InstaEclipse | HideChats) local inbox rebuild observed, request=" + request);
+                        if (!observed) { observed = true; ModuleLog.line("(InstaEclipse | HideChats) inbox builder executed"); }
                         if (!FeatureFlags.hideSpecificChats || !(param.getResult() instanceof List<?> list) || list.isEmpty()) return;
                         try {
                             // Scope from THIS store, never the foreground account or last seen session.
                             String account = CurrentConversation.accountIdOf(param.thisObject);
                             if (account == null) {
-                                if (!unknownAccount) { unknownAccount = true; ModuleLog.line("(IE|HideChats) store account unresolved; no rows changed"); }
+                                if (!unknownAccount) { unknownAccount = true; ModuleLog.line("(InstaEclipse | HideChats) store account unresolved; no rows changed"); }
                                 return;
                             }
                             if (HiddenThreads.all(account).isEmpty()) return;
@@ -76,22 +76,23 @@ final class HiddenInboxFilter {
                                 String id = threadIdOfRow(row);
                                 if (id == null && !unknownRow) {
                                     unknownRow = true;
-                                    ModuleLog.line("(IE|HideChats) row identity unresolved; row retained");
+                                    ModuleLog.line("(InstaEclipse | HideChats) row identity unresolved; row retained");
                                 }
                                 return id != null && HiddenThreads.isHidden(account, id);
                             });
                             if (replacement != list) {
                                 param.setResult(replacement);
-                                if (!filtered) { filtered = true; ModuleLog.line("(IE|HideChats) account-scoped inbox result filtered"); }
+                                if (!filtered) { filtered = true; ModuleLog.line("(InstaEclipse | HideChats) account-scoped inbox result filtered"); }
                             }
-                        } catch (Throwable failure) { ModuleLog.line("(IE|HideChats) filter declined incompatible data"); }
+                        } catch (Throwable failure) { ModuleLog.line("(InstaEclipse | HideChats) filter declined incompatible data"); }
                     }
                 });
                 hooked++;
             } catch (Throwable ignored) {}
         }
         if (hooked > 0) FeatureStatusTracker.setHooked("HideSpecificChats");
-        ModuleLog.line("(IE|HideChats) inbox methods resolved=" + hooked + "; execution requires a real inbox");
+        else if (methods.isEmpty()) FeatureStatusTracker.setMissing("HideSpecificChats");
+        ModuleLog.line("(InstaEclipse | HideChats) inbox methods resolved=" + hooked + "; execution requires a real inbox");
     }
     private static void installRefresh(DexKitBridge bridge, ClassLoader loader) {
         try {
@@ -102,7 +103,7 @@ final class HiddenInboxFilter {
             if (classes.size() != 1) return;
             Class<?> type = classes.iterator().next();
             List<Method> candidates = new ArrayList<>();
-            for (Method method : ps.reso.instaeclipse.utils.core.SafeReflect.methods(type)) {
+            for (Method method : type.getDeclaredMethods()) {
                 Class<?>[] parameters = method.getParameterTypes();
                 if (!Modifier.isStatic(method.getModifiers()) && method.getReturnType() == void.class
                         && parameters.length == 1 && parameters[0].isEnum()) candidates.add(method);
@@ -115,19 +116,19 @@ final class HiddenInboxFilter {
             inboxStoreClass = type;
             refreshMethod = method;
             XposedBridge.hookAllConstructors(type, new XC_MethodHook() {
-                @Override protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                @Override protected void afterHookedMethod(MethodHookParam param) {
                     if (!param.hasThrowable()) rememberInboxStore(param.thisObject);
                 }
             });
-            ModuleLog.line("(IE|HideChats) local inbox refresh method resolved");
-        } catch (Throwable failure) { ModuleLog.line("(IE|HideChats) local refresh unavailable"); }
+            ModuleLog.line("(InstaEclipse | HideChats) local inbox refresh method resolved");
+        } catch (Throwable failure) { ModuleLog.line("(InstaEclipse | HideChats) local refresh unavailable"); }
     }
     private static void rememberInboxStore(Object store) {
         if (store == null || inboxStoreClass == null) return;
         try {
             Object inbox = null;
             if (inboxStoreClass.isInstance(store)) inbox = store;
-            else for (Field field : ps.reso.instaeclipse.utils.core.SafeReflect.fields(store.getClass())) {
+            else for (Field field : store.getClass().getDeclaredFields()) {
                 if (Modifier.isStatic(field.getModifiers()) || field.getType() != inboxStoreClass) continue;
                 field.setAccessible(true);
                 Object candidate = field.get(store);
@@ -140,9 +141,9 @@ final class HiddenInboxFilter {
             if (account != null) inboxStores.put(account, new WeakReference<>(inbox));
         } catch (Throwable ignored) {}
     }
-    /** Local observer rebuilds only; true = scheduled (hook telemetry confirms execution). Posts a
-     * coalesced in-process Runnable per inbox folder through the filtered store; no server
-     * fetch/delete/move. */
+    /** Requests only local observer rebuilds. true means scheduled; hook telemetry confirms execution.
+     * The installed method posts/coalesces an in-process Runnable per inbox folder, rebuilds through
+     * the filtered store, and publishes the list. It does not fetch, delete, or move server threads. */
     public static boolean refreshAccount(String account) {
         Method method = refreshMethod;
         WeakReference<Object> reference = account == null ? null : inboxStores.get(account);
@@ -152,11 +153,11 @@ final class HiddenInboxFilter {
         pendingRefresh.put(account, request);
         try {
             for (Object folder : method.getParameterTypes()[0].getEnumConstants()) method.invoke(store, folder);
-            ModuleLog.line("(IE|HideChats) local inbox refresh scheduled, request=" + request);
+            ModuleLog.line("(InstaEclipse | HideChats) local inbox refresh scheduled, request=" + request);
             return true;
         } catch (Throwable failure) {
             pendingRefresh.remove(account);
-            ModuleLog.line("(IE|HideChats) local inbox refresh failed");
+            ModuleLog.line("(InstaEclipse | HideChats) local inbox refresh failed");
             return false;
         }
     }
@@ -179,7 +180,7 @@ final class HiddenInboxFilter {
         Set<String> ids = new LinkedHashSet<>();
         try {
             for (Class<?> type = row.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
-                for (Field field : ps.reso.instaeclipse.utils.core.SafeReflect.fields(type)) {
+                for (Field field : type.getDeclaredFields()) {
                     if (Modifier.isStatic(field.getModifiers()) || !field.getType().getName().equals(KEY)) continue;
                     field.setAccessible(true);
                     Object key = field.get(row);
@@ -191,7 +192,7 @@ final class HiddenInboxFilter {
             }
             // Current 447 row model exposes its key through the DirectThreadKey-returning accessor.
             // Resolve by signature, not the obfuscated CTG name. Refuse contradictory identities.
-            if (ids.isEmpty()) for (Method method : ps.reso.instaeclipse.utils.core.SafeReflect.publicMethods(row.getClass())) {
+            if (ids.isEmpty()) for (Method method : row.getClass().getMethods()) {
                 if (Modifier.isStatic(method.getModifiers()) || method.getParameterCount() != 0
                         || !method.getReturnType().getName().equals(KEY)) continue;
                 Object key = method.invoke(row);

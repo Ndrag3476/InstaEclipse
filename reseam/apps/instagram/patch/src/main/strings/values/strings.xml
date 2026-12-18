@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="embedded_instaeclipse">InstaEclipse module</string>
+    <string name="embedded_instaeclipse_description">Embeds InstaEclipse Xposed module so its features load at runtime, without a per-feature static port.</string>
+    <string name="module">InstaEclipse module APK</string>
+    <string name="module_description">Path to InstaEclipse module APK to embed, relative to where reseam runs.</string>
+</resources>

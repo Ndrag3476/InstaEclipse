@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">כבוי</string>
+    <string name="ig_minutes">%1$d דק׳</string>
+    <string name="ig_focus_schedule">לוח זמנים לריכוז</string>
+    <string name="ig_focus_schedule_desc">בשעות האלה רק ההודעות עובדות. אי אפשר לשנות את זה בזמן שהוא פועל.</string>
+    <string name="ig_focus_schedule_until">רק הודעות עד %1$s</string>
+    <string name="ig_focus_schedule_from">מ</string>
+    <string name="ig_focus_schedule_to">עד</string>
+    <string name="ig_focus_schedule_invalid">צריך לבחור לפחות יום אחד ושתי שעות שונות</string>
+    <string name="ig_reels_limit">מגבלת Reels</string>
+    <string name="ig_reels_break">אורך ההפסקה</string>
+    <string name="ig_reels_break_title">זמן להפסקה</string>
+    <string name="ig_reels_break_message">הגעת למגבלת ה-Reels. הם ייפתחו שוב בעוד %1$s.</string>
+    <string name="ig_reels_break_back">ה-Reels ייפתחו שוב בעוד %1$s</string>
+    <string name="ig_export_media_missing">לא ניתן היה לשמור את הקובץ הזה</string>
+    <string name="ig_export_media_partly">%1$d קבצים נשמרו, %2$d לא נשמרו</string>
+    <string name="ig_reels_limit_by_count">הגבלה לפי כמות</string>
+    <string name="ig_reels_limit_by_time">הגבלה לפי זמן</string>
+    <string name="ig_reels_limit_count_label">מספר Reels</string>
+    <string name="ig_reels_limit_time_label">זמן צפייה</string>
+    <string name="ig_minutes_unit">דקות</string>
+    <string name="ig_edge_to_edge">מקצה לקצה (הפעל מחדש את אינסטגרם)</string>
+</resources>

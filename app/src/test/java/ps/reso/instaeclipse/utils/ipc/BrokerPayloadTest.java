@@ -30,15 +30,15 @@ public class BrokerPayloadTest {
         assertFalse(validated.options.allowFallback);
         assertEquals(DownloadRequest.AudioExpectation.PRESENT, validated.audio);
     }
-    @Test public void frameActionUsesBestWithoutMutatingVideoPreferencesOrSelection() {
+    @Test public void frameActionPrefersH264WithoutMutatingVideoPreferencesOrSelection() {
         DownloadRequest original = request("fixture.mp4", URL);
         String json = original.toJson();
         Map<String, String> payload = BrokerPayload.activity(BrokerPayload.FRAME,
                 entry(BrokerPayload.FRAME_REQUEST, json));
         DownloadRequest frame = BrokerPayload.request(payload.get(BrokerPayload.FRAME_REQUEST));
         assertEquals(0, frame.options.maxShortSide);
-        assertFalse(frame.options.compatibility);
-        assertFalse(frame.options.allowFallback);
+        assertTrue(frame.options.compatibility);
+        assertTrue(frame.options.allowFallback);
         assertEquals(json, original.toJson());
         assertEquals(original.mediaId, frame.mediaId);
         assertEquals(original.direct.get(0).url, frame.direct.get(0).url);
@@ -70,17 +70,31 @@ public class BrokerPayloadTest {
         assertEquals(BrokerPayload.HOST, validated.get("target_package"));
         assertEquals(BuildConfig.APPLICATION_ID + ".ACTION_IMPORT_CONFIG", validated.get("broadcast_action"));
         rejects(() -> BrokerPayload.activity(BrokerPayload.IMPORT, entry("target_package", "com.instagram.clone")));
+        assertEquals("com.instaalpha.android", BrokerPayload.activity(BrokerPayload.IMPORT,
+                entry("target_package", "com.instaalpha.android")).get("target_package"));
         rejects(() -> BrokerPayload.activity(BrokerPayload.IMPORT, entry("broadcast_action", "arbitrary.action")));
         Map<String, String> restore = entry("broadcast_action", BuildConfig.APPLICATION_ID + ".ACTION_RESTORE_SETTINGS");
         assertEquals(restore.get("broadcast_action"), BrokerPayload.activity(BrokerPayload.IMPORT, restore).get("broadcast_action"));
     }
+    @Test public void dataRestoreOnlyTakesAnInstagramToReturnTo() {
+        assertEquals(BrokerPayload.HOST, BrokerPayload.activity(BrokerPayload.DATA_IMPORT, Map.of()).get("target_package"));
+        assertEquals(Map.of("target_package", BrokerPayload.HOST), BrokerPayload.activity(BrokerPayload.DATA_IMPORT, Map.of("target_package", BrokerPayload.HOST)));
+        rejects(() -> BrokerPayload.activity(BrokerPayload.DATA_IMPORT, Map.of("target_package", "com.example.attacker")));
+        rejects(() -> BrokerPayload.activity(BrokerPayload.DATA_IMPORT, Map.of("broadcast_action", "x")));
+        assertEquals(ps.reso.instaeclipse.mods.devops.config.DataImportActivity.class.getName(), BrokerPayload.DATA_IMPORT);
+    }
+
+    @Test public void photoPickerOpensWithoutExtras() {
+        assertTrue(BrokerPayload.activity(BrokerPayload.PROFILE_PHOTO, Map.of()).isEmpty());
+        rejects(() -> BrokerPayload.activity(BrokerPayload.PROFILE_PHOTO, Map.of("x", "y")));
+        assertEquals(ps.reso.instaeclipse.ui.ProfilePhotoPickerActivity.class.getName(), BrokerPayload.PROFILE_PHOTO);
+    }
+
     @Test public void activityRejectsUnlistedComponentsAndExtras() {
         rejects(() -> BrokerPayload.activity("android.app.Activity", Collections.emptyMap()));
         rejects(() -> BrokerPayload.activity(BrokerPayload.THEME, entry("target_package", BrokerPayload.HOST)));
         rejects(() -> BrokerPayload.activity(BrokerPayload.EXPORT, entry("unknown", "value")));
         assertTrue(BrokerPayload.activity(BrokerPayload.THEME, Collections.emptyMap()).isEmpty());
-        assertTrue(BrokerPayload.activity(BrokerPayload.PROFILE_PHOTO, Collections.emptyMap()).isEmpty());
-        rejects(() -> BrokerPayload.activity(BrokerPayload.PROFILE_PHOTO, entry("spoofAvatar", "x")));
     }
     @Test public void locationRequiresFiniteBoundedCoordinates() {
         assertEquals("90", BrokerPayload.activity(BrokerPayload.LOCATION, entry("lat", "90")).get("lat"));

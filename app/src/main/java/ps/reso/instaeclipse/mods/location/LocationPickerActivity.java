@@ -61,11 +61,24 @@ import ps.reso.instaeclipse.R;
  * </ul>
  */
 public class LocationPickerActivity extends AppCompatActivity {
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(ps.reso.instaeclipse.ui.glass.Appearance.wrapBase(base));
+    }
+
 
     public static final String EXTRA_LAT = "lat";
     public static final String EXTRA_LNG = "lng";
     public static final String RESULT_LAT = "result_lat";
     public static final String RESULT_LNG = "result_lng";
+
+    private static final String STATE_SEARCH = "loc_search";
+    private static final String STATE_CENTER_LAT = "loc_center_lat";
+    private static final String STATE_CENTER_LNG = "loc_center_lng";
+    private static final String STATE_ZOOM = "loc_zoom";
+    private static final String STATE_LABEL = "loc_label";
+    private static final String STATE_LABEL_LOCKED = "loc_label_locked";
+    private static final String STATE_RESULTS = "loc_results";
 
     private static final long REVERSE_DELAY_MS = 900;
 
@@ -78,17 +91,23 @@ public class LocationPickerActivity extends AppCompatActivity {
     private LinearLayout resultsList;
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private static final int MAX_RESPONSE_CHARS = 512 * 1024;
+    private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
 
     /** Name of the place under the pin; empty until reverse geocoding answers. */
     private String currentLabel = "";
     /** Set when the pin was placed from a named source (search hit / recent chip). */
     private boolean labelLocked;
+    /** Last Nominatim hits shown in the results card; kept so rotation can rebuild the rows. */
+    private JSONArray lastResults;
     private final Runnable reverseTask = this::reverseGeocodeCenter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        ps.reso.instaeclipse.ui.glass.Appearance.applyNightMode(this);
+        ps.reso.instaeclipse.ui.glass.Appearance.applyTheme(this);
         super.onCreate(savedInstanceState);
+        ps.reso.instaeclipse.ui.glass.Appearance.apply(this);
 
         try {
             SharedPreferences prefs = getApplicationContext()
@@ -97,7 +116,10 @@ public class LocationPickerActivity extends AppCompatActivity {
             Configuration.getInstance().setUserAgentValue(getPackageName());
         } catch (Throwable ignored) {}
 
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_location_picker);
+        ps.reso.instaeclipse.ui.glass.Appearance.applySystemBars(this);
+        applyEdgeToEdgeInsets();
 
         map = findViewById(R.id.map);
         placeName = findViewById(R.id.place_name);
@@ -144,6 +166,17 @@ public class LocationPickerActivity extends AppCompatActivity {
             map.getController().setZoom(11.0);
         }
         map.getController().setCenter(new GeoPoint(startLat, startLng));
+        if (savedInstanceState != null && savedInstanceState.containsKey(STATE_CENTER_LAT)) {
+            // Rotation: put the map and its label back where the user left them,
+            // before onCenterChanged() would schedule a fresh reverse geocode.
+            double lat = savedInstanceState.getDouble(STATE_CENTER_LAT, startLat);
+            double lng = savedInstanceState.getDouble(STATE_CENTER_LNG, startLng);
+            map.getController().setCenter(new GeoPoint(lat, lng));
+            map.getController().setZoom(savedInstanceState.getDouble(STATE_ZOOM, map.getZoomLevel()));
+            currentLabel = savedInstanceState.getString(STATE_LABEL, "");
+            labelLocked = savedInstanceState.getBoolean(STATE_LABEL_LOCKED, false);
+            if (!currentLabel.isEmpty()) placeName.setText(currentLabel);
+        }
         onCenterChanged();
 
         map.addMapListener(new MapListener() {
@@ -162,6 +195,20 @@ public class LocationPickerActivity extends AppCompatActivity {
         });
 
         buildRecentChips();
+
+        if (savedInstanceState != null) {
+            String savedSearch = savedInstanceState.getString(STATE_SEARCH);
+            if (savedSearch != null && !savedSearch.isEmpty()) searchInput.setText(savedSearch);
+            String savedResults = savedInstanceState.getString(STATE_RESULTS);
+            if (savedResults != null) {
+                try {
+                    JSONArray arr = new JSONArray(savedResults);
+                    if (arr.length() > 0) showResults(arr);
+                } catch (Throwable ignored) {
+                    // Corrupt saved state: start from the plain map instead.
+                }
+            }
+        }
 
         useBtn.setOnClickListener(v -> {
             GeoPoint c = (GeoPoint) map.getMapCenter();
@@ -197,6 +244,33 @@ public class LocationPickerActivity extends AppCompatActivity {
         if (!labelLocked) onCenterChanged();
     }
 
+    /** The map runs under the system bars; the floating chrome keeps clear of them. */
+    private void applyEdgeToEdgeInsets() {
+        View top = findViewById(R.id.loc_top_panel);
+        View card = findViewById(R.id.loc_place_card);
+        final int topBase = top.getPaddingTop();
+        final int cardBase = ((android.view.ViewGroup.MarginLayoutParams) card.getLayoutParams()).bottomMargin;
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.loc_root), (v, insets) -> {
+            androidx.core.graphics.Insets bars = insets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                            | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
+            int ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
+            top.setPadding(bars.left + dp16(), topBase + bars.top,
+                    bars.right + dp16(), top.getPaddingBottom());
+            android.view.ViewGroup.MarginLayoutParams lp =
+                    (android.view.ViewGroup.MarginLayoutParams) card.getLayoutParams();
+            lp.bottomMargin = cardBase + Math.max(bars.bottom, ime);
+            lp.leftMargin = Math.round(12 * getResources().getDisplayMetrics().density) + bars.left;
+            lp.rightMargin = Math.round(12 * getResources().getDisplayMetrics().density) + bars.right;
+            card.setLayoutParams(lp);
+            return insets;
+        });
+    }
+
+    private int dp16() {
+        return Math.round(16 * getResources().getDisplayMetrics().density);
+    }
+
     // ---- recent places ---------------------------------------------------------------------
 
     private void buildRecentChips() {
@@ -206,7 +280,7 @@ public class LocationPickerActivity extends AppCompatActivity {
                 ps.reso.instaeclipse.utils.core.CommonUtils.companionCache(this).getString("spoofRecent", ""));
         group.removeAllViews();
         for (LocationPresets.Preset p : recent) {
-            Chip chip = new Chip(this, null, com.google.android.material.R.attr.chipStyle);
+            Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_location_recent_chip, group, false);
             chip.setText(shorten(p.title()));
             chip.setChipIconResource(R.drawable.ic_timer);
             chip.setChipIconVisible(true);
@@ -233,13 +307,14 @@ public class LocationPickerActivity extends AppCompatActivity {
             return;
         }
         searchProgress.setVisibility(View.VISIBLE);
-        io.execute(() -> {
+        ioExecutor.execute(() -> {
             try {
                 JSONArray arr = new JSONArray(fetch("https://nominatim.openstreetmap.org/search?format=json&limit=6&q="
                         + URLEncoder.encode(query, "UTF-8")));
-                main.post(() -> showResults(arr));
+                main.post(() -> { if (alive()) showResults(arr); });
             } catch (Throwable t) {
                 main.post(() -> {
+                    if (!alive()) return;
                     searchProgress.setVisibility(View.GONE);
                     ps.reso.instaeclipse.utils.toast.IeToast.makeText(this, getString(R.string.loc_picker_search_error, String.valueOf(t.getMessage())),
                             Toast.LENGTH_SHORT).show();
@@ -249,6 +324,7 @@ public class LocationPickerActivity extends AppCompatActivity {
     }
 
     private void showResults(JSONArray arr) {
+        lastResults = arr;
         searchProgress.setVisibility(View.GONE);
         resultsList.removeAllViews();
         if (arr.length() == 0) {
@@ -270,10 +346,18 @@ public class LocationPickerActivity extends AppCompatActivity {
             int comma = name.indexOf(',');
             t1.setText(comma > 0 ? name.substring(0, comma) : name);
             t2.setText(comma > 0 ? name.substring(comma + 1).trim() : LocationPresets.coords(lat, lng));
+            t1.setTextAppearance(R.style.TextAppearance_IE_Body);
+            t1.setTextColor(com.google.android.material.color.MaterialColors.getColor(t1,
+                    com.google.android.material.R.attr.colorOnSurface));
+            t2.setTextAppearance(R.style.TextAppearance_IE_Footnote);
+            t2.setTextColor(com.google.android.material.color.MaterialColors.getColor(t2,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant));
+            t1.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            t2.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
             t2.setMaxLines(1);
             t2.setEllipsize(android.text.TextUtils.TruncateAt.END);
             int pad = Math.round(getResources().getDisplayMetrics().density * 20);
-            row.setPadding(pad, row.getPaddingTop(), pad, row.getPaddingBottom());
+            row.setPaddingRelative(pad, row.getPaddingTop(), pad, row.getPaddingBottom());
             row.setBackgroundResource(resolveSelectable());
             row.setOnClickListener(v -> {
                 resultsCard.setVisibility(View.GONE);
@@ -295,7 +379,7 @@ public class LocationPickerActivity extends AppCompatActivity {
     private void reverseGeocodeCenter() {
         GeoPoint c = (GeoPoint) map.getMapCenter();
         double lat = c.getLatitude(), lng = c.getLongitude();
-        io.execute(() -> {
+        ioExecutor.execute(() -> {
             String name = "";
             try {
                 JSONObject o = new JSONObject(fetch(String.format(Locale.US,
@@ -306,6 +390,7 @@ public class LocationPickerActivity extends AppCompatActivity {
             }
             String result = name;
             main.post(() -> {
+                if (!alive()) return;
                 GeoPoint now = (GeoPoint) map.getMapCenter();
                 if (labelLocked || Math.abs(now.getLatitude() - lat) > 1e-6 || Math.abs(now.getLongitude() - lng) > 1e-6) {
                     return; // the map moved on since this request
@@ -325,8 +410,13 @@ public class LocationPickerActivity extends AppCompatActivity {
             conn.setRequestProperty("Accept-Language", Locale.getDefault().toLanguageTag() + ",en;q=0.5");
             StringBuilder sb = new StringBuilder();
             try (BufferedReader r = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"))) {
-                String line;
-                while ((line = r.readLine()) != null) sb.append(line);
+                char[] buf = new char[4096];
+                int n;
+                while ((n = r.read(buf)) != -1) {
+                    sb.append(buf, 0, n);
+                    // Nominatim answers are a few KB; never buffer an unbounded body in memory.
+                    if (sb.length() > MAX_RESPONSE_CHARS) throw new java.io.IOException("response too large");
+                }
             }
             return sb.toString();
         } finally {
@@ -342,6 +432,41 @@ public class LocationPickerActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (searchInput != null && searchInput.getText() != null) {
+            outState.putString(STATE_SEARCH, searchInput.getText().toString());
+        }
+        if (map != null) {
+            GeoPoint c = (GeoPoint) map.getMapCenter();
+            outState.putDouble(STATE_CENTER_LAT, c.getLatitude());
+            outState.putDouble(STATE_CENTER_LNG, c.getLongitude());
+            outState.putDouble(STATE_ZOOM, map.getZoomLevel());
+        }
+        outState.putString(STATE_LABEL, currentLabel);
+        outState.putBoolean(STATE_LABEL_LOCKED, labelLocked);
+        if (lastResults != null && resultsCard != null
+                && resultsCard.getVisibility() == View.VISIBLE) {
+            // Keep only what the rows are rebuilt from; the full payload is waste.
+            try {
+                JSONArray compact = new JSONArray();
+                for (int i = 0; i < lastResults.length(); i++) {
+                    JSONObject o = lastResults.optJSONObject(i);
+                    if (o == null) continue;
+                    JSONObject row = new JSONObject();
+                    row.put("lat", o.optDouble("lat"));
+                    row.put("lon", o.optDouble("lon"));
+                    row.put("display_name", o.optString("display_name", ""));
+                    compact.put(row);
+                }
+                outState.putString(STATE_RESULTS, compact.toString());
+            } catch (Throwable ignored) {
+                // No results survive this rotation.
+            }
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (map != null) map.onResume();
@@ -353,10 +478,15 @@ public class LocationPickerActivity extends AppCompatActivity {
         if (map != null) map.onPause();
     }
 
+    /** Worker results can arrive after the user left the picker (HTTP ignores interrupts). */
+    private boolean alive() {
+        return !isFinishing() && !isDestroyed();
+    }
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
         main.removeCallbacksAndMessages(null);
-        try { io.shutdownNow(); } catch (Throwable ignored) {}
+        try { ioExecutor.shutdownNow(); } catch (Throwable ignored) {}
     }
 }

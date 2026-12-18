@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ripple follows the palette surface ink: dark on light surfaces, light on
+     dark ones. A fixed white ripple vanished on light surfaces. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.12" android:color="?attr/ieOnSurface" />
+</selector>

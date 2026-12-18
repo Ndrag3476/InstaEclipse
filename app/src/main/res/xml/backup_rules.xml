@@ -1,13 +1,28 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older that API 31
-   See https://developer.android.com/about/versions/12/backup-restore
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auto Backup on API 28-30 (see data_extraction_rules.xml for API 31+).
+     Settings (shared_prefs) are backed up, except the clone trust store, crash bookkeeping,
+     the root opt-in, and the main prefs file that holds the lock passcode hash + salt.
+     Logs are not: they are diagnostic, can be several MB, and contain account/thread details
+     that must not end up in a cloud backup. -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="file" path="ig_logs/" />
+    <!-- Media Center and Analyzer data stay on this phone (people's names, what was downloaded). -->
+    <exclude domain="database" path="media_center.db" />
+    <exclude domain="database" path="analyzer.db" />
+    <!-- The key that signs a patched Instagram: only the password-protected backup leaves the phone. -->
+    <exclude domain="file" path="signing/" />
+    <exclude domain="file" path="instaeclipse_companion.log" />
+    <exclude domain="file" path="instaeclipse_logging.log" />
+    <!-- Clone trust pins are per install and must be re-approved (CloneTrust). -->
+    <exclude domain="sharedpref" path="instaeclipse_clone_trust.xml" />
+    <!-- Crash-report bookkeeping is per device. -->
+    <exclude domain="sharedpref" path="instaeclipse_crash.xml" />
+    <!-- "Use root" is an explicit choice on each device (RootAccess). -->
+    <exclude domain="sharedpref" path="instaeclipse_root.xml" />
+    <!-- Holds the DM/app lock passcode hash + salt (SettingsManager.PREF_NAME):
+         a cloud/device-transfer copy would let anyone with the backup brute-force
+         the passcode offline, so the whole file stays out of backups. -->
+    <exclude domain="sharedpref" path="instaeclipse_prefs.xml" />
+    <!-- Each Instagram on this phone reports its settings again when it starts (InstagramCopies). -->
+    <exclude domain="sharedpref" path="instagram_copies.xml" />
 </full-backup-content>

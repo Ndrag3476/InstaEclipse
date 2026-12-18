@@ -17,15 +17,15 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.core.JitGuard;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 /**
  * Colors that never pass through Resources/Context/TypedArray.getColor: text colors and tints
  * (ColorStateList), plain color backgrounds (ColorDrawable / GradientDrawable) and icon tints
- * (color filters). Hooked where those colors are created, not where they are drawn — drawing
+ * (color filters). Hooked where those colors are created, not where they are drawn - drawing
  * (Paint.setColor) runs every frame and is too hot for a hook on Android 13's JIT.
  */
 final class IgThemeColorSourceHooks {
@@ -141,7 +141,7 @@ final class IgThemeColorSourceHooks {
      */
     private static int hookCachedColorDrawables() {
         try {
-            ps.reso.instaeclipse.xposedcompat.XposedBridge.hookAllConstructors(ColorDrawable.class, new XC_MethodHook() {
+            ps.reso.instaeclipse.compat.XposedBridge.hookAllConstructors(ColorDrawable.class, new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p) {
                     JitGuard.tick(p.method);
                     if (p.args.length != 2 || !active()) return;
@@ -162,7 +162,7 @@ final class IgThemeColorSourceHooks {
     }
 
     // Compose screens (e.g. the DM inbox) draw straight onto an android.graphics.Paint and never
-    // touch resources, so their colors are themed at Paint.setColor — but only while a Compose view
+    // touch resources, so their colors are themed at Paint.setColor - but only while a Compose view
     // is recording its drawing (UI thread), leaving ordinary views and the module's own UI alone.
     private static int composeDrawDepth;
 

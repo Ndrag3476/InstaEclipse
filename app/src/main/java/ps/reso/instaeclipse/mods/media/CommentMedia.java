@@ -1,4 +1,7 @@
 package ps.reso.instaeclipse.mods.media;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
+
+import ps.reso.instaeclipse.utils.core.IgModels;
 
 import android.content.Context;
 
@@ -13,17 +16,15 @@ import java.util.List;
 import java.util.Set;
 
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Media attached to a comment (#242): photo comments carry a com.instagram.feed.media.Media
  * (media_info / media_comment_info), GIF comments a Giphy schema object whose images expose a
- * real-named getUrl(). Pando-backed schemas keep data behind getters, so besides fields, no-arg
- * getters returning Media or a Comment/Giphy/MediaInfo schema type are called too.
+ * real-named getUrl(). Pando-backed schemas keep their data behind getters, so besides fields we
+ * also call no-arg getters whose return type is Media or a Comment/Giphy/MediaInfo schema type.
  */
 public final class CommentMedia {
 
-    private static final String MEDIA = "com.instagram.feed.media.Media";
     private static final String SESSION = "com.instagram.common.session.UserSession";
 
     private CommentMedia() {}
@@ -42,12 +43,12 @@ public final class CommentMedia {
                 int depth = (int) e[1];
                 if (o == null || !seen.add(o)) continue;
                 Class<?> c = o.getClass();
-                if (c.getName().equals(MEDIA)) {
+                if (IgModels.isMedia(o)) { // renamed since 458
                     List<String> u = FeedVideoDownloadHook.extractAllUrlsFromMedia(ctx, o);
                     if (u != null && !u.isEmpty()) return u;
                     continue;
                 }
-                if (c.getName().toLowerCase().contains("giphy")) {
+                if (c.getName().toLowerCase(java.util.Locale.ROOT).contains("giphy")) {
                     String g = giphyUrl(o);
                     if (g != null) { out.add(g); return out; }
                 }
@@ -55,22 +56,22 @@ public final class CommentMedia {
                 String n = c.getName();
                 if (!n.startsWith("X.") && !n.startsWith("com.instagram.")) continue;
                 for (Class<?> k = c; k != null && k != Object.class; k = k.getSuperclass()) {
-                    for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                    for (Field f : k.getDeclaredFields()) {
                         if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || f.getType() == String.class) continue;
                         try { f.setAccessible(true); queue.add(new Object[]{f.get(o), depth + 1}); } catch (Throwable ignored) {}
                     }
                 }
-                for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.publicMethods(c)) {
+                for (Method m : c.getMethods()) {
                     if (m.getParameterCount() != 0 || Modifier.isStatic(m.getModifiers())) continue;
                     String rt = m.getReturnType().getName();
-                    if (rt.equals(MEDIA) || (rt.startsWith("com.instagram.api.schemas.")
+                    if (IgModels.isMediaClass(rt) || (rt.startsWith("com.instagram.api.schemas.")
                             && (rt.contains("Comment") || rt.contains("Giphy") || rt.contains("MediaInfo")))) {
                         try { queue.add(new Object[]{m.invoke(o), depth + 1}); } catch (Throwable ignored) {}
                     }
                 }
             }
         } catch (Throwable t) {
-            ModuleLog.line("(IE|CommentMedia) ⚠️ " + t);
+            ModuleLog.line("(InstaEclipse | CommentMedia) ⚠️ " + t);
         }
         return out;
     }
@@ -78,19 +79,19 @@ public final class CommentMedia {
     /** First http URL reachable through getUrl()-style getters of a Giphy schema object. */
     private static String giphyUrl(Object o) {
         try {
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.publicMethods(o.getClass())) {
+            for (Method m : o.getClass().getMethods()) {
                 if (m.getParameterCount() != 0 || Modifier.isStatic(m.getModifiers())) continue;
                 if (m.getReturnType() == String.class && m.getName().equals("getUrl")) {
                     Object r = m.invoke(o);
                     if (r instanceof String s && s.startsWith("http")) return s;
                 }
             }
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.publicMethods(o.getClass())) {
+            for (Method m : o.getClass().getMethods()) {
                 if (m.getParameterCount() != 0 || Modifier.isStatic(m.getModifiers())) continue;
                 if (m.getReturnType().getName().startsWith("com.instagram.api.schemas.")) {
                     Object r = m.invoke(o);
                     if (r != null && r != o) {
-                        for (Method g : ps.reso.instaeclipse.utils.core.SafeReflect.publicMethods(r.getClass())) {
+                        for (Method g : r.getClass().getMethods()) {
                             if (g.getParameterCount() == 0 && g.getReturnType() == String.class && g.getName().equals("getUrl")) {
                                 Object u = g.invoke(r);
                                 if (u instanceof String s && s.startsWith("http")) return s;
@@ -139,18 +140,18 @@ public final class CommentMedia {
                     .matcher(org.luckypray.dexkit.query.matchers.MethodMatcher.create().usingStrings("Failed to ingest comments close signal")))) {
                 Class<?> frag = cl.loadClass(md.getClassName());
                 Method ovc = frag.getDeclaredMethod("onViewCreated", android.view.View.class, android.os.Bundle.class);
-                ps.reso.instaeclipse.xposedcompat.XposedBridge.hookMethod(ovc, new ps.reso.instaeclipse.xposedcompat.XC_MethodHook() {
+                ps.reso.instaeclipse.compat.XposedBridge.hookMethod(ovc, new ps.reso.instaeclipse.compat.XC_MethodHook() {
                     @Override protected void afterHookedMethod(MethodHookParam p) { ps.reso.instaeclipse.utils.core.JitGuard.tick(p.method);
-                        Object m = firstOfType(p.thisObject, MEDIA, 3, null);
+                        Object m = firstOfType(p.thisObject, IgModels.mediaClassName(), 3, null);
                         sheetMedia = new java.lang.ref.WeakReference<>(m);
                         sheetMediaId = mediaIdFromArgs(p.thisObject);
-                        ModuleLog.line("(IE|CommentMedia) sheet media=" + (m != null) + " id=" + sheetMediaId);
+                        ModuleLog.line("(InstaEclipse | CommentMedia) sheet media=" + (m != null) + " id=" + ps.reso.instaeclipse.utils.log.LogRedact.id(sheetMediaId));
                     }
                 });
                 return;
             }
         } catch (Throwable t) {
-            ModuleLog.line("(IE|CommentMedia) sheet hook: " + t);
+            ModuleLog.line("(InstaEclipse | CommentMedia) sheet hook: " + t);
         }
     }
 
@@ -160,7 +161,7 @@ public final class CommentMedia {
         String commenter = null, author = null;
         if (mediaId == null) mediaId = sheetMediaId; // the menu callback doesn't always pass the post id
         try {
-            Object u = firstOfType(comment, "com.instagram.user.model.User", 2, null);
+            Object u = firstOfType(comment, IgModels.userClassName(), 2, null);
             if (u != null) commenter = ps.reso.instaeclipse.utils.users.UserUtils.callUsernameGetter(u);
             String pk = mediaId != null ? mediaId.split("_")[0] : null;
             // IG's session media cache (com.instagram.feed.media.MediaCache keeps its real names)
@@ -176,13 +177,13 @@ public final class CommentMedia {
             }
             for (Object r : roots) { // fallback: the post's Media among the sheet's objects
                 if (author != null || r == null || pk == null) break;
-                Object m = firstOfType(r, MEDIA, 4, pk);
+                Object m = firstOfType(r, IgModels.mediaClassName(), 4, pk);
                 if (m != null) author = FeedVideoDownloadHook.extractUsernameFromMediaObject(m);
             }
             if (author == null && sheetMedia.get() != null) author = FeedVideoDownloadHook.extractUsernameFromMediaObject(sheetMedia.get());
-            if (author == null) ModuleLog.line("(IE|CommentMedia) post author not found for " + mediaId + " session=" + (session != null));
+            if (author == null) ModuleLog.line("(InstaEclipse | CommentMedia) post author not found for " + ps.reso.instaeclipse.utils.log.LogRedact.id(mediaId) + " session=" + (session != null));
         } catch (Throwable t) {
-            ModuleLog.line("(IE|CommentMedia) names: " + t);
+            ModuleLog.line("(InstaEclipse | CommentMedia) names: " + t);
         }
         return new String[]{commenter, author};
     }
@@ -199,7 +200,9 @@ public final class CommentMedia {
             int d = (int) e[1];
             if (o == null || !seen.add(o)) continue;
             if (o.getClass().getName().equals(type)) {
-                if (idPrefix == null || hasStringPrefix(o, idPrefix)) return o;
+                if (idPrefix == null || hasStringPrefix(o, idPrefix)
+                        || String.valueOf(IgModels.read(o, "pk")).startsWith(idPrefix)
+                        || String.valueOf(IgModels.read(o, "id")).startsWith(idPrefix)) return o;
                 continue;
             }
             if (o instanceof List<?> l) { if (d < maxDepth) for (Object it : l) q.add(new Object[]{it, d + 1}); continue; }
@@ -207,7 +210,7 @@ public final class CommentMedia {
             String n = o.getClass().getName();
             if (!n.startsWith("X.") && !n.startsWith("com.instagram.")) continue;
             for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                for (Field f : k.getDeclaredFields()) {
                     if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || f.getType() == String.class
                             || Context.class.isAssignableFrom(f.getType()) || android.view.View.class.isAssignableFrom(f.getType())) continue;
                     try { f.setAccessible(true); q.add(new Object[]{f.get(o), d + 1}); } catch (Throwable ignored) {}
@@ -218,7 +221,7 @@ public final class CommentMedia {
 
     private static boolean hasStringPrefix(Object o, String prefix) {
         for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+            for (Field f : k.getDeclaredFields()) {
                 if (f.getType() != String.class || Modifier.isStatic(f.getModifiers())) continue;
                 try { f.setAccessible(true); if (f.get(o) instanceof String s && s.startsWith(prefix)) return true; } catch (Throwable ignored) {}
             }
@@ -241,7 +244,7 @@ public final class CommentMedia {
                     android.widget.Toast.LENGTH_SHORT).show();
             new Thread(() -> {
                 try { FeedVideoDownloadHook.downloadAndSave(ctx, url, fn, false, "comment"); }
-                catch (Throwable t) { ModuleLog.line("(IE|CommentMedia) download: " + t); }
+                catch (Throwable t) { ModuleLog.line("(InstaEclipse | CommentMedia) download: " + t); }
             }).start();
             return;
         }

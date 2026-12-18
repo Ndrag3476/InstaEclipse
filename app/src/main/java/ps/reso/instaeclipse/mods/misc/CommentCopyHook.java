@@ -1,4 +1,7 @@
 package ps.reso.instaeclipse.mods.misc;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
+
+import ps.reso.instaeclipse.utils.core.IgModels;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -21,9 +24,9 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.dialog.IeDialog;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
@@ -31,7 +34,6 @@ import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 public class CommentCopyHook {
 
@@ -42,24 +44,32 @@ public class CommentCopyHook {
     private static final String CACHE_RESOLVER_KEY = "CommentCopy_Resolver";
 
     // ── Install ───────────────────────────────────────────────────────────────
-    // Newer builds rewrote comments on an MVVM/reducer architecture; the classic
-    // GestureDetector.onLongPress handlers (found via "fb_comment_long_press") become dead
-    // code after migration — the GestureDetector is constructed but never gets touch events.
-    // Try the new mechanism first, keep the old as fallback for un-migrated versions.
     //
-    // New mechanism: trigger is Dcq.FmJ(String commentId, String mediaId, float, boolean), the
-    // concrete impl of the shared LX/mxm interface. Dcq renames every build, but is found
-    // without DexKit: the field on the stable effect-handler class whose type has a method of
-    // that exact (String,String,float,boolean)V shape.
-    // For the comment MODEL (not just id), replicate the repository lookup Dcq.FmJ uses:
-    //   1) Dcq's MediaCommentListRepository-typed field (stable class name, via reflection)
-    //   2) a field on that repo whose type has a public no-arg getValue() (Kotlin State/Lazy
-    //      holder — getValue is a real SDK name, survives Dcq's renaming)
-    //   3) static resolver (LX/DjK;->A01 here) turning (thatValue, commentId, mediaId) into the
-    //      comment model (LX/EGL;) — found via DexKit addCaller from Dcq.FmJ, so DjK/EGL renames
-    //      don't break discovery.
-    // Comment text is the longest non-trivial String field on the model (same heuristic as the
-    // old mechanism and elsewhere).
+    // Instagram rewrote comments on top of a modern MVVM/reducer architecture in newer builds;
+    // the classic GestureDetector.onLongPress handlers this hook originally targeted (found via
+    // the "fb_comment_long_press" string) become dead code once a build migrates - their
+    // GestureDetector gets constructed but never actually receives touch events (confirmed by
+    // live tracing on a build that had already migrated).
+    // So the new mechanism is tried FIRST, and the old one kept as a fallback for any
+    // Instagram version that hasn't migrated yet - never assume the newer architecture is
+    // universal, always have a path back to what worked before.
+    //
+    // New mechanism: the trigger is Dcq.FmJ(String commentId, String mediaId, float, boolean)
+    // - the concrete implementation of the shared LX/mxm interface. Dcq itself is obfuscated
+    // and renames every build, but it's found without DexKit at all: it's the field on the
+    // stable, non-obfuscated effect-handler class whose type has a method matching that exact
+    // (String,String,float,boolean)V shape.
+    // To get the actual comment MODEL (not just its id), the same repository lookup chain
+    // Dcq.FmJ itself uses is replicated:
+    //   1) Dcq's MediaCommentListRepository-typed field (stable class name, found by reflection)
+    //   2) a field on that repository whose type exposes a public no-arg getValue() (a
+    //      Kotlin State/Lazy-style holder - the method name itself is preserved since it's a
+    //      real SDK interface, so this survives Dcq's own field/class renaming)
+    //   3) the static resolver method (LX/DjK;->A01 in this build) that turns
+    //      (thatValue, commentId, mediaId) into the comment model (LX/EGL;) - found via
+    //      DexKit's addCaller from the already-resolved Dcq.FmJ, so renames of DjK/EGL don't
+    //      break discovery either.
+    // Which String field of the resolved model holds the text: see CommentText.
     private static final String EFFECT_HANDLER_CLASS =
             "com.instagram.comments.mvvm.view.fragment.CommentViewUiEffectHandler$handleCommentUiEffects$1";
     private static final String REPO_CLASS =
@@ -70,7 +80,7 @@ public class CommentCopyHook {
 
     public void install(DexKitBridge bridge, ClassLoader classLoader) {
         ps.reso.instaeclipse.mods.media.CommentMedia.trackCommentSheet(bridge, classLoader);
-        // track current Activity for dialogs
+        // Track current Activity for showing dialogs
         try {
             XposedHelpers.findAndHookMethod(Activity.class, "onResume", new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam p) { ps.reso.instaeclipse.utils.core.JitGuard.tick(p.method);
@@ -86,7 +96,7 @@ public class CommentCopyHook {
             ModuleLog.line("(InstaEclipse | CopyComment): ⚠️ Activity tracker – " + t);
         }
 
-        // Cache path — try the new mechanism's cache, then the old mechanism's
+        // Cache path - try the new mechanism's cache, then the old mechanism's
         if (DexKitCache.isCacheValid()) {
             java.lang.reflect.Method cachedFmj = DexKitCache.loadMethod(CACHE_KEY, classLoader);
             java.lang.reflect.Method cachedResolver = DexKitCache.loadMethod(CACHE_RESOLVER_KEY, classLoader);
@@ -133,9 +143,9 @@ public class CommentCopyHook {
             Class<?> effectHandlerClass = classLoader.loadClass(EFFECT_HANDLER_CLASS);
 
             java.lang.reflect.Method fmj = null;
-            for (java.lang.reflect.Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(effectHandlerClass)) {
+            for (java.lang.reflect.Field f : effectHandlerClass.getDeclaredFields()) {
                 Class<?> t = f.getType();
-                for (java.lang.reflect.Method cand : ps.reso.instaeclipse.utils.core.SafeReflect.methods(t)) {
+                for (java.lang.reflect.Method cand : t.getDeclaredMethods()) {
                     Class<?>[] p = cand.getParameterTypes();
                     if (cand.getReturnType() == void.class && p.length == 4
                             && p[0] == String.class && p[1] == String.class
@@ -301,12 +311,12 @@ public class CommentCopyHook {
 
     private static Object findItemByClass(Object gestureListener, String targetClassName) {
         try {
-            for (Field f1 : ps.reso.instaeclipse.utils.core.SafeReflect.fields(gestureListener.getClass())) {
+            for (Field f1 : gestureListener.getClass().getDeclaredFields()) {
                 if (!isObfuscatedObject(f1)) continue;
                 f1.setAccessible(true);
                 Object holder = f1.get(gestureListener);
                 if (holder == null) continue;
-                for (Field f2 : ps.reso.instaeclipse.utils.core.SafeReflect.fields(holder.getClass())) {
+                for (Field f2 : holder.getClass().getDeclaredFields()) {
                     if (!isObfuscatedObject(f2)) continue;
                     f2.setAccessible(true);
                     Object item = f2.get(holder);
@@ -321,16 +331,15 @@ public class CommentCopyHook {
     private static String discoverAndCacheLegacy(Object gestureListener) {
         try {
             ClassLoader cl = gestureListener.getClass().getClassLoader();
-            Class<?> userClass = Class.forName(
-                    "com.instagram.user.model.User", false, cl);
+            Class<?> userClass = Class.forName(IgModels.userClassName(), false, cl);
 
-            for (Field f1 : ps.reso.instaeclipse.utils.core.SafeReflect.fields(gestureListener.getClass())) {
+            for (Field f1 : gestureListener.getClass().getDeclaredFields()) {
                 if (!isObfuscatedObject(f1)) continue;
                 f1.setAccessible(true);
                 Object holder = f1.get(gestureListener);
                 if (holder == null) continue;
 
-                for (Field f2 : ps.reso.instaeclipse.utils.core.SafeReflect.fields(holder.getClass())) {
+                for (Field f2 : holder.getClass().getDeclaredFields()) {
                     if (!isObfuscatedObject(f2)) continue;
                     f2.setAccessible(true);
                     Object item = f2.get(holder);
@@ -357,7 +366,7 @@ public class CommentCopyHook {
     private static String[] findTextFieldLegacy(Object item) {
         String bestName = null;
         String bestVal  = null;
-        for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(item.getClass())) {
+        for (Field f : item.getClass().getDeclaredFields()) {
             if (f.getType() != String.class) continue;
             try {
                 f.setAccessible(true);
@@ -384,7 +393,7 @@ public class CommentCopyHook {
     }
 
     private static boolean hasFieldOfType(Class<?> clazz, Class<?> target) {
-        for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(clazz)) {
+        for (Field f : clazz.getDeclaredFields()) {
             if (target.isAssignableFrom(f.getType())) return true;
         }
         return false;
@@ -393,7 +402,7 @@ public class CommentCopyHook {
     private static boolean resolveRepoField(Class<?> dcqClass) {
         try {
             Class<?> repoClass = dcqClass.getClassLoader().loadClass(REPO_CLASS);
-            for (java.lang.reflect.Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(dcqClass)) {
+            for (java.lang.reflect.Field f : dcqClass.getDeclaredFields()) {
                 if (f.getType() == repoClass) {
                     f.setAccessible(true);
                     repoField = f;
@@ -404,11 +413,12 @@ public class CommentCopyHook {
         return false;
     }
 
-    // Field on `repo` whose type has a no-arg getValue() (Kotlin State/Lazy holder) yielding
-    // targetType. Repo has several such holders; the resolver's expected param type picks the
-    // comment cache.
+    // Finds a field on `repo` whose type has a public no-arg "getValue" method (a Kotlin
+    // State/Lazy-style holder) that yields an instance of targetType - the repository has
+    // several such holders (loading state, ui state, etc.), so the resolver's own expected
+    // parameter type disambiguates which one is the actual comment cache.
     private static Object resolveHeldValue(Object repo, Class<?> targetType) {
-        for (java.lang.reflect.Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(repo.getClass())) {
+        for (java.lang.reflect.Field f : repo.getClass().getDeclaredFields()) {
             try {
                 java.lang.reflect.Method getValue = f.getType().getMethod("getValue");
                 f.setAccessible(true);
@@ -441,9 +451,9 @@ public class CommentCopyHook {
                 Object comment = resolverMethod.invoke(null, heldValue, commentId, mediaId);
                 if (comment == null) return;
 
-                String text = findLongestTextField(comment);
                 // #242: image / GIF comments get a Download button (GIF-only comments have no text)
                 java.util.List<String> media = ps.reso.instaeclipse.mods.media.CommentMedia.urls(ctx, comment);
+                String text = commentText(comment, !media.isEmpty());
                 if ((text == null || text.trim().isEmpty()) && media.isEmpty()) return;
 
                 String[] names = media.isEmpty() ? new String[2] // {commenter, post author} for the file name
@@ -457,21 +467,23 @@ public class CommentCopyHook {
 
     // ── Comment text extraction from the resolved model ─────────────────────────
 
-    private static String findLongestTextField(Object model) {
-        String best = null;
-        for (java.lang.reflect.Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(model.getClass())) {
-            if (f.getType() != String.class) continue;
+    private static final String CACHE_COMMENT_TEXT = "CommentCopy_CommentText";
+
+    /** What the person wrote, also when Instagram shows a translation of it. */
+    private static String commentText(Object model, boolean hasMedia) {
+        List<CommentText.Field> fields = new ArrayList<>();
+        for (Field f : model.getClass().getDeclaredFields()) {
+            if (f.getType() != String.class || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
             try {
                 f.setAccessible(true);
-                String val = (String) f.get(model);
-                if (val == null || val.isEmpty()) continue;
-                if (val.matches("\\d+")) continue;
-                if (val.matches("\\d+_\\d+")) continue;
-                if (val.startsWith("http")) continue;
-                if (best == null || val.length() > best.length()) best = val;
+                fields.add(new CommentText.Field(f.getName(), (String) f.get(model)));
             } catch (Throwable ignored) {}
         }
-        return best;
+        CommentText.Pick p = CommentText.pick(fields, DexKitCache.isCacheValid() ? DexKitCache.loadString(CACHE_COMMENT_TEXT) : null);
+        if (p == null) return null;
+        // With a picture or GIF the only text can be something else, such as its title.
+        if (p.sure() && !hasMedia) DexKitCache.saveString(CACHE_COMMENT_TEXT, p.field().name());
+        return p.field().value();
     }
 
     // ── Copy popup ────────────────────────────────────────────────────────────

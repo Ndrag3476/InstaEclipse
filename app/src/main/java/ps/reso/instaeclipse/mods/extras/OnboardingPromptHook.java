@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.extras;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -11,13 +12,12 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Skips Instagram's optional "sync contacts" and "share location" onboarding pages. Bloks screens
@@ -47,13 +47,14 @@ public final class OnboardingPromptHook {
             }
             if (launchers.isEmpty()) {
                 ModuleLog.line(TAG + "❌ Bloks screen launcher not found");
+                FeatureStatusTracker.setMissing("hideOnboardingPrompts");
                 return;
             }
             DexKitCache.saveMethods(CACHE, launchers);
         }
         for (Method m : launchers) {
             List<Field> fields = new ArrayList<>();
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(m.getDeclaringClass())) {
+            for (Field f : m.getDeclaringClass().getDeclaredFields()) {
                 if (f.getType() == String.class && !Modifier.isStatic(f.getModifiers())) {
                     f.setAccessible(true);
                     fields.add(f);

@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.feed;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -8,20 +9,19 @@ import org.luckypray.dexkit.result.MethodData;
 import java.lang.reflect.Method;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Hide community notes on posts and reels (#259).
  *
  * The note isn't a separate media field: it is media_overlay_info.notes_bloks_data, read through
  * one getter of {@code com.instagram.api.schemas.MediaOverlayPayloadSchemaIntf} (CuQ() on 452)
- * by the feed, reels and options-sheet code — all of which already handle null. Return null from
+ * by the feed, reels and options-sheet code - all of which already handle null. Return null from
  * that getter on both concrete schema classes. media_overlay_info itself is left alone: it also
  * carries the sensitive-content / misinformation overlays.
  *
@@ -44,6 +44,8 @@ public class HideCommunityNotesHook {
                         .declaredClass(PANDO).paramCount(0).usingNumbers(NOTES_BLOKS_DATA)));
                 if (found.size() != 1) {
                     ModuleLog.line(TAG + "❌ notes getter not found (" + found.size() + ")");
+                    if (found.isEmpty()) FeatureStatusTracker.setMissing("HideCommunityNotes");
+                    else FeatureStatusTracker.setBroken("HideCommunityNotes", "more than one match in this Instagram version");
                     return;
                 }
                 name = found.get(0).getName();

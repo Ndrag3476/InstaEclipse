@@ -3,6 +3,7 @@ package ps.reso.instaeclipse.mods.misc;
 import android.content.res.Resources;
 
 import org.luckypray.dexkit.DexKitBridge;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 import org.luckypray.dexkit.query.FindClass;
 import org.luckypray.dexkit.query.matchers.ClassMatcher;
 import org.luckypray.dexkit.result.ClassData;
@@ -13,14 +14,13 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.Xposed.Module;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Exact timestamps (#232): "3 hours ago" / "92 weeks ago" / "3w" → "20/09/2026 16:32".
@@ -29,7 +29,7 @@ import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
  * formatter in the time-utils class (X.03A7 on 451, X.03do on 447, X.03ib on 436):
  * {@code static String A08(Resources, Enum style, <self>, Integer, double a, double b, boolean×4)}.
  * It formats {@code b - a} seconds. For "ago" texts a = the timestamp and b = now; for countdowns
- * ("x left") the order is flipped (a = now, b = future), left alone.
+ * ("x left") the order is flipped (a = now, b = future), which we leave alone.
  *
  * Anchor: the class is the only one using "%d:%02d:%02d", "MMMM d" and "MMM d" (436/447/451);
  * the method is picked by shape, not name.
@@ -40,6 +40,10 @@ public class ExactTimestampHook {
     private static final String CACHE_KEY = "ExactTimestampFormatter";
 
     public void install(DexKitBridge bridge) {
+        // Cold-sweep gate: feature off + cold cache = no findClass scan (see
+        // HighResolutionImageHook). Warm installs stay cheap and live-toggleable.
+        if (!ps.reso.instaeclipse.utils.feature.FeatureFlags.exactTimestamps
+                && !DexKitCache.isCacheValid()) return;
         Method target = null;
         if (DexKitCache.isCacheValid()) target = DexKitCache.loadMethod(CACHE_KEY, Module.hostClassLoader);
 
@@ -53,6 +57,7 @@ public class ExactTimestampHook {
                 }
                 if (target == null) {
                     ModuleLog.line(TAG + "❌ formatter not found (" + classes.size() + " candidate classes)");
+                    FeatureStatusTracker.setMissing("ExactTimestamps");
                     return;
                 }
                 DexKitCache.saveMethod(CACHE_KEY, target);
@@ -88,7 +93,7 @@ public class ExactTimestampHook {
 
     /** static String m(Resources, Enum, ownClass, Integer, double, double, boolean, boolean, boolean, boolean) */
     private static Method findFormatter(Class<?> c) {
-        for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(c)) {
+        for (Method m : c.getDeclaredMethods()) {
             Class<?>[] p = m.getParameterTypes();
             if (!Modifier.isStatic(m.getModifiers()) || m.getReturnType() != String.class || p.length != 10) continue;
             if (p[0] != Resources.class || p[3] != Integer.class

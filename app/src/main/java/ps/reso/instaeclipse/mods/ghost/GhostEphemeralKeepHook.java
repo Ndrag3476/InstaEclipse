@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.ghost;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -9,25 +10,24 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.Xposed.Module;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Prevents disappearing/vanish-mode messages from being deleted locally.
  *
  * Three hooks:
- *  1. hookVanishLocalDelete — no-ops the method that drives local deletion of
+ *  1. hookVanishLocalDelete - no-ops the method that drives local deletion of
  *                             vanish/ephemeral messages. Found via "igThreadIgid"
  *                             + (DirectThreadKey, boolean) → void signature.
- *  2. hookServerPing        — blocks the outgoing mark_ephemeral_item_ranges_viewed
+ *  2. hookServerPing - blocks the outgoing mark_ephemeral_item_ranges_viewed
  *                             server call (belt-and-suspenders with the Interceptor).
- *  3. hookExpiryParser      — zeroes message_expiration_timestamp_ms long fields after
+ *  3. hookExpiryParser - zeroes message_expiration_timestamp_ms long fields after
  *                             model parsing so no local countdown timer is started.
  */
 public class GhostEphemeralKeepHook {
@@ -53,8 +53,8 @@ public class GhostEphemeralKeepHook {
         // IG 447+ (verified 447/451/452): the removal itself lives in two methods of the thread
         // model (X.01eV on 452, X.04r2 on 451, X.01gH on 447), called on chat exit, by the
         // per-thread expiry timer and when a thread is loaded from disk:
-        //   (Z)Z  remove expired disappearing messages — unique string below
-        //   ()Z   remove vanish-mode ("is_shh_mode") messages — the class's only ()boolean
+        //   (Z)Z  remove expired disappearing messages - unique string below
+        //   ()Z   remove vanish-mode ("is_shh_mode") messages - the class's only ()boolean
         // Both return "anything removed"; callers only commit on true, so false = keep all.
         XC_MethodHook keep = new XC_MethodHook() {
             @Override
@@ -81,18 +81,36 @@ public class GhostEphemeralKeepHook {
                 found.add(expired);
                 Method shh = null;
                 int candidates = 0;
-                for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(expired.getDeclaringClass())) {
+                for (Method m : expired.getDeclaringClass().getDeclaredMethods()) {
                     if (m.getParameterCount() == 0 && m.getReturnType() == boolean.class
                             && !java.lang.reflect.Modifier.isStatic(m.getModifiers())) { shh = m; candidates++; }
                 }
+                if (candidates > 1) {
+                    // 457+: the class gained a plain ()Z state getter; the purge is the one that
+                    // removes entries from the message list while iterating it.
+                    shh = null;
+                    int purging = 0;
+                    for (MethodData c : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                            .declaredClass(expired.getDeclaringClass().getName())
+                            .paramCount(0).returnType("boolean")
+                            .addInvoke("Ljava/util/Iterator;->remove()V")))) {
+                        try {
+                            Method m = c.getMethodInstance(classLoader);
+                            if (java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
+                            shh = m;
+                            purging++;
+                        } catch (Throwable ignored) { }
+                    }
+                    if (purging == 1) candidates = 1;
+                }
                 if (candidates == 1) found.add(shh);
-                else ModuleLog.line("(IE|Ephemeral) ⚠️ vanish-mode purge ambiguous (" + candidates + " ()Z methods)");
+                else ModuleLog.line("(InstaEclipse | Ephemeral) ⚠️ vanish-mode purge ambiguous (" + candidates + " ()Z methods)");
                 break;
             }
             if (!found.isEmpty()) {
                 for (Method m : found) {
                     XposedBridge.hookMethod(m, keep);
-                    ModuleLog.line("(IE|Ephemeral) ✅ local purge hook → "
+                    ModuleLog.line("(InstaEclipse | Ephemeral) ✅ local purge hook → "
                             + m.getDeclaringClass().getName() + "." + m.getName());
                 }
                 DexKitCache.saveMethods("Ephemeral_vanish_v2", found);
@@ -100,7 +118,8 @@ public class GhostEphemeralKeepHook {
                 return;
             }
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Ephemeral) ⚠️ local purge lookup: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | Ephemeral) ⚠️ local purge lookup: " + t.getMessage());
+            FeatureStatusTracker.setBroken("KeepEphemeralMessages", String.valueOf(t));
         }
 
         // Legacy (<=447): the orchestrating (DirectThreadKey, boolean) method.
@@ -125,15 +144,17 @@ public class GhostEphemeralKeepHook {
                     Method m = md.getMethodInstance(classLoader);
                     DexKitCache.saveMethod("Ephemeral_vanish", m);
                     XposedBridge.hookMethod(m, hook);
-                    ModuleLog.line("(IE|Ephemeral) ✅ vanish-local-delete hook → "
+                    ModuleLog.line("(InstaEclipse | Ephemeral) ✅ vanish-local-delete hook → "
                             + md.getClassName() + "." + md.getName());
                     FeatureStatusTracker.setHooked("KeepEphemeralMessages");
                     return;
                 } catch (Throwable ignored) {}
             }
-            ModuleLog.line("(IE|Ephemeral) ❌ vanish-local-delete method not found");
+            ModuleLog.line("(InstaEclipse | Ephemeral) ❌ vanish-local-delete method not found");
+            // Only the local purge; the parts below may still work, so it stays usable.
+            FeatureStatusTracker.setBroken("KeepEphemeralMessages", "the removal of disappearing messages was not found in this Instagram version");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Ephemeral) ❌ hookVanishLocalDelete: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | Ephemeral) ❌ hookVanishLocalDelete: " + t.getMessage());
         }
     }
 
@@ -167,13 +188,13 @@ public class GhostEphemeralKeepHook {
 
                 DexKitCache.saveMethod("Ephemeral_ping", method);
                 XposedBridge.hookMethod(method, hook);
-                ModuleLog.line("(IE|Ephemeral) ✅ server-ping hook → "
+                ModuleLog.line("(InstaEclipse | Ephemeral) ✅ server-ping hook → "
                         + md.getClassName() + "." + md.getName());
                 return;
             }
-            ModuleLog.line("(IE|Ephemeral) ❌ server-ping method not found");
+            ModuleLog.line("(InstaEclipse | Ephemeral) ❌ server-ping method not found");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Ephemeral) ❌ hookServerPing: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | Ephemeral) ❌ hookServerPing: " + t.getMessage());
         }
     }
 
@@ -192,7 +213,7 @@ public class GhostEphemeralKeepHook {
         };
 
         // Key renamed from "Ephemeral_expiry": that list included the static per-FIELD parser
-        // (X.00zF.A01 on 452, called once for every JSON field of every DM message — ~5k calls
+        // (X.00zF.A01 on 452, called once for every JSON field of every DM message - ~5k calls
         // per 40 s of feed scrolling). Hooking such a hot method made ART's JIT compile its
         // hook backup, which crashes Instagram (SIGSEGV in DexCache::SetResolvedType) on
         // Vector/Android 13. It also never had an object to clean (static, void).
@@ -222,7 +243,7 @@ public class GhostEphemeralKeepHook {
                 } catch (Throwable ignored) {}
             }
             for (Class<?> c : owners) {
-                for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(c)) {
+                for (Method m : c.getDeclaredMethods()) {
                     String n = m.getName();
                     if ((n.equals("parseFromJsonParser") || n.equals("unsafeParseFromJson"))
                             && m.getReturnType() != void.class) targets.add(m);
@@ -233,17 +254,17 @@ public class GhostEphemeralKeepHook {
                 try {
                     XposedBridge.hookMethod(m, hook);
                     hooked.add(m);
-                    ModuleLog.line("(IE|Ephemeral) ✅ expiry-parser hook → "
+                    ModuleLog.line("(InstaEclipse | Ephemeral) ✅ expiry-parser hook → "
                             + m.getDeclaringClass().getName() + "." + m.getName());
                 } catch (Throwable ignored) {}
             }
             if (hooked.isEmpty()) {
-                ModuleLog.line("(IE|Ephemeral) ❌ no expiry-parser methods hooked");
+                ModuleLog.line("(InstaEclipse | Ephemeral) ❌ no expiry-parser methods hooked");
             } else {
                 DexKitCache.saveMethods("Ephemeral_expiry_v2", hooked);
             }
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Ephemeral) ❌ hookExpiryParser: " + t.getMessage());
+            ModuleLog.line("(InstaEclipse | Ephemeral) ❌ hookExpiryParser: " + t.getMessage());
         }
     }
 
@@ -252,7 +273,7 @@ public class GhostEphemeralKeepHook {
         long now = System.currentTimeMillis();
         long year2100 = 4_102_444_800_000L;
         try {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(obj.getClass())) {
+            for (Field f : obj.getClass().getDeclaredFields()) {
                 if (f.getType() != long.class) continue;
                 f.setAccessible(true);
                 long val = f.getLong(obj);

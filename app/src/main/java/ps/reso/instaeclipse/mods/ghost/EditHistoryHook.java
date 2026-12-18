@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.ghost;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -17,31 +18,30 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Message edit history (#243): keep the text a DM had before it was edited and show it in
  * Instagram's own "Edited" history view.
  *
- * - DM message class = return type of the lookup using ": null_direct_message" (X.00zC on 452).
- *   An incoming edit is merged into the stored message by its synchronized (UserSession, Message, x)
- *   method (A1B on 452), which replaces the text; diff the String fields around it and keep the
- *   previous text when exactly one changed.
- * - IG's history UI reads the message's edit-history list getter (A13 on 452: the ()List method of
- *   the message class, called by code that reads com.instagram.direct.model.json
- *   .DirectMessageEditHistory fields), shown only when the list is non-empty. When the server sent
- *   none, return recorded versions as DirectMessageEditHistory objects built through its Parcelable
- *   CREATOR (writeToParcel order: body String, timestamp long µs).
+ * - The DM message class is the return type of the lookup using ": null_direct_message"
+ *   (X.00zC on 452). An incoming edit is merged into the stored message by its synchronized
+ *   (UserSession, Message, x) method (A1B on 452), which replaces the text; we diff the String
+ *   fields around it and keep the previous text when exactly one changed.
+ * - IG's history UI reads the message's edit-history list getter (A13 on 452: the ()List method
+ *   of the message class called by code that reads com.instagram.direct.model.json
+ *   .DirectMessageEditHistory fields) and is shown only when that list is non-empty. When the
+ *   server sent none, we return our recorded versions as DirectMessageEditHistory objects built
+ *   through its Parcelable CREATOR (writeToParcel order: body String, timestamp long µs).
  * In-memory only: history recorded while Instagram is running.
  */
 public class EditHistoryHook {
 
-    private static final String TAG = "(IE|EditHistory) ";
+    private static final String TAG = "(InstaEclipse | EditHistory) ";
     private static final String HISTORY = "com.instagram.direct.model.json.DirectMessageEditHistory";
     private static final Map<Object, List<Object[]>> RECORDED = Collections.synchronizedMap(new WeakHashMap<>());
     private static final ThreadLocal<Map<Field, String>> BEFORE = new ThreadLocal<>();
@@ -59,11 +59,11 @@ public class EditHistoryHook {
             Field cf = history.getDeclaredField("CREATOR");
             cf.setAccessible(true);
             creator = (Parcelable.Creator<?>) cf.get(null);
-            if (msgClass == null) { ModuleLog.line(TAG + "❌ message class not found"); return; }
+            if (msgClass == null) { ModuleLog.line(TAG + "❌ message class not found"); FeatureStatusTracker.setMissing("EditHistory"); return; }
 
             // getter: ()List of the message class invoked by readers of DirectMessageEditHistory fields
             Method getter = null;
-            for (Field hf : ps.reso.instaeclipse.utils.core.SafeReflect.fields(history)) {
+            for (Field hf : history.getDeclaredFields()) {
                 if (Modifier.isStatic(hf.getModifiers())) continue;
                 String desc = "L" + HISTORY.replace('.', '/') + ";->" + hf.getName() + ":"
                         + (hf.getType() == long.class ? "J" : "Ljava/lang/String;");
@@ -83,19 +83,21 @@ public class EditHistoryHook {
             }
 
             Method merge = null;
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(msgClass)) {
+            for (Method m : msgClass.getDeclaredMethods()) {
                 Class<?>[] p = m.getParameterTypes();
                 if (p.length == 3 && p[1] == msgClass && p[0].getName().equals("com.instagram.common.session.UserSession")
                         && Modifier.isSynchronized(m.getModifiers()) && !Modifier.isStatic(m.getModifiers())) { merge = m; break; }
             }
             if (getter == null || merge == null) {
                 ModuleLog.line(TAG + "❌ getter=" + getter + " merge=" + merge);
+                if (getter == null && merge == null) FeatureStatusTracker.setMissing("EditHistory");
+                else FeatureStatusTracker.setBroken("EditHistory", "only a part of it was found in this Instagram version");
                 return;
             }
 
             final List<Field> stringFields = new ArrayList<>();
             for (Class<?> k = msgClass; k != null && k != Object.class; k = k.getSuperclass())
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k))
+                for (Field f : k.getDeclaredFields())
                     if (f.getType() == String.class && !Modifier.isStatic(f.getModifiers())) { f.setAccessible(true); stringFields.add(f); }
 
             XposedBridge.hookMethod(merge, new XC_MethodHook() {

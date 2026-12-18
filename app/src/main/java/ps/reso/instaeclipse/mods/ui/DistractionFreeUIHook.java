@@ -10,11 +10,11 @@ import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 /**
- * Distraction Free — view-level removal of the story tray and the Reels tab.
+ * Distraction Free - view-level removal of the story tray and the Reels tab.
  *
  * The network interceptor already drops the story/reels metadata requests, but IG 447.0.0.39+ falls
  * back to its locally-cached stories/reels (media streams from the CDN, which distraction-free does
- * not block), so they stay visible. To make them actually disappear the real Views are collapsed by
+ * not block), so they stay visible. To make them actually disappear we collapse the real Views by
  * their stable public resource names (verified from the live view tree, never obfuscated X.* ids):
  *   - story tray  -> com.instagram.android:id/reels_tray_container   (disableStories or hideStoriesTray)
  *   - Reels tab   -> com.instagram.android:id/clips_tab              (gated on disableReels)
@@ -34,7 +34,7 @@ public class DistractionFreeUIHook {
     private static int tabPagerId = 0;
 
     // Customize navigation bar (#238): bottom-nav tab ids (stable names, present 436 → 451). The
-    // search tab is deliberately not offered — long-pressing it opens the InstaEclipse settings.
+    // search tab is deliberately not offered - long-pressing it opens the InstaEclipse settings.
     private static final String[] NAV_TAB_NAMES =
             {"feed_tab", "clips_tab", "creation_tab", "direct_tab", "news_tab", "profile_tab"};
     private static final int[] navTabIds = new int[NAV_TAB_NAMES.length];
@@ -77,7 +77,7 @@ public class DistractionFreeUIHook {
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     private static boolean anyFlag() {
-        return FeatureFlags.disableStories || FeatureFlags.hideStoriesTray || FeatureFlags.disableReels || anyNavTabHidden() || FeatureFlags.hidePlusUpsells
+        return !FeatureFlags.focusSchedule.isEmpty() || ps.reso.instaeclipse.utils.feature.FocusSchedule.stories() || FeatureFlags.hideStoriesTray || ps.reso.instaeclipse.utils.feature.FocusSchedule.reels() || anyNavTabHidden() || FeatureFlags.hidePlusUpsells
                 || !FeatureFlags.navTabOrder.isEmpty() || FeatureFlags.disableDiscoverPeople || FeatureFlags.hideInstants;
     }
 
@@ -97,8 +97,16 @@ public class DistractionFreeUIHook {
             discoverPeopleId = res.getIdentifier("similar_accounts_container", "id", pkg);
             instantsId = res.getIdentifier("direct_quick_snap_consumption_preview", "id", pkg);
             idsResolved = true;
-            ModuleLog.line("(IE|DistractUI) resolved: tray=" + trayId + " clipsTab=" + clipsTabId);
-        } catch (Throwable ignored) {}
+            // Hide stories tray is view-based (no method hook): it "hooked" once its id resolves.
+            if (trayId != 0) {
+                ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("hideStoriesTray");
+            } else {
+                ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setMissing("hideStoriesTray");
+            }
+            ModuleLog.line("(InstaEclipse | DistractUI) resolved: tray=" + (trayId != 0 ? trayId : "not found") + " clipsTab=" + clipsTabId);
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | DistractUI) ⚠️ view id lookup failed: " + t);
+        }
     }
 
     /** Collapse the enabled targets in this activity, and keep them collapsed via a one-time
@@ -124,24 +132,23 @@ public class DistractionFreeUIHook {
         try {
             View root = a.getWindow() != null ? a.getWindow().getDecorView() : null;
             if (!(root instanceof ViewGroup)) return;
-            if ((FeatureFlags.disableStories || FeatureFlags.hideStoriesTray) && trayId != 0) collapseAllById((ViewGroup) root, trayId);
-            if (FeatureFlags.disableReels && clipsTabId != 0) collapseAllById((ViewGroup) root, clipsTabId);
-            if (FeatureFlags.disableReels && tabPagerId != 0) disableTabSwipe((ViewGroup) root);
+            boolean noTray = ps.reso.instaeclipse.utils.feature.FocusSchedule.stories() || FeatureFlags.hideStoriesTray;
+            if (noTray && trayId != 0) collapseAllById((ViewGroup) root, trayId);
+            if (!noTray) restore(trayId);
+            if (!ps.reso.instaeclipse.utils.feature.FocusSchedule.reels() && !navTabHidden("clips_tab")) restore(clipsTabId);
+            if (ps.reso.instaeclipse.utils.feature.FocusSchedule.reels() && clipsTabId != 0) collapseAllById((ViewGroup) root, clipsTabId);
+            if (ps.reso.instaeclipse.utils.feature.FocusSchedule.reels() && tabPagerId != 0) disableTabSwipe((ViewGroup) root);
             for (int i = 0; i < NAV_TAB_NAMES.length; i++)
-                if (navTabIds[i] != 0 && navTabHidden(i)) {
-                    collapseAllById((ViewGroup) root, navTabIds[i]);
-                    ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("HideNavTabs");
-                }
-            if (FeatureFlags.hidePlusUpsells) {
+                if (navTabIds[i] != 0 && navTabHidden(i)) collapseAllById((ViewGroup) root, navTabIds[i]);
+            if (FeatureFlags.hidePlusUpsells)
                 for (int id : plusUpsellIds) if (id != 0) collapseAllById((ViewGroup) root, id);
-                ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("HidePlusUpsells");
-            }
             if (FeatureFlags.disableDiscoverPeople && discoverPeopleId != 0) collapseAllById((ViewGroup) root, discoverPeopleId);
             if (FeatureFlags.hideInstants && instantsId != 0) {
                 collapseAllById((ViewGroup) root, instantsId);
                 ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("HideInstants");
             }
             if (!FeatureFlags.navTabOrder.isEmpty()) reorderTabs(a, (ViewGroup) root);
+            if (ps.reso.instaeclipse.utils.feature.FocusSchedule.now()) stayInMessages(root);
         } catch (Throwable ignored) {}
     }
 
@@ -196,7 +203,7 @@ public class DistractionFreeUIHook {
         for (int k = 0; k < wanted.size(); k++) bar.addView(wanted.get(k), Math.min(slots.get(k), bar.getChildCount()));
         if (!orderLogged) {
             orderLogged = true;
-            ModuleLog.line("(IE|DistractUI) nav tabs reordered: " + FeatureFlags.navTabOrder);
+            ModuleLog.line("(InstaEclipse | DistractUI) nav tabs reordered: " + FeatureFlags.navTabOrder);
         }
     }
 
@@ -216,11 +223,10 @@ public class DistractionFreeUIHook {
             if (c instanceof ViewGroup) inner = c.getClass();
         }
         if (inner == null) return;
-        pagerTouchHooked = true;
-        ps.reso.instaeclipse.xposedcompat.XC_MethodHook gate = new ps.reso.instaeclipse.xposedcompat.XC_MethodHook() {
+        ps.reso.instaeclipse.compat.XC_MethodHook gate = new ps.reso.instaeclipse.compat.XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                if (!FeatureFlags.disableReels) return;
+                if (!ps.reso.instaeclipse.utils.feature.FocusSchedule.reels()) return;
                 if (param.thisObject instanceof View self
                         && self.getParent() instanceof View p && p.getId() == tabPagerId) {
                     if (param.method.getName().equals("onInterceptTouchEvent")
@@ -233,11 +239,12 @@ public class DistractionFreeUIHook {
         for (String name : new String[]{"onInterceptTouchEvent", "onTouchEvent"}) {
             try {
                 java.lang.reflect.Method m = inner.getDeclaredMethod(name, android.view.MotionEvent.class);
-                ps.reso.instaeclipse.xposedcompat.XposedBridge.hookMethod(m, gate);
+                ps.reso.instaeclipse.compat.XposedBridge.hookMethod(m, gate);
                 n++;
             } catch (Throwable ignored) {}
         }
-        ModuleLog.line("(IE|DistractUI) main tab pager touch gate on " + inner.getName() + ": " + n);
+        if (n > 0) pagerTouchHooked = true; // only mark done once a hook actually attached
+        ModuleLog.line("(InstaEclipse | DistractUI) main tab pager touch gate on " + inner.getName() + ": " + n);
     }
 
     // Swipe between Home and Messages while Reels is off (Reels sits between them in IG's pager):
@@ -292,7 +299,7 @@ public class DistractionFreeUIHook {
                         f.setBoolean(v, false);
                         if (!swipeLogged) { // IG turns it back on every few seconds; we keep switching it off
                             swipeLogged = true;
-                            ModuleLog.line("(IE|DistractUI) main tab swipe disabled (Reels off) via " + f.getName());
+                            ModuleLog.line("(InstaEclipse | DistractUI) main tab swipe disabled (Reels off) via " + f.getName());
                         }
                     }
                 } catch (Throwable ignored) {}
@@ -316,8 +323,38 @@ public class DistractionFreeUIHook {
 
     private static void collapse(View v) {
         if (v == null) return;
-        v.setVisibility(View.GONE);
         ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp != null && (v.getId() == trayId || v.getId() == clipsTabId) && !collapsed.containsKey(v))
+            collapsed.put(v, new int[]{v.getVisibility(), lp.width, lp.height});
+        v.setVisibility(View.GONE);
         if (lp != null) { lp.height = 0; lp.width = 0; v.setLayoutParams(lp); }
+    }
+
+    /** Views that can come back while Instagram runs, when a schedule ends: {visibility, width, height}. */
+    private static final java.util.Map<View, int[]> collapsed = new java.util.WeakHashMap<>();
+
+    private static void restore(int id) {
+        if (collapsed.isEmpty() || id == 0) return;
+        for (View v : new java.util.ArrayList<>(collapsed.keySet())) {
+            if (v == null || v.getId() != id) continue;
+            int[] was = collapsed.remove(v);
+            ViewGroup.LayoutParams lp = v.getLayoutParams();
+            if (was == null || lp == null) continue;
+            lp.width = was[1];
+            lp.height = was[2];
+            v.setLayoutParams(lp);
+            v.setVisibility(was[0]);
+        }
+    }
+
+    private static boolean navTabHidden(String name) {
+        for (int i = 0; i < NAV_TAB_NAMES.length; i++) if (NAV_TAB_NAMES[i].equals(name)) return navTabHidden(i);
+        return false;
+    }
+
+    /** During the focus schedule, Home (which still shows loaded posts) leads to the messages. */
+    private static void stayInMessages(View root) {
+        View home = findTab(root, "feed_tab"), dm = findTab(root, "direct_tab");
+        if (home != null && dm != null && home.isSelected() && home.isShown() && dm.isShown()) dm.performClick();
     }
 }

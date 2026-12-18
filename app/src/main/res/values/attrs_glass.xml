@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Companion palette tokens. Theme.InstaEclipse maps each attr to the default
+         ie_* color; Appearance palette overlays remap them per palette. Code and
+         layouts must resolve these attrs (never R.color.ie_*) so palettes apply. -->
+    <attr name="iePrimary" format="reference" />
+    <attr name="ieOnPrimary" format="reference" />
+    <attr name="iePrimaryContainer" format="reference" />
+    <attr name="ieOnPrimaryContainer" format="reference" />
+    <attr name="ieSecondary" format="reference" />
+    <attr name="ieOnSecondary" format="reference" />
+    <attr name="ieSecondaryContainer" format="reference" />
+    <attr name="ieOnSecondaryContainer" format="reference" />
+    <attr name="ieTertiary" format="reference" />
+    <attr name="ieOnTertiary" format="reference" />
+    <attr name="ieTertiaryContainer" format="reference" />
+    <attr name="ieOnTertiaryContainer" format="reference" />
+    <attr name="ieBackground" format="reference" />
+    <attr name="ieSurface" format="reference" />
+    <attr name="ieOnSurface" format="reference" />
+    <attr name="ieSurfaceVariant" format="reference" />
+    <attr name="ieOnSurfaceVariant" format="reference" />
+    <attr name="ieSurfaceLowest" format="reference" />
+    <attr name="ieSurfaceLow" format="reference" />
+    <attr name="ieSurfaceContainer" format="reference" />
+    <attr name="ieSurfaceHigh" format="reference" />
+    <attr name="ieSurfaceHighest" format="reference" />
+    <attr name="ieOutline" format="reference" />
+    <attr name="ieOutlineVariant" format="reference" />
+    <attr name="ieError" format="reference" />
+    <attr name="ieOnError" format="reference" />
+    <attr name="ieGlassFill" format="reference" />
+    <attr name="ieGlassFillRaised" format="reference" />
+    <attr name="ieGlassOutline" format="reference" />
+    <attr name="ieGlassSpecular" format="reference" />
+    <attr name="ieGlassSheen" format="reference" />
+    <attr name="ieGlassChrome" format="reference" />
+    <attr name="ieGlassChromeFallback" format="reference" />
+    <attr name="ieGlassIndicator" format="reference" />
+    <attr name="ieSeparator" format="reference" />
+    <attr name="ieMeshBase" format="reference" />
+    <attr name="ieOk" format="reference" />
+    <attr name="ieWarn" format="reference" />
+    <attr name="ieLogOk" format="reference" />
+    <attr name="ieLogWarn" format="reference" />
+    <attr name="ieOnAccentTile" format="reference" />
+    <attr name="ieDialogBg" format="reference" />
+    <attr name="ieDialogGlass" format="reference" />
+    <attr name="ieIconTile" format="reference" />
+    <attr name="ieFillTertiary" format="reference" />
+    <attr name="ieSwitchTrackOff" format="reference" />
+    <attr name="ieSwitchOn" format="reference" />
+    <attr name="ieSwitchThumb" format="reference" />
+    <attr name="ieGlassRim" format="reference" />
+    <attr name="ieFillCapsule" format="reference" />
+    <attr name="ieNavItem" format="reference" />
+    <!-- True in the Glass style, false in Material 3 (glass views draw stock). -->
+    <attr name="ieGlassEffects" format="boolean" />
+</resources>

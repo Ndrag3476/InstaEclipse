@@ -28,26 +28,32 @@ public final class ExportBrand {
                 + "<span style=\"opacity:.9;font-weight:500\">" + escape(what) + " · " + escape(now()) + "</span></div>";
     }
 
-    public static final String GITHUB   = "https://github.com/ReSo7200/InstaEclipse";
-    public static final String TELEGRAM = "https://t.me/Eclipse_mods_a";
+    public static final String TELEGRAM = RepoLinks.TELEGRAM_URL;
 
-    /** The Instagram build this release is tested on; "Get APK" opens its APKMirror page. */
-    public static final String TESTED_INSTAGRAM = "455.0.0.8.72";
-    public static final String TESTED_INSTAGRAM_APK = "https://www.apkmirror.com/apk/instagram/instagram-instagram/instagram-"
-            + TESTED_INSTAGRAM.replace('.', '-') + "-release/";
+    /**
+     * The Instagram version this release is made for, as in the CHANGELOG heading. Others that were
+     * checked are in {@link IgCompat} and docs/COMPATIBILITY_MATRIX.md.
+     */
+    public static final String TARGET_INSTAGRAM = "459.0.0.39.68";
+
+    /** APKMirror release page for an Instagram version name, e.g. ".../instagram-457-0-0-55-73-release/". */
+    public static String apkMirrorUrl(String versionName) {
+        return "https://www.apkmirror.com/apk/instagram/instagram-instagram/instagram-"
+                + versionName.trim().replace('.', '-') + "-release/";
+    }
 
     private static final String GITHUB_SVG =
             "<svg width=15 height=15 viewBox=\"0 0 24 24\" fill=\"currentColor\" style=\"vertical-align:-2px\"><path d=\"M12 .5C5.37.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49.99.11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.25 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.8 5.63-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.69.83.57A12 12 0 0 0 24 12.5C24 5.87 18.63.5 12 .5z\"/></svg>";
     private static final String TELEGRAM_SVG =
             "<svg width=15 height=15 viewBox=\"0 0 24 24\" fill=\"currentColor\" style=\"vertical-align:-2px\"><path d=\"M23.95 2.9 20.3 20.6c-.27 1.22-1 1.52-2.02.95l-5.58-4.12-2.69 2.59c-.3.3-.55.55-1.12.55l.4-5.68L19.6 4.98c.45-.4-.1-.63-.69-.23L5.7 13.03.26 11.33c-1.18-.37-1.2-1.18.25-1.75L22.43 1.2c.98-.37 1.84.22 1.52 1.7z\"/></svg>";
 
-    /** End-of-page footer: gradient wordmark + GitHub / Telegram buttons. */
+    /** End-of-page footer: gradient wordmark + Telegram and, when there is a public repository, GitHub buttons. */
     public static String htmlFooter() {
         return "<div style=\"margin:30px 0 10px;text-align:center;font:500 12px/1.5 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;color:#8a8a92\">"
                 + "<div style=\"font-weight:800;font-size:16px;letter-spacing:.3px;margin-bottom:10px;"
                 + "background:linear-gradient(135deg,#4f5bd5,#962fbf 40%,#d62976 72%,#fa7e1e);-webkit-background-clip:text;background-clip:text;color:transparent\">◐ " + NAME + "</div>"
                 + "<div style=\"display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px\">"
-                + button(GITHUB, GITHUB_SVG, "GitHub") + button(TELEGRAM, TELEGRAM_SVG, "Telegram")
+                + (RepoLinks.hasRepo() ? button(RepoLinks.repoUrl(), GITHUB_SVG, "GitHub") : "") + button(TELEGRAM, TELEGRAM_SVG, "Telegram")
                 + "</div>"
                 + "Exported " + escape(now()) + "</div>";
     }

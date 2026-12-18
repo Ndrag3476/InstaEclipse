@@ -1,6 +1,6 @@
 package ps.reso.instaeclipse.utils.ghost;
 
-import ps.reso.instaeclipse.xposedcompat.AndroidAppHelper;
+import ps.reso.instaeclipse.compat.AndroidAppHelper;
 import android.content.Context;
 
 import org.json.JSONArray;
@@ -53,7 +53,7 @@ public class ReadReceiptWhitelist {
                 map.put(k, o.optString(k, ""));
             }
         } catch (Throwable t) {
-            ModuleLog.line("(IE|ReadReceipts) load failed: " + t);
+            ModuleLog.line("(InstaEclipse | ReadReceipts) load failed: " + t);
         }
     }
 
@@ -66,7 +66,7 @@ public class ReadReceiptWhitelist {
             // temp file + rename: a crash mid-write keeps the previous version intact
             ps.reso.instaeclipse.utils.core.AtomicFiles.write(f, o.toString());
         } catch (Throwable t) {
-            ModuleLog.line("(IE|ReadReceipts) save failed: " + t);
+            ModuleLog.line("(InstaEclipse | ReadReceipts) save failed: " + t);
         }
     }
 

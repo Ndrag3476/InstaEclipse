@@ -14,13 +14,13 @@ body:
       label: Pre-submission checklist
       description: You must check every box before submitting.
       options:
-        - label: I have searched [existing issues](https://github.com/ReSo7200/InstaEclipse/issues) and this is **not a duplicate**.
+        - label: I have searched the existing issues and this is **not a duplicate**.
           required: true
         - label: I am using Instagram from **APKMirror**, not the Google Play Store.
           required: true
-        - label: I have tried **disabling and re-enabling** the module in Vector/LSPatch and force-stopping Instagram.
+        - label: I have tried **disabling and re-enabling** the module in Vector, or patched Instagram again, and force stopped Instagram.
           required: true
-        - label: I have read the [FAQ](https://github.com/ReSo7200/InstaEclipse#-faq) and my issue is not covered there.
+        - label: I have read the FAQ in the README and my issue is not covered there.
           required: true
         - label: I understand that submitting duplicate issues or ignoring this checklist may result in being blocked from the repo.
           required: true
@@ -29,7 +29,7 @@ body:
     id: instaeclipse_version
     attributes:
       label: InstaEclipse Version
-      placeholder: e.g. v0.6.0
+      placeholder: e.g. 1.0.0
     validations:
       required: true
 
@@ -46,10 +46,19 @@ body:
     attributes:
       label: Setup Method
       options:
-        - "Root: Vector (JingMatrix)"
-        - "Root: other Xposed framework"
-        - "No Root: LSPatch (JingMatrix fork)"
-        - "No Root: LSPatch (other)"
+        - Root, with Vector
+        - Root, with another framework
+        - No root, patched by InstaEclipse
+        - No root, patched by LSPatch
+    validations:
+      required: true
+
+  - type: input
+    id: framework_version
+    attributes:
+      label: Framework & Version
+      description: InstaEclipse 1.0.0 needs libxposed API 102. Name the exact build, for example Vector 2.2, LSPosed 2.1 or LSPatch 1.0.
+      placeholder: e.g. Vector 2.2 (libxposed API 102)
     validations:
       required: true
 
@@ -86,5 +95,5 @@ body:
     id: logs
     attributes:
       label: Logs (if available)
-      description: Paste any relevant Vector or LSPatch logs here.
+      description: Paste the log from the InstaEclipse app here. Remove anything private first.
       render: text

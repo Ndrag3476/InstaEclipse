@@ -1,4 +1,6 @@
 package ps.reso.instaeclipse.mods.media;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
+import ps.reso.instaeclipse.utils.core.IgModels;
 
 import android.content.Context;
 import android.view.ContextThemeWrapper;
@@ -19,35 +21,54 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.Xposed.Module;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
+import ps.reso.instaeclipse.utils.core.LazyScanGuard;
+import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * "Media info" (#231): resolution, duration, codec, audio, the available video qualities (from the
  * DASH manifest) and the file size of the post / visible carousel slide.
  *
  * Values come from com.instagram.feed.media.Media getters found by their JSON key
- * (declaredClass Media + no args + usingEqStrings(key) + return type — the same pattern the
+ * (declaredClass Media + no args + usingEqStrings(key) + return type - the same pattern the
  * downloader uses for video_dash_manifest), resolved lazily and cached. Size = HEAD Content-Length
  * of the URL the downloader would save.
+ *
+ * <p>Lazy resolution is main-thread guarded ({@link LazyScanGuard}): {@link #show} already
+ * builds on the downloader executor, so the normal path resolves there, but a cache miss
+ * on the main thread now kicks a background resolve and returns null for that tap instead
+ * of scanning inline - and never marks the key missing for a skipped attempt. The sweep
+ * pre-resolves the same keys on its background thread via {@link #preResolveGetters()}
+ * when the feature is on, so the runtime cache is normally warm already.
  */
-final class MediaInfo {
+public final class MediaInfo {
 
-    private static final String MEDIA = "com.instagram.feed.media.Media";
     private static final Map<String, Method> GETTERS = new ConcurrentHashMap<>();
     private static final Map<String, Boolean> MISSING = new ConcurrentHashMap<>();
+    /** Per-key dedupe for background kicks from {@link #get}; cleared when the kick finishes. */
+    private static final Map<String, AtomicBoolean> KICKED = new ConcurrentHashMap<>();
+
+    /** The getter keys {@link #build} reads, with their return types - the pre-resolve list. */
+    private static final Map<String, Class<?>> GETTER_SPECS = Map.of(
+            "media_type", Integer.class,
+            "original_width", Integer.class,
+            "original_height", Integer.class,
+            "video_duration", Double.class,
+            "video_codec", String.class,
+            "has_audio", Boolean.class);
 
     private MediaInfo() {}
 
     static void show(Context ctx, Object media, Object clickHandler) {
-        ModuleLog.line("(IE|MediaInfo) requested for " + (media == null ? "null" : media.getClass().getName()));
+        ModuleLog.line("(InstaEclipse | MediaInfo) requested for " + (media == null ? "null" : media.getClass().getName()));
         FeedVideoDownloadHook.executor.submit(() -> {
             String text;
             String[] mediaUrl = new String[1];
@@ -55,7 +76,7 @@ final class MediaInfo {
                 text = build(ctx, media, clickHandler, mediaUrl);
             } catch (Throwable t) {
                 text = String.valueOf(t);
-                ModuleLog.line("(IE|MediaInfo) ❌ " + t);
+                ModuleLog.line("(InstaEclipse | MediaInfo) ❌ " + t);
             }
             final String body = text;
             FeedVideoDownloadHook.mainHandler.post(() -> {
@@ -63,7 +84,7 @@ final class MediaInfo {
                     // The menu's context may belong to a sheet that has closed by now; show on the
                     // Activity under it (a post opened from a profile has its own, above the main one).
                     Context host = ps.reso.instaeclipse.mods.ui.UIHookManager.dialogHost(ctx);
-                    ModuleLog.line("(IE|MediaInfo) showing (" + body.length() + " chars) on " + host.getClass().getSimpleName());
+                    ModuleLog.line("(InstaEclipse | MediaInfo) showing (" + body.length() + " chars) on " + host.getClass().getSimpleName());
                     ps.reso.instaeclipse.utils.dialog.IeDialog dlg = new ps.reso.instaeclipse.utils.dialog.IeDialog(host)
                             .title(I18n.t(ctx, R.string.ig_media_info_title));
                     // one rounded "label · value" card per line
@@ -104,7 +125,7 @@ final class MediaInfo {
                     dlg.primary(I18n.t(ctx, R.string.ig_dialog_ok), null);
                     dlg.show();
                 } catch (Throwable t) {
-                    ModuleLog.line("(IE|MediaInfo) dialog: " + t);
+                    ModuleLog.line("(InstaEclipse | MediaInfo) dialog: " + t);
                 }
             });
         });
@@ -122,7 +143,7 @@ final class MediaInfo {
             if (!(host instanceof android.app.Activity)) chooser.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
             host.startActivity(chooser);
         } catch (Throwable t) {
-            ModuleLog.line("(IE|MediaInfo) open with: " + t);
+            ModuleLog.line("(InstaEclipse | MediaInfo) open with: " + t);
         }
     }
 
@@ -197,6 +218,14 @@ final class MediaInfo {
         return m.find() ? m.group(1) : null;
     }
 
+    /** A field's value as {@code rt}; whole numbers and decimals stand in for each other. */
+    static Object coerce(Object v, Class<?> rt) {
+        if (v == null || rt.isInstance(v)) return v;
+        if (v instanceof Number n && rt == Integer.class) return n.intValue();
+        if (v instanceof Number n && rt == Double.class) return n.doubleValue();
+        return null;
+    }
+
     private static long headSize(String url) {
         HttpURLConnection c = null;
         try {
@@ -213,29 +242,98 @@ final class MediaInfo {
     }
 
     private static Object get(Object media, String key, Class<?> rt) {
-        if (media == null || MISSING.containsKey(key)) return null;
+        if (media == null) return null;
+        // 458+: the typed getters are gone, the model answers by field name
+        Object byName = coerce(IgModels.read(media, key), rt);
+        if (byName != null) return byName;
+        if (MISSING.containsKey(key)) return null;
         try {
             Method m = GETTERS.get(key);
             if (m == null) {
                 m = DexKitCache.isCacheValid() ? DexKitCache.loadMethod("MediaInfo_" + key, Module.hostClassLoader) : null;
-                if (m == null) {
-                    DexKitBridge bridge = Module.dexKitBridge;
-                    List<MethodData> found = bridge == null ? List.of() : DexKitQueryCache.findMethod(bridge, FindMethod.create()
-                            .matcher(MethodMatcher.create().declaredClass(MEDIA).paramCount(0)
-                                    .usingEqStrings(List.of(key)).returnType(rt.getName())));
-                    if (found.size() != 1) {
-                        MISSING.put(key, true);
-                        return null;
-                    }
-                    m = found.get(0).getMethodInstance(Module.hostClassLoader);
-                    DexKitCache.saveMethod("MediaInfo_" + key, m);
+                if (m != null) {
+                    m.setAccessible(true);
+                    GETTERS.put(key, m);
+                } else {
+                    // DexKit scan needed - never on the main thread (LazyScanGuard):
+                    // a main-thread miss kicks resolveGetter onto the downloader
+                    // executor (the same one show() builds on) and returns null for
+                    // this tap, without marking the key missing.
+                    AtomicBoolean kicked = KICKED.computeIfAbsent(key, k -> new AtomicBoolean());
+                    LazyScanGuard.Decision decision = LazyScanGuard.gate(
+                            FeatureFlags.offerMediaInfo, LazyScanGuard.isMainThread(), kicked,
+                            () -> FeedVideoDownloadHook.executor.submit(() -> {
+                                try {
+                                    resolveGetter(key, rt);
+                                } catch (Throwable ignored) {
+                                    // next tap retries via the gate
+                                } finally {
+                                    kicked.set(false);
+                                }
+                            }));
+                    if (decision != LazyScanGuard.Decision.RUN_INLINE) return null;
+                    m = resolveGetter(key, rt);
                 }
-                m.setAccessible(true);
-                GETTERS.put(key, m);
             }
+            if (m == null) return null;
             return m.getDeclaringClass().isInstance(media) ? m.invoke(media) : null;
         } catch (Throwable t) {
             return null;
+        }
+    }
+
+    /**
+     * Resolves one getter (persisted cache, then one DexKit scan), shared by the inline
+     * background path, the main-thread kick and the sweep pre-resolve. A completed scan
+     * that did not yield exactly one method marks the key missing for this process; a
+     * null bridge marks nothing, so a later attempt can still succeed.
+     */
+    private static Method resolveGetter(String key, Class<?> rt) {
+        Method m = GETTERS.get(key);
+        if (m != null || MISSING.containsKey(key)) return m;
+        m = DexKitCache.isCacheValid() ? DexKitCache.loadMethod("MediaInfo_" + key, Module.hostClassLoader) : null;
+        if (m == null) {
+            DexKitBridge bridge = Module.dexKitBridge;
+            if (bridge == null) return null;
+            try {
+                List<MethodData> found = DexKitQueryCache.findMethod(bridge, FindMethod.create()
+                        .matcher(MethodMatcher.create().declaredClass(IgModels.mediaClassName()).paramCount(0)
+                                .usingEqStrings(List.of(key)).returnType(rt.getName())));
+                if (found.size() != 1) {
+                    MISSING.put(key, true);
+                    return null;
+                }
+                m = found.get(0).getMethodInstance(Module.hostClassLoader);
+            } catch (Throwable t) {
+                // Transient (bridge/class-loader hiccup): mark nothing, next attempt retries.
+                ModuleLog.line("(InstaEclipse | MediaInfo) resolve " + key + ": " + t);
+                return null;
+            }
+            DexKitCache.saveMethod("MediaInfo_" + key, m);
+        }
+        m.setAccessible(true);
+        GETTERS.put(key, m);
+        return m;
+    }
+
+    /**
+     * Sweep pre-resolve: warms every getter {@link #build} needs on the sweep's
+     * background thread, so a later tap finds the cache filled. Follows the #68
+     * cold-gate shape - with the feature off this returns at once and pays no scan;
+     * with it on, warm entries are cheap persisted-cache reads and only true misses
+     * scan. Called from Module's sweep (background thread only).
+     */
+    public static void preResolveGetters() {
+        if (!FeatureFlags.offerMediaInfo) return;
+        if (Module.dexKitBridge == null) return;
+        for (Map.Entry<String, Class<?>> spec : GETTER_SPECS.entrySet()) {
+            String key = spec.getKey();
+            if (GETTERS.containsKey(key) || MISSING.containsKey(key)) continue;
+            try {
+                resolveGetter(key, spec.getValue());
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | MediaInfo) ❌ pre-resolve " + key + ": " + t);
+            }
         }
     }
 }

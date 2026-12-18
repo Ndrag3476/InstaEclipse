@@ -1,37 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Help tab redesign (0.8) -->
-    <string name="help_get_help_title">Obtener ayuda</string>
-    <string name="help_get_help_body">¿Encontraste un error o algo dejó de funcionar? Abre un issue en GitHub o pregunta a la comunidad en Telegram.</string>
-    <string name="help_github_issues">GitHub</string>
-    <string name="help_about">Acerca de</string>
-    <string name="help_version">Versión %1$s</string>
-    <string name="help_source_code">Código fuente en GitHub</string>
-    <string name="help_faq_expand">Mostrar respuesta</string>
-    <string name="help_faq_collapse">Ocultar respuesta</string>
-    <string name="help_vector_title">Vector (JingMatrix)</string>
-    <string name="help_vector_sub">¿Con root? Usa esta versión</string>
-    <string name="help_lspatch_title">LSPatch (JingMatrix)</string>
-    <string name="help_lspatch_sub">¿Sin root? Instala esto</string>
-    <string name="help_lspatch_guide">Sigue la guía de instalación</string>
-
-    <!-- No-root Instagram patcher -->
-    <string name="patch_title">Parchear Instagram (sin root)</string>
-    <string name="patch_intro">Parchea tu Instagram para que InstaEclipse cargue sin root, conservando la firma original de Instagram.</string>
-    <string name="patch_integrity_note">Esto no evita Play Integrity.</string>
-    <string name="patch_choose_apk">Elegir APK de Instagram</string>
-    <string name="patch_no_selection">Aún no se eligió ningún APK.</string>
-    <string name="patch_selected">%1$d archivo(s): %2$s</string>
-    <string name="patch_run">Parchear e instalar</string>
-    <string name="patch_need_apk">Elige primero al menos un APK de Instagram.</string>
-    <string name="patch_log_label">Progreso</string>
-    <string name="patch_log_empty">Los pasos aparecerán aquí.</string>
-    <string name="patch_failed">Error al parchear: %1$s</string>
-    <string name="patch_install_success">Instagram instalado.</string>
-    <string name="patch_install_failed">Error al instalar: %1$s</string>
-    <string name="patch_step_copy">Copiando los APK elegidos</string>
-    <string name="patch_step_unbundle">Descomprimiendo %1$s</string>
-    <string name="patch_step_install">Iniciando el instalador</string>
-    <string name="patch_step_done">Listo. Confirma la instalación cuando se te pida.</string>
-    <string name="patch_err_no_apk">No se encontró ningún APK en la selección.</string>
 </resources>

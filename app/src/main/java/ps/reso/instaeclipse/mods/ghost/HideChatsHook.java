@@ -18,8 +18,8 @@ import org.luckypray.dexkit.result.MethodData;
 import java.lang.reflect.Field;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.mods.ui.utils.LifecycleHookUtil;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
@@ -50,7 +50,7 @@ public class HideChatsHook {
     static String resolveThreadId(Activity activity) {
         try {
             // 0. The resumed thread fragment's DirectThreadKey (works for threads hosted in
-            //    InstagramMainActivity as well as ModalActivity — issue #254).
+            //    InstagramMainActivity as well as ModalActivity - issue #254).
             String tracked = CurrentThreadTracker.currentThreadId();
             if (tracked != null) return tracked;
             // 1. Intent extras (thread key usually passed here); depth 4.
@@ -86,7 +86,7 @@ public class HideChatsHook {
         }
         try {
             for (Class<?> c = obj.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+                for (Field f : c.getDeclaredFields()) {
                     if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                     f.setAccessible(true);
                     Object v;
@@ -104,7 +104,7 @@ public class HideChatsHook {
     private static String firstStringField(Object o) {
         if (o == null) return null;
         try {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(o.getClass())) {
+            for (Field f : o.getClass().getDeclaredFields()) {
                 if (f.getType() != String.class) continue;
                 f.setAccessible(true);
                 Object v = f.get(o);

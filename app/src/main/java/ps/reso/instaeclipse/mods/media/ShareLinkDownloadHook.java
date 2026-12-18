@@ -14,9 +14,9 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.core.JitGuard;
 import ps.reso.instaeclipse.utils.i18n.I18n;
@@ -26,14 +26,13 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * Download a post/reel from a link shared to InstaEclipse in another app (#236).
  *
  * The companion app's share target ({@code ShareDownloadActivity}) opens the link in Instagram
- * with {@link #EXTRA}. Once Instagram loads the post into its session MediaCache, the media is
- * saved with the module's downloader and Instagram is backgrounded, so the user lands back in
- * the app they shared from. (A silent fetch without the UI would need the module's own
- * authenticated API calls.)
+ * with {@link #EXTRA}. Here, once Instagram has loaded that post into its session MediaCache, its
+ * media is saved with the module's downloader and Instagram is sent to the background, so the
+ * user lands back in the app they shared from. (A silent fetch without the UI would need the
+ * module to make authenticated API calls of its own.)
  */
 public class ShareLinkDownloadHook {
-    public static final String EXTRA = "ps.reso.instaeclipse.SHARE_DOWNLOAD";
-    private static final String TAG = "(IE|ShareDL) ";
+    private static final String TAG = "(InstaEclipse | ShareDL) ";
     private static final Pattern SHORTCODE = Pattern.compile("/(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)");
     private static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
     private static final long TIMEOUT_MS = 25_000, STEP_MS = 500;
@@ -44,7 +43,7 @@ public class ShareLinkDownloadHook {
     private static String pendingPk;
 
     public void install(ClassLoader cl) {
-        // UserSession is built once per login/restore (cold, unlike MediaCache lookups).
+        // The session: UserSession is built once per login/restore (cold, unlike MediaCache lookups).
         try {
             XposedBridge.hookAllConstructors(XposedHelpers.findClass("com.instagram.common.session.UserSession", cl), new XC_MethodHook() {
                 @Override
@@ -60,8 +59,13 @@ public class ShareLinkDownloadHook {
             protected void afterHookedMethod(MethodHookParam param) { JitGuard.tick(param.method);
                 Activity a = (Activity) param.thisObject;
                 Intent i = param.args.length > 0 && param.args[0] instanceof Intent in ? in : a.getIntent();
-                if (i == null || !i.getBooleanExtra(EXTRA, false)) return;
-                i.removeExtra(EXTRA); // once (not again on recreation)
+                if (i == null || !i.hasExtra(ps.reso.instaeclipse.share.ShareProof.EXTRA)) return;
+                boolean fromCompanion = ps.reso.instaeclipse.share.ShareProof.isFromCompanion(a, i);
+                i.removeExtra(ps.reso.instaeclipse.share.ShareProof.EXTRA); // once (not again on recreation)
+                if (!fromCompanion) {
+                    ModuleLog.line(TAG + "⚠️ ignored a share-download request that didn't come from the companion");
+                    return;
+                }
                 start(a, i.getData());
             }
         };
@@ -76,7 +80,7 @@ public class ShareLinkDownloadHook {
 
     private static void start(Activity a, Uri uri) {
         String pk = uri != null ? pkFromLink(uri.toString()) : null;
-        ModuleLog.line(TAG + "link=" + uri + " pk=" + pk);
+        ModuleLog.line(TAG + "link=" + ps.reso.instaeclipse.utils.log.LogRedact.url(uri) + " pk=" + ps.reso.instaeclipse.utils.log.LogRedact.id(pk));
         if (pk == null) {
             toast(a, I18n.t(a, R.string.ig_share_dl_not_found));
             return;
@@ -103,7 +107,7 @@ public class ShareLinkDownloadHook {
                     FeedVideoDownloadHook.mainHandler.postDelayed(this, STEP_MS);
                 } else {
                     pendingPk = null;
-                    ModuleLog.line(TAG + "timed out pk=" + pk);
+                    ModuleLog.line(TAG + "timed out pk=" + ps.reso.instaeclipse.utils.log.LogRedact.id(pk));
                     toast(app, I18n.t(app, R.string.ig_share_dl_not_found));
                 }
             }
@@ -151,7 +155,7 @@ public class ShareLinkDownloadHook {
             try {
                 Class<?> cache = s.getClass().getClassLoader().loadClass("com.instagram.feed.media.MediaCache");
                 Object mc = cache.getMethod("getInstance", s.getClass()).invoke(null, s);
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cache)) {
+                for (Field f : cache.getDeclaredFields()) {
                     if (!Map.class.isAssignableFrom(f.getType())) continue;
                     f.setAccessible(true);
                     Map<?, ?> map = (Map<?, ?>) f.get(mc);
@@ -172,7 +176,7 @@ public class ShareLinkDownloadHook {
         FeedVideoDownloadHook.executor.submit(() -> {
             try {
                 List<String> urls = FeedVideoDownloadHook.extractAllUrlsFromMedia(ctx, media);
-                ModuleLog.line(TAG + "pk=" + pk + " urls=" + (urls == null ? 0 : urls.size()));
+                ModuleLog.line(TAG + "pk=" + ps.reso.instaeclipse.utils.log.LogRedact.id(pk) + " urls=" + (urls == null ? 0 : urls.size()));
                 if (urls == null || urls.isEmpty()) {
                     toast(ctx, I18n.t(ctx, R.string.ig_share_dl_not_found));
                     return;

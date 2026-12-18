@@ -1,6 +1,7 @@
 package ps.reso.instaeclipse.mods.misc;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
-import ps.reso.instaeclipse.xposedcompat.AndroidAppHelper;
+import ps.reso.instaeclipse.compat.AndroidAppHelper;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -28,16 +29,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
+import ps.reso.instaeclipse.utils.core.IgModels;
 import ps.reso.instaeclipse.utils.dialog.IeDialog;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Story link stickers: when the open story has link stickers, the story ⋯ menu gets
@@ -51,13 +52,24 @@ public class StoryLinksHook {
 
     private static final String[] KEYS = {"story_link_stickers", "story_cta"};
     private static final List<Method> getters = new ArrayList<>();
+    /** IG 458+: typed getters are gone; read KEYS through the Media field accessor. */
+    private static volatile boolean hashed;
+    /** Fields that hold link stickers' URLs (or the sub-object with them) on Pando-backed models. */
+    private static final String[] URL_KEYS = {"story_link", "url", "display_url", "link", "web_uri", "cta_url"};
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     public void install(DexKitBridge bridge, ClassLoader classLoader) {
+        IgModels.ensure(bridge, classLoader);
         resolveGetters(bridge, classLoader);
         if (getters.isEmpty()) {
-            ModuleLog.line("(IE|StoryLinks) ❌ link getters not found");
-            return;
+            Class<?> mediaClass = IgModels.mediaClass(classLoader);
+            hashed = mediaClass != null && IgModels.accessor(mediaClass) != null;
+            if (!hashed) {
+                ModuleLog.line("(InstaEclipse | StoryLinks) ❌ link getters not found");
+                FeatureStatusTracker.setMissing("StoryLinks");
+                return;
+            }
+            ModuleLog.line("(InstaEclipse | StoryLinks) ✅ link stickers via hashed accessor");
         }
         installButtonHook(bridge, classLoader);
         installClickHook(bridge, classLoader);
@@ -79,7 +91,7 @@ public class StoryLinksHook {
             try {
                 List<MethodData> found = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                         .matcher(MethodMatcher.create()
-                                .declaredClass("com.instagram.feed.media.Media")
+                                .declaredClass(IgModels.mediaClassName())
                                 .paramCount(0)
                                 .usingEqStrings(List.of(key))));
                 for (MethodData md : found) {
@@ -91,7 +103,8 @@ public class StoryLinksHook {
                     break;
                 }
             } catch (Throwable t) {
-                ModuleLog.line("(IE|StoryLinks) getter " + key + ": " + t);
+                ModuleLog.line("(InstaEclipse | StoryLinks) getter " + key + ": " + t);
+                FeatureStatusTracker.lookupFailed();
             }
         }
         if (!getters.isEmpty()) DexKitCache.saveMethods("StoryLinkGetters", getters);
@@ -109,11 +122,11 @@ public class StoryLinksHook {
                 builders = new ArrayList<>(
                         ps.reso.instaeclipse.mods.media.StoryDownloadHook.storyOptionBuilders(methods, classLoader));
             } catch (Throwable t) {
-                ModuleLog.line("(IE|StoryLinks) ❌ builder DexKit: " + t);
+                ModuleLog.line("(InstaEclipse | StoryLinks) ❌ builder DexKit: " + t);
             }
         }
         if (builders == null || builders.isEmpty()) {
-            ModuleLog.line("(IE|StoryLinks) ❌ builder not found");
+            ModuleLog.line("(InstaEclipse | StoryLinks) ❌ builder not found");
             return;
         }
 
@@ -134,7 +147,7 @@ public class StoryLinksHook {
                     extended[original.length] = label;
                     param.setResult(extended);
                 } catch (Throwable t) {
-                    ModuleLog.line("(IE|StoryLinks) builder: " + t);
+                    ModuleLog.line("(InstaEclipse | StoryLinks) builder: " + t);
                 }
             }
         };
@@ -142,7 +155,7 @@ public class StoryLinksHook {
         for (Method m : builders) {
             try { XposedBridge.hookMethod(m, hook); hooked++; } catch (Throwable ignored) {}
         }
-        ModuleLog.line("(IE|StoryLinks) ✅ button hook on " + hooked + " builder(s)");
+        ModuleLog.line("(InstaEclipse | StoryLinks) ✅ button hook on " + hooked + " builder(s)");
     }
 
     // ── Hook 2: handle the tap ───────────────────────────────────────────────
@@ -150,7 +163,7 @@ public class StoryLinksHook {
     private void installClickHook(DexKitBridge bridge, ClassLoader classLoader) {
         List<Method> dispatchers = ps.reso.instaeclipse.mods.media.StoryDownloadHook.storyClickDispatchers(bridge, classLoader);
         if (dispatchers.isEmpty()) {
-            ModuleLog.line("(IE|StoryLinks) ❌ click handler not found");
+            ModuleLog.line("(InstaEclipse | StoryLinks) ❌ click handler not found");
             return;
         }
         try {
@@ -183,14 +196,14 @@ public class StoryLinksHook {
                             else showLinks(c, links);
                         });
                     } catch (Throwable t) {
-                        ModuleLog.line("(IE|StoryLinks) click: " + t);
+                        ModuleLog.line("(InstaEclipse | StoryLinks) click: " + t);
                     }
                 }
             };
             for (Method m : dispatchers) XposedBridge.hookMethod(m, clickHook);
-            ModuleLog.line("(IE|StoryLinks) ✅ click hook installed");
+            ModuleLog.line("(InstaEclipse | StoryLinks) ✅ click hook installed");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|StoryLinks) ❌ click hook: " + t);
+            ModuleLog.line("(InstaEclipse | StoryLinks) ❌ click hook: " + t);
         }
     }
 
@@ -216,6 +229,14 @@ public class StoryLinksHook {
                         collectUrls(sticker, 0, out, Collections.newSetFromMap(new IdentityHashMap<>()));
             } catch (Throwable ignored) {}
         }
+        if (getters.isEmpty() && hashed) {
+            for (String key : KEYS) {
+                List<?> list = IgModels.readList(media, key);
+                if (list == null) continue;
+                for (Object sticker : list)
+                    collectUrls(sticker, 0, out, Collections.newSetFromMap(new IdentityHashMap<>()));
+            }
+        }
         return new ArrayList<>(out);
     }
 
@@ -228,6 +249,9 @@ public class StoryLinksHook {
         }
         if (o instanceof Number || o instanceof Boolean || o.getClass().isPrimitive() || o.getClass().isEnum()) return;
         if (!seen.add(o)) return;
+        if (IgModels.readable(o)) {
+            for (String k : URL_KEYS) collectUrls(IgModels.read(o, k), depth + 1, out, seen);
+        }
         if (o instanceof Map<?, ?> m) {
             for (Object v : m.values()) collectUrls(v, depth + 1, out, seen);
             return;
@@ -239,7 +263,7 @@ public class StoryLinksHook {
         String n = o.getClass().getName();
         if (!n.startsWith("com.instagram.") && !n.startsWith("X.") && !n.startsWith("com.facebook.")) return;
         for (Class<?> cls = o.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+            for (Field f : cls.getDeclaredFields()) {
                 if (f.getType().isPrimitive() || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                 try {
                     f.setAccessible(true);
@@ -324,7 +348,7 @@ public class StoryLinksHook {
                     () -> copy(ctx, String.join("\n", links), I18n.t(ctx, R.string.ig_toast_links_copied)));
             dlg.show();
         } catch (Throwable t) {
-            ModuleLog.line("(IE|StoryLinks) dialog: " + t);
+            ModuleLog.line("(InstaEclipse | StoryLinks) dialog: " + t);
         }
     }
 }

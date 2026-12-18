@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">Выкл.</string>
+    <string name="ig_minutes">%1$d мин</string>
+    <string name="ig_focus_schedule">Расписание фокуса</string>
+    <string name="ig_focus_schedule_desc">В это время работают только сообщения. Пока оно действует, изменить его нельзя.</string>
+    <string name="ig_focus_schedule_until">Только сообщения до %1$s</string>
+    <string name="ig_focus_schedule_from">С</string>
+    <string name="ig_focus_schedule_to">До</string>
+    <string name="ig_focus_schedule_invalid">Выберите хотя бы один день и два разных времени</string>
+    <string name="ig_reels_limit">Лимит Reels</string>
+    <string name="ig_reels_break">Длина перерыва</string>
+    <string name="ig_reels_break_title">Пора сделать перерыв</string>
+    <string name="ig_reels_break_message">Вы достигли лимита Reels. Они снова откроются через %1$s.</string>
+    <string name="ig_reels_break_back">Reels снова откроются через %1$s</string>
+    <string name="ig_export_media_missing">Не удалось сохранить этот файл</string>
+    <string name="ig_export_media_partly">Сохранено файлов: %1$d, не удалось: %2$d</string>
+    <string name="ig_reels_limit_by_count">Лимит по количеству</string>
+    <string name="ig_reels_limit_by_time">Лимит по времени</string>
+    <string name="ig_reels_limit_count_label">Количество Reels</string>
+    <string name="ig_reels_limit_time_label">Время просмотра</string>
+    <string name="ig_minutes_unit">минуты</string>
+    <string name="ig_edge_to_edge">От края до края (перезапустите Instagram)</string>
+</resources>

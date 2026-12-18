@@ -53,8 +53,8 @@ import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.ghost.CurrentThreadTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 
 /**
  * Voice messages of a chat (#307): a "Voice messages" row on the chat details page (and the module's
@@ -72,7 +72,7 @@ import ps.reso.instaeclipse.xposedcompat.XposedBridge;
  */
 public class VoiceMessagesHook {
 
-    private static final String TAG = "(IE|VoiceList) ";
+    private static final String TAG = "(InstaEclipse | VoiceList) ";
     private static final String ROW_TAG = "ie_voice_messages_row";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
@@ -102,13 +102,13 @@ public class VoiceMessagesHook {
                     if (fragmentBase.isAssignableFrom(c)) { page = c; break; }
                 } catch (Throwable ignored) {}
             }
-            if (page == null) { ModuleLog.line(TAG + "❌ chat details page not found (header menu only)"); return; }
+            if (page == null) { ModuleLog.line(TAG + "❌ chat details page not found (header menu only)"); unavailable(); return; }
             Method onViewCreated = null;
             for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(page)) {
                 Class<?>[] p = m.getParameterTypes();
                 if (m.getName().equals("onViewCreated") && p.length == 2 && p[0] == View.class && p[1] == Bundle.class) onViewCreated = m;
             }
-            if (onViewCreated == null) { ModuleLog.line(TAG + "❌ " + page.getName() + ".onViewCreated not found"); return; }
+            if (onViewCreated == null) { ModuleLog.line(TAG + "❌ " + page.getName() + ".onViewCreated not found"); unavailable(); return; }
             XposedBridge.hookMethod(onViewCreated, new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam param) {
                     ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
@@ -130,7 +130,13 @@ public class VoiceMessagesHook {
             ModuleLog.line(TAG + "✅ chat details page " + page.getName());
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
+            FeatureStatusTracker.setBroken("VoiceMessagesList", String.valueOf(t));
         }
+    }
+
+    private static void unavailable() {
+        // The thread header menu still opens the list, so the switch stays usable.
+        FeatureStatusTracker.setBroken("VoiceMessagesList", "the chat details page was not found in this Instagram version");
     }
 
     // ── entry points ─────────────────────────────────────────────────────────
@@ -220,7 +226,7 @@ public class VoiceMessagesHook {
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             if (index >= 0) parent.addView(row, index, lp); else parent.addView(row, lp);
-            ModuleLog.line(TAG + "✅ row added (thread=" + threadId + " fallback=" + fallbackId + ")");
+            ModuleLog.line(TAG + "✅ row added (thread=" + ps.reso.instaeclipse.utils.log.LogRedact.id(threadId) + " fallback=" + ps.reso.instaeclipse.utils.log.LogRedact.id(fallbackId) + ")");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ inject row: " + t);
         }
@@ -256,7 +262,7 @@ public class VoiceMessagesHook {
                     }
                     Collections.reverse(voices); // newest first
                 }
-                ModuleLog.line(TAG + "list thread=" + threadId + " fallback=" + fallbackId + " store=" + (store != null)
+                ModuleLog.line(TAG + "list thread=" + ps.reso.instaeclipse.utils.log.LogRedact.id(threadId) + " fallback=" + ps.reso.instaeclipse.utils.log.LogRedact.id(fallbackId) + " store=" + (store != null)
                         + " voices=" + (voices != null ? voices.size() : -1));
             } catch (Throwable t) {
                 ModuleLog.line(TAG + "⚠️ list: " + t);

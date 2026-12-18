@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug and preview (tester) builds only: the launcher says which build this is. Set here and not as another app_name,
+     because every language has its own app_name and would win over it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:label="@string/app_label_debug"
+        tools:replace="android:label" />
+</manifest>

@@ -5,8 +5,8 @@ import android.content.Intent;
 
 import java.lang.reflect.Method;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
@@ -50,20 +50,20 @@ public class StartupTabHook {
         XC_MethodHook hook = new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                if (FeatureFlags.startupTab.isEmpty() || !(param.args[0] instanceof Activity)) return;
+                if (ps.reso.instaeclipse.utils.feature.FocusSchedule.startupTab().isEmpty() || !(param.args[0] instanceof Activity)) return;
                 if (param.args.length > 1 && param.args[1] != null) return; // recreated: keep the user's tab
                 Activity activity = (Activity) param.args[0];
                 if (!isMainActivity(activity)) return;
                 Intent intent = activity.getIntent();
                 if (intent == null || intent.hasExtra(EXTRA) || intent.hasExtra(ENTRANCE_EXTRA)) return;
                 if (!Intent.ACTION_MAIN.equals(intent.getAction())) return; // deep links pick their own tab
-                intent.putExtra(EXTRA, FeatureFlags.startupTab);
-                intent.putExtra(ENTRANCE_EXTRA, FeatureFlags.startupTab);
+                intent.putExtra(EXTRA, ps.reso.instaeclipse.utils.feature.FocusSchedule.startupTab());
+                intent.putExtra(ENTRANCE_EXTRA, ps.reso.instaeclipse.utils.feature.FocusSchedule.startupTab());
                 intent.putExtra(MARK, true);
             }
         };
         int hooked = 0;
-        for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(android.app.Instrumentation.class)) {
+        for (Method m : android.app.Instrumentation.class.getDeclaredMethods()) {
             if (m.getName().equals("callActivityOnCreate")) {
                 XposedBridge.hookMethod(m, hook);
                 hooked++;
@@ -82,7 +82,7 @@ public class StartupTabHook {
                     new XC_MethodHook() {
                         @Override
                         protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                            if (FeatureFlags.startupTab.isEmpty()) return;
+                            if (ps.reso.instaeclipse.utils.feature.FocusSchedule.startupTab().isEmpty()) return;
                             if (coldStart.contains(param.args[0]) && ((Intent) param.thisObject).hasExtra(MARK)) {
                                 param.setResult(false);
                             }
@@ -93,18 +93,18 @@ public class StartupTabHook {
         }
         // The extras can be read while the tab controller is still null, so the pick is dropped;
         // switch tabs through the controller once the activity first resumes.
-        for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(android.app.Instrumentation.class)) {
+        for (Method m : android.app.Instrumentation.class.getDeclaredMethods()) {
             if (!m.getName().equals("callActivityOnResume")) continue;
             XposedBridge.hookMethod(m, new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                    if (FeatureFlags.startupTab.isEmpty() || !(param.args[0] instanceof Activity)) return;
+                    if (ps.reso.instaeclipse.utils.feature.FocusSchedule.startupTab().isEmpty() || !(param.args[0] instanceof Activity)) return;
                     Activity activity = (Activity) param.args[0];
                     if (!isMainActivity(activity)) return;
                     Intent intent = activity.getIntent();
                     if (intent == null || !intent.hasExtra(MARK) || intent.hasExtra(APPLIED)) return;
                     intent.putExtra(APPLIED, true);
-                    String tab = FeatureFlags.startupTab;
+                    String tab = ps.reso.instaeclipse.utils.feature.FocusSchedule.startupTab();
                     activity.getWindow().getDecorView().post(() -> switchTab(activity, tab));
                 }
             });
@@ -121,10 +121,10 @@ public class StartupTabHook {
     @SuppressWarnings({"unchecked", "rawtypes"})
     static void switchTab(Activity activity, String tab) {
         for (Class<?> c = activity.getClass(); c != null && c != Activity.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                 Class<?> type = f.getType();
                 if (type.isPrimitive() || type.getName().startsWith("android.") || type.getName().startsWith("java.")) continue;
-                for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(type)) {
+                for (Method m : type.getDeclaredMethods()) {
                     Class<?>[] p = m.getParameterTypes();
                     if (m.getReturnType() != void.class || p.length != 3 || !p[0].isEnum()
                             || p[1] != String.class || p[2] != boolean.class) continue;

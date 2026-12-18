@@ -1,0 +1,334 @@
+package ps.reso.instaeclipse.ui.mediacenter;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.MediaController;
+import android.widget.TextView;
+import android.widget.VideoView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewpager2.widget.ViewPager2;
+
+import java.text.DateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import ps.reso.instaeclipse.R;
+import ps.reso.instaeclipse.mediacenter.MediaIndexDb;
+import ps.reso.instaeclipse.mediacenter.MediaItem;
+import ps.reso.instaeclipse.mediacenter.MediaName;
+import ps.reso.instaeclipse.ui.glass.Appearance;
+import ps.reso.instaeclipse.ui.glass.GlassDialogs;
+import ps.reso.instaeclipse.ui.kit.Ui;
+
+/** Full-screen viewer for the Media Center: swipe through files, play videos and audio, details below. */
+public final class MediaViewerActivity extends AppCompatActivity {
+
+    static final String EXTRA_AT = "at";
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    private List<MediaItem> items;
+    private ViewPager2 pager;
+    private TextView who, when, caption, counter;
+    private ImageButton favourite, openPost;
+    private VideoView playing;
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Appearance.wrapBase(base));
+    }
+
+    @Override
+    protected void onCreate(@Nullable Bundle state) {
+        Appearance.applyTheme(this);
+        super.onCreate(state);
+        items = new ArrayList<>(MediaCenterActivity.viewerItems);
+        if (items.isEmpty()) { finish(); return; }
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(Color.BLACK);
+        getWindow().setNavigationBarColor(Color.BLACK);
+        setContentView(build());
+        int at = Math.min(items.size() - 1, Math.max(0, getIntent().getIntExtra(EXTRA_AT, 0)));
+        pager.setCurrentItem(state != null ? state.getInt(EXTRA_AT, at) : at, false);
+        details(pager.getCurrentItem());
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        if (pager != null) out.putInt(EXTRA_AT, pager.getCurrentItem());
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (playing != null) playing.pause();
+    }
+
+    private View build() {
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+        pager = new ViewPager2(this);
+        pager.setAdapter(new Pages());
+        pager.setOffscreenPageLimit(1);
+        pager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override public void onPageSelected(int position) { details(position); playAt(position); }
+        });
+        root.addView(pager, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setBackgroundColor(0x66000000);
+        top.addView(button(R.drawable.m3_back, R.string.ui_back, this::finish));
+        counter = white(16);
+        top.addView(counter, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        openPost = button(R.drawable.ic_ui_instagram, R.string.mc_open_post, () -> {
+            String link = current().link();
+            if (link != null) MediaCenterActivity.openInInstagram(this, link);
+        });
+        top.addView(openPost);
+        top.addView(button(R.drawable.m3_share, R.string.mc_share, () -> MediaCenterActivity.share(this, Collections.singletonList(current()))));
+        favourite = button(R.drawable.ic_ui_heart, R.string.mc_favourite, this::toggleFavourite);
+        top.addView(favourite);
+        top.addView(button(R.drawable.ic_ui_delete, R.string.mc_delete, this::askDelete));
+        root.addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.VERTICAL);
+        bottom.setBackgroundColor(0x88000000);
+        bottom.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 12));
+        who = white(16);
+        when = white(13);
+        when.setAlpha(0.8f);
+        caption = white(14);
+        caption.setMaxLines(4);
+        caption.setEllipsize(TextUtils.TruncateAt.END);
+        caption.setOnClickListener(v -> caption.setMaxLines(caption.getMaxLines() == 4 ? 40 : 4));
+        bottom.addView(who);
+        bottom.addView(when);
+        bottom.addView(caption);
+        root.addView(bottom, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            top.setPadding(bars.left, bars.top, bars.right, 0);
+            bottom.setPadding(Ui.dp(this, 16) + bars.left, Ui.dp(this, 10), Ui.dp(this, 16) + bars.right, Ui.dp(this, 12) + bars.bottom);
+            return insets;
+        });
+        return root;
+    }
+
+    private TextView white(int sp) {
+        TextView t = new TextView(this);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(sp);
+        return t;
+    }
+
+    private ImageButton button(int icon, int label, Runnable r) {
+        ImageButton b = new ImageButton(this);
+        b.setImageResource(icon);
+        b.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        b.setBackgroundResource(R.drawable.ie_icon_ripple);
+        b.setContentDescription(getString(label));
+        b.setTooltipText(getString(label));
+        b.setOnClickListener(v -> r.run());
+        b.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
+        return b;
+    }
+
+    private MediaItem current() {
+        return items.get(Math.max(0, Math.min(items.size() - 1, pager.getCurrentItem())));
+    }
+
+    private void details(int position) {
+        if (position < 0 || position >= items.size()) return;
+        MediaItem it = items.get(position);
+        counter.setText((position + 1) + " / " + items.size());
+        String type = getString(MediaCenterActivity.typeLabel(it.source()));
+        String head = it.author != null ? "@" + it.author + " · " + type : type;
+        if (it.slides > 1) head += " · " + getString(R.string.mc_album, it.slide, it.slides);
+        who.setText(head);
+        DateFormat f = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
+        List<String> lines = new ArrayList<>();
+        long posted = it.takenAt > 0 ? it.takenAt : postedFromId(it.mediaId);
+        if (posted > 0) lines.add(getString(R.string.mc_posted, f.format(new Date(posted))));
+        lines.add(getString(R.string.mc_saved_on, f.format(new Date(it.savedAt))));
+        if (it.accountName != null) lines.add(getString(R.string.mc_downloaded_on, it.accountName));
+        when.setText(TextUtils.join(" · ", lines));
+        caption.setText(it.caption != null ? it.caption : "");
+        caption.setVisibility(it.caption != null && !it.caption.isEmpty() ? View.VISIBLE : View.GONE);
+        openPost.setVisibility(it.link() != null ? View.VISIBLE : View.GONE);
+        favourite.setImageResource(it.favourite ? R.drawable.ic_ui_heart_check : R.drawable.ic_ui_heart);
+        favourite.setContentDescription(getString(it.favourite ? R.string.mc_unfavourite : R.string.mc_favourite));
+    }
+
+    /**
+     * When the post date wasn't noted: Instagram media ids start with the time the media was made
+     * (milliseconds since 2011-08-24 21:07:01 UTC, shifted left by 23 bits).
+     */
+    static long postedFromId(String mediaId) {
+        if (mediaId == null) return 0;
+        try {
+            long pk = Long.parseLong(mediaId);
+            long t = (pk >>> 23) + 1314220021721L;
+            return t > 1314220021721L && t < System.currentTimeMillis() + 86_400_000L ? t : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private void toggleFavourite() {
+        MediaItem it = current();
+        it.favourite = !it.favourite;
+        boolean on = it.favourite;
+        details(pager.getCurrentItem());
+        IO.execute(() -> MediaIndexDb.get(this).setFavourite(Collections.singletonList(it.id), on));
+    }
+
+    private void askDelete() {
+        MediaItem it = current();
+        GlassDialogs.builder(this)
+                .setTitle(getString(R.string.mc_delete_title, 1))
+                .setMessage(R.string.mc_delete_text)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.mc_delete, (d, w) -> IO.execute(() -> {
+                    boolean ok = MediaFolders.delete(this, it);
+                    if (ok) MediaIndexDb.get(this).delete(Collections.singletonList(it.id));
+                    main.post(() -> {
+                        if (!ok) { Ui.toast(this, R.string.mc_cant_open); return; }
+                        MediaThumbs.forget(it);
+                        int at = items.indexOf(it);
+                        items.remove(it);
+                        if (items.isEmpty()) { finish(); return; }
+                        pager.getAdapter().notifyItemRemoved(at);
+                        details(pager.getCurrentItem());
+                    });
+                }))
+                .show();
+    }
+
+    private void playAt(int position) {
+        if (playing != null) { playing.pause(); playing = null; }
+        RecyclerView rv = (RecyclerView) pager.getChildAt(0);
+        RecyclerView.ViewHolder h = rv.findViewHolderForAdapterPosition(position);
+        if (h != null && h.itemView instanceof Page p && p.video != null) {
+            playing = p.video;
+            p.video.start();
+        }
+    }
+
+    private final class Pages extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        @Override public int getItemCount() { return items.size(); }
+        @Override public int getItemViewType(int position) {
+            MediaName.Kind k = items.get(position).kind();
+            return k == MediaName.Kind.VIDEO || k == MediaName.Kind.AUDIO ? 1 : 0;
+        }
+
+        @NonNull @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
+            Page p = new Page(MediaViewerActivity.this, type == 1);
+            p.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            return new RecyclerView.ViewHolder(p) { };
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int position) {
+            ((Page) h.itemView).bind(items.get(position), position == pager.getCurrentItem());
+        }
+
+        @Override
+        public void onViewRecycled(@NonNull RecyclerView.ViewHolder h) {
+            Page p = (Page) h.itemView;
+            if (p.video != null) p.video.stopPlayback();
+        }
+    }
+
+    private final class Page extends FrameLayout {
+        final ImageView image;
+        final VideoView video;
+        final TextView message;
+
+        Page(Context ctx, boolean playable) {
+            super(ctx);
+            image = new ImageView(ctx);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            addView(image, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            if (playable) {
+                video = new VideoView(ctx);
+                addView(video, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            } else video = null;
+            message = white(15);
+            message.setGravity(Gravity.CENTER);
+            message.setPadding(Ui.dp(ctx, 32), 0, Ui.dp(ctx, 32), 0);
+            addView(message, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        }
+
+        void bind(MediaItem it, boolean selected) {
+            message.setVisibility(GONE);
+            image.setImageDrawable(null);
+            Uri uri = MediaThumbs.readable(it);
+            if (uri == null) { message.setText(R.string.mc_cant_open); message.setVisibility(VISIBLE); return; }
+            if (video != null) {
+                if (it.kind() == MediaName.Kind.AUDIO) {
+                    image.setImageResource(R.drawable.ic_mic);
+                    image.setScaleType(ImageView.ScaleType.CENTER);
+                    image.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+                }
+                MediaController mc = new MediaController(getContext());
+                mc.setAnchorView(this);
+                video.setMediaController(mc);
+                video.setOnErrorListener((mp, what, extra) -> {
+                    message.setText(R.string.mc_no_player);
+                    message.setVisibility(VISIBLE);
+                    return true;
+                });
+                video.setOnPreparedListener(mp -> { mp.setLooping(it.kind() == MediaName.Kind.VIDEO); mc.show(2500); });
+                video.setVideoURI(uri);
+                if (selected) { playing = video; video.start(); }
+                return;
+            }
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            image.setImageTintList(null);
+            int max = Math.max(getResources().getDisplayMetrics().widthPixels, 1080);
+            String key = it.name;
+            setTag(key);
+            IO.execute(() -> {
+                Bitmap b = null;
+                try { b = MediaThumbs.decode(getContentResolver(), uri, max); } catch (Throwable ignored) { }
+                Bitmap got = b;
+                main.post(() -> {
+                    if (!key.equals(getTag())) return;
+                    if (got != null) image.setImageBitmap(got);
+                    else { message.setText(R.string.mc_cant_open); message.setVisibility(VISIBLE); }
+                });
+            });
+        }
+    }
+}

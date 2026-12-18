@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Appearance studio (Help tab, companion app only; never synced to Instagram). -->
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_palette_eclipse">Eclipse OLED</string>
+    <string name="appearance_palette_midnight">Midnight</string>
+    <string name="appearance_palette_forest">Forest</string>
+    <string name="appearance_palette_ocean">Ocean</string>
+    <string name="appearance_palette_porcelain">Porcelain</string>
+    <string name="appearance_palette_amber">Amber</string>
+    <string name="appearance_palette_slate">Slate</string>
+    <string name="appearance_palette_pastel">Pastel Dark</string>
+    <string name="appearance_palette_verdant">Verdant</string>
+    <string name="appearance_palette_violet">Violet</string>
+    <string name="appearance_palette_azure">Azure</string>
+    <string name="appearance_palette_emerald">Emerald</string>
+    <string name="appearance_palette_crimson">Crimson</string>
+    <string name="appearance_palette_rose">Rose</string>
+    <string name="appearance_palette_mauve">Mauve</string>
+    <string name="appearance_palette_teal">Teal</string>
+    <string name="theme_reset_confirm">Reset your custom colors to the default theme? This cannot be undone.</string>
+</resources>

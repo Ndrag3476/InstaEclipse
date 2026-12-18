@@ -43,16 +43,17 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Foreground service in the companion-app process that saves downloaded media to a
- * SAF (Storage Access Framework) folder.
+ * Foreground service that runs in the companion-app process and saves downloaded media
+ * to a SAF (Storage Access Framework) folder.
  *
  * <p>The companion app holds the persistable SAF permission for folders picked via
- * FeaturesFragment. The Xposed module (in Instagram's process) can't use that permission,
- * so it forwards the CDN URL(s) as plain string extras and the service downloads the media
- * itself — no file-descriptor passing across UIDs.
+ * FeaturesFragment.  The Xposed module (running in Instagram's process) cannot use
+ * that permission directly, so it forwards the CDN URL(s) to this service as plain
+ * string extras.  The service downloads the media itself - no file-descriptor passing
+ * across different UIDs is required.
  *
- * <p>Video+audio-separate streams are merged locally. Progress shows in a live-updating
- * foreground notification.
+ * <p>For video+audio-separate streams the service also handles the merge step locally.
+ * Download progress is reported via a live-updating foreground notification.
  */
 public class DownloadSaveService extends Service {
 
@@ -65,7 +66,7 @@ public class DownloadSaveService extends Service {
     private int latestStartId;
 
     private static final String CHANNEL_ID  = "ie_dl_save";
-    private static final int    NOTIF_ID    = 0x49455344; // "IESD" — ongoing progress
+    private static final int    NOTIF_ID    = 0x49455344; // "IESD" - ongoing progress
     private static final int    DONE_NOTIF_BASE = 0x49455345; // per-startId completion notifs
     private static final String CACHE_PREFS = "instaeclipse_cache";
     private static final String UA =
@@ -94,8 +95,13 @@ public class DownloadSaveService extends Service {
     public void onCreate() {
         super.onCreate();
         Logging.init(this, "instaeclipse_companion.log");
-        if (!FrameSessionCache.cleanupOrphans(getCacheDir()))
-            ModuleLog.line("(IE|Frame) Startup cache cleanup incomplete");
+        // Directory walk + deletes off the main thread; cleanupOrphans is synchronized and skips
+        // ACTIVE sessions, so running it behind queued jobs cannot delete a live frame session.
+        final File cacheDir = getCacheDir();
+        jobs.submit(() -> {
+            if (!FrameSessionCache.cleanupOrphans(cacheDir))
+                ModuleLog.line("(InstaEclipse | Frame) Startup cache cleanup incomplete");
+        });
         nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         ensureChannel();
     }
@@ -112,7 +118,14 @@ public class DownloadSaveService extends Service {
             if (cancellations.isEmpty()) stopSelfResult(latestStartId);
             return START_NOT_STICKY;
         }
-        startForeground(NOTIF_ID, buildProgressNotification("Starting…", 0, 0, true));
+        if (!enterForeground()) {
+            // Android 12+ refuses the start (background restriction) and Android 15+ refuses it
+            // once the daily dataSync budget is spent. Without this catch the whole companion
+            // process crashed; now the request fails visibly instead.
+            showToast(getString(R.string.ie_download_fgs_blocked));
+            if (cancellations.isEmpty()) stopSelfResult(latestStartId);
+            return START_NOT_STICKY;
+        }
 
         if (intent == null) { if (cancellations.isEmpty()) stopSelfResult(latestStartId); return START_NOT_STICKY; }
 
@@ -148,7 +161,9 @@ public class DownloadSaveService extends Service {
         String saveUri          = cache.getString("downloaderCustomUri", "");
         boolean usernameFolder  = cache.getBoolean("downloaderUsernameFolder", false);
 
-        if (saveUri.isEmpty()) {
+        if (saveUri.isEmpty() || !hasPersistedWriteGrant(saveUri)) {
+            // Also covers a folder restored from a backup / device transfer (the URI string is
+            // restored, the SAF grant is not) and a grant revoked in system settings.
             showToast(getString(R.string.ig_toast_no_download_folder));
             if (cancellations.isEmpty()) stopSelfResult(latestStartId);
             return START_NOT_STICKY;
@@ -159,6 +174,7 @@ public class DownloadSaveService extends Service {
         final String fMime  = mimeType, fUser = username, fSave = saveUri;
         final boolean fUF   = usernameFolder;
         final DownloadRequest captured = request;
+        final Intent original = intent;
         final DownloadEngine.Cancellation cancellation = new DownloadEngine.Cancellation();
         final String jobToken = UUID.randomUUID().toString();
         final int notificationId = jobToken.hashCode();
@@ -179,10 +195,10 @@ public class DownloadSaveService extends Service {
                         String verified = getString(result.lowerFallback ? R.string.ie_download_fallback_used
                                 : R.string.ie_download_verified, result.summary);
                         postDoneNotification(notificationId, verified, result.mime, saved);
-                        // The toast gets the short form ("1080p video"); the details stay in the log.
+                        // The toast gets the short form ("1080p video"); the details stay in the notification and log.
                         showToast(getString(result.lowerFallback ? R.string.ie_download_fallback_used
                                 : R.string.ie_download_verified, shortSummary(result)));
-                        ModuleLog.line("(IE|Download) SAF published " + result.summary);
+                        ModuleLog.line("(InstaEclipse | Download) SAF published " + result.summary);
                     }
                     return;
                 }
@@ -195,8 +211,9 @@ public class DownloadSaveService extends Service {
                                 : downloadAndSave(fUrl, fFile, fMime, fSave, fUser, fUF);
                     } catch (Exception failedUpgrade) {
                         DownloadFiles.check(cancellation);
-                        ModuleLog.line("(IE|DL) Original DASH failed; using captured progressive fallback");
+                        ModuleLog.line("(InstaEclipse | DL) Original DASH failed; using captured progressive fallback");
                         saved = downloadAndSave(fallbackUrl, fFile, fMime, fSave, fUser, fUF);
+                        showToast(getString(R.string.ie_download_original_fell_back, shortName(saved.filename)));
                     }
                 } else {
                     saved = fAudio != null ? downloadMergeAndSave(fUrl, fAudio, fFile, fMime, fSave, fUser, fUF)
@@ -204,7 +221,7 @@ public class DownloadSaveService extends Service {
                 }
                 postDoneNotification(notificationId, "Saved: " + saved.filename, saved.mimeType, saved.uri);
                 showToast(getString(R.string.ig_toast_file_saved, shortName(saved.filename)));
-                ModuleLog.line("(IE|Download) SAF published type=" + saved.mimeType);
+                ModuleLog.line("(InstaEclipse | Download) SAF published type=" + saved.mimeType);
             } catch (Throwable e) {
                 String reason = cancellation.isCancelled() ? getString(R.string.ie_download_cancelled)
                         : e instanceof DownloadEngine.Failure failure ? failure.getMessage() : "Could not save download";
@@ -213,9 +230,10 @@ public class DownloadSaveService extends Service {
                         && !cancellation.isCancelled() ? new DownloadRequest(captured.mediaId, captured.owner, captured.filename, captured.manifest, captured.direct, new DownloadRequest.Options(captured.options.maxShortSide, captured.options.compatibility, true, captured.options.originalSelection), captured.audio) : null;
                 postFailureNotification(notificationId, reason, retry);
                 showToast(getString(R.string.ig_toast_download_failed, reason));
+                if (!cancellation.isCancelled()) indexFailure(captured, original, reason);
                 String diagnostic = e instanceof DownloadEngine.Failure failure
                         && !failure.diagnostic.isEmpty() ? " " + failure.diagnostic : "";
-                ModuleLog.line("(IE|Download) " + (cancellation.isCancelled() ? "cancelled" : "failed")
+                ModuleLog.line("(InstaEclipse | Download) " + (cancellation.isCancelled() ? "cancelled" : "failed")
                         + " fallbackAvailable=" + (retry != null) + diagnostic);
             } finally {
                 Logging.flush();
@@ -229,6 +247,26 @@ public class DownloadSaveService extends Service {
         });
 
         return START_NOT_STICKY;
+    }
+
+    /** A failed download goes to the Media Center's Failed list, with what Retry needs while its links work. */
+    private void indexFailure(DownloadRequest request, Intent intent, String reason) {
+        try {
+            long now = System.currentTimeMillis();
+            if (request != null) {
+                java.util.List<String> urls = new java.util.ArrayList<>();
+                for (DownloadRequest.Rendition r : request.direct) urls.add(r.url);
+                ps.reso.instaeclipse.mediacenter.MediaIndex.failed(this, request.filename, request.owner, reason,
+                        ps.reso.instaeclipse.mediacenter.MediaRetry.ofRequest(request.toJson()),
+                        ps.reso.instaeclipse.mediacenter.MediaRetry.until(now, urls.toArray(new String[0])));
+            } else if (intent != null) {
+                ps.reso.instaeclipse.mediacenter.MediaIndex.failed(this, intent.getStringExtra("filename"),
+                        intent.getStringExtra("username"), reason,
+                        ps.reso.instaeclipse.mediacenter.MediaRetry.ofExtras(intent),
+                        ps.reso.instaeclipse.mediacenter.MediaRetry.until(now, intent.getStringExtra("url"),
+                                intent.getStringExtra("audioUrl")));
+            }
+        } catch (Throwable ignored) { }
     }
 
     // ── Download helpers ──────────────────────────────────────────────────────
@@ -248,7 +286,7 @@ public class DownloadSaveService extends Service {
                 }
             });
             MediaTypeDetector.Result detected = MediaTypeDetector.verified(responseType, filename);
-            ModuleLog.line("(IE|DL|Type) detected=" + detected.kind);
+            ModuleLog.line("(InstaEclipse | DL | Type) detected=" + detected.kind);
             pushProgress("Saving…", 97, 100, false);
             Uri uri = writeViaSaf(tmp, detected.filename, detected.mimeType,
                     saveUri, username, usernameFolder);
@@ -287,9 +325,11 @@ public class DownloadSaveService extends Service {
                 }
             });
 
-            // Merge: 80–95 % (indeterminate — MediaMuxer gives no callbacks)
+            // Merge: 80–95 % (indeterminate - MediaMuxer gives no callbacks)
             pushProgress("Merging…", 80, 100, true);
-            mergeVideoAudio(tv.getAbsolutePath(), ta.getAbsolutePath(), out.getAbsolutePath());
+            // Engine join: Mp4Join for VP9/AV1 (MediaMuxer can't write them to MP4), interleaved
+            // native mux with rotation otherwise; both sources and the output are inspected.
+            DownloadEngine.joinVerified(tv, ta, out, cancellations.get(activeJobId));
 
             pushProgress("Saving…", 97, 100, false);
             String corrected = MediaTypeDetector.withCorrectExtension(
@@ -353,9 +393,11 @@ public class DownloadSaveService extends Service {
             int ai = selectTrack(ex, "audio/");
             if (ai < 0) throw new Exception("This video has no audio track");
             mux = new MediaMuxer(outPath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-            int ao = mux.addTrack(ex.getTrackFormat(ai));
+            MediaFormat format = ex.getTrackFormat(ai);
+            int ao = mux.addTrack(format);
             mux.start();
-            copyTrackRange(ex, mux, ao, startUs, durationUs);
+            if (copyTrackRange(ex, mux, ao, format, startUs, durationUs) == 0)
+                throw new Exception("The selected audio range is empty");
             mux.stop();
         } finally {
             ex.release();
@@ -363,10 +405,21 @@ public class DownloadSaveService extends Service {
         }
     }
 
-    @SuppressLint("WrongConstant")
-    private static void copyTrackRange(MediaExtractor ex, MediaMuxer mux, int outTrack,
-                                       long startUs, long durationUs) {
-        ByteBuffer buf = ByteBuffer.allocate(1024 * 1024);
+    private static int selectTrack(MediaExtractor ex, String mime) {
+        for (int i = 0; i < ex.getTrackCount(); i++) {
+            String m = ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
+            if (m != null && m.startsWith(mime)) { ex.selectTrack(i); return i; }
+        }
+        return -1;
+    }
+
+    /** @return the number of samples written */
+    private static int copyTrackRange(MediaExtractor ex, MediaMuxer mux, int outTrack, MediaFormat format,
+                                      long startUs, long durationUs) {
+        int declared = format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)
+                ? format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE) : 0;
+        ByteBuffer buf = ByteBuffer.allocate(Math.max(1024 * 1024, Math.min(declared, 64 * 1024 * 1024)));
+        int written = 0;
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
         long end = durationUs > 0 ? startUs + durationUs : Long.MAX_VALUE;
         ex.seekTo(Math.max(0, startUs), MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
@@ -379,11 +432,13 @@ public class DownloadSaveService extends Service {
                 info.offset = 0;
                 info.size = sz;
                 info.presentationTimeUs = t - startUs;
-                info.flags = ex.getSampleFlags();
+                info.flags = LegacyMediaSave.muxerFlags(ex.getSampleFlags());
                 mux.writeSampleData(outTrack, buf, info);
+                written++;
             }
             ex.advance();
         }
+        return written;
     }
 
     // ── SAF write ────────────────────────────────────────────────────────────
@@ -436,15 +491,17 @@ public class DownloadSaveService extends Service {
         jobs.submit(() -> {
             activeJobId = startId;
             int saved = 0;
+            java.util.List<String> missing = new java.util.ArrayList<>();
             int total = urls != null ? urls.length : 0;
             try {
                 DocumentFile dir = resolveNestedDir(fSave, subdir);
                 pushProgress("Saving chat export…", 0, 100, true);
-                // The HTML references media by bare filename (src="0001_photo.jpg"), which only
-                // resolves under file:// access; file managers open it via a content:// URI where
-                // sibling files are unreachable. So each saved media is also inlined into the HTML
-                // as a base64 data URI, making the page self-contained. Oversized media (large
-                // videos) stay as a file reference to keep the HTML openable.
+                // The HTML references media by bare filename (src="0001_photo.jpg"). That only
+                // resolves when the page is opened with file:// access - but file managers open it
+                // through a content:// URI, where sibling files can't be reached. So as each media is
+                // downloaded (and saved to the folder), inline it into the HTML as a base64 data URI,
+                // making the page self-contained and render everywhere. Oversized media (large videos)
+                // are left as a file reference to keep the HTML openable.
                 StringBuilder html = (htmlB64 != null)
                         ? new StringBuilder(new String(android.util.Base64.decode(htmlB64, android.util.Base64.DEFAULT), java.nio.charset.StandardCharsets.UTF_8))
                         : null;
@@ -472,8 +529,10 @@ public class DownloadSaveService extends Service {
                                     inlined += len;
                                 }
                             }
-                        }
-                    } catch (Throwable ignored) {
+                        } else missing.add(names[i]);
+                    } catch (Throwable failed) {
+                        DownloadFiles.check(cancellation);
+                        missing.add(names[i]);
                     } finally { //noinspection ResultOfMethodCallIgnored
                         tmp.delete(); }
                 }
@@ -483,7 +542,8 @@ public class DownloadSaveService extends Service {
                     File htmp = File.createTempFile("ie_html_", ".html", getCacheDir());
                     try {
                         try (FileOutputStream fo = new FileOutputStream(htmp)) {
-                            fo.write(html.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                            fo.write(ps.reso.instaeclipse.utils.text.ExportMedia.markMissing(html.toString(), missing,
+                                    getString(R.string.ig_export_media_missing)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                         }
                         htmlUri = writeFileToDir(dir, htmp, htmlFilename, "text/html");
                     } finally { //noinspection ResultOfMethodCallIgnored
@@ -491,11 +551,13 @@ public class DownloadSaveService extends Service {
                 }
                 final int fSaved = saved;
                 DownloadFiles.check(cancellation);
-                ModuleLog.line("(IE|Export|Service) saved media=" + fSaved + "/" + total);
-                postDoneNotification(notificationId, getString(R.string.ig_export_media_saved, fSaved, subdir), "text/html", htmlUri, true);
-                showToast(getString(R.string.ig_export_media_saved, fSaved, subdir));
+                ModuleLog.line("(InstaEclipse | Export | Service) saved media=" + fSaved + "/" + total);
+                String done = missing.isEmpty() ? getString(R.string.ig_export_media_saved, fSaved, subdir)
+                        : getString(R.string.ig_export_media_partly, fSaved, missing.size());
+                postDoneNotification(notificationId, done, "text/html", htmlUri, true);
+                showToast(done);
             } catch (Throwable e) {
-                ModuleLog.line("(IE|ChatExport|Service) failed type=" + e.getClass().getSimpleName());
+                ModuleLog.line("(InstaEclipse | ChatExport | Service) failed type=" + e.getClass().getSimpleName());
                 postDoneNotification(notificationId, "Export failed", null, null);
                 showToast(getString(R.string.ig_toast_download_failed, "Export failed"));
             } finally {
@@ -510,7 +572,7 @@ public class DownloadSaveService extends Service {
         });
     }
 
-    /** Reads a (small) file fully into memory — used to base64-inline media into the export HTML. */
+    /** Reads a (small) file fully into memory - used to base64-inline media into the export HTML. */
     private static byte[] readAll(File f) throws Exception {
         try (FileInputStream in = new FileInputStream(f)) {
             java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream((int) Math.max(1024, f.length()));
@@ -524,7 +586,7 @@ public class DownloadSaveService extends Service {
     private DocumentFile resolveNestedDir(String saveUri, String subPath) throws Exception {
         DocumentFile dir = DocumentFile.fromTreeUri(this, Uri.parse(saveUri));
         if (dir == null || !dir.canWrite()) {
-            throw new Exception("SAF folder not writable — was the permission revoked?");
+            throw new Exception("SAF folder not writable: was the permission revoked?");
         }
         if (subPath != null) {
             for (String seg : subPath.split("/")) {
@@ -573,50 +635,11 @@ public class DownloadSaveService extends Service {
         return DownloadEngine.fetch(this, url, dest, mime, cancellations.get(activeJobId),
                 (phase, done, total) -> { if (cb != null) cb.onProgress(done, total); });
     }
-    private static void mergeVideoAudio(String vp, String ap, String op) throws Exception {
-        MediaExtractor vEx = new MediaExtractor(), aEx = new MediaExtractor();
-        MediaMuxer mux = new MediaMuxer(op, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-        try {
-            vEx.setDataSource(vp); aEx.setDataSource(ap);
-            int vi = selectTrack(vEx, "video/"), ai = selectTrack(aEx, "audio/");
-            if (vi < 0 || ai < 0) throw new Exception("Missing video or audio track");
-            int vo = mux.addTrack(vEx.getTrackFormat(vi));
-            int ao = mux.addTrack(aEx.getTrackFormat(ai));
-            mux.start();
-            ByteBuffer buf = ByteBuffer.allocate(1024 * 1024);
-            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            copyTrack(vEx, mux, vo, buf, info);
-            copyTrack(aEx, mux, ao, buf, info);
-            mux.stop();
-        } finally { vEx.release(); aEx.release(); mux.release(); }
-    }
-
-    private static int selectTrack(MediaExtractor ex, String mime) {
-        for (int i = 0; i < ex.getTrackCount(); i++) {
-            String m = ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
-            if (m != null && m.startsWith(mime)) { ex.selectTrack(i); return i; }
-        }
-        return -1;
-    }
-
-    @SuppressLint("WrongConstant")
-    private static void copyTrack(MediaExtractor ex, MediaMuxer mux, int outTrack,
-                                   ByteBuffer buf, MediaCodec.BufferInfo info) {
-        ex.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
-        while (true) {
-            int sz = ex.readSampleData(buf, 0);
-            if (sz < 0) break;
-            info.offset = 0; info.size = sz;
-            info.presentationTimeUs = ex.getSampleTime();
-            info.flags = ex.getSampleFlags();
-            mux.writeSampleData(outTrack, buf, info);
-            ex.advance();
-        }
-    }
-
     // ── Notification helpers ──────────────────────────────────────────────────
 
-    /** Unconditionally updates the foreground notification (for phase transitions). */
+    /**
+     * Unconditionally updates the foreground notification (use for phase transitions).
+     */
     private void pushProgress(String text, int progress, int max, boolean indeterminate) {
         lastNotifPct = progress;
         lastNotifMs  = System.currentTimeMillis();
@@ -629,8 +652,8 @@ public class DownloadSaveService extends Service {
     }
 
     /**
-     * Throttled update, called on every chunk read. Skips the notify if less than
-     * {@link #NOTIF_INTERVAL_MS} have passed AND progress changed < 2 %.
+     * Throttled update - called on every chunk read. Skips the notify call if
+     * less than {@link #NOTIF_INTERVAL_MS} have passed AND progress changed < 2 %.
      */
     private void maybeUpdateProgress(String text, int pct, int max) {
         maybeUpdateProgress(text, pct, max, false);
@@ -687,9 +710,13 @@ public class DownloadSaveService extends Service {
     }
 
     /**
-     * Posts a persistent completion/error notification that outlives the service;
-     * {@code DONE_NOTIF_BASE + startId} keeps concurrent downloads from colliding. A non-null
-     * {@code fileUri} makes tapping it open the saved file in the default viewer.
+     * Posts a non-ongoing completion/error notification that persists after the service stops.
+     * Uses {@code DONE_NOTIF_BASE + startId} so concurrent downloads don't collide.
+     */
+    /**
+     * Posts a persistent completion notification.
+     * If {@code fileUri} is non-null, tapping the notification opens the saved file
+     * in the device's default viewer (gallery, video player, etc.).
      */
     private void postDoneNotification(int startId, String text, String mimeType, Uri fileUri) {
         postDoneNotification(startId, text, mimeType, fileUri, fileUri != null);
@@ -700,7 +727,7 @@ public class DownloadSaveService extends Service {
                 ? android.R.drawable.stat_sys_download_done
                 : android.R.drawable.stat_notify_error;
 
-        // tap-to-open PendingIntent when there's a valid file URI
+        // Build a tap-to-open PendingIntent when we have a valid file URI
         android.app.PendingIntent contentIntent = null;
         if (fileUri != null && mimeType != null) {
             Intent viewIntent = new Intent(Intent.ACTION_VIEW);
@@ -732,7 +759,7 @@ public class DownloadSaveService extends Service {
     }
 
     private void showToast(String msg) {
-        // application context — service context is invalid after stopSelf()
+        // Use application context - service context is invalid after stopSelf() fires
         Context appCtx = getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() ->
                 ps.reso.instaeclipse.utils.toast.IeToast.relayFromCompanion(appCtx, msg, Toast.LENGTH_SHORT));
@@ -764,6 +791,43 @@ public class DownloadSaveService extends Service {
             ch.setSound(null, null);
             nm.createNotificationChannel(ch);
         }
+    }
+
+    private boolean enterForeground() {
+        try {
+            startForeground(NOTIF_ID, buildProgressNotification("Starting…", 0, 0, true));
+            return true;
+        } catch (RuntimeException refused) { // ForegroundServiceStartNotAllowedException (API 31+)
+            ModuleLog.line("(InstaEclipse | Download) foreground start refused: " + refused.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    /** True when this app still holds a persisted write grant covering the picked SAF tree. */
+    private boolean hasPersistedWriteGrant(String saveUri) {
+        if (!saveUri.startsWith("content://")) return true; // not a SAF tree; nothing to check
+        try {
+            Uri wanted = Uri.parse(saveUri);
+            for (android.content.UriPermission p : getContentResolver().getPersistedUriPermissions()) {
+                if (p.isWritePermission() && wanted.equals(p.getUri())) return true;
+            }
+            return false;
+        } catch (RuntimeException e) {
+            return true; // let the write itself report the problem
+        }
+    }
+
+    /**
+     * Android 15+ (API 35): a dataSync foreground service gets ~6h per 24h. When that runs out
+     * the system calls this and kills the process with ForegroundServiceDidNotStopInTimeException
+     * unless the service stops within seconds. Not annotated @Override so it compiles against
+     * compileSdk 34; the framework still dispatches to it on API 35+.
+     */
+    public void onTimeout(int startId, int fgsType) {
+        ModuleLog.line("(InstaEclipse | Download) foreground time limit reached; cancelling active downloads");
+        for (DownloadEngine.Cancellation cancellation : cancellations.values()) cancellation.cancel();
+        try { stopForeground(STOP_FOREGROUND_REMOVE); } catch (RuntimeException ignored) { }
+        stopSelf();
     }
 
     @Override public void onDestroy() {

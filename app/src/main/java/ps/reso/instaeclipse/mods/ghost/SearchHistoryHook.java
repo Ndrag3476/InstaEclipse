@@ -28,7 +28,7 @@ import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
  */
 public final class SearchHistoryHook {
 
-    private static final String TAG = "(IE|SearchHistory) ";
+    private static final String TAG = "(InstaEclipse | SearchHistory) ";
     private static final String CACHE_KEY = "RecentSearchCache_add";
 
     private SearchHistoryHook() {}
@@ -41,6 +41,7 @@ public final class SearchHistoryHook {
                         .usingStrings("Error saving recent searches. Clearing results.")));
                 if (owners.isEmpty()) {
                     ModuleLog.line(TAG + "❌ RecentSearchCache not found");
+                    FeatureStatusTracker.setMissing("DisableSearchHistory");
                     return;
                 }
                 // The add: (Object) -> void that puts the new entry at the top (List.add(0, entry)).
@@ -55,6 +56,7 @@ public final class SearchHistoryHook {
                 }
                 if (add == null) {
                     ModuleLog.line(TAG + "❌ add method not found in " + owners.get(0).getClassName());
+                    FeatureStatusTracker.setMissing("DisableSearchHistory");
                     return;
                 }
                 DexKitCache.saveMethod(CACHE_KEY, add);

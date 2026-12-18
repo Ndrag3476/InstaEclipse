@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">Tắt</string>
+    <string name="ig_minutes">%1$d phút</string>
+    <string name="ig_focus_schedule">Lịch tập trung</string>
+    <string name="ig_focus_schedule_desc">Vào những giờ này chỉ tin nhắn hoạt động. Bạn không thể đổi khi lịch đang chạy.</string>
+    <string name="ig_focus_schedule_until">Chỉ tin nhắn đến %1$s</string>
+    <string name="ig_focus_schedule_from">Từ</string>
+    <string name="ig_focus_schedule_to">Đến</string>
+    <string name="ig_focus_schedule_invalid">Chọn ít nhất một ngày và hai giờ khác nhau</string>
+    <string name="ig_reels_limit">Giới hạn Reels</string>
+    <string name="ig_reels_break">Thời gian nghỉ</string>
+    <string name="ig_reels_break_title">Đến giờ nghỉ</string>
+    <string name="ig_reels_break_message">Bạn đã đạt giới hạn Reels. Reels sẽ mở lại sau %1$s.</string>
+    <string name="ig_reels_break_back">Reels sẽ mở lại sau %1$s</string>
+    <string name="ig_export_media_missing">Không thể lưu tệp này</string>
+    <string name="ig_export_media_partly">Đã lưu %1$d tệp, %2$d tệp không lưu được</string>
+    <string name="ig_reels_limit_by_count">Giới hạn theo số lượng</string>
+    <string name="ig_reels_limit_by_time">Giới hạn theo thời gian</string>
+    <string name="ig_reels_limit_count_label">Số Reels</string>
+    <string name="ig_reels_limit_time_label">Thời gian xem</string>
+    <string name="ig_minutes_unit">phút</string>
+    <string name="ig_edge_to_edge">Tràn viền (khởi động lại Instagram)</string>
+</resources>

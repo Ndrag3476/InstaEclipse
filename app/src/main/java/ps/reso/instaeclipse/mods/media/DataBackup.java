@@ -24,6 +24,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -45,13 +46,13 @@ import ps.reso.instaeclipse.utils.toast.IeToast;
  *
  * <p>Backup: one zip saved from Instagram's process to Download/InstaEclipse (no size limit).
  * Restore: the companion's picker (DataImportActivity) reads the zip and sends it here in Base64
- * pieces (one broadcast can't carry more than about a megabyte). Deleted messages are merged with
- * what's on the phone; the other files are put back as they were. Instagram restarts afterwards so
+ * pieces, since one broadcast can't carry more than about a megabyte. Deleted messages are merged
+ * with what's on the phone; the other files are put back as they were. Instagram then restarts so
  * every store reloads from disk.
  */
 public final class DataBackup {
 
-    private static final String TAG = "(IE|DataBackup) ";
+    private static final String TAG = "(InstaEclipse | DataBackup) ";
     public static final String ACTION_RESTORE = "ps.reso.instaeclipse.ACTION_RESTORE_DATA";
     private static final String MANIFEST = "instaeclipse_data.json";
     private static final String UNSENT = "ie_unsent_log.json";
@@ -118,26 +119,53 @@ public final class DataBackup {
     // ----- restore -----
 
     private static final Map<String, String[]> PENDING = new HashMap<>();
+    private static final Map<String, Long> PENDING_SINCE = new HashMap<>();
+    // Pieces arrive in one burst; an unfinished restore expires instead of holding
+    // up to 2000 x 120 KB in memory indefinitely.
+    private static final long PENDING_TIMEOUT_MS = 10 * 60 * 1000L;
 
     public static void registerRestoreReceiver(Context context) {
-        BroadcastReceiver receiver = new BroadcastReceiver() {
-            @Override public void onReceive(Context ctx, Intent intent) {
+        ps.reso.instaeclipse.utils.ipc.CompanionReceiver receiver = new ps.reso.instaeclipse.utils.ipc.CompanionReceiver() {
+            @Override protected void onCommand(Context ctx, Intent intent) {
                 String id = intent.getStringExtra("id");
                 String piece = intent.getStringExtra("piece");
                 int index = intent.getIntExtra("index", -1), total = intent.getIntExtra("total", 0);
                 if (id == null || piece == null || total <= 0 || total > 2000 || index < 0 || index >= total) return;
                 String[] parts;
                 synchronized (PENDING) {
+                    long now = System.currentTimeMillis();
+                    Iterator<Map.Entry<String, Long>> stale = PENDING_SINCE.entrySet().iterator();
+                    while (stale.hasNext()) {
+                        Map.Entry<String, Long> e = stale.next();
+                        if (now - e.getValue() > PENDING_TIMEOUT_MS) {
+                            PENDING.remove(e.getKey());
+                            stale.remove();
+                            ModuleLog.line(TAG + "restore pieces expired (timeout)");
+                        }
+                    }
                     parts = PENDING.get(id);
                     if (parts == null) {
                         PENDING.clear(); // one restore at a time
+                        PENDING_SINCE.clear();
                         parts = new String[total];
                         PENDING.put(id, parts);
+                        PENDING_SINCE.put(id, now);
+                        final String[] scheduled = parts;
+                        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                            synchronized (PENDING) {
+                                if (PENDING.get(id) == scheduled) {
+                                    PENDING.remove(id);
+                                    PENDING_SINCE.remove(id);
+                                    ModuleLog.line(TAG + "restore pieces expired (timeout)");
+                                }
+                            }
+                        }, PENDING_TIMEOUT_MS);
                     }
                     if (parts.length != total) return;
                     parts[index] = piece;
                     for (String p : parts) if (p == null) return;
                     PENDING.remove(id);
+                    PENDING_SINCE.remove(id);
                 }
                 final String[] all = parts;
                 Context app = ctx.getApplicationContext();
@@ -235,15 +263,7 @@ public final class DataBackup {
     }
 
     private static void restart(Context app) {
-        Intent launch = app.getPackageManager().getLaunchIntentForPackage(app.getPackageName());
-        if (launch != null) {
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            android.app.PendingIntent pi = android.app.PendingIntent.getActivity(app, 0x1EB, launch,
-                    android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_CANCEL_CURRENT);
-            android.app.AlarmManager am = (android.app.AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
-            if (am != null) am.set(android.app.AlarmManager.RTC, System.currentTimeMillis() + 400, pi);
-        }
-        android.os.Process.killProcess(android.os.Process.myPid());
+        ps.reso.instaeclipse.utils.core.RestartActivity.restartHost(app);
     }
 
     private static void toast(Context ctx, String text, boolean longer) {

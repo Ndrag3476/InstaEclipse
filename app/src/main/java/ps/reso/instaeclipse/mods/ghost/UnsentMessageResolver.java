@@ -1,4 +1,11 @@
 package ps.reso.instaeclipse.mods.ghost;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
+
+import ps.reso.instaeclipse.utils.core.IgModels;
+import ps.reso.instaeclipse.utils.core.DexKitCache;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -20,7 +27,6 @@ import java.util.Map;
 import java.util.Set;
 
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /** Resolves only the native removing store's message and account; never reads message text. */
 final class UnsentMessageResolver {
@@ -28,7 +34,6 @@ final class UnsentMessageResolver {
     private static final String ID = "DirectMessage_getId_null_client_context";
     private static final String CLIENT = "DirectMessage_getClientContext_null";
     private static final String SESSION = "com.instagram.common.session.UserSession";
-    private static final String USER = "com.instagram.user.model.User";
     private static final String KEY = "com.instagram.model.direct.DirectThreadKey";
     static final int MAX_MESSAGES = 20_000;
 
@@ -51,6 +56,8 @@ final class UnsentMessageResolver {
     private final List<Field> messageLists;
     private final Class<?> messageClass;
     private final Comparator<Object> messageOrder;
+    /** Static field holding {@link #messageOrder}; persisted for the seed cache. */
+    private Field comparatorField;
 
     /** Package-visible injection seam for reflection-only fixtures; production uses resolve(). */
     UnsentMessageResolver(Method entryLookup, Method byId, Method byClient, Method idGetter,
@@ -70,6 +77,15 @@ final class UnsentMessageResolver {
     }
 
     static UnsentMessageResolver resolve(DexKitBridge bridge, ClassLoader loader) {
+        // 458+ renamed the User model; this hook installs before anything else resolves it.
+        IgModels.ensure(bridge, loader);
+        if (DexKitCache.isCacheValid()) {
+            UnsentMessageResolver restored = restore(loader);
+            if (restored != null) {
+                ModuleLog.line("(InstaEclipse | UnsentBinding-v1) restored from cache");
+                return restored;
+            }
+        }
         String stage = "anchors";
         try {
             List<MethodData> anchors = DexKitQueryCache.findMethod(bridge, FindMethod.create()
@@ -96,7 +112,7 @@ final class UnsentMessageResolver {
                         && !m.getReturnType().isPrimitive() && m.getReturnType() != String.class);
                 MethodData ownCall = unique(invokes, "ownership-call", m -> !Modifier.isStatic(m.getModifiers())
                         && m.getReturnType() == boolean.class && m.getParameterCount() == 1
-                        && m.getParameterTypes()[0].getName().equals(USER));
+                        && IgModels.isUserClass(m.getParameterTypes()[0].getName()));
                 if (entryCall == null || ownCall == null) continue;
                 Method entryLookup = entryCall.getMethodInstance(loader), own = ownCall.getMethodInstance(loader);
                 Class<?> entryType = entryLookup.getReturnType(), messageType = own.getDeclaringClass();
@@ -137,28 +153,32 @@ final class UnsentMessageResolver {
                 diagnostic(stage, lists.size(), !lists.isEmpty() && lists.size() <= 2 ? 1 : 0);
                 if (lists.isEmpty() || lists.size() > 2) continue;
                 stage = "lookup-comparator";
-                Comparator<Object> messageOrder = lookupComparator(idLookup, loader);
-                if (messageOrder == null) continue;
+                ComparatorLookup order = lookupComparator(idLookup, loader);
+                if (order == null) continue;
                 stage = "construct";
-                resolved.add(new UnsentMessageResolver(entryLookup, idLookup.getMethodInstance(loader),
-                        clientLookup.getMethodInstance(loader), id, client, sender, storeSession, entrySession,
-                        session.getMethod("getUserId"), session.getMethod("hasEnded"), new ArrayList<>(lists), messageOrder));
+                UnsentMessageResolver resolver = new UnsentMessageResolver(entryLookup,
+                        idLookup.getMethodInstance(loader), clientLookup.getMethodInstance(loader), id, client,
+                        sender, storeSession, entrySession, session.getMethod("getUserId"),
+                        session.getMethod("hasEnded"), new ArrayList<>(lists), order.comparator());
+                resolver.comparatorField = order.field();
+                resolved.add(resolver);
             }
             diagnostic("resolved", anchors.size(), resolved.size());
-            return resolved.size() == 1 ? resolved.get(0) : null;
+            if (resolved.size() != 1) return null;
+            UnsentMessageResolver single = resolved.get(0);
+            single.persist();
+            return single;
         } catch (Throwable failure) {
-            ModuleLog.line("(IE|UnsentBinding-v1) stage=" + stage + " failure=" + failure.getClass().getSimpleName());
+            ModuleLog.line("(InstaEclipse | UnsentBinding-v1) stage=" + stage + " failure=" + failure.getClass().getSimpleName());
             return null;
         }
     }
 
     private static void diagnostic(String stage, int candidates, int matches) {
-        ModuleLog.line("(IE|UnsentBinding-v1) stage=" + stage + " candidates=" + candidates + " matches=" + matches);
+        ModuleLog.line("(InstaEclipse | UnsentBinding-v1) stage=" + stage + " candidates=" + candidates + " matches=" + matches);
     }
 
     Class<?> entryType() { return entryLookup.getReturnType(); }
-
-    Class<?> messageType() { return messageClass; }
 
     Selection lookup(Object store, Object threadKey, String messageId, String clientContext) {
         String id = identifier(messageId), client = identifier(clientContext);
@@ -198,6 +218,8 @@ final class UnsentMessageResolver {
             }
         } catch (Throwable ignored) { return null; }
     }
+
+    Class<?> messageType() { return messageClass; }
 
     String identityOf(Object message) {
         if (!messageClass.isInstance(message)) return null;
@@ -254,8 +276,46 @@ final class UnsentMessageResolver {
         } catch (Throwable ignored) { return false; }
     }
 
+    /** The account session behind a native store (or that session itself): one owner for both ways a message goes. */
+    Object ownerOf(Object store) {
+        try { return storeSession.getDeclaringClass().isInstance(store) ? storeSession.get(store) : store; }
+        catch (Throwable ignored) { return null; }
+    }
+
+    /** The id of the account a thread entry belongs to, null once that session has ended. */
+    String accountOf(Object entry) {
+        try { return liveAccount(ownerOfEntry(entry), entry); } catch (Throwable ignored) { return null; }
+    }
+
+    /** The account session a thread entry belongs to. */
+    Object ownerOfEntry(Object entry) {
+        try { return entrySession.get(entry); } catch (Throwable ignored) { return null; }
+    }
+
+    /** All messages a thread entry holds now. */
+    List<Object> messagesOf(Object entry) throws IllegalAccessException {
+        List<Object> messages = new ArrayList<>();
+        synchronized (entry) {
+            for (Field list : messageLists) if (list.get(entry) instanceof List<?> held) messages.addAll(held);
+        }
+        return messages;
+    }
+
+    /** Instagram's own order of messages. */
+    Comparator<Object> order() { return messageOrder; }
+
+    /** Who wrote a message of this entry. For messages Instagram has already taken out of its lists. */
+    Selection describe(Object entry, Object message) {
+        if (entry == null || !messageClass.isInstance(message)) return null;
+        try {
+            String account = liveAccount(ownerOfEntry(entry), entry), from = accountId(sender.get(message));
+            String id = identifier(idGetter.invoke(message)), client = identifier(clientGetter.invoke(message));
+            return account == null || from == null || id == null ? null : new Selection(entry, message, account, id, client, from);
+        } catch (Throwable ignored) { return null; }
+    }
+
     private String liveAccount(Object store, Object entry) throws Exception {
-        Object session = storeSession.get(store);
+        Object session = ownerOf(store);
         if (session == null || entrySession.get(entry) != session
                 || !Boolean.FALSE.equals(sessionEnded.invoke(session))) return null;
         return accountId(sessionId.invoke(session));
@@ -325,7 +385,7 @@ final class UnsentMessageResolver {
         Field result = null;
         int count = 0;
         for (Class<?> c = owner; c != null && c != Object.class; c = c.getSuperclass())
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) if (!Modifier.isStatic(f.getModifiers()) && f.getType() == type) {
+            for (Field f : c.getDeclaredFields()) if (!Modifier.isStatic(f.getModifiers()) && f.getType() == type) {
                 count++;
                 result = f;
             }
@@ -343,7 +403,9 @@ final class UnsentMessageResolver {
     }
 
     @SuppressWarnings("unchecked")
-    private static Comparator<Object> lookupComparator(MethodData method, ClassLoader loader) throws Exception {
+    private record ComparatorLookup(Comparator<Object> comparator, Field field) {}
+
+    private static ComparatorLookup lookupComparator(MethodData method, ClassLoader loader) throws Exception {
         Set<Field> candidates = new LinkedHashSet<>();
         for (UsingFieldData used : method.getUsingFields()) {
             Field field = used.getField().getFieldInstance(loader);
@@ -356,6 +418,65 @@ final class UnsentMessageResolver {
         field.setAccessible(true);
         Object value = field.get(null);
         diagnostic("comparator-value", 1, value instanceof Comparator<?> ? 1 : 0);
-        return value instanceof Comparator<?> ? (Comparator<Object>) value : null;
+        return value instanceof Comparator<?> ? new ComparatorLookup((Comparator<Object>) value, field) : null;
+    }
+
+    private void persist() {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("entryLookup", DexKitCache.encodeMethod(entryLookup));
+            o.put("byId", DexKitCache.encodeMethod(byId));
+            o.put("byClient", DexKitCache.encodeMethod(byClient));
+            o.put("idGetter", DexKitCache.encodeMethod(idGetter));
+            o.put("clientGetter", DexKitCache.encodeMethod(clientGetter));
+            o.put("sender", DexKitCache.encodeField(sender));
+            o.put("storeSession", DexKitCache.encodeField(storeSession));
+            o.put("entrySession", DexKitCache.encodeField(entrySession));
+            JSONArray lists = new JSONArray();
+            for (Field f : messageLists) lists.put(DexKitCache.encodeField(f));
+            o.put("messageLists", lists);
+            if (comparatorField != null) o.put("comparator", DexKitCache.encodeField(comparatorField));
+            DexKitCache.saveString("Unsent.resolved", o.toString());
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | UnsentBinding-v1) cache save failed: " + t);
+        }
+    }
+
+    private static UnsentMessageResolver restore(ClassLoader loader) {
+        try {
+            String json = DexKitCache.loadString("Unsent.resolved");
+            if (json == null || json.isEmpty()) return null;
+            JSONObject o = new JSONObject(json);
+            Method entryLookup = DexKitCache.decodeMethod(o.getString("entryLookup"), loader);
+            Method byId = DexKitCache.decodeMethod(o.getString("byId"), loader);
+            Method byClient = DexKitCache.decodeMethod(o.getString("byClient"), loader);
+            Method idGetter = DexKitCache.decodeMethod(o.getString("idGetter"), loader);
+            Method clientGetter = DexKitCache.decodeMethod(o.getString("clientGetter"), loader);
+            Field sender = DexKitCache.decodeField(o.getString("sender"), loader);
+            Field storeSession = DexKitCache.decodeField(o.getString("storeSession"), loader);
+            Field entrySession = DexKitCache.decodeField(o.getString("entrySession"), loader);
+            if (entryLookup == null || byId == null || byClient == null || idGetter == null
+                    || clientGetter == null || sender == null || storeSession == null || entrySession == null) return null;
+            JSONArray lists = o.getJSONArray("messageLists");
+            List<Field> messageLists = new ArrayList<>();
+            for (int i = 0; i < lists.length(); i++) {
+                Field field = DexKitCache.decodeField(lists.getString(i), loader);
+                if (field == null) return null;
+                messageLists.add(field);
+            }
+            Field comparatorField = o.has("comparator") ? DexKitCache.decodeField(o.getString("comparator"), loader) : null;
+            if (comparatorField == null) return null;
+            Object value = comparatorField.get(null);
+            if (!(value instanceof Comparator<?>)) return null;
+            Class<?> session = loader.loadClass(SESSION);
+            UnsentMessageResolver restored = new UnsentMessageResolver(entryLookup, byId, byClient, idGetter,
+                    clientGetter, sender, storeSession, entrySession, session.getMethod("getUserId"),
+                    session.getMethod("hasEnded"), messageLists, (Comparator<Object>) value);
+            restored.comparatorField = comparatorField;
+            return restored;
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | UnsentBinding-v1) cache restore failed: " + t);
+            return null;
+        }
     }
 }

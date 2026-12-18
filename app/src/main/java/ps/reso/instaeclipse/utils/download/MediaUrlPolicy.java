@@ -63,6 +63,9 @@ class MediaUrlPolicy {
     /** Meta's media CDNs. A save never needs anything else. */
     private static final String[] META_MEDIA_DOMAINS = { "fbcdn.net", "fbsbx.com", "cdninstagram.com" };
 
+    /** Where Instagram's chat and comment GIFs live. Only an image fetch may go there. */
+    private static final String GIF_DOMAIN = "giphy.com";
+
     /** The rules with a direct route, for a caller that knows no better and for tests. */
     static final MediaUrlPolicy META = new MediaUrlPolicy(DNS);
 
@@ -83,6 +86,7 @@ class MediaUrlPolicy {
     }
 
     private final Resolver resolver;
+    private final boolean gifs;
     /** Package-visible so a test can ask a production policy about its route without a lookup. */
     final Route route;
 
@@ -91,8 +95,14 @@ class MediaUrlPolicy {
     }
 
     MediaUrlPolicy(Resolver resolver, Route route) {
+        this(resolver, route, false);
+    }
+
+    /** {@code gifs}: also lets {@link #GIF_DOMAIN} through, held to every other rule here. */
+    MediaUrlPolicy(Resolver resolver, Route route, boolean gifs) {
         this.resolver = resolver;
         this.route = route;
+        this.gifs = gifs;
     }
 
     /**
@@ -102,7 +112,7 @@ class MediaUrlPolicy {
      * can't read the address two different ways.
      */
     Refusal refusal(URL url) {
-        String shape = shapeRefusal(url);
+        String shape = shapeRefusal(url, gifs);
         if (shape != null) return new Refusal(shape, false);
         if (!route.direct(url)) return null;
 
@@ -162,6 +172,10 @@ class MediaUrlPolicy {
     }
 
     static String shapeRefusal(URL url) {
+        return shapeRefusal(url, false);
+    }
+
+    private static String shapeRefusal(URL url, boolean gifs) {
         if (url.toExternalForm().length() > 4096) return "the address exceeds the size limit";
         if (!"https".equalsIgnoreCase(url.getProtocol())) return "it is not HTTPS";
         String authority = url.getAuthority();
@@ -178,6 +192,7 @@ class MediaUrlPolicy {
         if (host == null || host.isEmpty()) return "it names no host";
         host = normalise(host);
         if (isLiteralAddress(host)) return "its host is a bare IP address";
+        if (gifs && (host.equals(GIF_DOMAIN) || host.endsWith("." + GIF_DOMAIN))) return null;
         if (!isMetaMediaHost(host)) return "its host is not one of Meta's media servers";
         return null;
     }

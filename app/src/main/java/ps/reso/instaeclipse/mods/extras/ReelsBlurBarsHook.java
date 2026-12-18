@@ -35,8 +35,8 @@ import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 
 /**
  * Fill the black bars around Reels with a blurred, darkened copy of the reel's cover (#273).
@@ -44,14 +44,14 @@ import ps.reso.instaeclipse.xposedcompat.XposedBridge;
  * <p>The reel's container (FrameLayout, obfuscated "LithoClipsViewerVideoLayout") holds the cover
  * (IgImageView via {@code getImagePlaceHolder()}) and video, both sized to the video's aspect ratio;
  * the empty remainder is the bar. A backdrop view is added behind IG's children (negative Z, so their
- * indexes stay put — IG removes the video by index on swap) and paints the cover with a RenderEffect
+ * indexes stay put - IG removes the video by index on swap) and paints the cover with a RenderEffect
  * blur and dark scrim.
  *
  * <p>Laid out at 1/{@value #SCALE} size and scaled up, so the blur layer is tiny; redraws only when
  * the cover bitmap changes (reference check on pre-draw). RenderEffect needs Android 12; older skipped.
  *
  * <p>Anchors (tried in order): (1) a constructor whose purge marker contains the stable tail
- * "LithoClipsViewerVideoLayout_init" — the "android_purge_&lt;yy&gt;_q&lt;n&gt;_" quarter-stamp prefix
+ * "LithoClipsViewerVideoLayout_init" - the "android_purge_&lt;yy&gt;_q&lt;n&gt;_" quarter-stamp prefix
  * rotates between IG versions (26_q2 on both 452 and 455), so a Contains match survives the rotation;
  * (2) the exact legacy marker "android_purge_26_q2_LithoClipsViewerVideoLayout_init"; (3) the single
  * class declaring getImagePlaceHolder()-&gt;IgImageView AND getVideoPlaceHolder()-&gt;SimpleVideoLayout
@@ -67,15 +67,20 @@ public class ReelsBlurBarsHook {
     public void install(DexKitBridge bridge, ClassLoader cl) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             ModuleLog.line(TAG + "needs Android 12+, skipped");
+            FeatureStatusTracker.setBroken("reelsBlurBars", "needs Android 12 or newer");
             return;
         }
         Class<?> layout = findLayoutClass(bridge, cl);
-        if (layout == null) return;
+        if (layout == null) {
+            FeatureStatusTracker.setMissing("reelsBlurBars", "the reel container was not found in this Instagram version");
+            return;
+        }
         final Method placeholder;
         try {
             placeholder = layout.getMethod("getImagePlaceHolder");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ getImagePlaceHolder missing on " + layout.getName());
+            FeatureStatusTracker.setMissing("reelsBlurBars", "the reel cover was not found in this Instagram version");
             return;
         }
         XposedBridge.hookAllConstructors(layout, new XC_MethodHook() {
@@ -122,11 +127,21 @@ public class ReelsBlurBarsHook {
                                     .add(MethodMatcher.create().name("getVideoPlaceHolder")
                                             .returnType("com.instagram.ui.simplevideolayout.SimpleVideoLayout")))));
                     if (found.size() == 1) name = found.get(0).getName();
+                    // 457+ also declares both getters on a rounded-corner look-alike; only the real
+                    // reel container has the mute/pause icon getter.
+                    for (ClassData cd : found) {
+                        if (name != null) break;
+                        for (MethodData md : cd.getMethods()) {
+                            if ("getMuteOrPauseIconImageView".equals(md.getName())) name = cd.getName();
+                        }
+                    }
                 }
             } catch (Throwable t) {
                 ModuleLog.line(TAG + "lookup failed: " + t);
+                FeatureStatusTracker.lookupFailed();
             }
-            DexKitCache.saveString(CACHE_KEY, name == null ? "missing" : name);
+            if (name != null) DexKitCache.saveString(CACHE_KEY, name);
+            else DexKitCache.saveMissing(CACHE_KEY);
         }
         if (name == null) {
             ModuleLog.line(TAG + "❌ video layout not found in this Instagram version");
@@ -136,6 +151,7 @@ public class ReelsBlurBarsHook {
             return cl.loadClass(name);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + name + ": " + t);
+            FeatureStatusTracker.lookupFailed();
             return null;
         }
     }

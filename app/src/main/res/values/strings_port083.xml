@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shown in Instagram when it has to save a download itself because the app can't be reached. -->
+    <string name="ig_dl_companion_fallback">Couldn\'t reach the InstaEclipse app, so this was saved to Download. To use your folder, let InstaEclipse run in the background: not in Sleeping apps (Samsung), autostart on (Xiaomi), battery unrestricted.</string>
+</resources>

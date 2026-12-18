@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.misc;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
@@ -13,19 +14,21 @@ import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.result.MethodData;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.Xposed.Module;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
+import ps.reso.instaeclipse.utils.core.StringTables;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 public class DisableVideoAutoPlayHook {
     private static final String PLAY_DRAWABLE_FIELD = "InstaEclipseManualVideoPlayDrawable";
@@ -49,6 +52,13 @@ public class DisableVideoAutoPlayHook {
                 return;
             }
         }
+        if (DexKitCache.isCacheValid()) {
+            List<Method> checks = DexKitCache.loadMethods(CHECKER_KEY, Module.hostClassLoader);
+            if (checks != null && !checks.isEmpty()) {
+                hookChecker(checks);
+                return;
+            }
+        }
         try {
             findAndHookDynamicMethod(bridge);
         } catch (Exception e) {
@@ -58,7 +68,7 @@ public class DisableVideoAutoPlayHook {
 
     private void findAndHookDynamicMethod(DexKitBridge bridge) {
         try {
-            // methods referencing "ig_disable_video_autoplay"
+            // Step 1: Find methods referencing "ig_disable_video_autoplay"
             List<MethodData> methods = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                     .matcher(MethodMatcher.create()
                             .usingStrings("ig_disable_video_autoplay")
@@ -66,11 +76,13 @@ public class DisableVideoAutoPlayHook {
             );
 
             if (methods.isEmpty()) {
+                if (findAndHookChecker(bridge)) return;
                 ModuleLog.line("(InstaEclipse | AutoPlayDisable): ❌ No matching methods found.");
+                ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setMissing("DisableVideoAutoPlay", "No matching methods found");
                 return;
             }
 
-            // pick the method: boolean return, 1 param
+            // Step 2: Find the correct method: boolean return type, 1 parameter
             for (MethodData method : methods) {
                 boolean returnTypeMatch = String.valueOf(method.getReturnType()).contains("boolean");
                 boolean paramTypesMatch = method.getParamTypes().size() == 1;
@@ -82,9 +94,58 @@ public class DisableVideoAutoPlayHook {
             }
 
             ModuleLog.line("(InstaEclipse | AutoPlayDisable): ❌ No matching methods with correct signature.");
+            ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setMissing("DisableVideoAutoPlay", "No matching methods with correct signature");
         } catch (Exception e) {
             ModuleLog.line("(InstaEclipse | AutoPlayDisable): ❌ Error during method discovery: " + e.getMessage());
         }
+    }
+
+    private static final String CHECKER_KEY = "AutoPlayChecker";
+
+    /**
+     * Instagram 459 dropped the "ig_disable_video_autoplay" experiment. Its VideoAutoplayChecker now
+     * answers "may videos autoplay?" for every surface, and the feed player carries its own copy of
+     * the check that answers the opposite question ("wait for a tap?").
+     */
+    private boolean findAndHookChecker(DexKitBridge bridge) throws Exception {
+        List<Method> checks = new ArrayList<>();
+        for (MethodData md : StringTables.findMethodUsingStrings(bridge, m -> m.returnType("boolean").paramCount(0),
+                "VideoAutoplayChecker", "Video autoplay not allowed, reason: %s")) {
+            if (md.isMethod()) checks.add(md.getMethodInstance(Module.hostClassLoader));
+        }
+        if (checks.isEmpty()) return false;
+        DexKitCache.saveMethods(CHECKER_KEY, checks);
+        hookChecker(checks);
+        return true;
+    }
+
+    private void hookChecker(List<Method> checks) {
+        for (Method check : checks) {
+            Object blocked = !answersAllowed(check);
+            XposedBridge.hookMethod(check, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                    if (FeatureFlags.disableVideoAutoPlay) param.setResult(blocked);
+                }
+            });
+            ModuleLog.line("(InstaEclipse | AutoPlayDisable): ✅ Hooked autoplay check: "
+                    + check.getDeclaringClass().getName() + "." + check.getName() + " -> " + blocked);
+        }
+        ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("DisableVideoAutoPlay");
+    }
+
+    /**
+     * True for the checker's own "is autoplay allowed" method. Only the checker class has the static
+     * helper that turns a checker into the reason text; the copy in the player calls that helper.
+     */
+    static boolean answersAllowed(Method check) {
+        Class<?> owner = check.getDeclaringClass();
+        for (Method m : owner.getDeclaredMethods()) {
+            if (Modifier.isStatic(m.getModifiers()) && m.getReturnType() == String.class
+                    && m.getParameterCount() == 1 && m.getParameterTypes()[0] == owner) return true;
+        }
+        return false;
     }
 
     private void hookMethod(MethodData method) {
@@ -106,8 +167,6 @@ public class DisableVideoAutoPlayHook {
                 if (FeatureFlags.disableVideoAutoPlay) param.setResult(true);
             }
         });
-        // Here, not only after a fresh lookup: from the second start on the method comes from the
-        // per-version cache, and the status then said it couldn't attach (#297).
         ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("DisableVideoAutoPlay");
     }
 
@@ -196,20 +255,31 @@ public class DisableVideoAutoPlayHook {
         XposedBridge.hookAllMethods(View.class, "callOnClick", clickHook);
     }
 
+    /** Views with a hide sweep already queued (weak; one sweep per tap). */
+    private static final java.util.Set<View> HIDE_PENDING =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
     private static void schedulePlayOverlayHide(final View clickedView) {
+        if (!HIDE_PENDING.add(clickedView)) return;
         Runnable hide = () -> hideNearbyPlayOverlays(clickedView);
         clickedView.post(hide);
         clickedView.postDelayed(hide, 80L);
         clickedView.postDelayed(hide, 250L);
-        clickedView.postDelayed(hide, 700L);
+        clickedView.postDelayed(() -> {
+            HIDE_PENDING.remove(clickedView);
+            hideNearbyPlayOverlays(clickedView);
+        }, 700L);
     }
 
     private static void hideNearbyPlayOverlays(View clickedView) {
         View anchor = closestPlayOverlayView(clickedView);
         if (anchor == null) anchor = clickedView;
 
+        // One budget for the whole sweep: the overlay can appear several times during the
+        // tap animation, but each sweep stays bounded.
+        int[] budget = {600};
         hidePlayOverlayIfSafe(anchor);
-        hidePlayOverlayDescendants(anchor, 0);
+        hidePlayOverlayDescendants(anchor, 0, budget);
 
         View current = anchor;
         for (int depth = 0; depth < 5 && current != null; depth++) {
@@ -220,7 +290,7 @@ public class DisableVideoAutoPlayHook {
             if (isPlayOverlayContainer(parentView)) {
                 hidePlayOverlayIfSafe(parentView);
             }
-            hidePlayOverlayDescendants(parentView, 0);
+            hidePlayOverlayDescendants(parentView, 0, budget);
             current = parentView;
         }
     }
@@ -236,15 +306,16 @@ public class DisableVideoAutoPlayHook {
         return null;
     }
 
-    private static void hidePlayOverlayDescendants(View view, int depth) {
-        if (!(view instanceof ViewGroup) || depth > 4) return;
+    private static void hidePlayOverlayDescendants(View view, int depth, int[] budget) {
+        if (budget[0] <= 0 || !(view instanceof ViewGroup) || depth > 4) return;
 
         ViewGroup group = (ViewGroup) view;
         int childCount = Math.min(group.getChildCount(), 80);
-        for (int i = 0; i < childCount; i++) {
+        for (int i = 0; i < childCount && budget[0] > 0; i++) {
+            budget[0]--;
             View child = group.getChildAt(i);
             hidePlayOverlayIfSafe(child);
-            hidePlayOverlayDescendants(child, depth + 1);
+            hidePlayOverlayDescendants(child, depth + 1, budget);
         }
     }
 

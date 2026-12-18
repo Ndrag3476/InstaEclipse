@@ -55,39 +55,44 @@ public final class IeToast {
 
     /**
      * Companion side: a toast from the companion's background service can only be a plain grey
-     * one on Android 11+. Instagram is usually what is on screen, so it is asked to show the
-     * InstaEclipse toast instead; if it doesn't answer (closed, older build) the companion shows
-     * its own as before.
+     * one on Android 11+. Instagram is usually what is on screen, so each trusted Instagram (the
+     * official app or an approved clone) is asked to show the InstaEclipse toast instead; if none
+     * answers (closed, in the background, older build) the companion shows its own as before.
      */
     public static void relayFromCompanion(Context ctx, CharSequence text, int duration) {
         if (ctx == null || text == null || text.length() == 0) return;
         Context app = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
-        String host = ps.reso.instaeclipse.utils.ipc.BrokerPayload.HOST;
-        Runnable local = () -> makeText(app, text, duration).show();
-        try {
-            if (!ps.reso.instaeclipse.utils.ipc.CompanionBridge.isTrustedHost(app, host)) { local.run(); return; }
-            android.content.Intent relay = new android.content.Intent(ACTION_RELAY).setPackage(host)
-                    .putExtra(EXTRA_TEXT, text.toString())
-                    .putExtra(EXTRA_LONG, duration == Toast.LENGTH_LONG);
-            app.sendOrderedBroadcast(relay, null, new android.content.BroadcastReceiver() {
-                @Override public void onReceive(Context c, android.content.Intent i) {
-                    if (getResultCode() != 1) local.run();
-                }
-            }, new Handler(Looper.getMainLooper()), 0, null, null);
-        } catch (Throwable t) {
-            local.run();
+        relay(app, text, duration, ps.reso.instaeclipse.utils.core.CommonUtils.SUPPORTED_PACKAGES.iterator());
+    }
+
+    private static void relay(Context app, CharSequence text, int duration, java.util.Iterator<String> hosts) {
+        while (hosts.hasNext()) {
+            String host = hosts.next();
+            try {
+                if (!ps.reso.instaeclipse.utils.ipc.CompanionBridge.isTrustedHost(app, host)) continue;
+                android.content.Intent relay = new android.content.Intent(ACTION_RELAY).setPackage(host)
+                        .putExtra(EXTRA_TEXT, text.toString())
+                        .putExtra(EXTRA_LONG, duration == Toast.LENGTH_LONG);
+                app.sendOrderedBroadcast(relay, null, new android.content.BroadcastReceiver() {
+                    @Override public void onReceive(Context c, android.content.Intent i) {
+                        if (getResultCode() != 1) relay(app, text, duration, hosts);
+                    }
+                }, new Handler(Looper.getMainLooper()), 0, null, null);
+                return;
+            } catch (Throwable ignored) {}
         }
+        makeText(app, text, duration).show();
     }
 
     public void show() {
         if (ctx == null || text == null || text.length() == 0) return;
         Runnable r = () -> {
             try {
-                if (inForeground(ctx)) showNow();
+                if (inForeground()) showNow();
                 else Toast.makeText(ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx,
                         text, duration).show();
             } catch (Throwable t) {
-                ModuleLog.line("(IE|Toast) fallback: " + t);
+                ModuleLog.line("(InstaEclipse | Toast) fallback: " + t);
                 try { Toast.makeText(ctx, text, duration).show(); } catch (Throwable ignored) {}
             }
         };
@@ -100,10 +105,19 @@ public final class IeToast {
         float d = app.getResources().getDisplayMetrics().density;
         boolean dark = (app.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
+        if ("ps.reso.instaeclipse".equals(app.getPackageName())) {
+            // The companion lets the user override System/Light/Dark; follow that theme.
+            dark = ps.reso.instaeclipse.ui.glass.Appearance.isNight(app);
+        }
+        if ("ps.reso.instaeclipse".equals(app.getPackageName())) {
+            // The companion can be Light/Dark independently of the system.
+            dark = ps.reso.instaeclipse.ui.glass.Appearance.isNight(app);
+        }
         int bg = dark ? 0xF21C1C1E : 0xF7FFFFFF;
         int fg = dark ? 0xFFF5F5F5 : 0xFF111111;
         int stroke = dark ? 0x1FFFFFFF : 0x1A000000;
-        int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(0xFF0095F6);
+        // Our rose: dark enough for the white mark in light and dark.
+        int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(0xFFB72A55);
 
         LinearLayout card = new LinearLayout(app);
         card.setOrientation(LinearLayout.HORIZONTAL);
@@ -153,8 +167,10 @@ public final class IeToast {
         toast.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, (int) (96 * d));
         card.setAlpha(0f);
         card.setTranslationY(14 * d);
-        card.animate().alpha(1f).translationY(0f).setDuration(220).start();
         toast.show();
+        // Animate only once the toast window is attached, otherwise the
+        // animation runs on a detached view and the card can stick at alpha 0.
+        card.animate().alpha(1f).translationY(0f).setDuration(220).start();
     }
 
     /**
@@ -162,7 +178,7 @@ public final class IeToast {
      * (e.g. the companion app's DownloadSaveService while Instagram is on screen), so those get a
      * plain text toast instead.
      */
-    public static boolean inForeground(Context c) {
+    public static boolean inForeground() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true;
         try {
             ActivityManager.RunningAppProcessInfo info = new ActivityManager.RunningAppProcessInfo();
@@ -178,7 +194,7 @@ public final class IeToast {
         try {
             if ("ps.reso.instaeclipse".equals(c.getPackageName())) return c.getDrawable(res);
             if (Module.moduleSourceDir == null) return null;
-            return ps.reso.instaeclipse.xposedcompat.ModuleResources.get()
+            return ps.reso.instaeclipse.compat.XModuleResources.createInstance(Module.moduleSourceDir, null)
                     .getDrawable(res, null);
         } catch (Throwable t) {
             return null;

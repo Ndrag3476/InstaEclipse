@@ -1,0 +1,440 @@
+package ps.reso.instaeclipse.mods.misc;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import ps.reso.instaeclipse.R;
+import ps.reso.instaeclipse.mediacenter.MediaIndex;
+import ps.reso.instaeclipse.mods.ui.ProfileSpoofHook;
+import ps.reso.instaeclipse.utils.core.IgModels;
+import ps.reso.instaeclipse.utils.core.SafeReflect;
+import ps.reso.instaeclipse.utils.dialog.IeDialog;
+import ps.reso.instaeclipse.utils.feature.FeatureFlags;
+import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
+import ps.reso.instaeclipse.utils.i18n.I18n;
+import ps.reso.instaeclipse.utils.log.ModuleLog;
+import ps.reso.instaeclipse.utils.toast.IeToast;
+import ps.reso.instaeclipse.utils.users.UserUtils;
+
+/**
+ * Analyzer, Instagram's side: passes on what Instagram already shows you about your own account,
+ * and nothing else. It never sends a request of its own.
+ * <ul>
+ *   <li>Counts: your follower and following numbers as your own profile reads them (the User
+ *   model getters ProfileSpoofHook already hooks).</li>
+ *   <li>Lists: while your own Followers or Following tab is open (FollowListFragment, found by
+ *   FollowListExportHook), the people Instagram loaded into it, top first, once the list stops
+ *   growing. Only when you scrolled it to the end yourself is it a full list.</li>
+ *   <li>Your follows and unfollows: at Instagram's own follow sender (FollowConfirmHook), with
+ *   the exact time.</li>
+ *   <li>Full update (opt-in, off by default): Instagram's own list pager asked for the next page
+ *   at a human pace (several seconds apart), on screen, a few times a day at most, stopping at the
+ *   first page that doesn't arrive.</li>
+ * </ul>
+ * Everything goes to the companion's Analyzer (MediaIndexProvider "an_" calls) and stays there.
+ */
+public final class OwnAnalyzer {
+
+    private static final String TAG = "(InstaEclipse | Analyzer) ";
+    private static final String PILL_TAG = "ie_own_full_update";
+    private static final Handler H = new Handler(Looper.getMainLooper());
+    private static final int CHUNK = 500;
+    /** Full update: pages at least this far apart, plus up to JITTER more. */
+    static final long PAGE_DELAY_MS = 4000, PAGE_JITTER_MS = 3000;
+    /** Full update: at most this many pages a run, and a day per account (all runs together). */
+    static final int MAX_PAGES = 120, PAGES_PER_DAY = 120;
+
+    private static volatile String ownName, ownPic;
+    private static volatile int followers = -1, following = -1;
+    private static volatile long lastCountsSent;
+    private static volatile String sentCounts;
+    private static final Map<View, Boolean> watched = java.util.Collections.synchronizedMap(new WeakHashMap<>());
+
+    private OwnAnalyzer() {}
+
+    /** Called once in Instagram's process: tells the Media Center who is downloading. */
+    public static void install() {
+        MediaIndex.setAccount(new MediaIndex.Account() {
+            @Override public String id() { return ProfileSpoofHook.selfId(); }
+            @Override public String name() { return ownName; }
+        });
+    }
+
+    /** FollowConfirmHook and FollowListExportHook found what the Analyzer needs. */
+    static void ready() {
+        FeatureStatusTracker.setHooked("OwnAnalyzer");
+    }
+
+    // ---- counts ----
+
+    /** A count getter of a User ran: {@code which} 0 = followers, 1 = following. */
+    public static void count(Object user, int which, Object value) {
+        if (!FeatureFlags.ownAnalyzer || which > 1 || !(value instanceof Number n) || !ProfileSpoofHook.isOwn(user)) return;
+        int v = (int) Math.min(n.longValue(), Integer.MAX_VALUE);
+        if (which == 0) followers = v; else following = v;
+        if (ownName == null) {
+            try { ownName = UserUtils.callUsernameGetter(user); } catch (Throwable ignored) {}
+        }
+        if (ownPic == null) {
+            try { ownPic = IgModels.readString(user, "profile_pic_url"); } catch (Throwable ignored) {}
+        }
+        if (!loggedGetter) { loggedGetter = true; ModuleLog.line(TAG + "counts from the profile model"); }
+        sendCounts();
+    }
+
+    private static volatile boolean loggedGetter, loggedTabs;
+
+    /** Sends both counts once they are known: on a change, or every 30 minutes. */
+    private static void sendCounts() {
+        int f = followers, g = following;
+        if (f < 0 || g < 0) return;
+        String key = f + "/" + g + "/" + (ownName != null);
+        long now = System.currentTimeMillis();
+        if (key.equals(sentCounts) && now - lastCountsSent < 30 * 60_000L) return;
+        sentCounts = key;
+        lastCountsSent = now;
+        Context ctx = ps.reso.instaeclipse.compat.AndroidAppHelper.currentApplication();
+        if (ctx == null) return;
+        Bundle b = new Bundle();
+        b.putInt("followers", f);
+        b.putInt("following", g);
+        if (ownPic != null && ownPic.startsWith("https://") && ownPic.length() < 2048) b.putString("pic", ownPic);
+        MediaIndex.report(ctx, "an_counts", b);
+    }
+
+    // ---- your follows and unfollows ----
+
+    /** Instagram's follow sender ran with {@code args} (and the action was not held back). */
+    static void action(Object[] args) {
+        if (!FeatureFlags.ownAnalyzer || args == null) return;
+        try {
+            String path = actionPath(args);
+            boolean follow;
+            if ("create".equals(path)) follow = true;
+            else if ("destroy".equals(path)) follow = false;
+            else return; // requests, removals, blocks: not a follow of yours
+            Object user = null;
+            for (Object a : args) if (IgModels.isUser(a)) { user = a; break; }
+            String uid = user != null ? FollowListExportHook.idOf(user) : null;
+            if (uid == null) return;
+            Context ctx = ps.reso.instaeclipse.compat.AndroidAppHelper.currentApplication();
+            if (ctx == null) return;
+            Bundle b = new Bundle();
+            b.putString("uid", uid);
+            b.putBoolean("follow", follow);
+            b.putLong("ts", System.currentTimeMillis());
+            String name = UserUtils.callUsernameGetter(user);
+            if (name != null) b.putString("username", name);
+            String full = IgModels.readString(user, "full_name");
+            if (full != null) b.putString("fullName", full);
+            MediaIndex.report(ctx, "an_action", b);
+            ModuleLog.line(TAG + "own " + (follow ? "follow" : "unfollow") + " noted");
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "action: " + t.getClass().getSimpleName());
+        }
+    }
+
+    /** The action enum carries Instagram's path segment: "create" (follow), "destroy" (unfollow). */
+    static String actionPath(Object[] args) {
+        for (Object a : args) {
+            if (!(a instanceof Enum<?>)) continue;
+            for (Field f : SafeReflect.fields(a.getClass())) {
+                if (Modifier.isStatic(f.getModifiers()) || f.getType() != String.class) continue;
+                try {
+                    f.setAccessible(true);
+                    Object v = f.get(a);
+                    if (v instanceof String s && actionOf(s) != null) return s;
+                } catch (Throwable ignored) { }
+            }
+        }
+        return null;
+    }
+
+    /** "create" / "destroy" are the follow / unfollow actions; anything else is not. */
+    static Boolean actionOf(String path) {
+        if ("create".equals(path)) return Boolean.TRUE;
+        if ("destroy".equals(path)) return Boolean.FALSE;
+        return null;
+    }
+
+    // ---- your lists, as Instagram shows them ----
+
+    /** Your own Followers / Following tab was created: watch what it loads while it is on screen. */
+    static void watchList(View root, Object frag) {
+        if (!FeatureFlags.ownAnalyzer || watched.containsKey(root)) return;
+        FollowListExportHook.ListInfo info = FollowListExportHook.listInfo(frag);
+        if (info == null || info.type == null || info.self == null || !info.self.equals(info.owner)) return;
+        watched.put(root, Boolean.TRUE);
+        String list = FollowListExportHook.FOLLOWERS.equals(info.type) ? "followers" : "following";
+        if (FeatureFlags.ownAnalyzerFullUpdate) addFullUpdatePill(root, frag, info.self, list);
+        new Runnable() {
+            int lastCount = -1, sentCount = -1, stable;
+            @Override public void run() {
+                if (!root.isAttachedToWindow() || !FeatureFlags.ownAnalyzer) { watched.remove(root); return; }
+                if (root.isShown() && !FollowListExportHook.isLoading() && !searching(root)) {
+                    if (ownName == null) ownName = listTitle(root);
+                    tabCounts(root);
+                    int n = FollowListExportHook.rowCount(root);
+                    if (n != lastCount) { lastCount = n; stable = 0; }
+                    else if (++stable == 1 && n != sentCount
+                            && (n > 0 || ("followers".equals(list) ? followers : following) == 0)) {
+                        sentCount = n;
+                        Map<String, String[]> users = ownRows(root, list);
+                        if (users != null) send(root.getContext(), info.self, list, users,
+                                FollowListExportHook.atEnd(frag) && looksComplete(list, users.size()), "look");
+                    }
+                }
+                H.postDelayed(this, 2000);
+            }
+        }.run();
+    }
+
+    /**
+     * The follow list's tabs say "N followers" and "N following" (Followers first). Instagram 459
+     * no longer reads the counts through the User getters on your own profile, so these exact
+     * numbers stand in; a shortened one ("1.2K") is not used.
+     */
+    static void tabCounts(View root) {
+        int[] c = readTabCounts(root);
+        if (c == null) return;
+        followers = c[0];
+        following = c[1];
+        if (!loggedTabs) { loggedTabs = true; ModuleLog.line(TAG + "counts from the list tabs"); }
+        sendCounts();
+    }
+
+    /** {followers, following} from the follow list's tabs, or null when not both are exact numbers. */
+    static int[] readTabCounts(View root) {
+        View top = root.getRootView();
+        int titleId = top.getResources().getIdentifier("title", "id", top.getContext().getPackageName());
+        if (titleId == 0) return null;
+        List<Integer> found = new ArrayList<>();
+        ArrayDeque<View> st = new ArrayDeque<>();
+        st.push(top);
+        List<View> order = new ArrayList<>();
+        while (!st.isEmpty()) {
+            View v = st.pop();
+            order.add(v);
+            if (v instanceof ViewGroup g) for (int i = g.getChildCount() - 1; i >= 0; i--) st.push(g.getChildAt(i));
+        }
+        for (View v : order) {
+            if (v.getId() != titleId || !(v instanceof android.widget.TextView t) || !t.isShown()) continue;
+            int n = ps.reso.instaeclipse.analyzer.AnalyzerLogic.exactCount(t.getText());
+            if (n < 0) continue;
+            found.add(n);
+            if (found.size() == 2) break;
+        }
+        return found.size() < 2 ? null : new int[]{found.get(0), found.get(1)};
+    }
+
+    /** The list's own search box has text: the rows are search results, not the list. */
+    private static boolean searching(View root) {
+        View top = root.getRootView();
+        ArrayDeque<View> st = new ArrayDeque<>();
+        st.push(root);
+        if (top != null && top != root) st.push(top);
+        while (!st.isEmpty()) {
+            View v = st.pop();
+            if (v instanceof EditText e && e.isShown() && e.getText() != null && e.getText().length() > 0) return true;
+            if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) st.push(g.getChildAt(i));
+        }
+        return false;
+    }
+
+    /**
+     * A list scrolled to its end only counts as your whole list when it holds about as many people
+     * as your profile says (Instagram leaves out some deactivated accounts).
+     */
+    static boolean looksComplete(String list, int rows) {
+        int count = "followers".equals(list) ? followers : following;
+        return isComplete(count, rows);
+    }
+
+    /** Your own list's screen title: your username. */
+    private static String listTitle(View root) {
+        View top = root.getRootView();
+        int id = top.getResources().getIdentifier("action_bar_title", "id", top.getContext().getPackageName());
+        View t = id != 0 ? top.findViewById(id) : null;
+        if (!(t instanceof android.widget.TextView tv) || tv.getText() == null) return null;
+        String s = tv.getText().toString().trim();
+        return s.matches("[A-Za-z0-9._]{1,30}") ? s : null;
+    }
+
+    static boolean isComplete(int count, int rows) {
+        if (count == 0) return rows == 0;
+        if (count < 0 || rows <= 0) return false;
+        // the same small slack Instagram's own lists need; a bigger gap never counts as whole,
+        // and many more rows than the count means other people (suggestions) got mixed in
+        int slack = Math.max(3, count / 100);
+        return rows >= count - slack && rows <= count + slack;
+    }
+
+    /**
+     * The people of your own list on screen, or null when they can't be told apart from others.
+     * An empty list shows "Suggested for you" under it, and the wider walk would take those
+     * accounts for followers, so the exact tab count decides: a count of 0 means nobody, the
+     * wider walk is only used when the count is known and it finds no more than that, and rows
+     * well over the count are not used at all.
+     */
+    static Map<String, String[]> ownRows(View root, String list) {
+        return ownRows(root, "followers".equals(list) ? followers : following);
+    }
+
+    /** {@link #ownRows(View, String)} for a list whose exact count is {@code count} (-1: not known). */
+    static Map<String, String[]> ownRows(View root, int count) {
+        if (count == 0) return new java.util.LinkedHashMap<>();
+        Map<String, String[]> rows = FollowListExportHook.listRows(root);
+        if (rows.isEmpty()) {
+            if (count < 0) return null;
+            rows = FollowListExportHook.listUsers(root);
+            if (rows.size() > count) return null;
+        }
+        if (count > 0 && rows.size() > count + Math.max(3, count / 100)) {
+            if (!loggedExtra) { loggedExtra = true; ModuleLog.line(TAG + "more rows than the count, not used"); }
+            return null;
+        }
+        return rows;
+    }
+
+    private static volatile boolean loggedExtra;
+
+    /** Sends the people of a list, top first, in parts the binder takes. */
+    static void send(Context c, String self, String list, Map<String, String[]> users, boolean complete, String why) {
+        Context ctx = c.getApplicationContext() != null ? c.getApplicationContext() : c;
+        List<String[]> rows = new ArrayList<>();
+        for (String[] u : users.values()) if (u.length > 2 && u[2] != null && !u[2].equals(self)) rows.add(u);
+        if (rows.isEmpty() && !complete) return;
+        String session = Long.toString(System.nanoTime(), 36) + Integer.toString((int) (Math.random() * 1e6), 36);
+        for (int from = 0; from <= rows.size(); from += CHUNK) {
+            int to = Math.min(rows.size(), from + CHUNK);
+            int n = to - from;
+            String[] ids = new String[n], names = new String[n], full = new String[n], pics = new String[n];
+            for (int i = 0; i < n; i++) {
+                String[] u = rows.get(from + i);
+                ids[i] = u[2];
+                names[i] = u[0];
+                full[i] = u[1];
+                pics[i] = u.length > 3 ? u[3] : null;
+            }
+            Bundle b = new Bundle();
+            b.putString("account", self);
+            b.putString("list", list);
+            b.putString("session", session);
+            b.putStringArray("ids", ids);
+            b.putStringArray("usernames", names);
+            b.putStringArray("names", full);
+            b.putStringArray("pics", pics);
+            boolean last = to >= rows.size();
+            b.putBoolean("last", last);
+            b.putBoolean("complete", complete);
+            MediaIndex.report(ctx, "an_list", b);
+            if (last) break;
+        }
+        ModuleLog.line(TAG + list + " " + why + ": " + rows.size() + (complete ? " (whole list)" : ""));
+    }
+
+    // ---- full update (opt-in) ----
+
+    private static void addFullUpdatePill(View root, Object frag, String self, String list) {
+        root.post(() -> {
+            View host = root;
+            while (host != null && !(host instanceof FrameLayout)) host = host.getParent() instanceof View p ? p : null;
+            if (!(host instanceof FrameLayout g) || g.findViewWithTag(PILL_TAG) != null) return;
+            float d = root.getResources().getDisplayMetrics().density;
+            TextView pill = new TextView(root.getContext());
+            pill.setTag(PILL_TAG);
+            pill.setText("↻ " + I18n.t(root.getContext(), R.string.an_full_update));
+            pill.setTextColor(Color.WHITE);
+            pill.setTextSize(13);
+            int ph = (int) (14 * d), pv = (int) (8 * d);
+            pill.setPadding(ph, pv, ph, pv);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xEE30A46C);
+            bg.setCornerRadius(18 * d);
+            pill.setBackground(bg);
+            pill.setElevation(20 * d);
+            pill.setOnClickListener(v -> askFullUpdate(v.getContext(), root, frag, self, list));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
+            lp.bottomMargin = (int) (24 * d);
+            lp.leftMargin = (int) (16 * d);
+            g.addView(pill, lp);
+            pill.bringToFront();
+        });
+    }
+
+    private static void askFullUpdate(Context ctx, View root, Object frag, String self, String list) {
+        if (FollowListExportHook.isLoading()) { FollowListExportHook.stopLoading(); return; }
+        SharedPreferences prefs = ctx.getSharedPreferences("ie_own_analyzer", Context.MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        String pagesKey = "pages_" + self + "_" + (now / 86_400_000L);
+        int used = prefs.getInt(pagesKey, 0);
+        long lockedUntil = prefs.getLong("locked_" + self, 0);
+        if (now < lockedUntil) {
+            IeToast.makeText(ctx, I18n.t(ctx, R.string.an_full_update_locked), Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (used >= PAGES_PER_DAY) {
+            IeToast.makeText(ctx, I18n.t(ctx, R.string.an_full_update_cap), Toast.LENGTH_LONG).show();
+            return;
+        }
+        try {
+            IeDialog dlg = new IeDialog(ctx).title(I18n.t(ctx, R.string.an_full_update))
+                    .message(I18n.t(ctx, R.string.an_full_update_warning));
+            dlg.secondary(ctx.getString(android.R.string.cancel), () -> { });
+            dlg.primary(I18n.t(ctx, R.string.an_full_update_start), () -> {
+                ModuleLog.line(TAG + "full update of " + list + " started");
+                FollowListExportHook.loadAllPaced(root, frag, I18n.t(ctx, R.string.an_full_update),
+                        PAGE_DELAY_MS, PAGE_JITTER_MS, Math.min(MAX_PAGES, PAGES_PER_DAY - used), complete -> {
+                            SharedPreferences.Editor e = prefs.edit()
+                                    .putInt(pagesKey, used + FollowListExportHook.lastPacedPages);
+                            if (FollowListExportHook.lastPacedSafetyStop) {
+                                // a page that didn't come or a check by Instagram: no more full updates for a day,
+                                // two days when it happened again within a week
+                                long last = prefs.getLong("stop_" + self, 0);
+                                long t = System.currentTimeMillis();
+                                long lock = t - last < 7 * 86_400_000L ? 2 * 86_400_000L : 86_400_000L;
+                                e.putLong("stop_" + self, t).putLong("locked_" + self, t + lock);
+                            }
+                            e.apply();
+                            Map<String, String[]> found = ownRows(root, list);
+                            Map<String, String[]> users = found != null ? found : new java.util.LinkedHashMap<>();
+                            boolean whole = found != null && complete && looksComplete(list, users.size());
+                            if (found != null) send(ctx, self, list, users, whole, "full update");
+                            IeToast.makeText(ctx, I18n.t(ctx, whole ? R.string.an_full_update_done
+                                    : R.string.an_full_update_partial, users.size()), Toast.LENGTH_LONG).show();
+                        });
+            });
+            dlg.show();
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "dialog: " + t);
+        }
+    }
+
+    /** Followers history checked your whole Followers list: the Analyzer gets it too. */
+    static void wholeFollowers(Context ctx, String self, Map<String, String[]> users) {
+        if (!FeatureFlags.ownAnalyzer || self == null) return;
+        if (!isComplete(followers, users.size()) && followers >= 0) return;
+        send(ctx, self, "followers", users, true, "followers history");
+    }
+}

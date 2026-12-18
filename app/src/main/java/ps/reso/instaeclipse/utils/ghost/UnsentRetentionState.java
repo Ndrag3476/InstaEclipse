@@ -87,9 +87,19 @@ public final class UnsentRetentionState {
      */
     public synchronized int reconcile(Object threadEntry, List<Object> live,
             List<? extends List<Object>> deltas, Validator validator) {
+        return reconcile(threadEntry, live, deltas, validator, null);
+    }
+
+    /**
+     * @param only when {@code live} is just a part of the thread: the ids that belong to that part.
+     *             A kept message outside it is still in the thread and must not be added again.
+     */
+    public synchronized int reconcile(Object threadEntry, List<Object> live, List<? extends List<Object>> deltas,
+            Validator validator, java.util.Set<String> only) {
         if (live == null || validator == null) { clearOwner(threadEntry); return 0; }
         int added = 0;
         for (Record record : snapshot(threadEntry)) {
+            if (only != null && !only.contains(record.messageId)) continue;
             boolean present = false, valid = true;
             int insertionIndex = -1;
             IdentityHashMap<Object, Boolean> receivedDeltas = new IdentityHashMap<>();

@@ -8,6 +8,8 @@ import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.ClassMatcher;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
+import org.luckypray.dexkit.query.matchers.ParameterMatcher;
+import org.luckypray.dexkit.query.matchers.ParametersMatcher;
 import org.luckypray.dexkit.result.MethodData;
 
 import java.lang.reflect.Constructor;
@@ -20,6 +22,7 @@ import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.Xposed.Module;
 import ps.reso.instaeclipse.mods.ui.UIHookManager;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
+import ps.reso.instaeclipse.utils.core.IgModels;
 import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 import ps.reso.instaeclipse.utils.core.SafeReflect;
 import ps.reso.instaeclipse.utils.dialog.IeDialog;
@@ -48,7 +51,6 @@ import ps.reso.instaeclipse.xposedcompat.XposedBridge;
 public class FollowConfirmHook {
 
     private static final String TAG = "(InstaEclipse | FollowConfirm): ";
-    private static final String USER = "com.instagram.user.model.User";
     private static final String SENDER_KEY = "FollowManagerSender";
     private static final String SETTER_KEY = "FollowManagerSetStatus";
     private static final ThreadLocal<Boolean> REPLAYING = new ThreadLocal<>();
@@ -64,6 +66,7 @@ public class FollowConfirmHook {
     private static final String DATA_SOURCE = "com.instagram.user.follow.mvvm.data.FollowUserDataSourceImpl";
 
     public void install(DexKitBridge bridge) {
+        IgModels.ensure(bridge, Module.hostClassLoader);
         Method sender = null;
         if (DexKitCache.isCacheValid()) {
             sender = DexKitCache.loadMethod(SENDER_KEY, Module.hostClassLoader);
@@ -71,17 +74,49 @@ public class FollowConfirmHook {
         }
         if (sender == null) {
             try {
-                // IG 455 renamed the follow manager and no longer carries "follow_unknown" in it, so
-                // the pre-455 pair ("follow_unknown","last_follow_status") no longer co-occurs. Anchor
-                // first on the manager's surviving unique log tag ("logFollowButtonTapped_invalid_userId",
-                // alongside "last_follow_status"), then fall back to the old pair for IG ≤ 452.
-                sender = findManager(bridge, "last_follow_status", "logFollowButtonTapped_invalid_userId");
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                        .declaredClass(ClassMatcher.create().usingStrings("follow_unknown", "last_follow_status"))
+                        .returnType("void")))) {
+                    if (!md.isMethod()) continue;
+                    Method m = md.getMethodInstance(Module.hostClassLoader);
+                    Class<?>[] p = m.getParameterTypes();
+                    if (Modifier.isStatic(m.getModifiers())) {
+                        if (sender == null && has(p, m.getDeclaringClass()) && hasUser(p) && hasEnum(p)) sender = m;
+                    } else if (statusSetter == null && p.length == 3 && p[0].isEnum()
+                            && IgModels.isUserClass(p[1].getName()) && p[2] == boolean.class) {
+                        statusSetter = m;
+                    }
+                }
                 if (sender == null) {
-                    statusSetter = null; // drop anything matched against the wrong class before retrying
-                    sender = findManager(bridge, "follow_unknown", "last_follow_status");
+                    // 457+: the anchor strings no longer share one class. Derive both from
+                    // shapes instead: the (enum, User, boolean) setter is unique, and the
+                    // sender is its class's static void (manager, User, enum, ...) method.
+                    if (statusSetter == null) {
+                        for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                                .returnType("void")
+                                .params(ParametersMatcher.create().count(3)
+                                        .add(ParameterMatcher.create().type(ClassMatcher.create().superClass("java.lang.Enum")))
+                                        .add(ParameterMatcher.create().type(IgModels.userClassName()))
+                                        .add(ParameterMatcher.create().type("boolean")))))) {
+                            if (!md.isMethod()) continue;
+                            Method m = md.getMethodInstance(Module.hostClassLoader);
+                            if (Modifier.isStatic(m.getModifiers())) continue;
+                            statusSetter = m;
+                            break;
+                        }
+                    }
+                    if (statusSetter != null) {
+                        Class<?> manager = statusSetter.getDeclaringClass();
+                        for (Method cand : SafeReflect.methods(manager)) {
+                            Class<?>[] p = cand.getParameterTypes();
+                            if (Modifier.isStatic(cand.getModifiers()) && cand.getReturnType() == void.class
+                                    && has(p, manager) && hasUser(p) && hasEnum(p)) { sender = cand; break; }
+                        }
+                    }
                 }
                 if (sender == null) {
                     ModuleLog.line(TAG + "❌ follow sender not found");
+                    FeatureStatusTracker.setMissing("ConfirmFollows");
                     return;
                 }
                 DexKitCache.saveMethod(SENDER_KEY, sender);
@@ -94,9 +129,12 @@ public class FollowConfirmHook {
         XposedBridge.hookMethod(sender, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                if (!FeatureFlags.confirmFollows || REPLAYING.get() == Boolean.TRUE || !isFollow(param.args)) return;
+                if (!FeatureFlags.confirmFollows || REPLAYING.get() == Boolean.TRUE || !isFollow(param.args)) {
+                    OwnAnalyzer.action(param.args); // sent as is (a held follow is noted when it is replayed)
+                    return;
+                }
                 Activity act = UIHookManager.getCurrentActivity();
-                if (act == null) return;
+                if (act == null) { OwnAnalyzer.action(param.args); return; }
                 param.setResult(null);
                 Member method = param.method;
                 Object[] args = param.args.clone();
@@ -111,7 +149,7 @@ public class FollowConfirmHook {
                                 .name(statusSetter.getName()).paramCount(3))))) {
                     if (!md.isMethod()) continue;
                     Method m = md.getMethodInstance(Module.hostClassLoader);
-                    if (Modifier.isStatic(m.getModifiers()) || m.getParameterTypes()[0].getName().equals(USER)) continue;
+                    if (Modifier.isStatic(m.getModifiers()) || IgModels.isUserClass(m.getParameterTypes()[0].getName())) continue;
                     resetMethod = m;
                     break;
                 }
@@ -125,7 +163,7 @@ public class FollowConfirmHook {
                 for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
                         .declaredClass(statusSetter.getDeclaringClass().getName()).name(statusSetter.getName()).paramCount(3)))) {
                     for (MethodData c : md.getInvokes()) {
-                        if (!c.isMethod() || !c.getClassName().equals(USER) || c.getParamCount() != 0) continue;
+                        if (!c.isMethod() || !IgModels.isUserClass(c.getClassName()) || c.getParamCount() != 0) continue;
                         Method m = c.getMethodInstance(Module.hostClassLoader);
                         if (m.getReturnType() == statusSetter.getParameterTypes()[0]) { statusGetter = m; break; }
                     }
@@ -141,35 +179,6 @@ public class FollowConfirmHook {
                 + (resetMethod != null ? ", reset " + resetMethod.getName() : ", no reset")
                 + (statusGetter != null ? ", status " + statusGetter.getName() : ", no status"));
         FeatureStatusTracker.setHooked("ConfirmFollows");
-    }
-
-    /**
-     * Locate Instagram's follow manager by string anchors and return its static sender method
-     * (declaring type + {@code User} + action enum, returning void). As a side effect it fills
-     * {@link #statusSetter} with that class's (FollowStatus enum, {@code User}, boolean) setter.
-     * Returns null when no method in a class carrying all {@code anchors} matches the sender shape.
-     */
-    private static Method findManager(DexKitBridge bridge, String... anchors) {
-        Method sender = null;
-        for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                .declaredClass(ClassMatcher.create().usingStrings(anchors))
-                .returnType("void")))) {
-            if (!md.isMethod()) continue;
-            Method m;
-            try {
-                m = md.getMethodInstance(Module.hostClassLoader);
-            } catch (NoSuchMethodException e) {
-                continue;
-            }
-            Class<?>[] p = m.getParameterTypes();
-            if (Modifier.isStatic(m.getModifiers())) {
-                if (sender == null && has(p, m.getDeclaringClass()) && hasUser(p) && hasEnum(p)) sender = m;
-            } else if (statusSetter == null && p.length == 3 && p[0].isEnum()
-                    && p[1].getName().equals(USER) && p[2] == boolean.class) {
-                statusSetter = m;
-            }
-        }
-        return sender;
     }
 
     /**
@@ -238,9 +247,12 @@ public class FollowConfirmHook {
                 XposedBridge.hookMethod(m, new XC_MethodHook() {
                     @Override
                     protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                        if (!FeatureFlags.confirmFollows || REPLAYING.get() == Boolean.TRUE || !isFollow(param.args)) return;
+                        if (!FeatureFlags.confirmFollows || REPLAYING.get() == Boolean.TRUE || !isFollow(param.args)) {
+                            OwnAnalyzer.action(param.args);
+                            return;
+                        }
                         Activity act = UIHookManager.getCurrentActivity();
-                        if (act == null) return;
+                        if (act == null) { OwnAnalyzer.action(param.args); return; }
                         Method method = (Method) param.method;
                         Object self = param.thisObject;
                         Object[] args = param.args.clone();
@@ -335,7 +347,7 @@ public class FollowConfirmHook {
     }
 
     private static boolean hasUser(Class<?>[] types) {
-        for (Class<?> t : types) if (t.getName().equals(USER)) return true;
+        for (Class<?> t : types) if (IgModels.isUserClass(t.getName())) return true;
         return false;
     }
 
@@ -360,15 +372,14 @@ public class FollowConfirmHook {
     }
 
     private static Object user(Object[] args) {
-        for (Object a : args) if (a != null && a.getClass().getName().equals(USER)) return a;
+        for (Object a : args) if (IgModels.isUser(a)) return a;
         return null;
     }
 
     private static String username(Object[] args) {
         Object u = user(args);
-        Method name = UserUtils.userUsernameGetter;
-        if (u == null || name == null) return null;
-        try { return (String) name.invoke(u); } catch (Throwable t) { return null; }
+        if (u == null) return null;
+        return UserUtils.callUsernameGetter(u);
     }
 
     private static void confirm(Activity act, String username, Runnable onFollow, Runnable onCancel) {

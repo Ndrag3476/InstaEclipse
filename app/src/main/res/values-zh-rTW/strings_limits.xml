@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">關閉</string>
+    <string name="ig_minutes">%1$d 分鐘</string>
+    <string name="ig_focus_schedule">專注時間表</string>
+    <string name="ig_focus_schedule_desc">在這些時間只能使用訊息。進行期間無法變更。</string>
+    <string name="ig_focus_schedule_until">%1$s 前只能使用訊息</string>
+    <string name="ig_focus_schedule_from">從</string>
+    <string name="ig_focus_schedule_to">到</string>
+    <string name="ig_focus_schedule_invalid">請至少選擇一天和兩個不同的時間</string>
+    <string name="ig_reels_limit">Reels 上限</string>
+    <string name="ig_reels_break">休息長度</string>
+    <string name="ig_reels_break_title">該休息一下了</string>
+    <string name="ig_reels_break_message">你已達到 Reels 上限。%1$s 後重新開放。</string>
+    <string name="ig_reels_break_back">Reels 將在 %1$s 後重新開放</string>
+    <string name="ig_export_media_missing">無法儲存這個檔案</string>
+    <string name="ig_export_media_partly">已儲存 %1$d 個檔案，%2$d 個無法儲存</string>
+    <string name="ig_reels_limit_by_count">依數量限制</string>
+    <string name="ig_reels_limit_by_time">依時間限制</string>
+    <string name="ig_reels_limit_count_label">Reels 數量</string>
+    <string name="ig_reels_limit_time_label">觀看時間</string>
+    <string name="ig_minutes_unit">分鐘</string>
+    <string name="ig_edge_to_edge">全螢幕顯示（需重新啟動 Instagram）</string>
+</resources>

@@ -1,0 +1,222 @@
+name: Reseam bundle
+
+# Builds the reseam bundle and the module APK it embeds. This is the only CI coverage for
+# reseam/: the root Gradle build does not include that separate project.
+#
+# Required for a signed bundle (optional on pull requests from forks):
+#   secret BUNDLE_SIGNING_KEY_B64       reseam bundle key, base64 of ~/.reseam/bundle-signing.key
+# Optional, to also build the patched Instagram APK:
+#   variable IG_APK_URL                 direct URL to Instagram 457.0.0.55.73 (.apk/.xapk)
+#   secret RESEAM_KEYSTORE_B64          ECDSA P-256 PKCS#12 keystore, base64
+#   secret RESEAM_KEYSTORE_PASSWORD     keystore password
+on:
+  push:
+    branches:
+      - main
+      - 'maintainer/**'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      instagram_apk_url:
+        description: 'Instagram 457.0.0.55.73 APK/XAPK URL (overrides IG_APK_URL)'
+        required: false
+        type: string
+
+concurrency:
+  group: reseam-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # The module's patcher jar (app/libs/lspatch-v1.2-492-patcher.jar) is Java 21
+      # bytecode, so the module build needs JDK 21 too, not just the LSPatch step below.
+      - name: Set up JDK 21 (module + bundle)
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: 'platform-tools'
+
+      - name: Grant execute permission to Gradle wrappers
+        run: chmod +x ./gradlew reseam/gradlew
+
+      - name: DexKit seed schema check
+        run: python3 .github/scripts/check-dex-seed.py
+
+      # The bundle embeds this APK; build the same unsigned release artifact the phone flow uses.
+      - name: Build module APK
+        run: ./gradlew assembleRelease -x lintVitalRelease --no-daemon
+
+      - name: Check module native libs are 16 KB aligned
+        run: |
+          apk=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -1)
+          [ -n "$apk" ] || { echo "::error::no release APK produced"; exit 1; }
+          bash .github/scripts/check-native-alignment.sh "$apk"
+
+      - name: API 102 APK scan
+        run: |
+          apk=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -1)
+          python3 .github/scripts/check-api102-apk.py "$apk"
+
+      # Keep the CLI in step with the plugin version declared in reseam/settings.gradle.kts.
+      - name: Install reseam CLI
+        id: reseam
+        env:
+          HAS_KEYS: ${{ secrets.BUNDLE_SIGNING_KEY_B64 != '' && '1' || '' }}
+        run: |
+          version=$(sed -n 's/.*id("app.reseam.workspace") version "\(.*\)".*/\1/p' reseam/settings.gradle.kts)
+          [ -n "$version" ] || { echo "::error::could not read the reseam plugin version"; exit 1; }
+          bin="$RUNNER_TEMP/reseam"
+          # cdn.reseam.app keeps only the three newest releases; a pinned older version 404s.
+          if ! curl -fsSL --retry 3 --retry-all-errors -o "$bin" "https://cdn.reseam.app/engine/v$version/reseam-linux-x64"; then
+            echo "::error::https://cdn.reseam.app/engine/v$version/reseam-linux-x64 is not downloadable. The CDN prunes old releases; bump id(\"app.reseam.workspace\") in reseam/settings.gradle.kts to a current one."
+            exit 1
+          fi
+          if want=$(bash .github/scripts/reseam-cli-hash.sh "$version"); then
+            echo "$want  $bin" | sha256sum -c -
+          elif [ -n "$HAS_KEYS" ]; then
+            echo "::error::reseam/cli.sha256 has no hash for $version. See RELEASING.md."; exit 1
+          else
+            echo "::warning::reseam/cli.sha256 has no hash for $version; running it unchecked, without any key."
+          fi
+          chmod +x "$bin"
+          got=$("$bin" --version | awk '{print $2}')
+          [ "$got" = "$version" ] || { echo "::error::installed reseam $got, expected $version"; exit 1; }
+          echo "bin=$bin" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Sign when the key is available; pull requests from forks keep an unsigned bundle so the
+      # build still validates the patch code without exposing a repository secret.
+      - name: Build bundle
+        id: bundle
+        working-directory: reseam
+        env:
+          BUNDLE_SIGNING_KEY_B64: ${{ secrets.BUNDLE_SIGNING_KEY_B64 }}
+          RESEAM_BIN: ${{ steps.reseam.outputs.bin }}
+        run: |
+          if [ -n "$BUNDLE_SIGNING_KEY_B64" ]; then
+            key="$RUNNER_TEMP/bundle-signing.key"
+            printf '%s' "$BUNDLE_SIGNING_KEY_B64" | base64 -d > "$key"
+            [ -s "$key" ] || { echo "::error::BUNDLE_SIGNING_KEY_B64 did not decode to a key"; exit 1; }
+            RESEAM_BUNDLE_KEY="$key" ./gradlew bundle -PreleaseTag=ci --no-daemon
+            signed=true
+          else
+            echo "::warning title=Unsigned bundle::BUNDLE_SIGNING_KEY_B64 is not set; building an unsigned bundle."
+            ./gradlew unsignedBundle -PreleaseTag=ci --no-daemon
+            signed=false
+          fi
+          file=$(find build/reseam -name '*.reseam' -type f | head -1)
+          [ -n "$file" ] || { echo "::error::no .reseam bundle produced"; exit 1; }
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "signed=$signed" >> "$GITHUB_OUTPUT"
+
+      # A bundle that no longer declares the embedded-module patch would build but patch nothing.
+      # `bundle list` refuses an unsigned bundle, and pull requests intentionally build one.
+      # Both signed and unsigned bundles are zips with the same manifest.toml, so inspect it
+      # directly; that also verifies the packed file is readable.
+      - name: Verify the bundle declares the embedded-module patch
+        env:
+          BUNDLE_FILE: reseam/${{ steps.bundle.outputs.file }}
+        run: |
+          unzip -p "$BUNDLE_FILE" manifest.toml > "$RUNNER_TEMP/manifest.toml"
+          grep -Fq 'id = "app.instaeclipse.patches.instagram.embeddedInstaEclipse"' "$RUNNER_TEMP/manifest.toml" \
+            || { echo "::error::embeddedInstaEclipse is missing from $BUNDLE_FILE"; cat "$RUNNER_TEMP/manifest.toml"; exit 1; }
+          echo "ok: embeddedInstaEclipse is declared in $BUNDLE_FILE"
+
+      # The patched APK cannot be built from repository contents: Instagram itself is not
+      # redistributable. Set IG_APK_URL (or pass workflow_dispatch.instagram_apk_url) to run the
+      # full patch and upload an installable .apks.
+      - name: Resolve Instagram APK URL
+        id: ig
+        env:
+          INPUT_URL: ${{ github.event.inputs.instagram_apk_url }}
+          VARIABLE_URL: ${{ vars.IG_APK_URL }}
+        run: |
+          url="${INPUT_URL:-$VARIABLE_URL}"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          [ -n "$url" ] || echo "::notice::No IG_APK_URL set; skipping the patched-APK build."
+
+      # LSPatch inside the patch module is Java 21 bytecode (class file 65), like the
+      # module's own patcher jar; the job already runs JDK 21 (see the first setup step).
+      - name: Set up JDK 21 for LSPatch
+        if: steps.ig.outputs.url != '' && steps.bundle.outputs.signed == 'true'
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      # `reseam patch` refuses an unsigned bundle, so only attempt this when the bundle was
+      # signed above. A missing keystore is reported inside the step.
+      - name: Build patched Instagram APK
+        id: patched
+        if: steps.ig.outputs.url != '' && steps.bundle.outputs.signed == 'true'
+        env:
+          RESEAM_BIN: ${{ steps.reseam.outputs.bin }}
+          BUNDLE_FILE: reseam/${{ steps.bundle.outputs.file }}
+          IG_URL: ${{ steps.ig.outputs.url }}
+          KEYSTORE_B64: ${{ secrets.RESEAM_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RESEAM_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::warning title=Patched APK skipped::RESEAM_KEYSTORE_B64 is not set; the bundle was built but no patched APK was produced."
+            exit 0
+          fi
+          curl -fL --retry 3 -o "$RUNNER_TEMP/instagram.apk" "$IG_URL"
+          keystore="$RUNNER_TEMP/reseam.p12"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$keystore"
+          [ -s "$keystore" ] || { echo "::error::RESEAM_KEYSTORE_B64 did not decode to a keystore"; exit 1; }
+          module=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -1)
+          [ -n "$module" ] || { echo "::error::no module APK to embed"; exit 1; }
+          trust=$("$RESEAM_BIN" bundle pubkey --key "$RUNNER_TEMP/bundle-signing.key")
+          [ -n "$trust" ] || { echo "::error::could not read the bundle public key"; exit 1; }
+          "$RESEAM_BIN" patch "$RUNNER_TEMP/instagram.apk" \
+            --bundle "$BUNDLE_FILE" \
+            --trust "$trust" \
+            --preset none \
+            --enable app.instaeclipse.patches.instagram.embeddedInstaEclipse \
+            --option "app.instaeclipse.patches.instagram.embeddedInstaEclipse.module=$module" \
+            --keystore "$keystore" \
+            --keystore-password "$KEYSTORE_PASSWORD" \
+            --output "$RUNNER_TEMP/instaeclipse-reseam.apks"
+          ls -l "$RUNNER_TEMP/instaeclipse-reseam.apks"
+          echo "file=$RUNNER_TEMP/instaeclipse-reseam.apks" >> "$GITHUB_OUTPUT"
+
+      - name: Skip patched APK for an unsigned bundle
+        if: steps.ig.outputs.url != '' && steps.bundle.outputs.signed != 'true'
+        run: echo "::warning title=Patched APK skipped::Set BUNDLE_SIGNING_KEY_B64; reseam patch refuses an unsigned bundle."
+
+      - name: Upload module APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reseam-module-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload reseam bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reseam-bundle
+          path: reseam/${{ steps.bundle.outputs.file }}
+          if-no-files-found: error
+
+      - name: Upload patched Instagram APK
+        if: steps.patched.outputs.file != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: instaeclipse-reseam-apks
+          path: ${{ steps.patched.outputs.file }}
+          if-no-files-found: error
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/bundle-signing.key" "$RUNNER_TEMP/reseam.p12" "$RUNNER_TEMP/instagram.apk"

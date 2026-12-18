@@ -9,8 +9,8 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.core.JitGuard;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
@@ -25,9 +25,10 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * activity's window re-hides them whenever Instagram rebuilds the header.
  */
 public class HideHeaderButtonsHook {
-    private static final String TAG = "(IE|HideButtons) ";
+    private static final String TAG = "(InstaEclipse | HideButtons) ";
     private static final Set<View> watched = Collections.newSetFromMap(new WeakHashMap<>());
     private static int profileBarId, dmHeaderId;
+    private static boolean threadsReported, dmReported;
 
     public void install(ClassLoader cl) {
         try {
@@ -41,8 +42,6 @@ public class HideHeaderButtonsHook {
                     scan(decor);
                 }
             });
-            FeatureStatusTracker.setHooked("HideThreadsButton");
-            FeatureStatusTracker.setHooked("HideDmBlend");
             ModuleLog.line(TAG + "✅ installed");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
@@ -57,10 +56,20 @@ public class HideHeaderButtonsHook {
                 profileBarId = decor.getResources().getIdentifier("right_action_bar_buttons", "id", pkg);
                 dmHeaderId = decor.getResources().getIdentifier("header_right_buttons", "id", pkg);
             }
-            if (FeatureFlags.hideThreadsButton && profileBarId != 0)
+            if (FeatureFlags.hideThreadsButton && profileBarId != 0) {
+                if (!threadsReported) {
+                    threadsReported = true;
+                    FeatureStatusTracker.setHooked("HideThreadsButton");
+                }
                 hideIn(decor.findViewById(profileBarId), "Threads", false);
-            if (FeatureFlags.hideDmBlend && dmHeaderId != 0)
+            }
+            if (FeatureFlags.hideDmBlend && dmHeaderId != 0) {
+                if (!dmReported) {
+                    dmReported = true;
+                    FeatureStatusTracker.setHooked("HideDmBlend");
+                }
                 hideIn(decor.findViewById(dmHeaderId), "Blend", true);
+            }
         } catch (Throwable ignored) {}
     }
 

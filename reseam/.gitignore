@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.kotlin/
+upstream/
+build.log
+
+# Documentation is kept out of the repo
+*.md
+
+# Local-only documentation
+docs/

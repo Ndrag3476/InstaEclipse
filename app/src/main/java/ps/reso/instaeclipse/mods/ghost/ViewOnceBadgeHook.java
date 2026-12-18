@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.ghost;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -11,28 +12,29 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
- * Restores IG's native view-once/twice corner icon that permanentViewMode ("Show View-Once/Twice
- * as Normal Media") hides by rewriting view_mode -> "permanent".
+ * Restores Instagram's NATIVE view-once / view-twice corner icon that the "Show View-Once/Twice
+ * as Normal Media" feature (permanentViewMode) hides by rewriting view_mode -> "permanent".
  *
- * Render path (447): render-props object X/0E4S carries the view_mode String; composable X/0YKc.A00
- * (RavenCornerIcon) draws once vs twice from it. permanentViewMode rewrites view_mode to "permanent"
- * at parse, so by props-build time it's "permanent" and no icon draws.
+ * Render path (447): the visual message's render-props object (X/0E4S) carries the view_mode
+ * String; the composable X/0YKc.A00 (RavenCornerIcon) draws the once vs twice icon based on it.
+ * Because permanentViewMode rewrites the model's view_mode to "permanent" at parse, by the time
+ * the props are built the mode is "permanent" and no icon is drawn.
  *
- * GhostPermanentViewHook stashes the original "once"/"replayable" (keyed by media id) before the
- * rewrite. Hook the props ctor (anchored on the ctor inlining BOTH "once" and "replayable" — 0E4S);
- * when mode is "permanent" and an id-like String field matches the stash, put the original mode back.
+ * Fix: GhostPermanentViewHook stashes the ORIGINAL "once"/"replayable" (keyed by media id) before
+ * the rewrite. Here we hook the props constructor (anchored on a ctor that inlines BOTH the "once"
+ * and "replayable" strings - that is 0E4S), and when its mode is "permanent" and one of its
+ * id-like String fields matches the stash, we put the original mode back so IG draws its own icon.
  *
- * Gated on permanentViewMode (icon only missing when it's active).
- * Carries PROBE logging to confirm field layout / id-matching on-device.
+ * Gated on permanentViewMode (the icon is only missing when that feature is active).
+ * NOTE: this build carries PROBE logging to confirm field layout / id-matching on-device.
  */
 public class ViewOnceBadgeHook {
 
@@ -43,7 +45,7 @@ public class ViewOnceBadgeHook {
             Method cached = DexKitCache.loadMethod("ViewOnceBadge", classLoader);
             if (cached != null) {
                 XposedBridge.hookMethod(cached, hook);
-                ModuleLog.line("(IE|VOBadge) ✅ hooked (cached): "
+                ModuleLog.line("(InstaEclipse | VOBadge) ✅ hooked (cached): "
                         + cached.getDeclaringClass().getName());
                 FeatureStatusTracker.setHooked("PermanentViewMode");
                 return;
@@ -51,18 +53,19 @@ public class ViewOnceBadgeHook {
         }
 
         try {
-            // props ctor inlines BOTH "once" and "replayable" for its "isRaven" flag; RavenCornerIcon
-            // (0YKc.A00) references both too, so require <init>.
+            // The render-props ctor inlines BOTH "once" and "replayable" to compute its
+            // "isRaven" flag. RavenCornerIcon (0YKc.A00) also references both, so require <init>.
             List<MethodData> methods = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                     .matcher(MethodMatcher.create()
                             .name("<init>")
                             .usingStrings("once", "replayable")));
             if (methods.isEmpty()) {
-                ModuleLog.line("(IE|VOBadge) ❌ view-once props ctor not found");
+                ModuleLog.line("(InstaEclipse | VOBadge) ❌ view-once props ctor not found");
                 return;
             }
-            // PROBE: hook every match (ctor or method). Body is gated on permanentViewMode and only
-            // logs/restores, so hooking several is harmless and shows which class carries view_mode.
+            // PROBE build: hook EVERY match (ctor or method). The body is gated on
+            // permanentViewMode and only logs / restores, so hooking several is harmless and
+            // tells us which class actually carries the view_mode we must restore.
             int hooked = 0;
             for (MethodData md : methods) {
                 try {
@@ -70,20 +73,20 @@ public class ViewOnceBadgeHook {
                             ? md.getConstructorInstance(classLoader)
                             : md.getMethodInstance(classLoader);
                     XposedBridge.hookMethod((java.lang.reflect.Member) member, hook);
-                    ModuleLog.line("(IE|VOBadge) ✅ hooked " + md.getClassName()
+                    ModuleLog.line("(InstaEclipse | VOBadge) ✅ hooked " + md.getClassName()
                             + (md.isConstructor() ? ".<init>" : "." + md.getName()));
                     hooked++;
                 } catch (Throwable e) {
-                    ModuleLog.line("(IE|VOBadge) ⚠️ skip " + md.getClassName() + ": " + e);
+                    ModuleLog.line("(InstaEclipse | VOBadge) ⚠️ skip " + md.getClassName() + ": " + e);
                 }
             }
             if (hooked == 0) {
-                ModuleLog.line("(IE|VOBadge) ❌ props ctor found but none reflectable");
+                ModuleLog.line("(InstaEclipse | VOBadge) ❌ props ctor found but none reflectable");
                 return;
             }
             FeatureStatusTracker.setHooked("PermanentViewMode");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|VOBadge) ❌ " + t);
+            ModuleLog.line("(InstaEclipse | VOBadge) ❌ " + t);
         }
     }
 
@@ -95,10 +98,11 @@ public class ViewOnceBadgeHook {
                 Object[] args = param.args;
                 if (args == null) return;
                 try {
-                    // model's view_mode was rewritten to "permanent"; map it back to the ephemeral
-                    // value here (render props only) so IG's ctor draws the native 1-vs-2 badge.
-                    // Original once/twice type comes from ORIGINAL_BY_KEY via an id/timestamp long
-                    // shared with the model.
+                    // GhostPermanentViewHook rewrote the model's view_mode to "permanent" (both
+                    // types, so IG keeps it re-viewable). Map it BACK to the real ephemeral value
+                    // here (render props only) so IG's own ctor computes the ephemeral-gate boolean
+                    // and draws the correct native 1-vs-2 badge. The original once/twice type is
+                    // looked up from ORIGINAL_BY_KEY via an id/timestamp long shared with the model.
                     int modeIdx = -1;
                     for (int i = 0; i < args.length; i++) {
                         if (GhostPermanentViewHook.PERMANENT.equals(args[i])) { modeIdx = i; break; }
@@ -114,10 +118,10 @@ public class ViewOnceBadgeHook {
                         if (hit != null) { original = hit; break; }
                     }
                     args[modeIdx] = (original != null) ? original : "once";
-                    ModuleLog.line("(IE|VOBadge|PROBE) resolved=" + args[modeIdx]
-                            + " match=" + (original != null) + " candLongs=" + candidates);
+                    ModuleLog.line("(InstaEclipse | VOBadge | PROBE) resolved=" + args[modeIdx]
+                            + " match=" + (original != null) + " candLongs=" + candidates.size());
                 } catch (Throwable t) {
-                    ModuleLog.line("(IE|VOBadge) ❌ hook body: " + t);
+                    ModuleLog.line("(InstaEclipse | VOBadge) ❌ hook body: " + t);
                 }
             }
         };
@@ -133,7 +137,7 @@ public class ViewOnceBadgeHook {
         String cn = obj.getClass().getName();
         if (!cn.startsWith("X.") && !cn.startsWith("com.instagram.")) return;
         for (Class<?> c = obj.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+            for (Field f : c.getDeclaredFields()) {
                 if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                 f.setAccessible(true);
                 Class<?> t = f.getType();

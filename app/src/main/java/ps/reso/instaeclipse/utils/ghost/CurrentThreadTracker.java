@@ -13,9 +13,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 /**
@@ -24,12 +25,12 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * Every DM thread screen is an androidx Fragment that receives its DirectThreadKey in its arguments
  * (e.g. "DirectFragment.DIRECT_FRAGMENT_ARGUMENT_THREAD_KEY"). androidx.fragment.app.Fragment keeps
  * its public lifecycle names and m* field names in every IG build (verified 436 / 447 / 451), and every
- * subclass must chain to super.onResume()/onPause() — so hooking the base methods sees every
+ * subclass must chain to super.onResume()/onPause() - so hooking the base methods sees every
  * fragment. A resumed fragment whose mArguments hold a DirectThreadKey is the open thread.
  *
  * Replaces two fragile id sources: the "igThreadIgid" (DirectThreadKey, boolean) tracker (string moved
  * off that method on IG 451) and the activity intent-extra scan (only works when the thread is hosted
- * in its own ModalActivity, not when it is a fragment inside InstagramMainActivity — issue #254).
+ * in its own ModalActivity, not when it is a fragment inside InstagramMainActivity - issue #254).
  * Listeners are notified on the main thread after a thread fragment resumes, which also gives the
  * header-button hooks a reliable "thread opened" signal (a fragment transaction fires no activity
  * onResume).
@@ -43,6 +44,8 @@ public final class CurrentThreadTracker {
     private static final String DTK = "com.instagram.model.direct.DirectThreadKey";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final List<Listener> LISTENERS = new CopyOnWriteArrayList<>();
+
+    private static final List<Consumer<View>> SCREENS = new CopyOnWriteArrayList<>();
 
     private static volatile boolean sInstalled;
 
@@ -73,6 +76,12 @@ public final class CurrentThreadTracker {
         LISTENERS.add(l);
     }
 
+    /** Called on the main thread with the view of any fragment that resumed. {@link Listener} needs the
+     *  thread and the activity, and a chat's fragment on 459 gives neither. */
+    public static void addScreenListener(Consumer<View> l) {
+        SCREENS.add(l);
+    }
+
     public static synchronized void install(ClassLoader classLoader) {
         if (sInstalled) return;
         try {
@@ -81,6 +90,7 @@ public final class CurrentThreadTracker {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                     onFragmentResumed(param.thisObject);
+                    notifyScreens(param.thisObject);
                 }
             });
             XposedHelpers.findAndHookMethod(fragment, "onPause", new XC_MethodHook() {
@@ -92,9 +102,9 @@ public final class CurrentThreadTracker {
                 }
             });
             sInstalled = true;
-            ModuleLog.line("(IE|ThreadTracker) ✅ Fragment onResume/onPause hooked");
+            ModuleLog.line("(InstaEclipse | ThreadTracker) ✅ Fragment onResume/onPause hooked");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|ThreadTracker) ❌ install: " + t);
+            ModuleLog.line("(InstaEclipse | ThreadTracker) ❌ install: " + t);
         }
     }
 
@@ -102,6 +112,8 @@ public final class CurrentThreadTracker {
         try {
             Object argsObj = XposedHelpers.getObjectField(fragment, "mArguments");
             if (!(argsObj instanceof Bundle args)) return;
+            // (457 forensics done: thread host is DirectSearchInboxFragment in ModalActivity;
+            // thread-id resolution falls back to CurrentConversation in UnsentThreadButtonHook.)
             String id = threadIdFromBundle(args, fragment.getClass().getClassLoader(), 0);
             if (id == null) return;
             synchronized (RESUMED) {
@@ -120,6 +132,20 @@ public final class CurrentThreadTracker {
                         l.onThreadResumed(a, id);
                     } catch (Throwable ignored) {
                     }
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void notifyScreens(Object fragment) {
+        if (SCREENS.isEmpty()) return;
+        try {
+            Object view = XposedHelpers.getObjectField(fragment, "mView");
+            if (!(view instanceof View screen)) return;
+            MAIN.post(() -> {
+                for (Consumer<View> l : SCREENS) {
+                    try { l.accept(screen); } catch (Throwable ignored) {}
                 }
             });
         } catch (Throwable ignored) {
@@ -163,7 +189,7 @@ public final class CurrentThreadTracker {
         String cn = o.getClass().getName();
         if (!cn.startsWith("X.") && !cn.startsWith("com.instagram.")) return null;
         for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                 if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                 try {
                     f.setAccessible(true);
@@ -180,7 +206,7 @@ public final class CurrentThreadTracker {
         if (o == null) return null;
         try {
             for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(c)) {
+                for (Field f : c.getDeclaredFields()) {
                     if (f.getType() != String.class || Modifier.isStatic(f.getModifiers())) continue;
                     f.setAccessible(true);
                     Object v = f.get(o);

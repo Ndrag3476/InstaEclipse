@@ -3,6 +3,7 @@ package ps.reso.instaeclipse.mods.ui;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Rect;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -26,12 +27,11 @@ import ps.reso.instaeclipse.xposedcompat.XposedBridge;
  */
 public final class BackLeavesHomeHook {
 
-    private static final String TAG = "(IE|BackLeavesHome) ";
+    private static final String TAG = "(InstaEclipse | BackLeavesHome) ";
     private static final String MAIN_CLASS = "com.instagram.mainactivity.InstagramMainActivity";
     private static final String FEED_LIST = "MainFeedRecyclerView";
     private static int sheetId = -1;
     private static Class<?> mainActivity;
-    private static final ThreadLocal<Boolean> REPLAYING = new ThreadLocal<>();
 
     public void install(ClassLoader cl) {
         try {
@@ -42,35 +42,46 @@ public final class BackLeavesHomeHook {
             }
             if (back == null) {
                 ModuleLog.line(TAG + "❌ onBackPressed not found");
+                FeatureStatusTracker.setMissing("BackLeavesHome");
                 return;
             }
             XposedBridge.hookMethod(back, new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                    if (!(param.thisObject instanceof Activity a) || !mainActivity.isInstance(a)) return;
-                    if (REPLAYING.get() == Boolean.TRUE) return;
-                    if (!FeatureFlags.backLeavesHome && !FeatureFlags.confirmFeedRefresh) return;
+                    if (!FeatureFlags.backLeavesHome || !(param.thisObject instanceof Activity a)
+                            || !mainActivity.isInstance(a)) return;
                     try {
                         if (!homeFeedInFront(a)) return;
-                        if (FeatureFlags.backLeavesHome) {
-                            a.moveTaskToBack(true);
-                            param.setResult(null);
-                            return;
-                        }
-                        // Ask before refreshing (#300): Back on the scrolled home feed goes to the top
-                        // and refreshes, so it waits for the same answer as a pull. Cancel stays put.
+                        a.moveTaskToBack(true);
                         param.setResult(null);
-                        final java.lang.reflect.Member method = param.method;
-                        ps.reso.instaeclipse.mods.feed.FeedRefreshConfirmHook.askBeforeRefresh(
-                                a.findViewById(android.R.id.content), () -> {
-                                    REPLAYING.set(Boolean.TRUE);
-                                    try { XposedBridge.invokeOriginalMethod(method, a, null); }
-                                    catch (Throwable t) { ModuleLog.line(TAG + "⚠️ back: " + t); }
-                                    finally { REPLAYING.remove(); }
-                                }, () -> { });
                     } catch (Throwable ignored) { }
                 }
             });
+            // Instagram's feed handles Back through an OnBackPressedCallback, so the
+            // activity method above may never run for it. dispatchKeyEvent always runs
+            // first: intercept KEYCODE_BACK there when the feed is in front.
+            try {
+                XposedBridge.hookMethod(
+                        Activity.class.getMethod("dispatchKeyEvent", KeyEvent.class),
+                        new XC_MethodHook() {
+                            @Override
+                            protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                                if (!FeatureFlags.backLeavesHome) return;
+                                if (!(param.thisObject instanceof Activity a) || !mainActivity.isInstance(a)) return;
+                                Object ev = param.args != null && param.args.length > 0 ? param.args[0] : null;
+                                if (!(ev instanceof KeyEvent ke) || ke.getKeyCode() != KeyEvent.KEYCODE_BACK
+                                        || ke.getAction() != KeyEvent.ACTION_UP) return;
+                                try {
+                                    boolean front = homeFeedInFront(a);
+                                    ModuleLog.line(TAG + "back keyup feedFront=" + front);
+                                    if (!front) return;
+                                    a.moveTaskToBack(true);
+                                    param.setResult(true);
+                                } catch (Throwable ignored) { }
+                            }
+                        });
+            } catch (Throwable ignored) { }
+
             FeatureStatusTracker.setHooked("BackLeavesHome");
             ModuleLog.line(TAG + "✅ " + back.getDeclaringClass().getName() + ".onBackPressed");
         } catch (Throwable t) {
@@ -85,10 +96,14 @@ public final class BackLeavesHomeHook {
         if (sheetId == -1) sheetId = a.getResources().getIdentifier("bottom_sheet_container_view", "id", a.getPackageName());
         if (sheetId != 0 && anyShown(root, sheetId)) return false;
         View top = topViewAt(root, root.getWidth() / 2, (int) (root.getHeight() * 0.45f));
+        boolean anyRecycler = false;
         for (View v = top; v != null; v = v.getParent() instanceof View p ? p : null) {
-            if (v.getClass().getName().endsWith(FEED_LIST)) return v.canScrollVertically(-1);
+            String name = v.getClass().getName();
+            if (name.endsWith(FEED_LIST)) return v.canScrollVertically(-1);
+            // Fallback for renamed feed lists: any scrolled RecyclerView in front.
+            if (name.endsWith("RecyclerView") && v.canScrollVertically(-1)) anyRecycler = true;
         }
-        return false;
+        return anyRecycler;
     }
 
     /** The front-most shown view under (x, y): later children draw on top. */

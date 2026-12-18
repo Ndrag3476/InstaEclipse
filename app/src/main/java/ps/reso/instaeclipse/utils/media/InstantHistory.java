@@ -1,6 +1,6 @@
 package ps.reso.instaeclipse.utils.media;
 
-import ps.reso.instaeclipse.xposedcompat.AndroidAppHelper;
+import ps.reso.instaeclipse.compat.AndroidAppHelper;
 import android.content.Context;
 
 import org.json.JSONArray;
@@ -56,7 +56,7 @@ public class InstantHistory {
                 cache.add(new StoryCache.Entry(o.optString("id"), o.optString("author"), o.optString("url"),
                         o.optBoolean("video"), o.optString("path"), o.optLong("at"), o.optLong("expiringAt")));
             }
-        } catch (Throwable t) { ModuleLog.line("(IE|InstantHistory) load failed: " + t); }
+        } catch (Throwable t) { ModuleLog.line("(InstaEclipse | InstantHistory) load failed: " + t); }
         prune();
     }
 
@@ -73,7 +73,7 @@ public class InstantHistory {
             }
             // temp file + rename: a crash mid-write keeps the previous version intact
             ps.reso.instaeclipse.utils.core.AtomicFiles.write(f, arr.toString());
-        } catch (Throwable t) { ModuleLog.line("(IE|InstantHistory) save failed: " + t); }
+        } catch (Throwable t) { ModuleLog.line("(InstaEclipse | InstantHistory) save failed: " + t); }
     }
 
     /** Drops entries whose file is gone, then the oldest while over the size cap; deletes their files. */
@@ -110,7 +110,7 @@ public class InstantHistory {
 
     /**
      * Captures an Instant: downloads its media to the private files dir and indexes it. Runs the
-     * network I/O on the caller's thread — call from a background executor. No-op if already cached.
+     * network I/O on the caller's thread - call from a background executor. No-op if already cached.
      */
     public static void capture(String id, String author, String url, boolean video, long expiringAt) {
         if (id == null || id.isEmpty() || url == null || url.isEmpty()) return;
@@ -126,8 +126,8 @@ public class InstantHistory {
                 persist();
                 prune();
             }
-            ModuleLog.line("(IE|InstantHistory) saved instant " + id + " by " + author);
-        } catch (Throwable t) { ModuleLog.line("(IE|InstantHistory) capture failed: " + t); }
+            ModuleLog.line("(InstaEclipse | InstantHistory) saved instant " + ps.reso.instaeclipse.utils.log.LogRedact.id(id) + " by " + ps.reso.instaeclipse.utils.log.LogRedact.id(author));
+        } catch (Throwable t) { ModuleLog.line("(InstaEclipse | InstantHistory) capture failed: " + t); }
     }
 
     private static boolean download(String urlStr, File out) {
@@ -143,7 +143,7 @@ public class InstantHistory {
             }
             return out.length() > 0;
         } catch (Throwable t) {
-            ModuleLog.line("(IE|InstantHistory) download failed: " + t);
+            ModuleLog.line("(InstaEclipse | InstantHistory) download failed: " + t);
             //noinspection ResultOfMethodCallIgnored
             out.delete();
             return false;

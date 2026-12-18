@@ -1,0 +1,42 @@
+package ps.reso.instaeclipse.utils.dialog;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.util.List;
+
+import org.junit.Test;
+
+public class MenuSearchTest {
+    @Test public void caseAndAccentInsensitive() {
+        assertTrue(MenuSearch.matches("GHOST", "Hide DM seen", "Ghost mode"));
+        assertTrue(MenuSearch.matches("telecharger", "Télécharger les stories", "Média"));
+    }
+
+    @Test public void wordPrefixesInAnyOrder() {
+        assertTrue(MenuSearch.matches("seen hide", "Hide DM Seen", "Ghost"));
+        assertTrue(MenuSearch.matches("down", "Download Reels", "Downloader"));
+        assertFalse(MenuSearch.matches("own", "Download Reels", "Downloader"));
+    }
+
+    @Test public void emptyQueryMatchesNothing() {
+        assertFalse(MenuSearch.matches("  ", "Anything", "Any"));
+    }
+
+    @Test public void punctuationIgnored() {
+        assertTrue(MenuSearch.matches("follows you", "Show \"Follows You\" on Profiles", "Profiles"));
+    }
+
+    @Test public void labelMatchesRankAboveSectionMatches() {
+        List<String> labels = List.of("Keep disappearing messages", "Messages lock", "Hide typing");
+        List<String> sections = List.of("Messages", "Lock", "Messages");
+        assertEquals(List.of(1, 0, 2), MenuSearch.search("messages", labels, sections));
+    }
+
+    @Test public void pausedOnlySectionsFollowThePausedState() {
+        assertFalse(MenuSearch.sectionVisible("showSafetyPauseSection", false));
+        assertTrue(MenuSearch.sectionVisible("showSafetyPauseSection", true));
+        assertTrue(MenuSearch.sectionVisible("showGhostOptions", false));
+    }
+}

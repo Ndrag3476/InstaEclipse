@@ -5,9 +5,9 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
@@ -52,7 +52,7 @@ public class AirplaneModeHook {
                 }
             }
         };
-        for (java.lang.reflect.Constructor<?> c : ps.reso.instaeclipse.utils.core.SafeReflect.constructors(manager)) {
+        for (java.lang.reflect.Constructor<?> c : manager.getDeclaredConstructors()) {
             XposedBridge.hookMethod(c, track);
         }
 
@@ -73,7 +73,18 @@ public class AirplaneModeHook {
             XposedBridge.hookAllMethods(handler, "onRealtimeEvent", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                    if (FeatureFlags.airplaneMode) param.setResult(null);
+                    if (!FeatureFlags.airplaneMode) return;
+                    // setResult(null) on a primitive-returning overload would throw
+                    // (unboxing NPE) or corrupt the value: return a neutral default.
+                    Class<?> rt = param.method instanceof java.lang.reflect.Method m
+                            ? m.getReturnType() : void.class;
+                    if (rt == void.class) return;
+                    if (rt == boolean.class) param.setResult(false);
+                    else if (rt == int.class) param.setResult(0);
+                    else if (rt == long.class) param.setResult(0L);
+                    else if (rt == float.class) param.setResult(0f);
+                    else if (rt == double.class) param.setResult(0d);
+                    else param.setResult(null);
                 }
             });
         } catch (Throwable t) {

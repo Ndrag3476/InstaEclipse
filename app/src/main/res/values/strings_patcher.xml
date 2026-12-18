@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="patcher_trust_done">Approved for settings sync</string>
+    <string name="patcher_trust_failed">Could not approve this app yet. Install the patched app first, then try again.</string>
+    <string name="patcher_status_copying">Copying the file…</string>
+    <string name="patcher_status_checking" tools:ignore="MissingTranslation">Checking who made it…</string>
+    <string name="patcher_status_patching">Patching…</string>
+    <string name="patcher_status_verifying">Checking the patched apk…</string>
+    <string name="patcher_status_cancelled">Patching cancelled. Nothing was installed.</string>
+    <string name="patcher_status_cancelling">Cancelling…</string>
+    <string name="patcher_status_failed">Patching failed. Pick a clean Instagram apk or .apks bundle and try again.</string>
+    <string name="patcher_status_failed_detail">%1$s\n(%2$s)</string>
+    <string name="patcher_status_module_missing">InstaEclipse could not find its own apk to embed. Reinstall InstaEclipse and try again.</string>
+    <string name="patcher_stage_reading">Reading Instagram…</string>
+    <string name="patcher_stage_signing">Signing the patched apk…</string>
+    <string name="patcher_stage_rewriting">Rewriting the app manifest…</string>
+    <string name="patcher_stage_injecting">Adding the loader…</string>
+    <string name="patcher_stage_embedding">Embedding InstaEclipse…</string>
+    <string name="patcher_stage_writing">Writing the patched apk…</string>
+    <string name="patcher_stage_packing">Packing split…</string>
+    <string name="patcher_stage_done">Finishing…</string>
+    <string name="patcher_err_space" tools:ignore="MissingTranslation">Free up %1$s more, then try again.</string>
+    <string name="patcher_err_not_apk">That is not an apk file. Pick an Instagram apk or .apks bundle.</string>
+    <string name="patcher_err_already_patched">This APK is already patched. Pick a clean, original Instagram APK.</string>
+    <string name="patcher_err_corrupt">This file looks corrupted or already patched: download a clean Instagram APK (.apks bundle or a single APK) and try again.</string>
+    <string name="patcher_err_package">This apk is not a supported Instagram package, so it cannot be patched here.</string>
+    <string name="patcher_err_unreadable">This apk could not be read. Pick a clean Instagram apk and try again.</string>
+    <string name="patcher_err_no_output">No patched apk yet. Run Patch first.</string>
+    <string name="patcher_status_verify_failed">The patched apk did not pass its check, so it was not offered for install.</string>
+</resources>

@@ -9,7 +9,7 @@ public class UserUtils {
     public static String callUsernameGetter(Object user) {
         if (user == null) return null;
 
-        // method DexKit resolved
+        // 1. Try the method DexKit resolved
         if (userUsernameGetter != null) {
             try {
                 Object r = userUsernameGetter.invoke(user);
@@ -19,14 +19,18 @@ public class UserUtils {
             } catch (Throwable ignored) {}
         }
 
-        // fallback: DexKit was wrong; scan for the real lowercase username method
-        for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(user.getClass())) {
+        // 2. IG 458+: no typed getter; read the "username" field through the model accessor.
+        String hashed = ps.reso.instaeclipse.utils.core.IgModels.readString(user, "username");
+        if (isValidUsername(hashed)) return hashed;
+
+        // 3. Fallback: DexKit was wrong. Scan for the real lowercase username method.
+        for (Method m : user.getClass().getDeclaredMethods()) {
             if (m.getParameterCount() != 0 || !m.getReturnType().equals(String.class)) continue;
             try {
                 m.setAccessible(true);
                 Object r = m.invoke(user);
                 if (r instanceof String s && isValidUsername(s)) {
-                    userUsernameGetter = m; // cache it
+                    userUsernameGetter = m; // Cache the correct method
                     return s;
                 }
             } catch (Throwable ignored) {}
@@ -36,7 +40,7 @@ public class UserUtils {
 
     public static boolean isValidUsername(String s) {
         if (s == null || s.isEmpty()) return false;
-        // only lowercase IG usernames (rejects caps, spaces, arabic)
+        // Rejects Caps, Spaces, and Arabic. Accepts only valid IG usernames.
         return s.matches("^[a-z0-9._]{2,30}$");
     }
 }

@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.ads;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -8,20 +9,19 @@ import org.luckypray.dexkit.result.MethodData;
 import java.lang.reflect.Method;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 public class AdBlocker {
 
-    // Marker strings referenced inside the ad-insertion decision method.
+    // Marker string referenced inside the ad-insertion decision method.
     // IG >= 437 refactored SponsoredContentController and dropped the old
-    // "SponsoredContentController.insertItem" trace tag; new marker first,
-    // legacy fallback for older installs.
+    // "SponsoredContentController.insertItem" trace tag, so we try the new
+    // marker first and fall back to the legacy one for older installs.
     private static final String[] INSERT_ITEM_MARKERS = {
             "Is ad pod",
             "SponsoredContentController.insertItem"
@@ -46,8 +46,7 @@ public class AdBlocker {
 
         try {
             for (String marker : INSERT_ITEM_MARKERS) {
-                List<MethodData> methods = DexKitQueryCache.findMethod(bridge, 
-                        FindMethod.create().matcher(
+                List<MethodData> methods = DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(
                                 MethodMatcher.create().usingStrings(marker)
                         )
                 );
@@ -74,12 +73,14 @@ public class AdBlocker {
                     } catch (Throwable hookEx) {
                         ModuleLog.line("(InstaEclipse | AdBlocker): ❌ Failed to hook: " +
                                 method.getName() + " → " + hookEx.getMessage());
+                        FeatureStatusTracker.setBroken("AdBlocker");
                     }
                 }
             }
 
             ModuleLog.line("(InstaEclipse | AdBlocker): ❌ No valid methods hooked (all markers exhausted).");
-            if (FeatureFlags.isAdBlockEnabled) FeatureStatusTracker.setBroken("AdBlocker");
+            FeatureStatusTracker.setMissing("AdBlocker");
+            FeatureStatusTracker.setBroken("AdBlocker");
 
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | AdBlocker): ❌ Exception: " + t.getMessage());

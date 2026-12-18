@@ -202,4 +202,19 @@ public class UnsentMessageResolverTest {
         UnsentMessageResolver resolver = resolver((left, right) -> { fail("Full list must not be traversed"); return 0; });
         assertEquals(-1, resolver.insertionIndex(Collections.nCopies(UnsentMessageResolver.MAX_MESSAGES, message), message));
     }
+
+    @Test public void describesAMessageThatAlreadyLeftTheLists() throws Exception {
+        Store store = new Store(new Session());
+        UnsentMessageResolver resolver = resolver();
+        UnsentMessageResolver.Selection received = resolver.describe(store.entry, new Message("5", "c5", "101"));
+        assertEquals("5", received.identity());
+        assertFalse(received.own);
+        assertTrue(resolver.describe(store.entry, new Message("6", "c6", "100")).own);
+        assertNull(resolver.describe(store.entry, new Message(null, "c7", "101"))); // not confirmed by the server yet
+        assertSame(store.session, resolver.ownerOf(store));
+        assertSame(store.session, resolver.ownerOfEntry(store.entry));
+        assertTrue(resolver.stillReceived(store.session, store.entry, received.message, "100", "5", "101"));
+        store.session.ended = true;
+        assertNull(resolver.describe(store.entry, received.message));
+    }
 }

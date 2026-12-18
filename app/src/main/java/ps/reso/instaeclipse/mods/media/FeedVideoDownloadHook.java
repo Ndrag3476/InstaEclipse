@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.media;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import android.annotation.SuppressLint;
 import android.content.ClipData;
@@ -64,17 +65,18 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
+import ps.reso.instaeclipse.utils.core.IgModels;
+import ps.reso.instaeclipse.utils.download.DownloadEngine;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.users.UserUtils;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 public class FeedVideoDownloadHook {
 
@@ -100,6 +102,8 @@ public class FeedVideoDownloadHook {
     private static Method   musicMetadataGetter;    // "music_metadata" getter (feed posts)
     private static Method   clipsMetadataGetter;    // "clips_metadata" getter (reels)
     static final long       MUSIC_CLIP_MS = 30_000; // length of a post's music clip
+    /** IG 458+: Media lost its typed getters; read JSON fields through {@link IgModels}. */
+    private static volatile boolean hashedMedia;
     private static Method   dashManifestGetter;     // "video_dash_manifest" getter: () -> String (Media 447+, LiveTreeMediaDict <= 446)
 
     // VideoVersionIntf – stable public interface with getUrl()
@@ -109,15 +113,15 @@ public class FeedVideoDownloadHook {
     // All () -> List candidates from MutableMediaDictIntf + its superinterfaces
     static final List<Method> carouselCandidates = new ArrayList<>();
 
-    // User class + the method on MutableMediaDictIntf that returns it — resolved via DexKit
+    // User class + the method on MutableMediaDictIntf that returns it - resolved via DexKit
     private static Class<?> userClass;
     private static Method   dictUserGetter;    // () -> UserClass on MutableMediaDictIntf
-    // IG 446+/447.0.0.39+ removed MutableMediaDictIntf/LiveTreeMediaDict — author getters moved
-    // onto com.instagram.feed.media.Media as lazy Pando accessors (e.g. A3P reads the "user"
-    // field via getOptionalTreeValueByHashCode(3599307)). Invoked directly on the Media object;
-    // resolved via the stable Pando field-id 3599307 (== "user".hashCode()).
+    // IG 446+/447.0.0.39+ removed MutableMediaDictIntf/LiveTreeMediaDict - the author getters moved
+    // directly onto com.instagram.feed.media.Media as lazy Pando accessors (e.g. A3P reads the
+    // "user" field via getOptionalTreeValueByHashCode(3599307)). This getter is invoked directly on
+    // the Media object. Resolved via the stable Pando field-id 3599307 (== "user".hashCode()).
     private static Method   mediaAuthorGetter; // () -> UserClass on com.instagram.feed.media.Media
-    // userUsernameGetter lives in UserUtils — resolved here and stored there
+    // userUsernameGetter lives in UserUtils - resolved here and stored there
 
     // ── Uri.parse fallback buffer ─────────────────────────────────────────────
     private static final class UrlEntry {
@@ -139,14 +143,15 @@ public class FeedVideoDownloadHook {
     // ── Entry point ──────────────────────────────────────────────────────────
 
     public void install(ClassLoader classLoader) {
+        // Load Media and MediaExtKt
         try {
-            mediaClass      = classLoader.loadClass("com.instagram.feed.media.Media");
+            mediaClass      = IgModels.mediaClass(classLoader);
             mediaExtKtClass = classLoader.loadClass("com.instagram.feed.media.MediaExtKt");
             // Find static (Context, Media) -> String method (name changes every version).
-            // IG 452 dropped it; lookup now ends one step earlier and returns the
-            // ExtendedImageUrl (MediaExtKt.A0Y), whose URL is read via getUrl().
+            // IG 452 dropped it; the same lookup now ends one step earlier and returns the
+            // ExtendedImageUrl (MediaExtKt.A0Y), whose URL we read via its getUrl().
             Method extVariant = null;
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(mediaExtKtClass)) {
+            for (Method m : mediaExtKtClass.getDeclaredMethods()) {
                 Class<?>[] p = m.getParameterTypes();
                 if (p.length != 2 || !Modifier.isStatic(m.getModifiers())
                         || !"android.content.Context".equals(p[0].getName()) || p[1] != mediaClass) continue;
@@ -165,14 +170,15 @@ public class FeedVideoDownloadHook {
                 extVariant.setAccessible(true);
                 methodImageUrl = extVariant;
             }
-            ModuleLog.line("(IE|DL) image url method=" + (methodImageUrl == null ? "not found"
+            ModuleLog.line("(InstaEclipse | DL) image url method=" + (methodImageUrl == null ? "not found"
                     : methodImageUrl.getName() + (extendedImageUrlGetUrl != null ? " (ExtendedImageUrl)" : "")));
         } catch (Throwable ignored) {}
 
         // Load VideoVersionIntf (stable public interface with getUrl())
         try {
-            videoVersionIntfClass = classLoader.loadClass("com.instagram.model.mediasize.VideoVersionIntf");
-            videoVersionGetUrl = videoVersionIntfClass.getMethod("getUrl");
+            // api.schemas on IG 457, model.mediasize on older builds
+            videoVersionIntfClass = MediaClassNames.loadFirst(classLoader, MediaClassNames.VIDEO_VERSION_INTF);
+            if (videoVersionIntfClass != null) videoVersionGetUrl = videoVersionIntfClass.getMethod("getUrl");
         } catch (Throwable ignored) {}
 
         // Resolve the old interface and modern concrete model independently. In recent
@@ -183,16 +189,15 @@ public class FeedVideoDownloadHook {
         liveTreeMediaDictClass = mediaModel.liveTreeDictClass;
         carouselCandidates.clear();
         carouselCandidates.addAll(mediaModel.listCandidates);
-        ModuleLog.line("(IE|DL) media model: mutable="
+        ModuleLog.line("(InstaEclipse | DL) media model: mutable="
                 + (mutableMediaDictIntfClass != null) + " liveTree="
                 + (liveTreeMediaDictClass != null) + " listCandidates="
                 + carouselCandidates.size());
 
         // The Uri.parse URL buffer only fed the old floating-button path (installViewHook, no longer
-        // installed). Hooking Uri.parse app-wide — one of the hottest framework methods — triggers
+        // installed). Hooking Uri.parse app-wide - one of the hottest framework methods - triggers
         // ART's JIT SIGSEGV on IG 451+, so it is not installed any more.
         FeatureStatusTracker.setHooked("PostDownload");
-        FeatureStatusTracker.setHooked("AudioDownload");
     }
 
     // ── Hook 1: Uri.parse (fallback buffer) ──────────────────────────────────
@@ -214,12 +219,11 @@ public class FeedVideoDownloadHook {
                                     while (urlBuffer.size() > MAX_URLS) urlBuffer.removeLast();
                                 }
                             } catch (Throwable ignored) {
-                                // Uri.parse runs app-wide; never let buffer logic crash a caller.
+                                // Uri.parse runs app-wide; never let our buffer logic crash a caller.
                             }
                         }
                     });
             FeatureStatusTracker.setHooked("PostDownload");
-            FeatureStatusTracker.setHooked("AudioDownload");
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | MediaDownload): ❌ Uri.parse hook: " + t);
         }
@@ -270,11 +274,11 @@ public class FeedVideoDownloadHook {
                                     if (media != null) {
                                         String url = bestVideoUrlFromMedia(media);
                                         if (url != null) {
-                                            ModuleLog.line("(IE|Reel) media tag hit, url=" + url);
+                                            ModuleLog.line("(InstaEclipse | Reel) media tag hit, url=" + ps.reso.instaeclipse.utils.log.LogRedact.url(url));
                                             onDownloadClicked(ctx, List.of(url), lv);
                                             return true;
                                         }
-                                        ModuleLog.line("(IE|Reel) media tag set but no video URL found in object");
+                                        ModuleLog.line("(InstaEclipse | Reel) media tag set but no video URL found in object");
                                     }
                                     // Fallback: filter buffer for m86 URLs only (combined stream, one per reel)
                                     List<String> all = snapshotUrlsSince(System.currentTimeMillis() - 60_000);
@@ -285,12 +289,12 @@ public class FeedVideoDownloadHook {
                                         ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_no_reel_url_scroll), Toast.LENGTH_SHORT).show();
                                         return true;
                                     }
-                                    ModuleLog.line("(IE|Reel) buffer fallback, m86=" + m86.size() + " total=" + all.size());
+                                    ModuleLog.line("(InstaEclipse | Reel) buffer fallback, m86=" + m86.size() + " total=" + all.size());
                                     // Take only the most recent URL (first in deque = newest)
                                     onDownloadClicked(ctx, List.of(pick.get(0)), lv);
                                     return true;
                                 });
-                                ModuleLog.line("(IE|Reel) long-press hook set on like_button");
+                                ModuleLog.line("(InstaEclipse | Reel) long-press hook set on like_button");
                             }
                         }
                     });
@@ -336,7 +340,7 @@ public class FeedVideoDownloadHook {
         });
 
         // Long-press the like button as fallback download trigger.
-        // Primary path when LithoViews prevent button injection.
+        // This is the primary path when LithoViews prevents button injection.
         saveBtn.setOnLongClickListener(lv -> {
             if (!FeatureFlags.enablePostDownload) return false;
             List<String> urls = resolveUrls(saveBtn, btn);
@@ -353,16 +357,16 @@ public class FeedVideoDownloadHook {
                 parent.addView(btn);
                 btn.bringToFront();
             } catch (Exception e) {
-                ModuleLog.line("(IE|DL) Cannot inject download button: " + e.getMessage());
+                ModuleLog.line("(InstaEclipse | DL) Cannot inject download button: " + e.getMessage());
             }
         });
     }
 
-    // ── URL resolution — three-tier ───────────────────────────────────────────
+    // ── URL resolution - three-tier ───────────────────────────────────────────
     //
-    // Tier 1: reflect on the save button's click listener for the exact Media
-    //   object captured in its closure. Video URL via VideoVersionIntf.getUrl(),
-    //   image URL via MediaExtKt helper. Per-post, no timing ambiguity.
+    // Tier 1: Reflect on the save button's click listener to find the exact Media
+    //   object captured in its closure. Extract video URL via VideoVersionIntf.getUrl()
+    //   or image URL via MediaExtKt helper. This is per-post with no timing ambiguity.
     //
     // Tier 2: buttonUrls snapshot taken when row_feed_button_save attached.
     //
@@ -372,14 +376,14 @@ public class FeedVideoDownloadHook {
     private List<String> resolveUrls(View likeBtn, View downloadBtn) {
         // Tier-1a: like button's listener (works for standard feed posts)
         List<String> urls = urlsFromSaveBtnListener(likeBtn);
-        ModuleLog.line("(IE|DL) Tier-1a urls=" + urls.size());
+        ModuleLog.line("(InstaEclipse | DL) Tier-1a urls=" + urls.size());
         if (!urls.isEmpty()) return urls;
 
         // Tier-1b: bookmark/save button's listener.
-        // The save button always captures the Media object (needed for save-to-collection).
-        // row_feed_button_save is NOT a sibling of the like button — it sits in the action
-        // bar parent (one level above the left-buttons group). Walk up to 4 parent levels
-        // to reach the action bar container.
+        // The save button always captures the Media object (it needs it for save-to-collection).
+        // IMPORTANT: row_feed_button_save is NOT a sibling of the like button - it sits in
+        // the action bar parent (one level above the left-buttons group). Walk up up to 4
+        // parent levels so we reach the action bar container and find it there.
         Context ctx = likeBtn.getContext();
         int saveResId = ctx.getResources().getIdentifier(
                 "row_feed_button_save", "id", ctx.getPackageName());
@@ -388,11 +392,11 @@ public class FeedVideoDownloadHook {
             for (int i = 0; i < 4 && p instanceof ViewGroup vg; i++, p = vg.getParent()) {
                 View realSaveBtn = vg.findViewById(saveResId);
                 if (realSaveBtn != null) {
-                    ModuleLog.line("(IE|DL) Tier-1b found save btn at parent level " + i);
+                    ModuleLog.line("(InstaEclipse | DL) Tier-1b found save btn at parent level " + i);
                     urls = urlsFromSaveBtnListener(realSaveBtn);
-                    ModuleLog.line("(IE|DL) Tier-1b urls=" + urls.size());
+                    ModuleLog.line("(InstaEclipse | DL) Tier-1b urls=" + urls.size());
                     if (!urls.isEmpty()) return urls;
-                    break; // found the button but listener had no URLs — no point going wider
+                    break; // found the button but listener had no URLs - no point going wider
                 }
             }
         }
@@ -401,14 +405,16 @@ public class FeedVideoDownloadHook {
     }
 
     // ── Tier 1: Save-button listener search ───────────────────────────────────
-    //   1. OnClickListener Instagram set on the save button.
-    //   2. captured Media object in its closure (depth-limited field scan).
+    //
+    // Strategy:
+    //   1. Get the OnClickListener set by Instagram on the save button.
+    //   2. Find the captured Media object in its closure (depth-limited field scan).
     //   3. From the MutableMediaDictIntf on the Media object:
-    //      a. () -> List candidate returning VideoVersionIntf items
-    //         → single video post: URL via getUrl().
-    //      b. () -> List candidate returning >= 2 non-video items
-    //         → carousel: extract per-item URLs.
-    //      c. fall back to MediaExtKt image URL helper for single photo posts.
+    //      a. Check if any () -> List candidate returns VideoVersionIntf items
+    //         → single video post: extract URL via getUrl(), return it.
+    //      b. Check if any () -> List candidate returns >= 2 non-video items
+    //         → carousel: try to extract per-item URLs.
+    //      c. Fall back to MediaExtKt image URL helper for single photo posts.
 
     private static List<String> urlsFromSaveBtnListener(View saveBtn) {
         try {
@@ -425,13 +431,13 @@ public class FeedVideoDownloadHook {
 
                 if (media != null) {
                     // ── Step A: Video detection ────────────────────────────────
-                    // Two sub-passes:
+                    // Two sub-passes for robustness:
                     //  A1 – field-graph scan (fast, works when Pando cache is populated)
                     //  A2 – method invocation on carouselCandidates (reaches JNI-backed data
                     //       that isn't exposed as a Java field until DIS() is called)
                     String videoUrl = findVideoUrlInObject(media,
                             Collections.newSetFromMap(new IdentityHashMap<>()), 0);
-                    ModuleLog.line("(IE|DL) stepA1 videoUrl=" + (videoUrl != null
+                    ModuleLog.line("(InstaEclipse | DL) stepA1 videoUrl=" + (videoUrl != null
                             ? videoUrl.substring(0, Math.min(80, videoUrl.length())) : "null"));
 
                     if (videoUrl == null
@@ -461,7 +467,7 @@ public class FeedVideoDownloadHook {
                                 } catch (Throwable ignored) {}
                             }
                         }
-                        ModuleLog.line("(IE|DL) stepA2 videoUrl=" + (videoUrl != null
+                        ModuleLog.line("(InstaEclipse | DL) stepA2 videoUrl=" + (videoUrl != null
                                 ? videoUrl.substring(0, Math.min(80, videoUrl.length())) : "null"));
                     }
                     if (videoUrl != null) return List.of(videoUrl);
@@ -472,7 +478,7 @@ public class FeedVideoDownloadHook {
                     if ((mutableMediaDictIntfClass != null || liveTreeMediaDictClass != null)
                             && !carouselCandidates.isEmpty()) {
                         Object dictIntf = findMediaDictionary(media);
-                        ModuleLog.line("(IE|DL) dictIntf=" + (dictIntf != null
+                        ModuleLog.line("(InstaEclipse | DL) dictIntf=" + (dictIntf != null
                                 ? dictIntf.getClass().getName() : "null"));
 
                         if (dictIntf != null) {
@@ -480,11 +486,11 @@ public class FeedVideoDownloadHook {
                                 try {
                                     Object listObj = candidate.invoke(dictIntf);
                                     if (!(listObj instanceof List<?> items) || items.size() < 2) continue;
-                                    // Skip VideoVersionIntf lists — already handled in Step A
+                                    // Skip VideoVersionIntf lists - already handled in Step A
                                     if (videoVersionIntfClass != null && !items.isEmpty()
                                             && videoVersionIntfClass.isInstance(items.get(0))) continue;
 
-                                    ModuleLog.line("(IE|Car) candidate=" + candidate.getName()
+                                    ModuleLog.line("(InstaEclipse | Car) candidate=" + candidate.getName()
                                             + " items=" + items.size());
                                     List<String> carouselUrls = new ArrayList<>();
 
@@ -492,18 +498,18 @@ public class FeedVideoDownloadHook {
                                         Object item = items.get(idx);
                                         if (item == null) continue;
 
-                                        // 1. If item is a video carousel item — get its video URL
+                                        // 1. If item is a video carousel item - get its video URL
                                         String itemVideo = findVideoUrlInObject(item,
                                                 Collections.newSetFromMap(new IdentityHashMap<>()), 0);
                                         if (itemVideo != null) { carouselUrls.add(itemVideo); continue; }
 
-                                        // 2. Try MediaExtKt helper — works when items are Media objects
+                                        // 2. Try MediaExtKt helper - works when items are Media objects
                                         //    (piko shows newer Instagram carousel items are Media objects)
                                         if (methodImageUrl != null) {
                                             try {
                                                 Object r = invokeImageUrl(saveBtn.getContext(), item);
                                                 if (r instanceof String s && isCdnMediaUrl(s)) {
-                                                    ModuleLog.line("(IE|Car) item[" + idx + "] mediaExtKt=" + s.substring(0, Math.min(60, s.length())));
+                                                    ModuleLog.line("(InstaEclipse | Car) item[" + idx + "] mediaExtKt=" + s.substring(0, Math.min(60, s.length())));
                                                     carouselUrls.add(s);
                                                     continue;
                                                 }
@@ -512,7 +518,7 @@ public class FeedVideoDownloadHook {
 
                                         // 3. Probe all no-param String methods (Pando JNI nodes: LX/VPC, LX/5q9)
                                         String probed = probeCdnUrlViaStringMethods(item);
-                                        ModuleLog.line("(IE|Car) item[" + idx + "] probed=" + probed);
+                                        ModuleLog.line("(InstaEclipse | Car) item[" + idx + "] probed=" + probed);
                                         if (probed != null) { carouselUrls.add(probed); continue; }
 
                                         // 4. Generic CDN field scan as last resort
@@ -522,7 +528,7 @@ public class FeedVideoDownloadHook {
                                         if (!scanned.isEmpty()) carouselUrls.add(pickBestImageUrl(scanned));
                                     }
 
-                                    ModuleLog.line("(IE|Car) carouselUrls=" + carouselUrls.size());
+                                    ModuleLog.line("(InstaEclipse | Car) carouselUrls=" + carouselUrls.size());
                                     if (carouselUrls.size() >= 2) return carouselUrls;
                                 } catch (Throwable ignored) {}
                             }
@@ -553,10 +559,10 @@ public class FeedVideoDownloadHook {
 
     /**
      * Probes all no-parameter String-returning methods on {@code obj} (including superclass
-     * declared methods), returning the first that yields an Instagram CDN URL.
+     * declared methods) and returns the first one that yields an Instagram CDN URL.
      *
-     * Needed for Pando/LiveTree JNI nodes (LX/VPC carousel items, LX/5q9) whose image URLs
-     * are only accessible via obfuscated JNI-backed methods, not fields.
+     * This is needed for Pando/LiveTree JNI nodes (LX/VPC carousel items, LX/5q9) whose
+     * image URLs are only accessible via obfuscated JNI-backed methods, not via fields.
      */
     private static String probeCdnUrlViaStringMethods(Object obj) {
         if (obj == null) return null;
@@ -564,7 +570,7 @@ public class FeedVideoDownloadHook {
         while (cls != null && cls != Object.class) {
             String cn = cls.getName();
             if (!cn.startsWith("X.") && !cn.startsWith("com.instagram.") && !cn.startsWith("com.facebook.")) break;
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(cls)) {
+            for (Method m : cls.getDeclaredMethods()) {
                 if (m.getParameterCount() != 0 || m.getReturnType() != String.class) continue;
                 try {
                     m.setAccessible(true);
@@ -581,8 +587,9 @@ public class FeedVideoDownloadHook {
      * Depth-limited field-graph scan for any VideoVersionIntf instance inside {@code obj}.
      * Returns the first CDN URL found via {@code VideoVersionIntf.getUrl()}, or null.
      *
-     * Primary video-detection path. Version-independent: does not depend on the obfuscated
-     * name of the video-version list method (DIS(), or whatever newer builds rename it to).
+     * This is the primary video-detection path. It is version-independent: it does not
+     * depend on knowing the obfuscated name of the method that returns the video-version
+     * list (DIS(), or whatever it is renamed to in newer Instagram builds).
      */
     static String findVideoUrlInObject(Object obj, Set<Object> visited, int depth) {
         if (obj == null || depth > 5 || !visited.add(obj)) return null;
@@ -604,7 +611,7 @@ public class FeedVideoDownloadHook {
         if (!cn.startsWith("X.") && !cn.startsWith("com.instagram.") && !cn.startsWith("com.facebook.")) return null;
 
         while (cls != null && cls != Object.class) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+            for (Field f : cls.getDeclaredFields()) {
                 try {
                     if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                     f.setAccessible(true);
@@ -612,7 +619,7 @@ public class FeedVideoDownloadHook {
                     if (val == null) continue;
 
                     if (val instanceof List<?> list) {
-                        // List field — check if any element is a VideoVersionIntf
+                        // List field - check if any element is a VideoVersionIntf
                         for (Object elem : list) {
                             if (elem != null && videoVersionIntfClass.isInstance(elem)) {
                                 try {
@@ -642,7 +649,7 @@ public class FeedVideoDownloadHook {
 
     /**
      * Collects ALL CDN video URLs found by walking the VideoVersionIntf graph inside {@code obj}.
-     * Prefers m86 URLs (combined audio+video stream) — those are sorted to the front of the list.
+     * Prefers m86 URLs (combined audio+video stream) - those are sorted to the front of the list.
      */
     static void collectAllVideoUrls(Object obj, List<String> out, Set<Object> visited, int depth) {
         if (obj == null || depth > 7 || !visited.add(obj)) return;
@@ -673,7 +680,7 @@ public class FeedVideoDownloadHook {
         if (!cn.startsWith("X.") && !cn.startsWith("com.instagram.") && !cn.startsWith("com.facebook.")) return;
 
         while (cls != null && cls != Object.class) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+            for (Field f : cls.getDeclaredFields()) {
                 try {
                     if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                     f.setAccessible(true);
@@ -694,7 +701,7 @@ public class FeedVideoDownloadHook {
         // its no-arg List getter materializes the VideoVersion objects for inspection.
         cls = obj.getClass();
         while (cls != null && cls != Object.class) {
-            for (Method method : ps.reso.instaeclipse.utils.core.SafeReflect.methods(cls)) {
+            for (Method method : cls.getDeclaredMethods()) {
                 if (method.getParameterCount() != 0
                         || !List.class.isAssignableFrom(method.getReturnType())) continue;
                 try {
@@ -779,7 +786,7 @@ public class FeedVideoDownloadHook {
                 android.os.Build.VERSION.SDK_INT < 34);
         int dashH = dash != null ? Integer.parseInt(dash[1]) : -1;
         if (dashH > bestH) DASH_UPGRADE.put(best, new String[]{dash[0], extractAudioUrl(media)});
-        ModuleLog.line("(IE|DL) video " + bestH + "p of " + all.size() + " version(s)"
+        ModuleLog.line("(InstaEclipse | DL) video " + bestH + "p of " + all.size() + " version(s)"
                 + (dashH > bestH ? ", DASH " + dashH + "p" : ""));
         return best;
     }
@@ -799,7 +806,8 @@ public class FeedVideoDownloadHook {
             });
 
     static boolean isMediaVideo(Object media) {
-        if (media == null || resolvedIsVideoMethod == null) return false;
+        if (media == null) return false;
+        if (resolvedIsVideoMethod == null) return hasVideoVersions(media);
         try {
             Object target = resolvedIsVideoMethod.getDeclaringClass().isInstance(media)
                     ? media
@@ -810,6 +818,42 @@ public class FeedVideoDownloadHook {
             return result instanceof Boolean && (Boolean) result;
         } catch (Throwable ignored) {
             return false;
+        }
+    }
+
+    /**
+     * 457+ fallback for {@link #isMediaVideo}: the media-type check moved into Pando helpers and
+     * no longer sits on a Media ()Z method the "is_video" logger calls, so a non-empty
+     * video_versions list (photos have none) decides.
+     */
+    private static boolean hasVideoVersions(Object media) {
+        for (Method getter : resolvedVideoVersionsGetters) {
+            try {
+                Object owner = getter.getDeclaringClass().isInstance(media)
+                        ? media
+                        : MediaModelResolver.findObjectOfType(media, getter.getDeclaringClass(), 5);
+                if (owner == null) continue;
+                Object result;
+                ForceReelQualityHook.RAW.set(Boolean.TRUE);
+                try { result = getter.invoke(owner); } finally { ForceReelQualityHook.RAW.remove(); }
+                if (result instanceof List<?> l && !l.isEmpty()) return true;
+            } catch (Throwable ignored) {}
+        }
+        if (hashedMedia) {
+            List<?> l = hashedVideoVersions(media);
+            return l != null && !l.isEmpty();
+        }
+        return false;
+    }
+
+    /** IG 458+: Media's video_versions through the generic accessor (full list, never forced). */
+    private static List<?> hashedVideoVersions(Object media) {
+        ForceReelQualityHook.RAW.set(Boolean.TRUE);
+        try {
+            Object v = mediaField(media, "video_versions");
+            return v instanceof List<?> l ? l : null;
+        } finally {
+            ForceReelQualityHook.RAW.remove();
         }
     }
 
@@ -832,6 +876,10 @@ public class FeedVideoDownloadHook {
                     ? media
                     : MediaModelResolver.findObjectOfType(media, getter.getDeclaringClass(), 7);
             if (owner != null) collectUrlsFromVideoVersionsMethod(owner, getter, out, true);
+        }
+        if (hashedMedia) {
+            List<?> items = hashedVideoVersions(media);
+            if (items != null) addVideoVersionUrls(items, out, true);
         }
 
         // Structural fallback for builds where DexKit cannot identify video_versions:
@@ -856,7 +904,13 @@ public class FeedVideoDownloadHook {
             ForceReelQualityHook.RAW.set(Boolean.TRUE);
             try { result = getter.invoke(dict); } finally { ForceReelQualityHook.RAW.remove(); }
             if (!(result instanceof List<?> items) || items.isEmpty()) return;
+            addVideoVersionUrls(items, out, trustedVideoList);
+        } catch (Throwable ignored) {}
+    }
 
+    private static void addVideoVersionUrls(List<?> items, List<String> out, boolean trustedVideoList) {
+        try {
+            if (items.isEmpty()) return;
             List<String> found = new ArrayList<>();
             for (Object item : items) {
                 String url = videoUrlFromVersionObject(item);
@@ -892,7 +946,7 @@ public class FeedVideoDownloadHook {
         }
         // Modern Instagram (442+/447): the version element is
         // com.instagram.model.mediasize.VideoUrlImpl, whose interface exposes no
-        // getUrl():String — the CDN URL is stored in a plain String field instead.
+        // getUrl():String - the CDN URL is stored in a plain String field instead.
         // Reflect the item's String fields and pick the one that is a CDN media URL.
         String fieldUrl = videoUrlFromStringFields(item);
         if (fieldUrl != null) {
@@ -912,7 +966,7 @@ public class FeedVideoDownloadHook {
         if (item == null) return null;
         Class<?> cls = item.getClass();
         while (cls != null && cls != Object.class) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+            for (Field f : cls.getDeclaredFields()) {
                 if (f.getType() != String.class
                         || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                 try {
@@ -991,7 +1045,7 @@ public class FeedVideoDownloadHook {
             out.add(directUrl);
 
         while (cls != null && cls != Object.class) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+            for (Field f : cls.getDeclaredFields()) {
                 try {
                     f.setAccessible(true);
                     Object val = f.get(obj);
@@ -1021,7 +1075,7 @@ public class FeedVideoDownloadHook {
         if (obj == null || target == null || depth < 0) return null;
         Class<?> cls = obj.getClass();
         while (cls != null && cls != Object.class) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+            for (Field f : cls.getDeclaredFields()) {
                 if (target.isAssignableFrom(f.getType())) {
                     f.setAccessible(true);
                     try { return f.get(obj); } catch (Throwable ignored) {}
@@ -1032,7 +1086,7 @@ public class FeedVideoDownloadHook {
         if (depth > 0) {
             cls = obj.getClass();
             while (cls != null && cls != Object.class) {
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+                for (Field f : cls.getDeclaredFields()) {
                     f.setAccessible(true);
                     try {
                         Object v = f.get(obj);
@@ -1058,7 +1112,7 @@ public class FeedVideoDownloadHook {
         if (obj == null || targetType == null) return null;
         Class<?> cls = obj.getClass();
         while (cls != null && cls != Object.class) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+            for (Field f : cls.getDeclaredFields()) {
                 if (targetType.isAssignableFrom(f.getType())) {
                     f.setAccessible(true);
                     try {
@@ -1126,17 +1180,25 @@ public class FeedVideoDownloadHook {
     }
 
     /**
-     * DexKit-based hook on {@code VideoVersionIntf.getUrl()} — installed once at startup.
+     * DexKit-based hook on {@code VideoVersionIntf.getUrl()} - installed once at startup.
      *
-     * Finds all concrete classes implementing VideoVersionIntf at runtime via DexKit,
-     * hooks their {@code getUrl()}, and passively captures returned CDN URLs into
-     * {@code videoUrlBuffer}. Version-proof: independent of the obfuscated method name
-     * that returns the video-versions list (DIS(), etc.).
+     * Finds all concrete classes implementing VideoVersionIntf at runtime using DexKit,
+     * hooks their {@code getUrl()} method, and passively captures returned CDN URLs into
+     * {@code videoUrlBuffer}. This is version-proof: it doesn't depend on knowing the
+     * obfuscated method name that returns the video-versions list (DIS(), etc.).
      *
      * Used as a supplement to the Uri.parse buffer (Tier 3) when Tiers 1 and 2 fail.
      */
     public static void installVideoUrlCaptureHook(DexKitBridge bridge, ClassLoader classLoader) {
+        // Cold-sweep gate: this resolver chain is the sweep's most expensive part; with
+        // post downloads off and a cold cache it must not run at all. Warm-cache installs
+        // resolve from descriptors, keeping the feature live-toggleable.
+        if (!FeatureFlags.enablePostDownload && !DexKitCache.isCacheValid()) return;
         SelectedMediaAdapter.install(bridge, classLoader);
+        IgModels.ensure(bridge, classLoader);
+        if (mediaClass == null) mediaClass = IgModels.mediaClass(classLoader);
+        Class<?> resolvedMedia = IgModels.mediaClass(classLoader);
+        hashedMedia = resolvedMedia != null && IgModels.accessor(resolvedMedia) != null;
         discoverDynamicMediaModel(bridge, classLoader);
         resolveVideoVersionsGetters(bridge, classLoader);
         resolveCarouselGetter(bridge, classLoader);
@@ -1161,19 +1223,22 @@ public class FeedVideoDownloadHook {
             List<Method> cached = DexKitCache.loadMethods("VideoUrlCapture", classLoader);
             if (cached != null && !cached.isEmpty()) {
                 for (Method m : cached) XposedBridge.hookMethod(m, urlHook);
-                ModuleLog.line("(IE|DL|DexKit) VideoUrlCapture: " + cached.size() + " method(s) from cache");
+                ModuleLog.line("(InstaEclipse | DL | DexKit) VideoUrlCapture: " + cached.size() + " method(s) from cache");
                 resolveUsernameGetter(bridge, classLoader);
                 return;
             }
         }
 
         try {
-            List<ClassData> classes = DexKitQueryCache.findClass(bridge, FindClass.create()
-                    .matcher(ClassMatcher.create()
-                            .addInterface("com.instagram.model.mediasize.VideoVersionIntf",
-                                    StringMatchType.Equals, false)));
+            List<ClassData> classes = new ArrayList<>();
+            for (String intf : MediaClassNames.VIDEO_VERSION_INTF) {
+                classes.addAll(DexKitQueryCache.findClass(bridge, FindClass.create()
+                        .matcher(ClassMatcher.create()
+                                .addInterface(intf, StringMatchType.Equals, false))));
+                if (!classes.isEmpty()) break; // newest name that exists wins
+            }
 
-            ModuleLog.line("(IE|DL|DexKit) VideoVersionIntf implementors found: " + classes.size());
+            ModuleLog.line("(InstaEclipse | DL | DexKit) VideoVersionIntf implementors found: " + classes.size());
 
             List<Method> hooked = new ArrayList<>();
             for (ClassData classData : classes) {
@@ -1189,22 +1254,22 @@ public class FeedVideoDownloadHook {
                         try {
                             Method m = methodData.getMethodInstance(classLoader);
                             XposedBridge.hookMethod(m, urlHook);
-                            ModuleLog.line("(IE|DL|DexKit) ✅ Hooked getUrl() on "
+                            ModuleLog.line("(InstaEclipse | DL | DexKit) ✅ Hooked getUrl() on "
                                     + classData.getName());
                             hooked.add(m);
                         } catch (Throwable e) {
-                            ModuleLog.line("(IE|DL|DexKit) ❌ Hook failed for "
+                            ModuleLog.line("(InstaEclipse | DL | DexKit) ❌ Hook failed for "
                                     + classData.getName() + ": " + e.getMessage());
                         }
                     }
                 } catch (Throwable e) {
-                    ModuleLog.line("(IE|DL|DexKit) ❌ findMethod failed for "
+                    ModuleLog.line("(InstaEclipse | DL | DexKit) ❌ findMethod failed for "
                             + classData.getName() + ": " + e.getMessage());
                 }
             }
             if (!hooked.isEmpty()) DexKitCache.saveMethods("VideoUrlCapture", hooked);
         } catch (Throwable e) {
-            ModuleLog.line("(IE|DL|DexKit) ❌ installVideoUrlCaptureHook: " + e.getMessage());
+            ModuleLog.line("(InstaEclipse | DL | DexKit) ❌ installVideoUrlCaptureHook: " + e.getMessage());
         }
 
         resolveUsernameGetter(bridge, classLoader);
@@ -1247,10 +1312,10 @@ public class FeedVideoDownloadHook {
             liveTreeMediaDictClass = mediaModel.liveTreeDictClass;
             carouselCandidates.clear();
             carouselCandidates.addAll(mediaModel.listCandidates);
-            ModuleLog.line("(IE|DL|DexKit) dynamic media dict="
+            ModuleLog.line("(InstaEclipse | DL | DexKit) dynamic media dict="
                     + (liveTreeMediaDictClass == null ? "not found" : liveTreeMediaDictClass.getName()));
         } catch (Throwable t) {
-            ModuleLog.line("(IE|DL|DexKit) dynamic media model resolution failed: " + t);
+            ModuleLog.line("(InstaEclipse | DL | DexKit) dynamic media model resolution failed: " + t);
         }
     }
 
@@ -1303,21 +1368,21 @@ public class FeedVideoDownloadHook {
             for (Method getter : resolvedVideoVersionsGetters) {
                 if (!carouselCandidates.contains(getter)) carouselCandidates.add(getter);
             }
-            ModuleLog.line("(IE|DL|DexKit) video_versions getters="
+            ModuleLog.line("(InstaEclipse | DL | DexKit) video_versions getters="
                     + resolvedVideoVersionsGetters.size());
         } catch (Throwable t) {
-            ModuleLog.line("(IE|DL|DexKit) video_versions getter resolution failed: " + t);
+            ModuleLog.line("(InstaEclipse | DL | DexKit) video_versions getter resolution failed: " + t);
         }
     }
 
     /**
-     * Resolves the carousel-children accessor. IG 447 collapsed the separate media-dictionary
-     * model (MutableMediaDictIntf / LiveTreeMediaDict) into com.instagram.feed.media.Media, so
-     * the legacy dict-harvested carouselCandidates are empty and carousels collapsed to a single
-     * URL. The accessor is the no-arg List method anchored by the stable Pando string
-     * "carousel_media" (no obfuscated X.* name); returns one child Media per slide, cached and
-     * prepended to carouselCandidates. Absent on older builds (they keep the dict path), so
-     * backward-compatible.
+     * Resolves the carousel-children accessor. On IG 447 the separate media-dictionary model
+     * (MutableMediaDictIntf / LiveTreeMediaDict) was collapsed into com.instagram.feed.media.Media
+     * itself, so the legacy dict-harvested carouselCandidates are empty and carousels were
+     * collapsing to a single URL. The accessor is the no-arg List method anchored by the stable
+     * Pando string "carousel_media"; it returns one child Media per slide. Anchored on that string
+     * (no obfuscated X.* name), cached, and prepended to carouselCandidates. Absent on older builds
+     * (they keep using the dict path), so this stays backward-compatible.
      */
     private static void resolveCarouselGetter(DexKitBridge bridge, ClassLoader classLoader) {
         try {
@@ -1348,11 +1413,11 @@ public class FeedVideoDownloadHook {
             if (carouselMediaGetter != null && !carouselCandidates.contains(carouselMediaGetter)) {
                 carouselCandidates.add(0, carouselMediaGetter);
             }
-            ModuleLog.line("(IE|DL|DexKit) carousel getter="
-                    + (carouselMediaGetter == null ? "not found"
+            ModuleLog.line("(InstaEclipse | DL | DexKit) carousel getter="
+                    + (carouselMediaGetter == null ? (hashedMedia ? "hash(carousel_media)" : "not found")
                        : carouselMediaGetter.getDeclaringClass().getName() + "." + carouselMediaGetter.getName()));
         } catch (Throwable t) {
-            ModuleLog.line("(IE|DL|DexKit) carousel getter resolution failed: " + t);
+            ModuleLog.line("(InstaEclipse | DL | DexKit) carousel getter resolution failed: " + t);
         }
     }
 
@@ -1365,7 +1430,7 @@ public class FeedVideoDownloadHook {
                 if (cached != null) { cached.setAccessible(true); hasAudioGetter = cached; return; }
             }
             List<MethodData> found = DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                    .declaredClass("com.instagram.feed.media.Media")
+                    .declaredClass(IgModels.mediaClassName())
                     .paramCount(0)
                     .returnType("java.lang.Boolean")
                     .usingEqStrings(List.of("has_audio"))));
@@ -1375,16 +1440,20 @@ public class FeedVideoDownloadHook {
                 hasAudioGetter = m;
                 DexKitCache.saveMethod("MediaDownload_HasAudio", m);
             }
-            ModuleLog.line("(IE|DL|DexKit) has_audio getter="
-                    + (hasAudioGetter == null ? "not found" : hasAudioGetter.getName()));
+            ModuleLog.line("(InstaEclipse | DL | DexKit) has_audio getter="
+                    + (hasAudioGetter == null ? (hashedMedia ? "hash(has_audio)" : "not found") : hasAudioGetter.getName()));
         } catch (Throwable t) {
-            ModuleLog.line("(IE|DL|DexKit) has_audio getter failed: " + t);
+            ModuleLog.line("(InstaEclipse | DL | DexKit) has_audio getter failed: " + t);
         }
     }
 
     /** Instagram's has_audio for this media: TRUE / FALSE, or null when unknown. */
     static Boolean hasAudio(Object media) {
         Method getter = hasAudioGetter;
+        if (media != null && getter == null && hashedMedia) {
+            Object v = mediaField(media, "has_audio");
+            return v instanceof Boolean ? (Boolean) v : null;
+        }
         if (media == null || getter == null || !getter.getDeclaringClass().isInstance(media)) return null;
         try {
             Object v = getter.invoke(media);
@@ -1400,7 +1469,7 @@ public class FeedVideoDownloadHook {
                 Method cached = DexKitCache.loadMethod("MediaDownload_DashManifest", classLoader);
                 if (cached != null) { cached.setAccessible(true); dashManifestGetter = cached; return; }
             }
-            for (String owner : new String[]{"com.instagram.feed.media.Media",
+            for (String owner : new String[]{IgModels.mediaClassName(),
                     "com.instagram.feed.media.LiveTreeMediaDict"}) {
                 List<MethodData> found;
                 try {
@@ -1417,17 +1486,40 @@ public class FeedVideoDownloadHook {
                 DexKitCache.saveMethod("MediaDownload_DashManifest", m);
                 break;
             }
-            ModuleLog.line("(IE|DL|DexKit) dash manifest getter="
-                    + (dashManifestGetter == null ? "not found"
+            ModuleLog.line("(InstaEclipse | DL | DexKit) dash manifest getter="
+                    + (dashManifestGetter == null ? (hashedMedia ? "hash(video_dash_manifest)" : "not found")
                        : dashManifestGetter.getDeclaringClass().getName() + "." + dashManifestGetter.getName()));
         } catch (Throwable t) {
-            ModuleLog.line("(IE|DL|DexKit) dash manifest getter failed: " + t);
+            ModuleLog.line("(InstaEclipse | DL | DexKit) dash manifest getter failed: " + t);
         }
+    }
+
+    /**
+     * A Media JSON field through the generic accessor (IG 458+). Accepts a Media or anything that
+     * holds one (feed item wrappers); null when unreadable.
+     */
+    static Object mediaField(Object media, String key) {
+        if (media == null) return null;
+        Object target = media;
+        if (!IgModels.readable(target)) {
+            try {
+                Class<?> mc = mediaClass != null ? mediaClass
+                        : IgModels.mediaClass(media.getClass().getClassLoader());
+                target = MediaModelResolver.findObjectOfType(media, mc, 5);
+            } catch (Throwable t) {
+                return null;
+            }
+        }
+        return IgModels.read(target, key);
     }
 
     /** Audio track URL of a video/reel (from its DASH manifest), or null (photos, no manifest). */
     /** Child Media of a carousel (carousel_media getter), or null when not a carousel / unavailable. */
     static List<?> carouselChildren(Object media) {
+        if (media != null && carouselMediaGetter == null && hashedMedia) {
+            Object v = mediaField(media, "carousel_media");
+            return v instanceof List<?> l && !l.isEmpty() ? l : null;
+        }
         if (media == null || carouselMediaGetter == null) return null;
         try {
             Object owner = carouselMediaGetter.getDeclaringClass().isInstance(media) ? media
@@ -1442,6 +1534,10 @@ public class FeedVideoDownloadHook {
     /** The media's DASH manifest XML (video_dash_manifest), or null. */
     static String dashManifest(Object media) {
         Method getter = dashManifestGetter;
+        if (media != null && getter == null && hashedMedia) {
+            Object v = mediaField(media, "video_dash_manifest");
+            return v instanceof String s ? s : null;
+        }
         if (media == null || getter == null) return null;
         try {
             Object target = getter.getDeclaringClass().isInstance(media) ? media
@@ -1455,13 +1551,17 @@ public class FeedVideoDownloadHook {
 
     static String extractAudioUrl(Object media) {
         Method getter = dashManifestGetter;
+        if (media != null && getter == null && hashedMedia) {
+            String manifest = dashManifest(media);
+            return manifest != null ? DashAudio.audioUrl(manifest) : null;
+        }
         if (media == null || getter == null) return null;
         try {
             Object target = media;
             Class<?> owner = getter.getDeclaringClass();
             if (!owner.isInstance(media)) {
                 target = null;
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(media.getClass())) {
+                for (Field f : media.getClass().getDeclaredFields()) {
                     if (!owner.isAssignableFrom(f.getType())) continue;
                     f.setAccessible(true);
                     target = f.get(media);
@@ -1517,7 +1617,7 @@ public class FeedVideoDownloadHook {
         String dashAudio = extractAudioUrl(media);
         String videoForAudio = dashAudio == null ? bestVideoUrlFromMedia(media) : null;
         Boolean sound = hasAudio(media);
-        ModuleLog.line("(IE|DL|Audio) has_audio=" + sound + " dash=" + (dashAudio != null)
+        ModuleLog.line("(InstaEclipse | DL | Audio) has_audio=" + sound + " dash=" + (dashAudio != null)
                 + " video=" + (videoForAudio != null));
         String url = dashAudio != null ? dashAudio : videoForAudio;
         if (url != null && !Boolean.FALSE.equals(sound)) return new Object[]{url, dashAudio == null, 0L, -1L, false};
@@ -1529,10 +1629,14 @@ public class FeedVideoDownloadHook {
     /** The song attached to a post (Instagram music) as {url, true, startMs, MUSIC_CLIP_MS, true}, or null. */
     static Object[] musicSource(Object media) {
         if (media == null) return null;
-        for (Method getter : new Method[]{musicMetadataGetter, clipsMetadataGetter}) {
-            if (getter == null || !getter.getDeclaringClass().isInstance(media)) continue;
+        Method[] getters = {musicMetadataGetter, clipsMetadataGetter};
+        String[] keys = {"music_metadata", "clips_metadata"};
+        for (int gi = 0; gi < getters.length; gi++) {
+            Method getter = getters[gi];
+            boolean viaHash = getter == null && hashedMedia;
+            if (!viaHash && (getter == null || !getter.getDeclaringClass().isInstance(media))) continue;
             try {
-                Object meta = getter.invoke(media);
+                Object meta = viaHash ? mediaField(media, keys[gi]) : getter.invoke(media);
                 Object info = meta == null ? null : callByReturnType(meta, "com.instagram.api.schemas.MusicInfo");
                 Object track = info == null ? null : callByReturnType(info, "com.instagram.api.schemas.TrackData");
                 java.util.Map<?, ?> tm = fieldMap(track);
@@ -1545,11 +1649,11 @@ public class FeedVideoDownloadHook {
                 if (cm != null && cm.get("audio_asset_start_time_in_ms") instanceof Number) {
                     start = ((Number) cm.get("audio_asset_start_time_in_ms")).longValue();
                 }
-                ModuleLog.line("(IE|DL|Music) song=\"" + tm.get("title") + "\" by " + tm.get("display_artist")
+                ModuleLog.line("(InstaEclipse | DL | Music) song found"
                         + " start=" + start + "ms");
                 return new Object[]{url, true, start, MUSIC_CLIP_MS, true};
             } catch (Throwable t) {
-                ModuleLog.line("(IE|DL|Music) lookup: " + t);
+                ModuleLog.line("(InstaEclipse | DL | Music) lookup: " + t);
             }
         }
         return null;
@@ -1564,7 +1668,7 @@ public class FeedVideoDownloadHook {
         } catch (Throwable t) {
             return null;
         }
-        for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.publicMethods(obj.getClass())) {
+        for (Method m : obj.getClass().getMethods()) {
             if (m.getParameterCount() != 0 || !type.isAssignableFrom(m.getReturnType())) continue;
             try {
                 Object v = m.invoke(obj);
@@ -1581,7 +1685,7 @@ public class FeedVideoDownloadHook {
      */
     private static java.util.Map<?, ?> fieldMap(Object obj) {
         if (obj == null) return null;
-        for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.publicMethods(obj.getClass())) {
+        for (Method m : obj.getClass().getMethods()) {
             if (!java.util.Map.class.isAssignableFrom(m.getReturnType())) continue;
             try {
                 Object r = null;
@@ -1600,9 +1704,20 @@ public class FeedVideoDownloadHook {
 
     /** A no-arg getter on Media that reads the given JSON field (matched by its field-name string). */
     private static Method resolveMediaGetter(DexKitBridge bridge, ClassLoader classLoader, String field) {
+        String cacheKey = "MediaGetter_" + field;
+        if (DexKitCache.isCacheValid()) {
+            Method cached = DexKitCache.loadMethod(cacheKey, classLoader);
+            if (cached != null) return cached;
+        }
+        Method found = resolveMediaGetterUncached(bridge, classLoader, field);
+        if (found != null) DexKitCache.saveMethod(cacheKey, found);
+        return found;
+    }
+
+    private static Method resolveMediaGetterUncached(DexKitBridge bridge, ClassLoader classLoader, String field) {
         try {
             for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                    .declaredClass("com.instagram.feed.media.Media")
+                    .declaredClass(IgModels.mediaClassName())
                     .paramCount(0)
                     .usingEqStrings(List.of(field))))) {
                 if (md.getName().startsWith("<")) continue; // <clinit>/<init> also mention the field
@@ -1610,12 +1725,12 @@ public class FeedVideoDownloadHook {
                     Method m = md.getMethodInstance(classLoader);
                     if (m.getReturnType() == void.class) continue;
                     m.setAccessible(true);
-                    ModuleLog.line("(IE|DL|DexKit) " + field + " getter=" + m.getName());
+                    ModuleLog.line("(InstaEclipse | DL | DexKit) " + field + " getter=" + m.getName());
                     return m;
                 } catch (Throwable ignored) {}
             }
         } catch (Throwable t) {
-            ModuleLog.line("(IE|DL|DexKit) " + field + " getter failed: " + t);
+            ModuleLog.line("(InstaEclipse | DL | DexKit) " + field + " getter failed: " + t);
         }
         return null;
     }
@@ -1646,7 +1761,7 @@ public class FeedVideoDownloadHook {
                         .choices(labels.toArray(new String[0]), -1, which -> actions.get(which).run())
                         .show();
             } catch (Throwable t) {
-                ModuleLog.line("(IE|DL) chooser failed: " + t);
+                ModuleLog.line("(InstaEclipse | DL) chooser failed: " + t);
                 downloadAction.run();
             }
         });
@@ -1697,18 +1812,20 @@ public class FeedVideoDownloadHook {
                 File temp = File.createTempFile("ie_dl_", ".m4a", ctx.getCacheDir());
                 File video = extractFromVideo ? File.createTempFile("ie_dv_", ".mp4", ctx.getCacheDir()) : null;
                 try {
+                    String name = filename;
+                    String mime = "audio/mp4";
                     if (video != null) {
-                        downloadToFileAndGetType(url, video);
+                        DownloadEngine.fetchAudioSource(ctx, url, video, null, null);
                         DownloadSaveService.extractAudioTrack(video.getAbsolutePath(), temp.getAbsolutePath(),
                                 trimStartMs * 1000, trimDurationMs > 0 ? trimDurationMs * 1000 : -1);
                     } else {
-                        downloadToFileAndGetType(url, temp);
+                        // Verified audio only (status, length, size cap, signature, real audio track).
+                        MediaTypeDetector.Result verified = MediaTypeDetector.verified(
+                                DownloadEngine.fetch(ctx, url, temp, "audio/mp4", null, null), filename);
+                        name = verified.filename;
+                        mime = verified.mimeType;
                     }
-                    try (FileInputStream in = new FileInputStream(temp);
-                         OutputStream out = openOutputStream(ctx, filename, "audio/mp4", username)) {
-                        byte[] buf = new byte[32768]; int n;
-                        while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-                    }
+                    LegacyMediaSave.publish(ctx, temp, name, mime, username);
                 } finally {
                     //noinspection ResultOfMethodCallIgnored
                     temp.delete();
@@ -1717,7 +1834,7 @@ public class FeedVideoDownloadHook {
                 }
                 mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_audio_saved), Toast.LENGTH_SHORT).show());
             } catch (Throwable e) {
-                ModuleLog.line("(IE|DL|Audio) failed: " + e);
+                ModuleLog.line("(InstaEclipse | DL | Audio) failed: " + e);
                 mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
                         I18n.t(ctx, R.string.ig_toast_download_failed, e.getMessage()), Toast.LENGTH_SHORT).show());
             }
@@ -1730,7 +1847,10 @@ public class FeedVideoDownloadHook {
                 resolvedIsVideoMethod = DexKitCache.loadMethod(
                         "MediaDownload_IsVideo", classLoader);
             }
-            if (resolvedIsVideoMethod == null) {
+            // A "none" answer is cached too (per IG version + cache schema): the lookup takes ~2 s.
+            boolean knownNone = resolvedIsVideoMethod == null && DexKitCache.isCacheValid()
+                    && "none".equals(DexKitCache.loadString("MediaDownload_IsVideo_state"));
+            if (resolvedIsVideoMethod == null && !knownNone) {
                 List<MethodData> wrappers = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                         .matcher(MethodMatcher.create()
                                 .returnType("void")
@@ -1751,19 +1871,29 @@ public class FeedVideoDownloadHook {
                     }
                     if (resolvedIsVideoMethod != null) break;
                 }
+                if (resolvedIsVideoMethod == null) DexKitCache.saveString("MediaDownload_IsVideo_state", "none");
             }
-            ModuleLog.line("(IE|DL|DexKit) isVideo="
-                    + (resolvedIsVideoMethod == null ? "not found" : resolvedIsVideoMethod.getName()));
+            if (resolvedIsVideoMethod == null && !resolvedVideoVersionsGetters.isEmpty()) {
+                // 457+: "is_video" is read from the Pando tree, not a Media ()Z method.
+                ModuleLog.line("(InstaEclipse | DL | DexKit) isVideo: no Media ()Z getter (457+ layout), using video_versions presence");
+            } else if (resolvedIsVideoMethod == null && hashedMedia) {
+                // 458+: no video_versions getter either; hasVideoVersions() reads it through the
+                // generic hashed accessor, like carousel/dash/has_audio above.
+                ModuleLog.line("(InstaEclipse | DL | DexKit) isVideo: no Media ()Z getter (458+ layout), using hash(video_versions) presence");
+            } else {
+                ModuleLog.line("(InstaEclipse | DL | DexKit) isVideo="
+                        + (resolvedIsVideoMethod == null ? "not found" : resolvedIsVideoMethod.getName()));
+            }
         } catch (Throwable t) {
-            ModuleLog.line("(IE|DL|DexKit) isVideo resolution failed: " + t);
+            ModuleLog.line("(InstaEclipse | DL | DexKit) isVideo resolution failed: " + t);
         }
     }
 
     /**
-     * DexKit finds the user class (via "username_missing_during_update"), then the no-arg
-     * method on MutableMediaDictIntf (or its superinterfaces) returning an instance of it.
-     * Stable way to get the post author from LiveTreeMediaDict without guessing obfuscated
-     * method names.
+     * Uses DexKit to find the user class (via "username_missing_during_update") and then
+     * locates the no-arg method on MutableMediaDictIntf (or its superinterfaces) that
+     * returns an instance of that class. This gives us a stable way to get the post author
+     * from the LiveTreeMediaDict without guessing obfuscated method names.
      */
     private static void resolveUsernameGetter(DexKitBridge bridge, ClassLoader classLoader) {
         // Cache hit: restore userClass and userUsernameGetter without DexKit
@@ -1776,42 +1906,42 @@ public class FeedVideoDownloadHook {
                     if (cachedGetter != null) {
                         UserUtils.userUsernameGetter = cachedGetter;
                     }
-                    resolveDictUserGetter(bridge, classLoader);
                     resolveMediaAuthorGetter(bridge, classLoader);
+                    resolveDictUserGetter(bridge, classLoader);
                     return;
                 } catch (Throwable ignored) {}
             }
         }
 
         try {
-            // find the user class via the stable validation string
+            // Step 1: find the user class via the stable validation string
             List<MethodData> userMethods = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                     .matcher(MethodMatcher.create()
                             .usingStrings("username_missing_during_update")));
 
             if (userMethods.isEmpty()) {
-                ModuleLog.line("(IE|DL|Username) ❌ username_missing_during_update not found");
+                ModuleLog.line("(InstaEclipse | DL | Username) ❌ username_missing_during_update not found");
                 return;
             }
 
             userClass = userMethods.get(0).getMethodInstance(classLoader).getDeclaringClass();
             DexKitCache.saveString("UserClass", userClass.getName());
-            ModuleLog.line("(IE|DL|Username) userClass=" + userClass.getName());
+            ModuleLog.line("(InstaEclipse | DL | Username) userClass=" + userClass.getName());
 
             // Resolve the username getter on User via the stable GraphQL field ID -265713450
             // (== "username".hashCode(), a JDK-fixed constant → valid across builds).
             //
-            // That same id matches TWO zero-arg String getters on User — the real `username`
-            // getter, AND a display-name getter that reads `username` first then falls back to
-            // `full_name`. Picking get(0) can land on the display-name one, filing downloads
-            // under the display name instead of the handle (only visible when the display name
-            // is all-lowercase, so it passes the handle regex). Disambiguate by dropping any
-            // candidate that ALSO references the `full_name` field id — the pure username getter
-            // never reads full_name. (Fix ported from PR #200 by izadiegizabal.)
+            // NOTE: that same id matches TWO zero-arg String getters on User - the real
+            // `username` getter, AND a display-name getter that reads `username` first and falls
+            // back to `full_name`. Picking get(0) can land on the display-name one, so downloads
+            // get filed under the display name instead of the handle (only visible when the
+            // display name is all-lowercase, so it passes the handle regex). Disambiguate by
+            // dropping any candidate that ALSO references the `full_name` field id - the pure
+            // username getter never reads full_name. (Fix ported from PR #200 by izadiegizabal.)
             try {
                 List<MethodData> ugMethods = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                         .matcher(MethodMatcher.create()
-                                .declaredClass("com.instagram.user.model.User")
+                                .declaredClass(userClass.getName())
                                 .returnType("java.lang.String")
                                 .paramCount(0)
                                 .usingNumbers(-265713450)));
@@ -1821,7 +1951,7 @@ public class FeedVideoDownloadHook {
                     try {
                         for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create()
                                 .matcher(MethodMatcher.create()
-                                        .declaredClass("com.instagram.user.model.User")
+                                        .declaredClass(userClass.getName())
                                         .returnType("java.lang.String")
                                         .paramCount(0)
                                         .usingNumbers(-265713450, "full_name".hashCode())))) {
@@ -1837,20 +1967,23 @@ public class FeedVideoDownloadHook {
                     UserUtils.userUsernameGetter = chosen.getMethodInstance(classLoader);
                     UserUtils.userUsernameGetter.setAccessible(true);
                     DexKitCache.saveMethod("UsernameGetter", UserUtils.userUsernameGetter);
-                    ModuleLog.line("(IE|DL|Username) userUsernameGetter=" + UserUtils.userUsernameGetter.getName()
+                    ModuleLog.line("(InstaEclipse | DL | Username) userUsernameGetter=" + UserUtils.userUsernameGetter.getName()
                             + " (excluded " + readsFullName.size() + " full_name getter(s))");
+                } else if (IgModels.accessor(userClass) != null) {
+                    // 458+: no typed getter; UserUtils reads "username" through the accessor.
+                    ModuleLog.line("(InstaEclipse | DL | Username) ✅ username via hashed accessor on " + userClass.getName());
                 } else {
-                    ModuleLog.line("(IE|DL|Username) ❌ userUsernameGetter not found via -265713450");
+                    ModuleLog.line("(InstaEclipse | DL | Username) ❌ userUsernameGetter not found via -265713450");
                 }
             } catch (Throwable t) {
-                ModuleLog.line("(IE|DL|Username) ❌ userUsernameGetter resolution: " + t);
+                ModuleLog.line("(InstaEclipse | DL | Username) ❌ userUsernameGetter resolution: " + t);
             }
 
-            resolveDictUserGetter(bridge, classLoader);
             resolveMediaAuthorGetter(bridge, classLoader);
+            resolveDictUserGetter(bridge, classLoader);
 
         } catch (Throwable t) {
-            ModuleLog.line("(IE|DL|Username) ❌ resolveUsernameGetter: " + t);
+            ModuleLog.line("(InstaEclipse | DL | Username) ❌ resolveUsernameGetter: " + t);
         }
     }
 
@@ -1858,9 +1991,9 @@ public class FeedVideoDownloadHook {
      * IG 446+/447.0.0.39+ dropped the MutableMediaDictIntf/LiveTreeMediaDict split and moved the
      * author accessors straight onto com.instagram.feed.media.Media as lazy Pando getters. The post
      * (and reel) author is the zero-arg User-returning getter that reads the Pando "user" field,
-     * identified by the field-id literal 3599307 (== "user".hashCode(), a JDK-stable constant).
-     * Invoked directly on the Media object. Older builds lack such a getter, so this resolves to
-     * nothing and the existing dict-based path is used unchanged.
+     * identified by the field-id literal 3599307 (== "user".hashCode(), a JDK-stable constant). We
+     * invoke it directly on the Media object. On older builds that lack such a getter this resolves
+     * to nothing and the existing dict-based path is used unchanged.
      */
     private static void resolveMediaAuthorGetter(DexKitBridge bridge, ClassLoader classLoader) {
         if (mediaAuthorGetter != null || userClass == null) return;
@@ -1873,7 +2006,7 @@ public class FeedVideoDownloadHook {
         try {
             List<MethodData> res = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                     .matcher(MethodMatcher.create()
-                            .declaredClass("com.instagram.feed.media.Media")
+                            .declaredClass(IgModels.mediaClassName())
                             .paramCount(0)
                             .returnType(userClass.getName())
                             .usingNumbers(3599307)));
@@ -1882,12 +2015,14 @@ public class FeedVideoDownloadHook {
                 m.setAccessible(true);
                 mediaAuthorGetter = m;
                 DexKitCache.saveMethod("MediaAuthorGetter", m);
-                ModuleLog.line("(IE|DL|Username) ✅ mediaAuthorGetter (Media.\"user\"): " + m.getName());
+                ModuleLog.line("(InstaEclipse | DL | Username) ✅ mediaAuthorGetter (Media.\"user\"): " + m.getName());
+            } else if (hashedMedia) {
+                ModuleLog.line("(InstaEclipse | DL | Username) ✅ media author via hash(user)");
             } else {
-                ModuleLog.line("(IE|DL|Username) mediaAuthorGetter: no Media \"user\" getter (older build)");
+                ModuleLog.line("(InstaEclipse | DL | Username) mediaAuthorGetter: no Media \"user\" getter (older build)");
             }
         } catch (Throwable t) {
-            ModuleLog.line("(IE|DL|Username) ❌ mediaAuthorGetter: " + t);
+            ModuleLog.line("(InstaEclipse | DL | Username) ❌ mediaAuthorGetter: " + t);
         }
     }
 
@@ -1903,7 +2038,7 @@ public class FeedVideoDownloadHook {
             }
         }
 
-        // Breadth-first search for the getter in the interface hierarchy.
+        // Use a Breadth-First Search to find the getter in the interface hierarchy
         // Instagram 423+ often hides this in a parent interface like X.IdM
         Deque<Class<?>> queue = new ArrayDeque<>();
         Set<Class<?>> visited = new HashSet<>();
@@ -1913,24 +2048,26 @@ public class FeedVideoDownloadHook {
             Class<?> curr = queue.poll();
             if (curr == null || !visited.add(curr)) continue;
 
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(curr)) {
-                // the method returning the User class found via "username_missing_during_update"
+            for (Method m : curr.getDeclaredMethods()) {
+                // We are looking for the method that returns the User class
+                // we found via "username_missing_during_update"
                 if (m.getParameterCount() == 0 && m.getReturnType().equals(userClass)) {
                     m.setAccessible(true);
                     dictUserGetter = m;
                     DexKitCache.saveMethod("DictUserGetter", m);
-                    ModuleLog.line("(IE|DL|Username) ✅ Resolved dictUserGetter: " + m.getName());
+                    ModuleLog.line("(InstaEclipse | DL | Username) ✅ Resolved dictUserGetter: " + m.getName());
                     return;
                 }
             }
+            // Add parent interfaces to the queue
             Collections.addAll(queue, curr.getInterfaces());
         }
 
         // Instagram 437+ moved nearly all Pando field accessors off the interface and
         // onto the concrete backing class (LiveTreeMediaDict, which implements
-        // MutableMediaDictIntf) — same as the carousel-candidate accessors. That class
+        // MutableMediaDictIntf) - same as the carousel-candidate accessors. That class
         // has SEVERAL zero-arg User-returning methods though (owner, group creator,
-        // reshared-story author, previous submitter, ...) — a plain reflection scan
+        // reshared-story author, previous submitter, ...) - a plain reflection scan
         // picks whichever comes first in declaration order, which isn't reliably the
         // post's actual author. Use DexKit to find the specific one that checks the
         // generic Pando "user" field (the one Instagram's own code uses for post
@@ -1949,24 +2086,34 @@ public class FeedVideoDownloadHook {
                     m.setAccessible(true);
                     dictUserGetter = m;
                     DexKitCache.saveMethod("DictUserGetter", m);
-                    ModuleLog.line("(IE|DL|Username) ✅ Resolved dictUserGetter (concrete class): " + m.getName());
+                    ModuleLog.line("(InstaEclipse | DL | Username) ✅ Resolved dictUserGetter (concrete class): " + m.getName());
                     return;
                 }
             } catch (Throwable t) {
-                ModuleLog.line("(IE|DL|Username) ❌ dictUserGetter DexKit lookup: " + t);
+                ModuleLog.line("(InstaEclipse | DL | Username) ❌ dictUserGetter DexKit lookup: " + t);
             }
         }
 
-        ModuleLog.probe("(IE|DL|Username) dictUserGetter not in hierarchy (owner comes from the other getters)");
+        if (mediaAuthorGetter == null && hashedMedia) {
+            ModuleLog.line("(InstaEclipse | DL | Username) dictUserGetter: not needed (458+ layout), using hash(user)");
+            return;
+        }
+        if (mediaAuthorGetter != null) {
+            // 446+: no media dict carries the author any more; Media's own "user" getter does.
+            ModuleLog.line("(InstaEclipse | DL | Username) dictUserGetter: no dict author getter (446+ layout), using Media."
+                    + mediaAuthorGetter.getName());
+            return;
+        }
+        ModuleLog.line("(InstaEclipse | DL | Username) ❌ Failed to resolve dictUserGetter in hierarchy");
     }
 
     // ── Download dispatch ─────────────────────────────────────────────────────
 
     /**
-     * Resolves the post author's username from the media object captured in the save/like
-     * button's click listener closure.
-     * like button listener → if no media, walk up to save button → scan the media object
-     * graph (depth ≤ 2) for an object with getUsername().
+     * Resolves the post author's username by scanning the media object already captured
+     * in the save/like button's click listener closure.
+     * Strategy: like button listener → if no media, walk up to save button → then scan
+     * the media object graph (depth ≤ 2) for an object with getUsername().
      */
     @SuppressLint("DiscouragedApi")
     private String getUsernameFromView(View likeBtn) {
@@ -1995,7 +2142,14 @@ public class FeedVideoDownloadHook {
         // TIER 0: Media-direct author getter (IG 446+/447.0.0.39+). The author accessors moved onto
         // com.instagram.feed.media.Media itself as lazy Pando getters; invoke the "user" one directly
         // on the media object. These getters materialise the User on demand, so the field-scan tiers
-        // below cannot find it until it's been called once — this must run first.
+        // below cannot find it until it's been called once - this must run first.
+        if (mediaAuthorGetter == null && hashedMedia) {
+            Object userObj = mediaField(media, "user");
+            if (userObj != null) {
+                String name = UserUtils.callUsernameGetter(userObj);
+                if (name != null) return name;
+            }
+        }
         if (mediaAuthorGetter != null && mediaClass != null && mediaClass.isInstance(media)) {
             try {
                 Object userObj = mediaAuthorGetter.invoke(media);
@@ -2006,7 +2160,7 @@ public class FeedVideoDownloadHook {
             } catch (Throwable ignored) {}
         }
 
-        // TIER 1: resolved dictionary getter
+        // TIER 1: Use the resolved Dictionary Getter
         if (dictUserGetter != null
                 && (mutableMediaDictIntfClass != null || liveTreeMediaDictClass != null)) {
             try {
@@ -2021,8 +2175,9 @@ public class FeedVideoDownloadHook {
             } catch (Throwable ignored) {}
         }
 
-        // TIER 2: Direct Class Bridge (best for newer LiveTree versions)
-        // No dictionary found: search the Media object for ANY field matching the User class.
+        // TIER 2: Direct Class Bridge (Best for newer LiveTree versions)
+        // If we can't find the dictionary, search the Media object for ANY field
+        // that matches the User class directly.
         Object userObj = findFieldOfType(media, userClass, 3);
         if (userObj != null) {
             String name = UserUtils.callUsernameGetter(userObj);
@@ -2073,10 +2228,15 @@ public class FeedVideoDownloadHook {
      */
     static String withSlide(String filename, int slide, int total) {
         if (total <= 1 || slide < 1) return filename;
-        int width = String.valueOf(total).length();
-        String tag = String.format(Locale.US, "_%0" + width + "dof%d", slide, total);
+        String tag = slideTag(slide, total);
         int dot = filename.lastIndexOf('.');
         return dot > 0 ? filename.substring(0, dot) + tag + filename.substring(dot) : filename + tag;
+    }
+
+    /** "_03of10": the slide's place in its album, zero-padded to the album size's width. */
+    static String slideTag(int slide, int total) {
+        int width = String.valueOf(total).length();
+        return String.format(Locale.US, "_%0" + width + "dof%d", slide, total);
     }
 
     static String buildFilename(String username, String type, String mediaId, boolean isVideo) {
@@ -2143,22 +2303,22 @@ public class FeedVideoDownloadHook {
     static OutputStream openOutputStream(Context ctx, String filename, String mimeType, String username,
                                          boolean nestFolder) throws Exception {
 
-        // 1. Raw path — preferred when set; bypasses SAF authority entirely
+        // 1. Raw path - preferred when set; bypasses SAF authority entirely
         if (!FeatureFlags.downloaderCustomPath.isEmpty()) {
             try {
                 return openRawPathOutputStream(filename, username, nestFolder);
             } catch (Exception e) {
-                ModuleLog.line("(InstaEclipse|DL) Raw path failed, trying SAF: " + e.getMessage());
+                ModuleLog.line("(InstaEclipse | DL) Raw path failed, trying SAF: " + e.getMessage());
             }
         }
 
-        // 2. SAF — only works when the folder was picked inside Instagram's process
+        // 2. SAF - only works when the folder was picked inside Instagram's process
         //    (so Instagram holds the persistable URI permission, not the companion app)
         if (!FeatureFlags.downloaderCustomUri.isEmpty()) {
             try {
                 return openSafOutputStream(ctx, filename, mimeType, username, nestFolder);
             } catch (Exception e) {
-                ModuleLog.line("(InstaEclipse|DL) SAF failed, falling back to MediaStore: " + e.getMessage());
+                ModuleLog.line("(InstaEclipse | DL) SAF failed, falling back to MediaStore: " + e.getMessage());
             }
         }
 
@@ -2179,7 +2339,7 @@ public class FeedVideoDownloadHook {
 
     private static OutputStream openRawPathOutputStream(String filename, String username, boolean nestFolder) throws Exception {
         String rawPath = FeatureFlags.downloaderCustomPath;
-        // Reject if path conversion failed and returned a content URI string as fallback
+        // Reject if path conversion failed and we got a content URI string as fallback
         if (rawPath.startsWith("content://")) {
             throw new Exception("Not a raw file path: " + rawPath);
         }
@@ -2284,16 +2444,15 @@ public class FeedVideoDownloadHook {
     /** Copies tempFile to the download destination (only used when no custom SAF URI is set). */
     static void saveFileToDestination(Context ctx, File tempFile, String filename,
                                       boolean isVideo, String username) throws Exception {
-        try (FileInputStream in = new FileInputStream(tempFile);
-             OutputStream out = openOutputStream(ctx, filename, isVideo, username)) {
-            byte[] buf = new byte[32768]; int n;
-            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-        }
+        // A local file of unknown provenance (e.g. the story cache): its bytes decide GIF vs JPEG.
+        MediaTypeDetector.Result detected = MediaTypeDetector.resolve(
+                tempFile, null, isVideo ? "video/mp4" : "image/jpeg", filename);
+        LegacyMediaSave.publish(ctx, tempFile, detected.filename, detected.mimeType, username);
     }
 
     /**
-     * Copies an already-downloaded LOCAL file into the gallery/download destination off the UI
-     * thread, with success/failure toasts. Used by the cached-story viewer (cross-package).
+     * Public helper: copies an already-downloaded LOCAL file into the gallery/download destination
+     * off the UI thread, with success/failure toasts. Used by the cached-story viewer (cross-package).
      */
     public static void saveLocalFileToGallery(Context ctx, String localPath, String author,
                                               String id, boolean video, String okMsg, String failMsg) {
@@ -2312,25 +2471,25 @@ public class FeedVideoDownloadHook {
 
     /**
      * Reads the companion app's latest SAF URI from its shared prefs WITHOUT overwriting
-     * FeatureFlags — callers decide what to do with the value.
+     * FeatureFlags - callers decide what to do with the value.
      */
     private static String readCompanionUri() {
-        try {
-            return ps.reso.instaeclipse.xposedcompat.CompanionPrefs.getString("downloaderCustomUri", "");
-        } catch (Throwable t) {
-            return "";
-        }
+        // API 102: the companion never writes framework remote prefs, so read through the
+        // companion's trusted provider pull (CompanionSync) instead of XSharedPreferences.
+        android.content.Context ctx = ps.reso.instaeclipse.compat.AndroidAppHelper.currentApplication();
+        if (ctx == null) return "";
+        return ps.reso.instaeclipse.utils.core.CompanionSync.readCompanionString(ctx, "downloaderCustomUri", "");
     }
 
     /**
      * Downloads {@code url} and saves it with the configured destination.
      *
      * When a custom SAF URI is configured, the CDN URL is forwarded to
-     * {@link DownloadSaveService} in the companion-app process — it holds the SAF
+     * {@link DownloadSaveService} in the companion-app process - it holds the SAF
      * permission (granted when the user picked the folder in FeaturesFragment) and writes
      * the file directly.  No file-descriptor passing across UIDs is required.
      *
-     * @return {@code true} when delegated (async — service shows its own toast).
+     * @return {@code true} when delegated (async - service shows its own toast).
      */
     static boolean downloadAndSave(Context ctx, String url, String filename,
                                    boolean isVideo, String username) throws Exception {
@@ -2344,21 +2503,35 @@ public class FeedVideoDownloadHook {
         return downloadCapturedOriginal(ctx, url, filename, isVideo, username, dash);
     }
 
+    /** Original quality could not be fetched/joined; the standard file was saved instead. */
+    private static void notifyOriginalFallback(Context ctx, String savedName) {
+        mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
+                I18n.t(ctx, R.string.ie_download_original_fell_back, savedName), Toast.LENGTH_LONG).show());
+    }
+
     static boolean downloadCapturedOriginal(Context ctx, String url, String filename, boolean isVideo,
             String username, String[] dash) throws Exception {
         return downloadCapturedOriginal(ctx, url, filename, isVideo, username, dash, false);
     }
 
+    /** {@code quiet}: part of a batch with its own toast, so no "saved" toast for this file. */
+    static boolean downloadCapturedOriginal(Context ctx, String url, String filename, boolean isVideo,
+            String username, String[] dash, boolean quiet) throws Exception {
+        return downloadCapturedOriginal(ctx, url, filename, isVideo, username, dash, quiet, false);
+    }
+
     /** {@code local}: saved by Instagram itself (the app couldn't be reached). */
     private static boolean downloadCapturedOriginal(Context ctx, String url, String filename, boolean isVideo,
-            String username, String[] dash, boolean local) throws Exception {
-        String uri = local ? "" : FeatureFlags.downloaderCustomUri.isEmpty() ? readCompanionUri() : FeatureFlags.downloaderCustomUri;
+            String username, String[] dash, boolean quiet, boolean local) throws Exception {
+        // The app only takes Meta's media addresses; a GIF from Giphy is saved by Instagram itself.
+        String uri = local || !DownloadEngine.isAllowedMediaUrl(url) ? ""
+                : FeatureFlags.downloaderCustomUri.isEmpty() ? readCompanionUri() : FeatureFlags.downloaderCustomUri;
         if (!uri.isEmpty()) {
             Runnable saveLocally = () -> executor.submit(() -> {
                 try {
-                    if (!downloadCapturedOriginal(ctx, url, filename, isVideo, username, dash, true))
-                        mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
-                                I18n.t(ctx, R.string.ig_toast_file_saved, filename), Toast.LENGTH_SHORT).show());
+                    downloadCapturedOriginal(ctx, url, filename, isVideo, username, dash, quiet, true);
+                    if (!quiet) mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
+                            I18n.t(ctx, R.string.ig_toast_file_saved, filename), Toast.LENGTH_SHORT).show());
                 } catch (Throwable e) {
                     mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
                             I18n.t(ctx, R.string.ig_toast_download_failed, String.valueOf(e.getMessage())), Toast.LENGTH_SHORT).show());
@@ -2373,18 +2546,17 @@ public class FeedVideoDownloadHook {
             File ta = dash[1] != null ? File.createTempFile("ie_da_", ".mp4", ctx.getCacheDir()) : null;
             File merged = File.createTempFile("ie_dm_", ".mp4", ctx.getCacheDir());
             try {
-                downloadToFile(dash[0], tv);
-                File out = tv;
-                if (ta != null) {
-                    downloadToFile(dash[1], ta);
-                    mergeVideoAudio(tv.getAbsolutePath(), ta.getAbsolutePath(), merged.getAbsolutePath());
-                    out = merged;
-                }
-                saveFileToDestination(ctx, out, MediaTypeDetector.withCorrectExtension(
-                        filename, MediaTypeDetector.Kind.VIDEO), true, username);
+                // Verified fetches + the engine join (Mp4Join for VP9/AV1, which MediaMuxer can't
+                // write; interleaved native mux with rotation otherwise), then output inspection.
+                DownloadEngine.fetch(ctx, dash[0], tv, "video/mp4", null, null);
+                if (ta != null) DownloadEngine.fetch(ctx, dash[1], ta, "audio/mp4", null, null);
+                DownloadEngine.joinVerified(tv, ta, merged, null);
+                LegacyMediaSave.publish(ctx, merged, MediaTypeDetector.withCorrectExtension(
+                        filename, MediaTypeDetector.Kind.VIDEO), "video/mp4", username);
                 return false;
             } catch (Throwable t) {
-                ModuleLog.line("(IE|DL) DASH download failed, saving the progressive file: " + t);
+                ModuleLog.line("(InstaEclipse | DL) DASH download failed, saving the progressive file: "
+                        + (t instanceof DownloadEngine.Failure f ? f.status : t.getClass().getSimpleName()));
             } finally {
                 //noinspection ResultOfMethodCallIgnored
                 tv.delete();
@@ -2396,17 +2568,16 @@ public class FeedVideoDownloadHook {
         }
 
         // No custom folder configured → download to a neutral temporary file first.
-        // The response and file signature decide the final MIME/extension; CDN URL text
-        // alone is not reliable on recent Instagram versions.
+        // The verified response and file signature decide the final MIME/extension; CDN URL
+        // text alone is not reliable on recent Instagram versions.
         File temp = File.createTempFile("ie_dl_", ".bin", ctx.getCacheDir());
         try {
-            String responseType = downloadToFileAndGetType(url, temp);
-            MediaTypeDetector.Result detected = MediaTypeDetector.resolve(
-                    temp, responseType, isVideo ? "video/mp4" : "image/jpeg", filename);
-            ModuleLog.line("(IE|DL|Type) requested=" + (isVideo ? "video" : "image")
-                    + " response=" + responseType + " detected=" + detected.kind
-                    + " file=" + detected.filename);
-            saveFileToDestination(ctx, temp, detected.filename, detected.isVideo(), username);
+            String verifiedMime = LegacyMediaSave.fetch(ctx, url, temp, isVideo ? "video/mp4" : "image/jpeg");
+            MediaTypeDetector.Result detected = MediaTypeDetector.verified(verifiedMime, filename);
+            ModuleLog.line("(InstaEclipse | DL | Type) requested=" + (isVideo ? "video" : "image")
+                    + " verified=" + verifiedMime + " file=" + ps.reso.instaeclipse.utils.log.LogRedact.id(detected.filename));
+            LegacyMediaSave.publish(ctx, temp, detected.filename, detected.mimeType, username);
+            if (dash != null) notifyOriginalFallback(ctx, detected.filename);
         } finally {
             //noinspection ResultOfMethodCallIgnored
             temp.delete();
@@ -2416,7 +2587,7 @@ public class FeedVideoDownloadHook {
 
     /**
      * Starts {@link DownloadSaveService} in the companion-app process, passing the CDN
-     * URL(s) as plain string extras — no file descriptors cross the process boundary.
+     * URL(s) as plain string extras - no file descriptors cross the process boundary.
      * The service downloads the media itself and writes to the SAF folder it already owns.
      *
      * @param audioUrl non-null to request a video+audio merge inside the service
@@ -2446,7 +2617,7 @@ public class FeedVideoDownloadHook {
         intent.putExtra("mimeType", isVideo ? "video/mp4" : "image/jpeg");
         intent.putExtra("username", username);
         ps.reso.instaeclipse.utils.ipc.CompanionBridge.downloadLegacy(ctx, intent, error -> companionResult(ctx, error, saveLocally));
-        ModuleLog.line("(IE|DL) Submitted companion download request");
+        ModuleLog.line("(InstaEclipse | DL) Submitted companion download request");
     }
 
     /**
@@ -2465,7 +2636,7 @@ public class FeedVideoDownloadHook {
     }
 
     /**
-     * Collects Instagram CDN media URLs from the given object graph.
+     * Package-accessible: collects Instagram CDN media URLs from the given object graph.
      * Used by PostDownloadContextMenuHook as a fallback URL source.
      */
     static List<String> collectCdnUrls(Object obj) {
@@ -2475,7 +2646,7 @@ public class FeedVideoDownloadHook {
     }
 
     /**
-     * Extracts the image URL from a Media object using MediaExtKt helper.
+     * Package-accessible: extracts the image URL from a Media object using MediaExtKt helper.
      * Returns null if not available (e.g. MediaExtKt not resolved or media is a video-only post).
      */
     /** Calls the resolved MediaExtKt image-url method; returns the URL String (or null). */
@@ -2496,9 +2667,9 @@ public class FeedVideoDownloadHook {
     }
 
     /**
-     * Extracts all downloadable URLs from a Media object.
-     * Single-entry list for plain photo/video posts, multi-entry for carousels.
-     * (A) video, (B) carousel via MutableMediaDictIntf, (C) single photo, (D) CDN scan.
+     * Package-accessible: extracts all downloadable URLs from a Media object.
+     * Returns a single-entry list for plain photo/video posts, multi-entry for carousels.
+     * Steps: (A) video, (B) carousel via MutableMediaDictIntf, (C) single photo, (D) CDN scan.
      */
     /** Upstream photo discovery order, scoped to the selected item. The caller verifies ownership. */
     static String originalImageFromSelected(Context ctx, Object media, boolean carouselChild) {
@@ -2531,7 +2702,7 @@ public class FeedVideoDownloadHook {
     public static List<String> extractAllUrlsFromMedia(Context ctx, Object media) {
         if (media == null) return new ArrayList<>();
 
-        // Step 0 (IG 447+): carousel-first. Must run BEFORE the single-video short-circuit —
+        // Step 0 (IG 447+): carousel-first. Must run BEFORE the single-video short-circuit - 
         // otherwise a carousel that contains a video collapses to one URL (the graph walk in
         // bestVideoUrlFromMedia returns the first video/audio it finds anywhere). Only fires
         // when the "carousel_media" accessor resolved (absent on older builds → falls through).
@@ -2542,7 +2713,7 @@ public class FeedVideoDownloadHook {
         String videoUrl = bestVideoUrlFromMedia(media);
         if (videoUrl != null) return new ArrayList<>(List.of(videoUrl));
 
-        ModuleLog.line("(IE|Post|DEBUG) carousel check: mutableMediaDictIntfClass=" +
+        ModuleLog.line("(InstaEclipse | Post | DEBUG) carousel check: mutableMediaDictIntfClass=" +
                 (mutableMediaDictIntfClass == null ? "null" : mutableMediaDictIntfClass.getName()) +
                 " carouselCandidates=" + carouselCandidates.size());
 
@@ -2550,14 +2721,14 @@ public class FeedVideoDownloadHook {
         if ((mutableMediaDictIntfClass != null || liveTreeMediaDictClass != null)
                 && !carouselCandidates.isEmpty()) {
             Object dictIntf = findMediaDictionary(media);
-            ModuleLog.line("(IE|Post|DEBUG) dictIntf=" +
+            ModuleLog.line("(InstaEclipse | Post | DEBUG) dictIntf=" +
                     (dictIntf == null ? "null" : dictIntf.getClass().getName()));
             if (dictIntf != null) {
                 for (Method candidate : carouselCandidates) {
                     try {
                         Object listObj = candidate.invoke(dictIntf);
                         int sz = (listObj instanceof List<?> l) ? l.size() : -1;
-                        ModuleLog.line("(IE|Post|DEBUG)   candidate=" + candidate.getName() +
+                        ModuleLog.line("(InstaEclipse | Post | DEBUG)   candidate=" + candidate.getName() +
                                 " resultType=" + (listObj == null ? "null" : listObj.getClass().getName()) +
                                 " size=" + sz);
                         if (!(listObj instanceof List<?> items) || items.size() < 2) continue;
@@ -2601,7 +2772,7 @@ public class FeedVideoDownloadHook {
                     return new ArrayList<>(List.of(candidate));
                 }
             }
-            ModuleLog.line("(IE|Post|DL) media is video but no video URL was resolved; "
+            ModuleLog.line("(InstaEclipse | Post | DL) media is video but no video URL was resolved; "
                     + "refusing image cover fallback");
             return new ArrayList<>();
         }
@@ -2624,15 +2795,19 @@ public class FeedVideoDownloadHook {
      * the caller falls back to the legacy single-media / dict-based paths.
      */
     private static List<String> extractCarouselUrls(Context ctx, Object media) {
-        if (carouselMediaGetter == null) return null;
+        if (carouselMediaGetter == null && !hashedMedia) return null;
         try {
-            Object owner = carouselMediaGetter.getDeclaringClass().isInstance(media)
-                    ? media
-                    : MediaModelResolver.findObjectOfType(
-                            media, carouselMediaGetter.getDeclaringClass(), 5);
-            if (owner == null) return null;
-
-            Object listObj = carouselMediaGetter.invoke(owner);
+            Object listObj;
+            if (carouselMediaGetter == null) {
+                listObj = mediaField(media, "carousel_media");
+            } else {
+                Object owner = carouselMediaGetter.getDeclaringClass().isInstance(media)
+                        ? media
+                        : MediaModelResolver.findObjectOfType(
+                                media, carouselMediaGetter.getDeclaringClass(), 5);
+                if (owner == null) return null;
+                listObj = carouselMediaGetter.invoke(owner);
+            }
             if (!(listObj instanceof List<?> items) || items.size() < 2) return null;
 
             List<String> urls = new ArrayList<>();
@@ -2651,13 +2826,13 @@ public class FeedVideoDownloadHook {
             }
             return urls;
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Post) extractCarouselUrls: " + t);
+            ModuleLog.line("(InstaEclipse | Post) extractCarouselUrls: " + t);
             return null;
         }
     }
 
     /**
-     * Download dialog for a post.
+     * Package-accessible: shows download dialog for a post.
      * Single URL → direct download. Multiple (carousel) → "Download current / Download all" dialog.
      * currentIndex = the visible carousel slide (from findCarouselIndex). Must be called on main thread.
      */
@@ -2699,7 +2874,7 @@ public class FeedVideoDownloadHook {
                                 Toast.LENGTH_SHORT).show());
                     }
                 } catch (Throwable e) {
-                    ModuleLog.line("(IE|Post|DL) single failed: " + e);
+                    ModuleLog.line("(InstaEclipse | Post | DL) single failed: " + e);
                     mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
                             I18n.t(ctx, R.string.ig_toast_download_failed, e.getMessage()), Toast.LENGTH_SHORT).show());
                 }
@@ -2748,9 +2923,14 @@ public class FeedVideoDownloadHook {
             labels.add(I18n.t(ctx, R.string.ig_dl_carousel_all, n));
             actions.add(() -> {
                 ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_downloading_all_n_items, n), Toast.LENGTH_SHORT).show();
+                ps.reso.instaeclipse.utils.pacing.PacedRun run = ps.reso.instaeclipse.utils.pacing.PacedRun.start(
+                        ctx, I18n.t(ctx, R.string.ig_dl_carousel_all, n), urls.size());
                 executor.submit(() -> {
                     int failed = 0;
+                    int attempted = 0;
                     for (int i = 0; i < urls.size(); i++) {
+                        if (!run.awaitTurn(i)) break; // safe pacing + Stop
+                        attempted++;
                         String url = urls.get(i);
                         boolean isVid = isVideoUrl(url);
                         String fn = withSlide(buildFilename(username, "post", mediaId, isVid), i + 1, n);
@@ -2758,12 +2938,17 @@ public class FeedVideoDownloadHook {
                             downloadAndSave(ctx, url, fn, isVid, username);
                         } catch (Throwable e) {
                             failed++;
-                            ModuleLog.line("(IE|Post|DL) item failed: " + e);
+                            ModuleLog.line("(InstaEclipse | Post | DL) item failed: " + e);
                         }
+                        run.done(i + 1);
                     }
+                    run.finish();
                     final int finalFailed = failed;
+                    final String stopped = run.stoppedText(attempted - failed);
                     mainHandler.post(() -> {
-                        if (finalFailed == 0) {
+                        if (stopped != null) {
+                            ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, stopped, Toast.LENGTH_SHORT).show();
+                        } else if (finalFailed == 0) {
                             ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_all_items_saved, n),
                                     Toast.LENGTH_SHORT).show();
                         } else {
@@ -2798,15 +2983,16 @@ public class FeedVideoDownloadHook {
                     .show();
 
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Post) ❌ showCarouselBottomSheet: " + t);
+            ModuleLog.line("(InstaEclipse | Post) ❌ showCarouselBottomSheet: " + t);
         }
     }
 
     // ── Copy Media Link (#117) ────────────────────────────────────────────────
     //
     // Single URL (reel / single post) → copy straight to clipboard. Carousel → a chooser
-    // sheet with one pill per slide plus "copy all". The visible-slide index can't be
-    // resolved reliably when several feed carousels are on screen at once, so the user picks.
+    // sheet with one pill per slide plus "copy all", so the user picks the exact slide
+    // (the visible-slide index can't be resolved reliably when several feed carousels are
+    // on screen at once, so we don't guess - we let the user choose).
 
     static void copyLinkToClipboard(Context ctx, String url) {
         // Defer the actual setPrimaryClip: writing the clipboard synchronously re-enters IG's own
@@ -2822,7 +3008,7 @@ public class FeedVideoDownloadHook {
                 cb.setPrimaryClip(ClipData.newPlainText("InstaEclipse", url));
                 ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_copy_link_copied), Toast.LENGTH_SHORT).show();
             } catch (Throwable t) {
-                ModuleLog.line("(IE|Post) ❌ copyLinkToClipboard: " + t);
+                ModuleLog.line("(InstaEclipse | Post) ❌ copyLinkToClipboard: " + t);
             }
         }, 350);
     }
@@ -2848,7 +3034,7 @@ public class FeedVideoDownloadHook {
                 StringBuilder sb = new StringBuilder();
                 for (String u : urls) sb.append(u).append('\n');
                 final String allText = sb.toString().trim();
-                // Deferred like copyLinkToClipboard — keep the clipboard write out of the
+                // Deferred like copyLinkToClipboard - keep the clipboard write out of the
                 // carousel realtime-stream teardown window (see that method's note).
                 mainHandler.postDelayed(() -> {
                     try {
@@ -2856,23 +3042,27 @@ public class FeedVideoDownloadHook {
                         cb.setPrimaryClip(ClipData.newPlainText("InstaEclipse", allText));
                         ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_copy_link_copied_all, n), Toast.LENGTH_SHORT).show();
                     } catch (Throwable t) {
-                        ModuleLog.line("(IE|Post) ❌ copy all links: " + t);
+                        ModuleLog.line("(InstaEclipse | Post) ❌ copy all links: " + t);
                     }
                 }, 350);
             });
             dlg.show();
 
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Post) ❌ showCopyLinkSheet: " + t);
+            ModuleLog.line("(InstaEclipse | Post) ❌ showCopyLinkSheet: " + t);
         }
     }
 
     /**
-     * Extracts username from a com.instagram.feed.media.Media object using the DexKit-resolved
-     * dictUserGetter. Used by StoryDownloadHook.
+     * Package-accessible: extracts username from a com.instagram.feed.media.Media object
+     * using the DexKit-resolved dictUserGetter. Used by StoryDownloadHook.
      */
     static String extractUsernameFromMediaObject(Object media) {
         if (media == null) return null;
+        if (mediaAuthorGetter == null && hashedMedia) {
+            String name = UserUtils.callUsernameGetter(mediaField(media, "user"));
+            if (name != null) return name;
+        }
         // IG 446+/447.0.0.39+: author getter lives directly on Media (see resolveMediaAuthorGetter).
         if (mediaAuthorGetter != null && mediaClass != null && mediaClass.isInstance(media)) {
             try {
@@ -2923,11 +3113,11 @@ public class FeedVideoDownloadHook {
 
         if (depth >= 3) return null;
 
-        // Scan all non-primitive, non-String, non-array fields — no class filter,
+        // Scan all non-primitive, non-String, non-array fields - no class filter,
         // rely on depth limit + visited set to prevent runaway recursion
         Class<?> cls = obj.getClass();
         while (cls != null && cls != Object.class) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+            for (Field f : cls.getDeclaredFields()) {
                 Class<?> ft = f.getType();
                 if (ft.isPrimitive() || ft == String.class || ft.isArray()) continue;
                 f.setAccessible(true);
@@ -2946,19 +3136,19 @@ public class FeedVideoDownloadHook {
     private void onDownloadClicked(Context ctx, List<String> urls, View saveBtn) {
         currentDownloadUsername = getUsernameFromView(saveBtn);
         currentDownloadMediaId  = getMediaIdFromView(saveBtn);
-        ModuleLog.line("(IE|DL) onDownloadClicked username=" + currentDownloadUsername + " mediaId=" + currentDownloadMediaId);
+        ModuleLog.line("(InstaEclipse | DL) onDownloadClicked username=" + ps.reso.instaeclipse.utils.log.LogRedact.id(currentDownloadUsername) + " mediaId=" + ps.reso.instaeclipse.utils.log.LogRedact.id(currentDownloadMediaId));
         List<String> videos = new ArrayList<>();
         List<String> images = new ArrayList<>();
         for (String url : urls) {
             if (isVideoUrl(url)) videos.add(url);
             else                 images.add(url);
         }
-        ModuleLog.line("(IE|DL) total=" + urls.size()
+        ModuleLog.line("(InstaEclipse | DL) total=" + urls.size()
                 + " videos=" + videos.size() + " images=" + images.size());
         for (int i = 0; i < videos.size(); i++)
-            ModuleLog.line("(IE|DL) video[" + i + "]=" + videos.get(i));
+            ModuleLog.line("(InstaEclipse | DL) video[" + i + "]=" + videos.get(i));
         for (int i = 0; i < images.size(); i++)
-            ModuleLog.line("(IE|DL) image[" + i + "]=" + images.get(i));
+            ModuleLog.line("(InstaEclipse | DL) image[" + i + "]=" + images.get(i));
 
         if (!videos.isEmpty() && !images.isEmpty()) {
             handleMixedContent(ctx, urls, videos, images, saveBtn);
@@ -2976,14 +3166,14 @@ public class FeedVideoDownloadHook {
         executor.submit(() -> {
             String videoUrl = videos.get(0);
             TrackInfo t = probeUrl(videoUrl);
-            ModuleLog.line("(IE|DL) probeUrl=" + videoUrl
+            ModuleLog.line("(InstaEclipse | DL) probeUrl=" + ps.reso.instaeclipse.utils.log.LogRedact.url(videoUrl)
                     + " hasVideo=" + t.hasVideo + " hasAudio=" + t.hasAudio);
             mainHandler.post(() -> {
                 if (!t.hasVideo && t.hasAudio) {
-                    // Audio-only background track — download the image instead
+                    // Audio-only background track - download the image instead
                     startDirectDownload(ctx, images.get(0), false);
                 } else {
-                    // Real video mixed with images — show carousel dialog for all items
+                    // Real video mixed with images - show carousel dialog for all items
                     showCarouselDialog(ctx, allUrls, saveBtn);
                 }
             });
@@ -2996,7 +3186,7 @@ public class FeedVideoDownloadHook {
             return;
         }
         // Multiple video URLs → video carousel, show selection dialog immediately.
-        // (DASH streams only ever produce a single URL via the Step-A resolver;
+        // (DASH streams only ever produce a single URL via our Step-A resolver;
         //  multiple URLs always come from Step-B carousel item extraction.)
         showCarouselDialog(ctx, videos, saveBtn);
     }
@@ -3016,9 +3206,23 @@ public class FeedVideoDownloadHook {
                         String url = urls.get(current);
                         startDirectDownload(ctx, url, isVideoUrl(url), current + 1, n);
                     } else {
-                        for (int i = 0; i < urls.size(); i++)
-                            startDirectDownload(ctx, urls.get(i), isVideoUrl(urls.get(i)), i + 1, n);
                         ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_downloading_n_items, n), Toast.LENGTH_SHORT).show();
+                        // Safe pacing: start the downloads one by one with a random gap; Stop cancels the rest.
+                        ps.reso.instaeclipse.utils.pacing.PacedRun run = ps.reso.instaeclipse.utils.pacing.PacedRun.start(
+                                ctx, I18n.t(ctx, R.string.ig_dl_carousel_all, n), n);
+                        new Thread(() -> {
+                            int started = 0;
+                            for (int i = 0; i < urls.size(); i++) {
+                                if (!run.awaitTurn(i)) break;
+                                final int pos = i;
+                                mainHandler.post(() -> startDirectDownload(ctx, urls.get(pos), isVideoUrl(urls.get(pos)), pos + 1, n));
+                                run.done(++started);
+                            }
+                            run.finish();
+                            String stopped = run.stoppedText(started);
+                            if (stopped != null) mainHandler.post(() ->
+                                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, stopped, Toast.LENGTH_SHORT).show());
+                        }, "IE-PacedDownload").start();
                     }
                 }).show();
     }
@@ -3059,7 +3263,7 @@ public class FeedVideoDownloadHook {
     private void startDirectDownload(Context ctx, String url, boolean isVideo, int slide, int total) {
         String fn = withSlide(buildFilename(currentDownloadUsername, "post", currentDownloadMediaId, isVideo),
                 slide, total);
-        ModuleLog.line("(IE|DL) startDirectDownload file=" + fn);
+        ModuleLog.line("(InstaEclipse | DL) startDirectDownload file=" + ps.reso.instaeclipse.utils.log.LogRedact.id(fn));
         ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, isVideo ? I18n.t(ctx, R.string.ig_toast_downloading_video) : I18n.t(ctx, R.string.ig_toast_downloading_photo), Toast.LENGTH_SHORT).show();
         executor.submit(() -> {
             try {
@@ -3070,7 +3274,7 @@ public class FeedVideoDownloadHook {
                             Toast.LENGTH_SHORT).show());
                 }
             } catch (Throwable e) {
-                ModuleLog.line("(IE|DL) download failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+                ModuleLog.line("(InstaEclipse | DL) download failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
                 mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
                         I18n.t(ctx, R.string.ig_toast_download_failed, e.getMessage()), Toast.LENGTH_SHORT).show());
             }
@@ -3080,7 +3284,7 @@ public class FeedVideoDownloadHook {
     private void downloadAndMerge(Context ctx, String videoUrl, String audioUrl) {
         ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_merging_video_audio), Toast.LENGTH_SHORT).show();
         executor.submit(() -> {
-            // Companion always holds the SAF permission — delegate whenever a URI is set.
+            // Companion always holds the SAF permission - delegate whenever a URI is set.
             String uri = FeatureFlags.downloaderCustomUri.isEmpty()
                     ? readCompanionUri()
                     : FeatureFlags.downloaderCustomUri;
@@ -3090,25 +3294,24 @@ public class FeedVideoDownloadHook {
                 try {
                     delegateUrlToCompanionApp(ctx, videoUrl, audioUrl, fn, true, currentDownloadUsername);
                 } catch (Throwable e) {
-                    ModuleLog.line("(IE|DL) merge delegate failed: " + e.getMessage());
+                    ModuleLog.line("(InstaEclipse | DL) merge delegate failed: " + e.getMessage());
                     mainHandler.post(() -> startDirectDownload(ctx, videoUrl, true));
                 }
                 return;
             }
 
-            // No custom folder — merge locally and save via openOutputStream.
+            // No custom folder - verified fetches, engine join, atomic publish.
             File tv = null, ta = null, merged = null;
             try {
                 File cache = ctx.getCacheDir();
-                long ts = System.currentTimeMillis();
-                tv     = new File(cache, "ie_v_" + ts + ".mp4");
-                ta     = new File(cache, "ie_a_" + ts + ".mp4");
-                merged = new File(cache, "ie_m_" + ts + ".mp4");
-                downloadToFile(videoUrl, tv);
-                downloadToFile(audioUrl, ta);
+                tv     = File.createTempFile("ie_v_", ".mp4", cache);
+                ta     = File.createTempFile("ie_a_", ".mp4", cache);
+                merged = File.createTempFile("ie_m_", ".mp4", cache);
+                DownloadEngine.fetch(ctx, videoUrl, tv, "video/mp4", null, null);
+                DownloadEngine.fetch(ctx, audioUrl, ta, "audio/mp4", null, null);
                 String fn = buildFilename(currentDownloadUsername, "post", currentDownloadMediaId, true);
-                mergeVideoAudio(tv.getAbsolutePath(), ta.getAbsolutePath(), merged.getAbsolutePath());
-                saveFileToDestination(ctx, merged, fn, true, currentDownloadUsername);
+                DownloadEngine.joinVerified(tv, ta, merged, null);
+                LegacyMediaSave.publish(ctx, merged, fn, "video/mp4", currentDownloadUsername);
                 mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_video_saved),
                         Toast.LENGTH_SHORT).show());
             } catch (Throwable e) {
@@ -3122,73 +3325,6 @@ public class FeedVideoDownloadHook {
                     merged.delete();
             }
         });
-    }
-
-    private static void downloadToFile(String url, File dest) throws Exception {
-        downloadToFileAndGetType(url, dest);
-    }
-
-    static String downloadToFileAndGetType(String url, File dest) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        MediaHttp.applyTimeouts(conn);
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36");
-        conn.connect();
-        String contentType = conn.getContentType();
-        try (InputStream in = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(dest)) {
-            byte[] buf = new byte[32768]; int n;
-            while ((n = in.read(buf)) != -1) fos.write(buf, 0, n);
-        } finally { conn.disconnect(); }
-        return contentType;
-    }
-
-    static void downloadToStream(String url, OutputStream out) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        MediaHttp.applyTimeouts(conn);
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36");
-        conn.connect();
-        try (InputStream in = conn.getInputStream()) {
-            byte[] buf = new byte[32768]; int n;
-            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-        } finally { conn.disconnect(); }
-    }
-
-    private static void mergeVideoAudio(String vp, String ap, String op) throws Exception {
-        MediaExtractor vEx = new MediaExtractor(), aEx = new MediaExtractor();
-        MediaMuxer mux = new MediaMuxer(op, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-        try {
-            vEx.setDataSource(vp); aEx.setDataSource(ap);
-            int vi = selectTrack(vEx, "video/"), ai = selectTrack(aEx, "audio/");
-            if (vi < 0 || ai < 0) throw new Exception("Missing tracks");
-            int vo = mux.addTrack(vEx.getTrackFormat(vi)), ao = mux.addTrack(aEx.getTrackFormat(ai));
-            mux.start();
-            ByteBuffer buf = ByteBuffer.allocate(1024 * 1024);
-            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            copyTrack(vEx, mux, vo, buf, info); copyTrack(aEx, mux, ao, buf, info);
-            mux.stop();
-        } finally { vEx.release(); aEx.release(); mux.release(); }
-    }
-
-    private static int selectTrack(MediaExtractor ex, String mime) {
-        for (int i = 0; i < ex.getTrackCount(); i++) {
-            String m = ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
-            if (m != null && m.startsWith(mime)) { ex.selectTrack(i); return i; }
-        }
-        return -1;
-    }
-
-    @SuppressLint("WrongConstant")
-    private static void copyTrack(MediaExtractor ex, MediaMuxer mux, int out,
-                                  ByteBuffer buf, MediaCodec.BufferInfo info) {
-        ex.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
-        while (true) {
-            int sz = ex.readSampleData(buf, 0);
-            if (sz < 0) break;
-            info.offset = 0; info.size = sz;
-            info.presentationTimeUs = ex.getSampleTime();
-            info.flags = ex.getSampleFlags();
-            mux.writeSampleData(out, buf, info);
-            ex.advance();
-        }
     }
 
     private static TrackInfo probeUrl(String url) {
@@ -3213,7 +3349,7 @@ public class FeedVideoDownloadHook {
 
     /**
      * Returns true if this CDN URL points to an Instagram feed media item
-     * (photo or video) — not a profile picture, UI asset, or other non-media content.
+     * (photo or video) - not a profile picture, UI asset, or other non-media content.
      *
      * Key CDN path segments:
      *   t51.2885-15  = feed photo (INCLUDE)
@@ -3254,7 +3390,7 @@ public class FeedVideoDownloadHook {
         // Covers all variants: t50.2886-16, t50.29441-2, t50.16800-16, etc.
         if (lower.contains("t50.")) return true;
         // Reels/Clips CDN paths use /o1/ regardless of whether they carry a t50 segment.
-        // /o1/v/t2/ is NOT audio-only — it is the standard Reels progressive MP4 path.
+        // Note: /o1/v/t2/ is NOT audio-only - it is the standard Reels progressive MP4 path.
         if (lower.contains("/o1/") || lower.contains("%2fo1%2f")) return true;
         // Newer CDN variants may omit t50/o1 while retaining the explicit container or MIME.
         return lower.contains(".mp4")

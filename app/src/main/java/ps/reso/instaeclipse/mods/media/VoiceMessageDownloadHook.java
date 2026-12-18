@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.media;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import android.app.Activity;
 import android.content.Context;
@@ -23,24 +24,24 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.R;
+import ps.reso.instaeclipse.utils.core.IgModels;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Download voice messages from the DM long-press menu (#223).
  *
  * - The menu is built by the static factory of the named class MessageActionsViewModel; its
- *   main action list is a List<LongPressActionData> argument. A row is appended, built like IG's
- *   own helper (new LongPressActionData(null, style, action, null, null, icon, null, label, ...)),
+ *   main action list is a List<LongPressActionData> argument. We append a row built like IG's own
+ *   helper (new LongPressActionData(null, style, action, null, null, icon, null, label, ...)),
  *   carried by the action enum value named SAVE_MEDIA (not used in the DM long-press list).
  * - The long-pressed message comes from the message lookup in the class using
- *   ": null_direct_message" (X.0BVY on 452); the last one returned is kept.
+ *   ": null_direct_message" (X.0BVY on 452); we keep the last one returned.
  * - Taps of every DM menu renderer end in the dispatcher using
  *   "DirectReportDailyPromptInteractor.reportDailyPrompt" (X.0RAg.A06), which receives the
  *   action and the message; SAVE_MEDIA on a voice message is consumed and downloaded.
@@ -50,17 +51,15 @@ import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
  */
 public class VoiceMessageDownloadHook {
 
-    private static final String TAG = "(IE|VoiceDL) ";
+    private static final String TAG = "(InstaEclipse | VoiceDL) ";
     private static final String VIEW_MODEL = "com.instagram.direct.messagethread.messageactions.model.MessageActionsViewModel";
     private static final String ACTION_DATA = "com.instagram.direct.messagethread.interaction.longpressaction.LongPressActionData";
     private static final String AUDIO_INFO = "com.instagram.api.schemas.AudioInfoIntf";
-    private static final String MEDIA = "com.instagram.feed.media.Media";
     private static final String ANIMATED_MEDIA = "com.instagram.model.direct.gifs.DirectAnimatedMedia";
     private static final String GIF_URL = "com.instagram.model.mediasize.GifUrlImpl";
     private static final String STORE_STICKER = "com.instagram.model.direct.stickerstore.DirectStoreSticker";
     private static final String TYPED_IMAGE_URL = "com.instagram.model.direct.stickerstore.TypedImageUrl";
     private static final String IMAGE_URL = "com.instagram.common.typedurl.ImageUrl";
-    private static final String USER_CACHE = "com.instagram.user.model.UserCache";
     // Row carrier: an action IG fully wires (click → dispatch) but never offers on voice messages.
     private static final String CARRIER = "COPY_TEXT";
     // Translate row carrier: a staff-only action every menu renderer dispatches but that never
@@ -75,12 +74,14 @@ public class VoiceMessageDownloadHook {
     private static Class<?> messageClass;
     private static Class<?> audioInfoClass;
     private static Method audioMapper;
-    private static Object saveMediaAction;
     private static Class<?> animatedMediaClass, gifUrlClass, storeStickerClass, typedImageUrlClass, imageUrlClass;
     /** Instagram's user caches (one per signed-in account), kept from their constructor. */
-    private static final List<java.lang.ref.WeakReference<Object>> userCaches = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final java.util.List<java.lang.ref.WeakReference<Object>> userCaches = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static Object saveMediaAction;
 
     public void install(DexKitBridge bridge, ClassLoader cl) {
+        IgModels.ensure(bridge, cl);
+        IgModels.ensureUserCache(bridge, cl);
         try {
             audioInfoClass = cl.loadClass(AUDIO_INFO);
             try {
@@ -89,15 +90,26 @@ public class VoiceMessageDownloadHook {
                 storeStickerClass = cl.loadClass(STORE_STICKER);
                 typedImageUrlClass = cl.loadClass(TYPED_IMAGE_URL);
                 imageUrlClass = cl.loadClass(IMAGE_URL);
-                XposedBridge.hookAllConstructors(cl.loadClass(USER_CACHE), new XC_MethodHook() {
-                    @Override
-                    protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                        userCaches.removeIf(r -> r.get() == null);
-                        userCaches.add(new java.lang.ref.WeakReference<>(param.thisObject));
-                    }
-                });
             } catch (Throwable t) {
                 ModuleLog.line(TAG + "sticker classes: " + t);
+            }
+            // UserCache is only for sticker downloads: resolve it separately so a missing
+            // rename can never take the sticker classes (or the audio path) down with it.
+            try {
+                Class<?> userCache = IgModels.userCacheClass(cl);
+                if (userCache == null) {
+                    ModuleLog.line(TAG + "⚠️ sticker user cache not found");
+                } else {
+                    ps.reso.instaeclipse.xposedcompat.XposedBridge.hookAllConstructors(userCache, new ps.reso.instaeclipse.xposedcompat.XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            userCaches.removeIf(r -> r.get() == null);
+                            userCaches.add(new java.lang.ref.WeakReference<>(param.thisObject));
+                        }
+                    });
+                }
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "sticker user cache: " + t);
             }
             for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
                     .usingStrings("audio_src_expiration_timestamp_us", "waveform_sampling_frequency_hz")
@@ -113,8 +125,8 @@ public class VoiceMessageDownloadHook {
                     .usingStrings(": null_direct_message")))) {
                 Class<?> owner = md.getMethodInstance(cl).getDeclaringClass();
                 messageClass = md.getMethodInstance(cl).getReturnType();
-                for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(owner)) {
-                    // static on some builds, instance methods on others (X.0Awd on 452.0.0.33)
+                for (Method m : owner.getDeclaredMethods()) {
+                    // static on some builds, instance methods on others
                     if (m.getReturnType() != messageClass || Modifier.isAbstract(m.getModifiers())) continue;
                     XposedBridge.hookMethod(m, new XC_MethodHook() {
                         @Override
@@ -122,7 +134,9 @@ public class VoiceMessageDownloadHook {
                             if (param.getResult() != null) {
                                 lastMessage = param.getResult();
                                 lastMessageAt = System.currentTimeMillis();
-                                if (param.thisObject == null && param.args.length > 0 && !(param.args[0] instanceof String))
+                                if (param.thisObject != null)
+                                    ps.reso.instaeclipse.mods.ghost.BulkUnsend.onLookup(param.thisObject);
+                                else if (param.args.length > 0 && !(param.args[0] instanceof String))
                                     ps.reso.instaeclipse.mods.ghost.BulkUnsend.onLookup(param.args[0]);
                             }
                         }
@@ -136,29 +150,29 @@ public class VoiceMessageDownloadHook {
             Class<?> vm = cl.loadClass(VIEW_MODEL);
             Class<?> data = cl.loadClass(ACTION_DATA);
             Constructor<?> dataCtor = null;
-            for (Constructor<?> c : ps.reso.instaeclipse.utils.core.SafeReflect.constructors(data)) if (c.getParameterCount() == 11) dataCtor = c;
+            for (Constructor<?> c : data.getDeclaredConstructors()) if (c.getParameterCount() == 11) dataCtor = c;
             final Constructor<?> ctor = dataCtor;
             if (ctor != null) {
                 for (Object v : ctor.getParameterTypes()[2].getEnumConstants())
                     if (CARRIER.equals(((Enum<?>) v).name())) saveMediaAction = v;
             }
             int factories = 0;
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(vm)) {
+            for (Method m : vm.getDeclaredMethods()) {
                 if (!Modifier.isStatic(m.getModifiers()) || m.getReturnType() != vm) continue;
                 XposedBridge.hookMethod(m, new XC_MethodHook() {
                     @Override
                     protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                         if ((!downloadEnabled() && !FeatureFlags.translateMessages && !FeatureFlags.bulkUnsend) || ctor == null) return;
                         Object msg = recentMessage();
-                        String url = msg != null ? downloadUrl(msg) : null;
+                        String url = downloadEnabled() && msg != null ? downloadUrl(msg) : null;
                         // Translate (like comments): hand a text message to the user's translator app.
                         String text = FeatureFlags.translateMessages && url == null && msg != null ? messageText(msg) : null;
                         ModuleLog.line(TAG + "menu: message=" + (msg != null) + " voice=" + (url != null) + " text=" + (text != null));
                         for (int i = 0; i < param.args.length; i++) {
                             if (!(param.args[i] instanceof List<?> list) || list.isEmpty() || !data.isInstance(list.get(0))) continue;
                             // Bulk unsend: only on messages IG itself lets you unsend (your own).
-                            boolean bulk = FeatureFlags.bulkUnsend && ps.reso.instaeclipse.mods.ghost.BulkUnsend.ready()
-                                    && hasRow(list, "UNSEND");
+                            boolean bulk = FeatureFlags.bulkUnsend && hasRow(list, "UNSEND")
+                                    && ps.reso.instaeclipse.mods.ghost.BulkUnsend.usable();
                             if (url == null && text == null && !bulk) {
                                 if (msg != null && downloadEnabled()) dumpTypes(msg);
                                 return;
@@ -336,7 +350,7 @@ public class VoiceMessageDownloadHook {
             int composeRows = 0;
             try {
                 java.lang.reflect.Field labelField = null;
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(data)) {
+                for (Field f : data.getDeclaredFields()) {
                     if (f.getType() == String.class && !Modifier.isStatic(f.getModifiers())) {
                         // label = constructor param 8 (index 7); pick the field set from it
                         Class<?>[] cp = ctor.getParameterTypes();
@@ -409,15 +423,22 @@ public class VoiceMessageDownloadHook {
             } catch (Throwable t) {
                 ModuleLog.line(TAG + "⚠️ compose rows: " + t + " / " + t.getCause());
             }
-            ModuleLog.line(TAG + "compose row hooks=" + composeRows + " (label field " + (composeRows >= 0 ? "ok" : "") + ")");
+            ModuleLog.line(TAG + "compose row hooks=" + composeRows + " (label field "
+                    + (labelFieldRef != null ? labelFieldRef.getName() : "not found") + ")");
             ModuleLog.line(TAG + "✅ lookups=" + lookups + " factories=" + factories + " dispatchers=" + dispatchers
                     + " mapper=" + (audioMapper != null) + " message=" + (messageClass != null ? messageClass.getName() : "?"));
             if (factories > 0 && dispatchers > 0) {
                 FeatureStatusTracker.setHooked("VoiceDownload");
-                if (animatedMediaClass != null && gifUrlClass != null) FeatureStatusTracker.setHooked("StickerDownload");
                 FeatureStatusTracker.setHooked("DmMediaDownload");
+                if (animatedMediaClass != null && gifUrlClass != null) FeatureStatusTracker.setHooked("StickerDownload");
             }
-            if (factories > 0 && labelFieldRef != null) FeatureStatusTracker.setHooked("ChatTranslate");
+            if (factories > 0 && labelFieldRef != null) {
+                FeatureStatusTracker.setHooked("ChatTranslate");
+            } else if (FeatureFlags.translateMessages) {
+                // Translate needs the row label field; without it the row never shows.
+                ModuleLog.line(TAG + "⚠️ translate row unavailable: factories=" + factories + " labelField=" + (labelFieldRef != null));
+                FeatureStatusTracker.setBroken("ChatTranslate");
+            }
             ps.reso.instaeclipse.mods.ghost.BulkUnsend.install(bridge, cl, messageClass);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
@@ -484,7 +505,7 @@ public class VoiceMessageDownloadHook {
                     Object o = e[0];
                     int d = (int) e[1];
                     if (o == null || !seen.add(o)) continue;
-                    if (o.getClass().getName().equals(MEDIA)) {
+                    if (IgModels.isMedia(o)) {
                         try {
                             Object id = o.getClass().getMethod("getId").invoke(o);
                             if (id instanceof String sid && !sid.isEmpty()) voiceMediaId = sid.split("_")[0];
@@ -497,7 +518,7 @@ public class VoiceMessageDownloadHook {
                     String n = o.getClass().getName();
                     if (!n.startsWith("X.") && !n.startsWith("com.instagram.")) continue;
                     for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-                        for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                        for (Field f : k.getDeclaredFields()) {
                             if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || f.getType() == String.class) continue;
                             try { f.setAccessible(true); q.add(new Object[]{f.get(o), d + 1}); } catch (Throwable ignored) {}
                         }
@@ -524,14 +545,14 @@ public class VoiceMessageDownloadHook {
     private static String senderUsername(Object message) {
         if (message == null || userCaches.isEmpty()) return null;
         try {
-            List<Map<?, ?>> maps = new ArrayList<>();
+            java.util.List<java.util.Map<?, ?>> maps = new java.util.ArrayList<>();
             for (java.lang.ref.WeakReference<Object> ref : userCaches) {
                 Object cache = ref.get();
                 if (cache == null) continue;
                 for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cache.getClass())) {
-                    if (Modifier.isStatic(f.getModifiers()) || !Map.class.isAssignableFrom(f.getType())) continue;
+                    if (Modifier.isStatic(f.getModifiers()) || !java.util.Map.class.isAssignableFrom(f.getType())) continue;
                     f.setAccessible(true);
-                    if (f.get(cache) instanceof Map<?, ?> m) maps.add(m);
+                    if (f.get(cache) instanceof java.util.Map<?, ?> m) maps.add(m);
                 }
             }
             for (Class<?> k = message.getClass(); k != null && k != Object.class; k = k.getSuperclass()) {
@@ -544,7 +565,7 @@ public class VoiceMessageDownloadHook {
                     if (v == null) continue;
                     String id = v.toString();
                     if (id.length() < 3 || id.length() > 20 || !id.chars().allMatch(Character::isDigit)) continue;
-                    for (Map<?, ?> m : maps) {
+                    for (java.util.Map<?, ?> m : maps) {
                         Object user = m.get(id);
                         if (user == null) { try { user = m.get(Long.valueOf(id)); } catch (Throwable ignored) {} }
                         if (user == null) continue;
@@ -596,12 +617,12 @@ public class VoiceMessageDownloadHook {
     private static volatile String pendingText;
 
     private static String downloadLabel() {
-        Context c = ps.reso.instaeclipse.xposedcompat.AndroidAppHelper.currentApplication();
+        Context c = ps.reso.instaeclipse.compat.AndroidAppHelper.currentApplication();
         return c != null ? I18n.t(c, R.string.ig_dl_title) : "Download";
     }
 
     private static String translateLabel() {
-        Context c = ps.reso.instaeclipse.xposedcompat.AndroidAppHelper.currentApplication();
+        Context c = ps.reso.instaeclipse.compat.AndroidAppHelper.currentApplication();
         return c != null ? I18n.t(c, R.string.ig_chat_translate_row) : "Translate with app";
     }
 
@@ -610,7 +631,7 @@ public class VoiceMessageDownloadHook {
     private static volatile Object pendingBulk;
 
     private static String bulkLabel() {
-        Context c = ps.reso.instaeclipse.xposedcompat.AndroidAppHelper.currentApplication();
+        Context c = ps.reso.instaeclipse.compat.AndroidAppHelper.currentApplication();
         return c != null ? I18n.t(c, R.string.ig_bulk_unsend_row) : "Unsend multiple";
     }
 
@@ -619,11 +640,13 @@ public class VoiceMessageDownloadHook {
         if (System.currentTimeMillis() - lastBulkAt < 1500) return;
         lastBulkAt = System.currentTimeMillis();
         Object msg = pendingBulk != null ? pendingBulk : recentMessage();
-        Activity a = act != null ? act : ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
+        Activity a = ps.reso.instaeclipse.utils.ghost.CurrentConversation.foreground();
+        if (a == null) a = act != null ? act : ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
         if (a == null) return;
+        final Activity chat = a;
         // after the menu has closed
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
-                () -> ps.reso.instaeclipse.mods.ghost.BulkUnsend.show(a, msg), 250);
+                () -> ps.reso.instaeclipse.mods.ghost.BulkUnsend.show(chat, msg), 250);
     }
 
     /** True when the menu list has a row carrying IG's {@code action}. */
@@ -643,7 +666,7 @@ public class VoiceMessageDownloadHook {
         }
         if (text == null) return;
         Context c = ctx != null ? ctx : ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
-        if (c == null) c = ps.reso.instaeclipse.xposedcompat.AndroidAppHelper.currentApplication();
+        if (c == null) c = ps.reso.instaeclipse.compat.AndroidAppHelper.currentApplication();
         final Context host = c;
         final String t = text;
         new android.os.Handler(android.os.Looper.getMainLooper()).post(
@@ -662,7 +685,7 @@ public class VoiceMessageDownloadHook {
             List<Object> children = new ArrayList<>();
             boolean textType = false; // the message type enum (TEXT on 451); skips media/stickers
             for (Class<?> k = msg.getClass(); k != null && k != Object.class; k = k.getSuperclass()) {
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                for (Field f : k.getDeclaredFields()) {
                     if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                     f.setAccessible(true);
                     Object v = f.get(msg);
@@ -675,7 +698,7 @@ public class VoiceMessageDownloadHook {
             Set<String> nested = new java.util.HashSet<>();
             for (Object c : children)
                 for (Class<?> k = c.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-                    for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                    for (Field f : k.getDeclaredFields()) {
                         if (Modifier.isStatic(f.getModifiers()) || f.getType() != String.class) continue;
                         try { f.setAccessible(true); Object v = f.get(c); if (v instanceof String s) nested.add(s); } catch (Throwable ignored) {}
                     }
@@ -717,7 +740,9 @@ public class VoiceMessageDownloadHook {
         if (System.currentTimeMillis() - lastDownloadAt < 1500) return; // both tap paths fired
         lastDownloadAt = System.currentTimeMillis();
         if (ctx == null) ctx = ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
-        if (ctx == null) return;
+        if (ctx == null) {
+            return;
+        }
         if (url.equals(lastStickerUrl)) {
             downloadSticker(ctx, url);
             return;
@@ -725,14 +750,6 @@ public class VoiceMessageDownloadHook {
         voiceMediaId = null;
         String user = voiceUsername(recentMessage());
         String id = voiceMediaId != null ? voiceMediaId : String.valueOf(System.currentTimeMillis());
-        String name = FeedVideoDownloadHook.buildFilename(user, "voice", id, true).replace(".mp4", ".m4a");
-        FeedVideoDownloadHook.downloadAudio(ctx, url, name, user);
-    }
-
-    /** Saves a voice clip found outside the long-press menu (the chat's voice messages list), with
-     *  the same file naming as the menu's Download row. */
-    public static void saveVoice(Context ctx, String url, String user, String id) {
-        if (ctx == null || url == null || !url.startsWith("https://")) return;
         String name = FeedVideoDownloadHook.buildFilename(user, "voice", id, true).replace(".mp4", ".m4a");
         FeedVideoDownloadHook.downloadAudio(ctx, url, name, user);
     }
@@ -757,12 +774,12 @@ public class VoiceMessageDownloadHook {
             Object o = e[0];
             int d = (int) e[1];
             if (o == null || !seen.add(o)) continue;
-            if (o.getClass().getName().equals(MEDIA)) return o;
+            if (IgModels.isMedia(o)) return o;
             if (d >= 3) continue;
             String n = o.getClass().getName();
             if (!n.startsWith("X.") && !n.startsWith("com.instagram.")) continue;
             for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                for (Field f : k.getDeclaredFields()) {
                     if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || f.getType() == String.class) continue;
                     try { f.setAccessible(true); q.add(new Object[]{f.get(o), d + 1}); } catch (Throwable ignored) {}
                 }
@@ -781,18 +798,29 @@ public class VoiceMessageDownloadHook {
             if (v instanceof String sid && !sid.isEmpty()) id = sid.split("_")[0];
         } catch (Throwable ignored) {}
         final String fUser = user, fId = id != null ? id : String.valueOf(System.currentTimeMillis());
+        // The URLs are read here, on the main thread where the tap arrives: reading a 1:1 chat's
+        // photo model calls into Instagram's native code, which aborts on our own download thread
+        // on Android 17. Only the network work runs on the download thread.
+        final List<String> urls;
+        try {
+            urls = FeedVideoDownloadHook.extractAllUrlsFromMedia(ctx, media);
+            // a single photo: IG's own URL is sized for the screen; take the largest version
+            if (urls.size() == 1 && !FeedVideoDownloadHook.isVideoUrl(urls.get(0))) {
+                Object[] big = StoryDownloadHook.largestImage(media);
+                long igArea = urlArea(urls.get(0));
+                ModuleLog.line(TAG + "DM photo: largest=" + (big != null ? big[1] : null) + " ig=" + igArea);
+                if (big != null && igArea > 0 && (int) big[1] > igArea) urls.set(0, (String) big[0]);
+            }
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "DM media download failed: " + t);
+            ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_download_failed,
+                    String.valueOf(t.getMessage())), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_downloading), android.widget.Toast.LENGTH_SHORT).show();
         FeedVideoDownloadHook.executor.submit(() -> {
             try {
-                List<String> urls = FeedVideoDownloadHook.extractAllUrlsFromMedia(ctx, media);
-                // a single photo: IG's own URL is sized for the screen; take the largest version
-                if (urls.size() == 1 && !FeedVideoDownloadHook.isVideoUrl(urls.get(0))) {
-                    Object[] big = StoryDownloadHook.largestImage(media);
-                    long igArea = urlArea(urls.get(0));
-                    ModuleLog.line(TAG + "DM photo: largest=" + (big != null ? big[1] : null) + " ig=" + igArea);
-                    if (big != null && igArea > 0 && (int) big[1] > igArea) urls.set(0, (String) big[0]);
-                }
-                ModuleLog.line(TAG + "DM media: " + urls.size() + " item(s), user=" + fUser);
+                ModuleLog.line(TAG + "DM media: " + urls.size() + " item(s), user=" + ps.reso.instaeclipse.utils.log.LogRedact.id(fUser));
                 if (urls.isEmpty()) throw new IllegalStateException("no media URL");
                 boolean delegated = false, anyVideo = false;
                 for (int i = 0; i < urls.size(); i++) {
@@ -816,15 +844,15 @@ public class VoiceMessageDownloadHook {
 
     private static String actionName(Object row) {
         try {
-            Field f = ps.reso.instaeclipse.utils.core.SafeReflect.fields(row.getClass())[0];
-            for (Field g : ps.reso.instaeclipse.utils.core.SafeReflect.fields(row.getClass())) {
+            Field f = row.getClass().getDeclaredFields()[0];
+            for (Field g : row.getClass().getDeclaredFields()) {
                 if (Modifier.isStatic(g.getModifiers()) || !g.getType().isEnum()) continue;
                 g.setAccessible(true);
                 Object v = g.get(row);
                 // the action enum is the constructor's 3rd param type; its values have names like REPLY
                 if (v instanceof Enum<?> e && e.getDeclaringClass() == (saveMediaAction != null ? saveMediaAction.getClass() : e.getDeclaringClass())) {
                     String n = e.name();
-                    if (n.equals(n.toUpperCase()) && n.length() > 2) return n;
+                    if (n.equals(n.toUpperCase(java.util.Locale.ROOT)) && n.length() > 2) return n;
                 }
             }
         } catch (Throwable ignored) {}
@@ -832,7 +860,7 @@ public class VoiceMessageDownloadHook {
     }
 
     private static boolean isSaveMedia(Object row) {
-        for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(row.getClass())) {
+        for (Field f : row.getClass().getDeclaredFields()) {
             if (Modifier.isStatic(f.getModifiers()) || !f.getType().isEnum()) continue;
             try {
                 f.setAccessible(true);
@@ -848,7 +876,7 @@ public class VoiceMessageDownloadHook {
         try {
             StringBuilder sb = new StringBuilder();
             for (Class<?> k = msg.getClass(); k != null && k != Object.class; k = k.getSuperclass()) {
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                for (Field f : k.getDeclaredFields()) {
                     if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                     f.setAccessible(true);
                     Object v = f.get(msg);
@@ -881,7 +909,7 @@ public class VoiceMessageDownloadHook {
             if (saveMediaAction == null) return null;
             Object style = null;
             Integer icon = null;
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(template.getClass())) {
+            for (Field f : template.getClass().getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers())) continue;
                 f.setAccessible(true);
                 if (f.getType() == p[1] && style == null) style = f.get(template);
@@ -907,7 +935,6 @@ public class VoiceMessageDownloadHook {
         return FeatureFlags.enableVoiceDownload || FeatureFlags.enableStickerDownload;
     }
 
-    /** What the Download row saves: the voice clip, or the sticker / GIF; null when neither. */
     private static String downloadUrl(Object message) {
         String url = FeatureFlags.enableVoiceDownload ? audioUrl(message) : null;
         if (url == null && FeatureFlags.enableStickerDownload) {
@@ -917,15 +944,28 @@ public class VoiceMessageDownloadHook {
         return url;
     }
 
-    private static volatile String lastStickerUrl;
+    /** Saves a sticker / GIF like DM media: username in the name and the username subfolder. */
+    private static void downloadSticker(Context ctx, String url) {
+        String user = voiceUsername(recentMessage());
+        if ("voice".equals(user)) user = "chat"; // sender unknown: not "voice_sticker_..."
+        String id = String.valueOf(System.currentTimeMillis());
+        // a .jpg name for a GIF is corrected to .gif once the file's signature is read
+        String name = FeedVideoDownloadHook.buildFilename(user, "sticker", id, false);
+        String folder = user;
+        ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_downloading), android.widget.Toast.LENGTH_SHORT).show();
+        FeedVideoDownloadHook.executor.submit(() -> {
+            try {
+                boolean delegated = FeedVideoDownloadHook.downloadAndSave(ctx, url, name, false, folder);
+                if (!delegated) FeedVideoDownloadHook.mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
+                        I18n.t(ctx, R.string.ig_toast_photo_saved), android.widget.Toast.LENGTH_SHORT).show());
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "sticker download failed: " + t);
+                FeedVideoDownloadHook.mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
+                        I18n.t(ctx, R.string.ig_toast_download_failed, String.valueOf(t.getMessage())), android.widget.Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
 
-    /**
-     * The image of a sticker or GIF message, found by named classes:
-     * - Giphy stickers and GIFs: DirectAnimatedMedia holds a GifUrlImpl with the "url" (GIF),
-     *   "webp" and "mp4" versions. The GIF keeps the sticker's transparency and plays everywhere.
-     * - Sticker-pack stickers: DirectStoreSticker holds TypedImageUrls, each an ImageUrl with
-     *   getUrl / getWidth / getHeight; the largest is taken.
-     */
     static String stickerUrl(Object message) {
         if (animatedMediaClass == null || gifUrlClass == null) return null;
         try {
@@ -976,7 +1016,6 @@ public class VoiceMessageDownloadHook {
         return null;
     }
 
-    /** The largest image of a sticker-pack sticker. */
     private static String storeStickerUrl(Object sticker) throws ReflectiveOperationException {
         if (typedImageUrlClass == null || imageUrlClass == null) return null;
         String best = null;
@@ -1004,25 +1043,7 @@ public class VoiceMessageDownloadHook {
         return best;
     }
 
-    /** Saves a sticker / GIF like DM media: username in the name and the username subfolder. */
-    private static void downloadSticker(Context ctx, String url) {
-        String user = voiceUsername(recentMessage());
-        String id = String.valueOf(System.currentTimeMillis());
-        // a .jpg name for a GIF is corrected to .gif once the file's signature is read
-        String name = FeedVideoDownloadHook.buildFilename(user, "sticker", id, false);
-        ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_downloading), android.widget.Toast.LENGTH_SHORT).show();
-        FeedVideoDownloadHook.executor.submit(() -> {
-            try {
-                boolean delegated = FeedVideoDownloadHook.downloadAndSave(ctx, url, name, false, user);
-                if (!delegated) FeedVideoDownloadHook.mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
-                        I18n.t(ctx, R.string.ig_toast_photo_saved), android.widget.Toast.LENGTH_SHORT).show());
-            } catch (Throwable t) {
-                ModuleLog.line(TAG + "sticker download failed: " + t);
-                FeedVideoDownloadHook.mainHandler.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
-                        I18n.t(ctx, R.string.ig_toast_download_failed, String.valueOf(t.getMessage())), android.widget.Toast.LENGTH_SHORT).show());
-            }
-        });
-    }
+    private static volatile String lastStickerUrl;
 
     /** audio_src of the message's voice clip, or null when it isn't a voice message. */
     static String audioUrl(Object message) {
@@ -1042,8 +1063,8 @@ public class VoiceMessageDownloadHook {
                     if (src instanceof String s && s.startsWith("http")) return s;
                     continue;
                 }
-                if (o.getClass().getName().equals(MEDIA)) {
-                    for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.publicMethods(o.getClass())) {
+                if (IgModels.isMedia(o)) {
+                    for (Method m : o.getClass().getMethods()) {
                         if (m.getParameterCount() == 0 && m.getReturnType() == audioInfoClass) {
                             try { q.add(new Object[]{m.invoke(o), d + 1}); } catch (Throwable ignored) {}
                         }
@@ -1054,7 +1075,7 @@ public class VoiceMessageDownloadHook {
                 String n = o.getClass().getName();
                 if (!n.startsWith("X.") && !n.startsWith("com.instagram.")) continue;
                 for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass()) {
-                    for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                    for (Field f : k.getDeclaredFields()) {
                         if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || f.getType() == String.class) continue;
                         try { f.setAccessible(true); q.add(new Object[]{f.get(o), d + 1}); } catch (Throwable ignored) {}
                     }
@@ -1064,5 +1085,13 @@ public class VoiceMessageDownloadHook {
             ModuleLog.line(TAG + "⚠️ audio url: " + t);
         }
         return null;
+    }
+
+    /** Saves a voice clip found outside the long-press menu (the chat's voice messages list), with
+     *  the same file naming as the menu's Download row. */
+    public static void saveVoice(Context ctx, String url, String user, String id) {
+        if (ctx == null || url == null || !url.startsWith("https://")) return;
+        String name = FeedVideoDownloadHook.buildFilename(user, "voice", id, true).replace(".mp4", ".m4a");
+        FeedVideoDownloadHook.downloadAudio(ctx, url, name, user);
     }
 }

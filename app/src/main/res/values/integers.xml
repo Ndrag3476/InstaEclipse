@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Motion durations (B8 8.0): mirrors of the Motion.java constants, inert
+     until a Context-bearing read path exists on the companion side. The
+     static constants stay the API because every consumer path is
+     context-free today (IG-side DialogUtils uses Motion.SHEET_ENTER_MS /
+     SECTION_ENTER_MS / KNOB_MS directly inside Instagram, where companion
+     resources are not reliably loadable - plan 8.3). Keep values in sync
+     with Motion.java when either side changes. -->
+<resources>
+    <integer name="ie_motion_sheet_enter_ms">450</integer>
+    <integer name="ie_motion_section_enter_ms">380</integer>
+    <integer name="ie_motion_knob_ms">420</integer>
+</resources>

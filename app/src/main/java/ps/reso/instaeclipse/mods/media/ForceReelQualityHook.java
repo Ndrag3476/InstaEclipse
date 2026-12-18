@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.media;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -6,29 +7,35 @@ import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.result.MethodData;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Collections;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
+import ps.reso.instaeclipse.utils.core.IgModels;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
- * Forces reel/video playback to a chosen quality by hooking LiveTreeMediaDict's
- * video_versions getter and collapsing the quality list to the entry nearest the
- * desired height — one option left, so the player has no other choice.
+ * Forces reel/video playback to a specific quality by hooking LiveTreeMediaDict's
+ * video_versions getter and collapsing the list of available qualities down to whichever
+ * one best matches the desired height - Instagram's player has no other choice left once
+ * only one option remains.
  *
- * An earlier version rewrote raw Tigon response bytes mid-stream but never fed them back
- * into Instagram's parser (the mutated JSON was only logged), so it did nothing. This one
- * mutates Instagram's already-parsed model, like HideSuggestedFeedItemsHook.
+ * An earlier attempt at this feature rewrote raw Tigon network response bytes mid-stream,
+ * but never actually fed the rewritten bytes back into what Instagram parses (the mutated
+ * JSON was built and then only logged, never applied) - so it silently did nothing. This
+ * version instead manipulates Instagram's own already-parsed model object, the same
+ * approach HideSuggestedFeedItemsHook already uses successfully elsewhere in this codebase.
  *
- * The per-item height field needs no obfuscated name: the height accessor calls Pando's
- * getOptionalIntValueByHashCode with String.hashCode("height"), a JDK-fixed constant,
- * so it is computed locally and matched via DexKit.
+ * The per-item height field is found without depending on any obfuscated name at all: the
+ * concrete video-version class's height accessor calls Pando's getOptionalIntValueByHashCode
+ * with a hardcoded hash constant that is simply Java's standard String.hashCode() of the
+ * literal string "height" - a value fixed by the JDK spec, not by Instagram's build, so it's
+ * computed locally and matched via DexKit rather than guessed from a stale reference.
  */
 public class ForceReelQualityHook {
 
@@ -48,6 +55,7 @@ public class ForceReelQualityHook {
     // so it is matched via DexKit rather than by the per-version obfuscated method name or
     // the volatile Pando index.
     private static final int HEIGHT_HASH = "height".hashCode();
+    private static final int VIDEO_VERSIONS_HASH = "video_versions".hashCode();
 
     private static final String CACHE_GETTER_KEY = "ForceReelQuality_VideoVersionsGetter";
     private static final String CACHE_HEIGHT_KEY = "ForceReelQuality_HeightGetterName";
@@ -85,8 +93,14 @@ public class ForceReelQualityHook {
                 videoVersionsGetter = resolveVideoVersionsGetter(bridge, classLoader);
                 heightGetterName = resolveHeightGetterName(bridge, classLoader);
 
+                if (videoVersionsGetter == null && heightGetterName != null
+                        && installHashed(bridge, classLoader, heightGetterName)) {
+                    DexKitCache.saveString(CACHE_HEIGHT_KEY, heightGetterName);
+                    return;
+                }
                 if (videoVersionsGetter == null || heightGetterName == null) {
-                    ModuleLog.line("(InstaEclipse | ForceReelQuality): ❌ discovery failed");
+                    ModuleLog.line("(InstaEclipse | ForceReelQuality): ❌ discovery failed (video_versions="
+                            + (videoVersionsGetter != null) + ", height=" + heightGetterName + ")");
                     return;
                 }
 
@@ -109,17 +123,18 @@ public class ForceReelQualityHook {
                         if (versions.size() <= 1) return;
 
                         Object chosen = pickBestQuality(versions, FeatureFlags.forceReelQuality, finalHeightGetterName);
-                        if (chosen != null) {
-                            param.setResult(Collections.singletonList(chosen));
-                        }
+                        Object one = chosen == null ? null
+                                : singleton(chosen, ((Method) param.method).getReturnType());
+                        if (one != null) param.setResult(one);
                     } catch (Throwable t) {
                         ModuleLog.line("(InstaEclipse | ForceReelQuality): ❌ hook body – " + t);
                     }
                 }
             });
 
-            // Mark hooked on attach, not on first interception — the status toast is built
-            // ~1.5s after launch, before any video is guaranteed to have loaded.
+            // Mark hooked as soon as the hook is successfully attached, not only once a reel
+            // with multiple qualities is actually intercepted - the status toast is built
+            // ~1.5s after launch, before any video is guaranteed to have loaded yet.
             FeatureStatusTracker.setHooked("ForceReelQuality");
             ModuleLog.line("(InstaEclipse | ForceReelQuality): ✅ Hooked "
                     + videoVersionsGetter.getDeclaringClass().getName()
@@ -130,8 +145,85 @@ public class ForceReelQualityHook {
         }
     }
 
+    /**
+     * IG 458 removed Media's typed {@code video_versions} getter. Callers now read the field through
+     * Media's list accessors, {@code ImmutableList x(int)}, passing {@code "video_versions".hashCode()}.
+     * There are a handful of these (one per element kind), so hook each and bail out on the first
+     * int compare for every other field. No reflection on the hot path.
+     */
+    private static boolean installHashed(DexKitBridge bridge, ClassLoader cl, String heightGetterName) {
+        IgModels.ensure(bridge, cl);
+        Class<?> media = IgModels.mediaClass(cl);
+        if (media == null) {
+            for (String candidate : DICT_CLASS_CANDIDATES) {
+                try { media = Class.forName(candidate, false, cl); break; }
+                catch (Throwable ignored) { }
+            }
+        }
+        if (media == null) {
+            ModuleLog.line("(InstaEclipse | ForceReelQuality): ⚠️ Media class not found");
+            return false;
+        }
+        int hooked = 0;
+        for (Method m : media.getDeclaredMethods()) {
+            // No isSynthetic() filter: on 458 these accessors are compiler-generated delegates
+            // (ACC_SYNTHETIC) to a static helper, and they are exactly what callers invoke.
+            if (Modifier.isStatic(m.getModifiers()) || m.isBridge()) continue;
+            Class<?>[] p = m.getParameterTypes();
+            if (p.length != 1 || p[0] != int.class) continue;
+            if (!List.class.isAssignableFrom(m.getReturnType())) continue;
+            try {
+                m.setAccessible(true);
+                XposedBridge.hookMethod(m, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        if ((Integer) param.args[0] != VIDEO_VERSIONS_HASH) return;
+                        if (FeatureFlags.forceReelQuality <= 0 || RAW.get() != null) return;
+                        try {
+                            Object result = param.getResult();
+                            if (!(result instanceof List<?> versions) || versions.size() <= 1) return;
+                            Object chosen = pickBestQuality(versions, FeatureFlags.forceReelQuality, heightGetterName);
+                            Object one = chosen == null ? null
+                                    : singleton(chosen, ((Method) param.method).getReturnType());
+                            if (one != null) param.setResult(one);
+                        } catch (Throwable t) {
+                            ModuleLog.line("(InstaEclipse | ForceReelQuality): ❌ hashed hook body – " + t);
+                        }
+                    }
+                });
+                hooked++;
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | ForceReelQuality): ⚠️ hook " + m.getName() + " – " + t);
+            }
+        }
+        if (hooked == 0) {
+            ModuleLog.line("(InstaEclipse | ForceReelQuality): ⚠️ no (int)List accessors on " + media.getName());
+            return false;
+        }
+        heightGetter = heightGetterName;
+        FeatureStatusTracker.setHooked("ForceReelQuality");
+        ModuleLog.line("(InstaEclipse | ForceReelQuality): ✅ Hooked " + media.getName()
+                + " list accessors x" + hooked + " [video_versions hash] (height=" + heightGetterName + ")");
+        return true;
+    }
+
+    /** A one-item list the caller can accept: plain List, or e.g. ImmutableList via copyOf. */
+    static Object singleton(Object item, Class<?> want) {
+        List<Object> one = Collections.singletonList(item);
+        if (want.isInstance(one)) return one;
+        try {
+            Method copyOf = want.getMethod("copyOf", java.util.Collection.class);
+            Object r = copyOf.invoke(null, one);
+            return want.isInstance(r) ? r : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     private static Method resolveVideoVersionsGetter(DexKitBridge bridge, ClassLoader classLoader) {
-        for (String dictClass : DICT_CLASS_CANDIDATES) {
+        IgModels.ensure(bridge, classLoader);
+        for (String dictClass : new String[]{IgModels.mediaClassName(),
+                DICT_CLASS_CANDIDATES[0], DICT_CLASS_CANDIDATES[1]}) {
             try {
                 List<MethodData> results = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                         .matcher(MethodMatcher.create()

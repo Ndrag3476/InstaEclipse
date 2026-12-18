@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.extras;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -9,38 +10,52 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Load the largest image Instagram already offers. The picker
  * {@code static ExtendedImageUrl (Integer, List candidates, int)} (IG 452: one per media-size
- * helper) chooses a candidate for the view's size; the hook returns the candidate with the
+ * helper; IG 457: a single {@code static ImageUrl (Integer, List, int)}) chooses a candidate for the view's size; the hook returns the candidate with the
  * biggest area instead. It only picks among the real candidates and never builds CDN URLs.
  */
 public final class HighResolutionImageHook {
 
     private static final String TAG = "(InstaEclipse | HighResImages): ";
     private static final String CACHE = "Extras_HighResImage";
-    private static final String IMAGE = "com.instagram.model.mediasize.ExtendedImageUrl";
+    /** Picker return type: ExtendedImageUrl up to IG 452; IG 457 has one shared generic picker
+     *  X.03kB.A02(Integer, List, int) returning the ImageUrl interface (callers cast it back). */
+    static final String[] RESULT_TYPES = {
+            "com.instagram.model.mediasize.ExtendedImageUrl",
+            "com.instagram.common.typedurl.ImageUrl",
+    };
 
     public void install(DexKitBridge bridge, ClassLoader cl) {
+        // Cold-sweep gate: with the feature off, do not pay its DexKit queries on the
+        // expensive first sweep. A warm cache installs cheaply (descriptor lookup), so
+        // the hook is present for a live toggle.
+        if (!ps.reso.instaeclipse.utils.feature.FeatureFlags.highResolutionImages
+                && !DexKitCache.isCacheValid()) return;
         List<Method> pickers = DexKitCache.isCacheValid() ? DexKitCache.loadMethods(CACHE, cl) : null;
         if (pickers == null || pickers.isEmpty()) {
             pickers = new ArrayList<>();
-            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                    .returnType(IMAGE).paramTypes("java.lang.Integer", "java.util.List", "int")))) {
-                try {
-                    pickers.add(md.getMethodInstance(cl));
-                } catch (Throwable ignored) {}
+            for (String rt : RESULT_TYPES) {
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                        .returnType(rt).paramTypes("java.lang.Integer", "java.util.List", "int")))) {
+                    try {
+                        java.lang.reflect.Method m = md.getMethodInstance(cl);
+                        if (java.lang.reflect.Modifier.isStatic(m.getModifiers())) pickers.add(m);
+                    } catch (Throwable ignored) {}
+                }
+                if (!pickers.isEmpty()) break;
             }
             if (pickers.isEmpty()) {
                 ModuleLog.line(TAG + "❌ image picker not found");
+                FeatureStatusTracker.setMissing("highResolutionImages");
                 return;
             }
             DexKitCache.saveMethods(CACHE, pickers);

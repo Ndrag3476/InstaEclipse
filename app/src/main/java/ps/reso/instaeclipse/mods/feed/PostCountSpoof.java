@@ -1,5 +1,6 @@
 package ps.reso.instaeclipse.mods.feed;
 
+import ps.reso.instaeclipse.mods.media.SelectedMediaAdapter;
 import android.content.Context;
 import android.text.InputType;
 import android.widget.EditText;
@@ -17,9 +18,15 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
+import ps.reso.instaeclipse.utils.core.IgModels;
 import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 import ps.reso.instaeclipse.utils.dialog.IeDialog;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
@@ -37,8 +44,7 @@ import ps.reso.instaeclipse.xposedcompat.XposedBridge;
  */
 public final class PostCountSpoof {
 
-    private static final String TAG = "(IE|PostCounts) ";
-    private static final String MEDIA = "com.instagram.feed.media.Media";
+    private static final String TAG = "(InstaEclipse | PostCounts) ";
     public static final String FILE = "ie_post_counts.json";
     static final String[] FIELDS = {"likes", "comments", "reposts", "shares"};
     private static final String[][] KEYS = {
@@ -47,16 +53,36 @@ public final class PostCountSpoof {
             {"media_repost_count", "repost_count", "reposts_count"},
             {"reshare_count", "share_count", "shares_count"},
     };
+    private static final String[] DISABLED_KEYS = {"like_and_view_counts_disabled", "is_like_and_view_counts_disabled",
+            "share_count_disabled", "is_share_count_disabled", "hide_view_count"};
     private static final ConcurrentHashMap<String, int[]> COUNTS = new ConcurrentHashMap<>();
     private static volatile boolean loaded;
-    private static Method getId;
+
+    // All file IO for the counts store runs on this one background thread (load and save are
+    // serialized through it); hot-path callbacks only schedule work here and read COUNTS.
+    private static final ScheduledExecutorService IO = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "ie-post-counts-io");
+        t.setDaemon(true);
+        return t;
+    });
+    private static final AtomicBoolean LOAD_QUEUED = new AtomicBoolean();
+    private static final AtomicBoolean SAVE_QUEUED = new AtomicBoolean();
+    private static final Object SAVE_LOCK = new Object();
+    private static volatile ScheduledFuture<?> saveFuture;
+    private static final long LOAD_CHECK_INTERVAL_MS = 1000L;
+    private static final long SAVE_DEBOUNCE_MS = 500L;
 
     private PostCountSpoof() {}
 
     public static void install(DexKitBridge bridge, ClassLoader cl) {
+        IgModels.ensure(bridge, cl);
+        String mediaName = IgModels.mediaClassName();
+        requestLoad();
         StringBuilder log = new StringBuilder();
         int hooked = 0;
-        try { getId = cl.loadClass(MEDIA).getMethod("getId"); } catch (Throwable t) { log.append(" no getId"); }
+        boolean[] missed = new boolean[KEYS.length];
+        mediaClass = IgModels.mediaClass(cl);
+        if (mediaClass == null) log.append(" no Media");
         for (int i = 0; i < KEYS.length; i++) {
             final int which = i;
             List<Method> found = new ArrayList<>();
@@ -68,7 +94,7 @@ public final class PostCountSpoof {
                     for (String type : new String[]{"java.lang.Integer", "int", "java.lang.Long", "long"}) {
                         try {
                             for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                                    .declaredClass(MEDIA).paramCount(0).returnType(type).usingNumbers(key.hashCode())))) {
+                                    .declaredClass(mediaName).paramCount(0).returnType(type).usingNumbers(key.hashCode())))) {
                                 if (!md.isMethod()) continue;
                                 Method m = md.getMethodInstance(cl);
                                 if (!Modifier.isStatic(m.getModifiers())) found.add(m);
@@ -81,24 +107,25 @@ public final class PostCountSpoof {
             }
             // The feed also reads counts through Media's int methods, which read the field by its
             // hash through a small static helper (likes add Instagram's optimistic like/unlike
-            // state): find the helper by the hash, then Media's int method that calls it.
-            if (!found.isEmpty() && cached == null) {
+            // state): find the helper by the hash, then Media's int method that calls it. 458+ has no
+            // typed getters but still draws the row's likes this way, so look for it either way.
+            if (cached == null || cached.isEmpty()) {
                 try {
                     for (String key : KEYS[i])
-                    for (MethodData helper : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                            .usingNumbers(key.hashCode()).returnType("int").paramCount(1)))) {
-                        if (!helper.isMethod() || helper.getClassName().equals(MEDIA)) continue;
-                        Method h = helper.getMethodInstance(cl);
-                        if (Modifier.isStatic(h.getModifiers()) && !found.contains(h)) found.add(h);
-                        for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                                .declaredClass(MEDIA).paramCount(0).returnType("int")
-                                .addInvoke(MethodMatcher.create().declaredClass(helper.getClassName()).name(helper.getName()))))) {
-                            if (!md.isMethod()) continue;
-                            Method m = md.getMethodInstance(cl);
-                            if (!Modifier.isStatic(m.getModifiers()) && !found.contains(m)) found.add(m);
+                        for (MethodData helper : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                                .usingNumbers(key.hashCode()).returnType("int").paramCount(1)))) {
+                            if (!helper.isMethod() || IgModels.isMediaClass(helper.getClassName())) continue;
+                            Method h = helper.getMethodInstance(cl);
+                            if (Modifier.isStatic(h.getModifiers()) && !found.contains(h)) found.add(h);
+                            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                                    .declaredClass(mediaName).paramCount(0).returnType("int")
+                                    .addInvoke(MethodMatcher.create().declaredClass(helper.getClassName()).name(helper.getName()))))) {
+                                if (!md.isMethod()) continue;
+                                Method m = md.getMethodInstance(cl);
+                                if (!Modifier.isStatic(m.getModifiers()) && !found.contains(m)) found.add(m);
+                            }
                         }
-                    }
-                    DexKitCache.saveMethods(cacheKey, found);
+                    if (!found.isEmpty()) DexKitCache.saveMethods(cacheKey, found);
                 } catch (Throwable ignored) { }
             }
             for (Method m : found) {
@@ -106,9 +133,10 @@ public final class PostCountSpoof {
                     @Override protected void afterHookedMethod(MethodHookParam param) {
                         if (!FeatureFlags.postCountSpoof) return;
                         ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                        if (COUNTS.isEmpty()) { requestLoad(); return; }
                         Object media = param.thisObject != null ? param.thisObject : mediaIn(param.args);
                         int[] c = countsFor(media);
-                        if (c == null || c[which] < 0) return;
+                        if (c == null || c[which] < 0 || param.hasThrowable()) return;
                         if (param.getResult() instanceof Number real && param.thisObject != null) remember(media, which, real.intValue());
                         Class<?> t = ((Method) param.method).getReturnType();
                         param.setResult(t == long.class || t == Long.class ? (Object) (long) c[which] : (Object) c[which]);
@@ -117,21 +145,23 @@ public final class PostCountSpoof {
                 log.append("=").append(m.getName());
                 hooked++;
             }
+            missed[i] = found.isEmpty();
             if (found.isEmpty()) log.append(" ").append(FIELDS[i]).append("=none");
         }
+        hooked += hookHashedAccessor(log, missed);
         // A post with edited counts shows them even when its counts are set to hidden.
-        for (String key : new String[]{"like_and_view_counts_disabled", "is_like_and_view_counts_disabled",
-                "share_count_disabled", "is_share_count_disabled", "hide_view_count"}) {
+        for (String key : DISABLED_KEYS) {
             try {
                 for (String type : new String[]{"java.lang.Boolean", "boolean"})
                     for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                            .declaredClass(MEDIA).paramCount(0).returnType(type).usingNumbers(key.hashCode())))) {
+                            .declaredClass(mediaName).paramCount(0).returnType(type).usingNumbers(key.hashCode())))) {
                         if (!md.isMethod()) continue;
                         Method m = md.getMethodInstance(cl);
                         if (Modifier.isStatic(m.getModifiers())) continue;
                         XposedBridge.hookMethod(m, new XC_MethodHook() {
                             @Override protected void afterHookedMethod(MethodHookParam param) {
-                                if (!FeatureFlags.postCountSpoof || !Boolean.TRUE.equals(param.getResult())) return;
+                                if (!FeatureFlags.postCountSpoof || param.hasThrowable()
+                                        || !Boolean.TRUE.equals(param.getResult())) return;
                                 if (countsFor(param.thisObject) != null) param.setResult(Boolean.FALSE);
                             }
                         });
@@ -144,12 +174,65 @@ public final class PostCountSpoof {
         ModuleLog.line(TAG + (hooked > 0 ? "✅" : "❌") + " getters=" + hooked + log);
     }
 
+    private static volatile boolean accessorHooked;
+
+    /**
+     * 458+: Media has no typed count getters, only the generic {@code Object x(int)} accessor
+     * keyed by the JSON field name's hash (probe: exactly one such accessor on the resolved
+     * Media model; the static {@code (int)} helper the older builds used only survives for
+     * likes, as an instance method on a dict type for comments/reposts). Hook the accessor
+     * once and spoof count/disabled keys by hash, with the same optimistic-state logic as the
+     * typed getters above.
+     *
+     * @return how many count fields the typed lookup missed and this hook covers.
+     */
+    private static int hookHashedAccessor(StringBuilder log, boolean[] missed) {
+        try {
+            if (accessorHooked || mediaClass == null) return 0;
+            Method accessor = IgModels.accessor(mediaClass);
+            if (accessor == null) return 0;
+            accessorHooked = true;
+            XposedBridge.hookMethod(accessor, new XC_MethodHook() {
+                @Override protected void afterHookedMethod(MethodHookParam param) {
+                    if (!FeatureFlags.postCountSpoof || param.args == null || param.args.length != 1
+                            || !(param.args[0] instanceof Integer) || param.hasThrowable() || RAW.get() != null) return;
+                    ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                    int key = (Integer) param.args[0];
+                    int which = -1;
+                    for (int i = 0; i < KEYS.length && which < 0; i++)
+                        for (String k : KEYS[i]) if (key == k.hashCode()) { which = i; break; }
+                    boolean disabled = false;
+                    if (which < 0) {
+                        for (String k : DISABLED_KEYS) if (key == k.hashCode()) { disabled = true; break; }
+                        if (!disabled) return;
+                    }
+                    Object media = param.thisObject;
+                    int[] c = countsFor(media);
+                    if (c == null) return;
+                    if (disabled) {
+                        if (Boolean.TRUE.equals(param.getResult())) param.setResult(Boolean.FALSE);
+                        return;
+                    }
+                    if (c[which] < 0) return;
+                    if (param.getResult() instanceof Number real) remember(media, which, real.intValue());
+                    param.setResult((Object) c[which]);
+                }
+            });
+            int covered = 0;
+            for (boolean m : missed) if (m) covered++;
+            log.append(" accessor=").append(accessor.getName()).append(" covers=").append(covered);
+            return covered;
+        } catch (Throwable t) {
+            log.append(" accessor=").append(t);
+            return 0;
+        }
+    }
+
     private static volatile Class<?> mediaClass;
 
     /** The post a static count helper is reading: a Media among its arguments or their fields. */
     private static Object mediaIn(Object[] args) {
         Class<?> mc = mediaClass;
-        if (mc == null && getId != null) mediaClass = mc = getId.getDeclaringClass();
         if (mc == null || args == null) return null;
         for (Object a : args) {
             if (a == null) continue;
@@ -168,15 +251,10 @@ public final class PostCountSpoof {
     }
 
     private static int[] countsFor(Object media) {
-        ensureLoaded();
-        if (getId == null || COUNTS.isEmpty()) return null;
-        if (media == null) return null;
-        try {
-            Object id = getId.invoke(media);
-            return id == null ? null : COUNTS.get(key(id.toString()));
-        } catch (Throwable t) {
-            return null;
-        }
+        requestLoad();
+        if (COUNTS.isEmpty()) return null;
+        String id = SelectedMediaAdapter.idOf(media);
+        return id == null ? null : COUNTS.get(key(id));
     }
 
     /** "pk_ownerid" and "pk" refer to the same post. */
@@ -194,20 +272,43 @@ public final class PostCountSpoof {
     private static final String[] BUTTONS = {"row_feed_button_like", "row_feed_button_comment",
             "row_feed_button_repost", "row_feed_button_share"};
     private static final int[] BUTTON_IDS = new int[BUTTONS.length];
+    /** Direct-children scan bound for the row pre-filter (a buttons row is well under this). */
+    private static final int MAX_ROW_CHILDREN = 16;
+    /** Count label text is a short number; longer strings (captions, names) can never be one. */
+    private static final int MAX_COUNT_TEXT_LEN = 24;
     private static final ThreadLocal<Boolean> SETTING = new ThreadLocal<>();
+    /** Views with a row-lookup already queued (weak; keeps one post per view). */
+    private static final java.util.Set<android.view.View> PENDING = java.util.Collections.synchronizedSet(
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
 
     private static void hookCountViews() {
         try {
             XC_MethodHook rebind = new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam param) {
                     if (!FeatureFlags.postCountSpoof || SETTING.get() == Boolean.TRUE) return;
-                    ensureLoaded();
-                    if (COUNTS.isEmpty()) return;
                     android.view.View v = (android.view.View) param.thisObject;
                     if (BUTTON_IDS[0] == 0) resolveIds(v);
+                    if (BUTTON_IDS[0] <= 0) return;
+                    // setText/setContentDescription are among the hottest methods in the app:
+                    // drop everything that cannot be a buttons-row label before doing any work.
+                    boolean candidate;
+                    if (v.getId() == BUTTON_IDS[0]) {
+                        candidate = true;
+                    } else if (v instanceof android.widget.TextView
+                            && v.getParent() instanceof android.view.ViewGroup p) {
+                        // Cheap rejections first (cached ids, text shape, bounded direct-children
+                        // scan): non-candidates pay no findViewById tree walk and no post.
+                        candidate = p.getChildCount() <= MAX_ROW_CHILDREN
+                                && isCountLabelShape(param) && hasHeartGroup(p);
+                    } else {
+                        candidate = false;
+                    }
+                    if (!candidate || !PENDING.add(v)) return;
+                    requestLoad();
+                    if (COUNTS.isEmpty()) { PENDING.remove(v); return; }
                     // Bound before it is attached: look for its row once it is laid out.
-                    if (v.getId() != BUTTON_IDS[0] && !(v instanceof android.widget.TextView)) return;
                     v.post(() -> {
+                        PENDING.remove(v);
                         android.view.ViewGroup row = rowOf(v);
                         if (row != null) applyRow(row);
                     });
@@ -226,6 +327,28 @@ public final class PostCountSpoof {
             int id = r.getIdentifier(BUTTONS[i], "id", v.getContext().getPackageName());
             BUTTON_IDS[i] = id != 0 ? id : -1;
         }
+    }
+
+    /** Incoming text shape check: count labels are short numbers; null/empty passes (hidden counts). */
+    private static boolean isCountLabelShape(XC_MethodHook.MethodHookParam param) {
+        Object arg = param.args != null && param.args.length > 0 ? param.args[0] : null;
+        return !(arg instanceof CharSequence cs) || cs.length() <= MAX_COUNT_TEXT_LEN;
+    }
+
+    /**
+     * True when the heart button is a direct child of p or of a direct child group of p - the
+     * same bounded structure rowOf() resolves. Direct id checks only, never a recursive walk.
+     */
+    private static boolean hasHeartGroup(android.view.ViewGroup p) {
+        for (int i = 0; i < p.getChildCount(); i++) {
+            android.view.View c = p.getChildAt(i);
+            if (c.getId() == BUTTON_IDS[0]) return true;
+            if (c instanceof android.view.ViewGroup g && g.getChildCount() <= MAX_ROW_CHILDREN) {
+                for (int j = 0; j < g.getChildCount(); j++)
+                    if (g.getChildAt(j).getId() == BUTTON_IDS[0]) return true;
+            }
+        }
+        return false;
     }
 
     /** The buttons row a view belongs to: the parent of the group holding the heart, or null. */
@@ -260,7 +383,8 @@ public final class PostCountSpoof {
                 if (BUTTON_IDS[k] <= 0 || c[k] < 0 || child.findViewById(BUTTON_IDS[k]) == null) continue;
                 if (!(row.getChildAt(i + 1) instanceof android.widget.TextView label)) continue;
                 String text = c[k] == 0 ? "" : ps.reso.instaeclipse.mods.ui.ProfileSpoofHook.shortCount(c[k]);
-                if (label.getVisibility() != android.view.View.VISIBLE) label.setVisibility(android.view.View.VISIBLE);
+                // Zero/hidden counts keep Instagram's visibility; only a shown number forces VISIBLE.
+                if (!text.isEmpty() && label.getVisibility() != android.view.View.VISIBLE) label.setVisibility(android.view.View.VISIBLE);
                 if (!text.contentEquals(label.getText())) {
                     SETTING.set(Boolean.TRUE);
                     try { label.setText(text); } finally { SETTING.remove(); }
@@ -333,11 +457,15 @@ public final class PostCountSpoof {
     private static boolean showsPost(android.view.ViewGroup row, String id, int[] before) {
         long[] real = REAL.get(id);
         if (real == null) return false;
-        String[] shown = shownIn(row);
+        return sameCounts(shownIn(row), real, before);
+    }
+
+    /** Every known number the row shows is the post's real or previously edited one. */
+    static boolean sameCounts(String[] shown, long[] real, int[] before) {
         boolean any = false;
         for (int k = 0; k < 4; k++) {
-            if (shown[k] == null) continue;
-            String r = real[k] < 0 ? null : real[k] == 0 ? "" : ps.reso.instaeclipse.mods.ui.ProfileSpoofHook.shortCount((int) real[k]);
+            if (shown[k] == null || real[k] < 0) continue; // unknown: says nothing either way
+            String r = real[k] == 0 ? "" : ps.reso.instaeclipse.mods.ui.ProfileSpoofHook.shortCount((int) real[k]);
             String b = before == null || before[k] < 0 ? null : ps.reso.instaeclipse.mods.ui.ProfileSpoofHook.shortCount(before[k]);
             if (!(shown[k].equals(r) || shown[k].equals(b) || (real[k] == 0 && shown[k].equals("0")))) return false;
             any = true;
@@ -359,9 +487,32 @@ public final class PostCountSpoof {
      *  reposts, shares (-1 unknown), last seen}. Used to recognize an edited post's row. */
     private static final ConcurrentHashMap<String, long[]> REAL = new ConcurrentHashMap<>();
 
+    /** Set while this class itself reads a post, so the accessor hook hands out Instagram's own number. */
+    private static final ThreadLocal<Boolean> RAW = new ThreadLocal<>();
+
+    /** Nothing may have recorded the post's real counts yet (a first edit, a restart): read them now. */
+    private static void recordReal(Object media) {
+        RAW.set(Boolean.TRUE);
+        try { readReal(media); } finally { RAW.remove(); }
+    }
+
+    private static void readReal(Object media) {
+        StringBuilder log = new StringBuilder();
+        for (int i = 0; i < KEYS.length; i++)
+            for (String k : KEYS[i])
+                if (IgModels.read(media, k) instanceof Number real) {
+                    remember(media, i, real.intValue());
+                    log.append(' ').append(FIELDS[i]);
+                    break;
+                }
+        ModuleLog.line("(InstaEclipse | PostCounts): real counts read:" + (log.length() == 0 ? " none" : log));
+    }
+
     private static void remember(Object media, int which, int real) {
         try {
-            String k = key(String.valueOf(getId.invoke(media)));
+            String id = SelectedMediaAdapter.idOf(media);
+            if (id == null) return;
+            String k = key(id);
             long[] v = REAL.computeIfAbsent(k, x -> new long[]{-1, -1, -1, -1, 0});
             v[which] = real;
             v[4] = System.currentTimeMillis();
@@ -401,7 +552,6 @@ public final class PostCountSpoof {
     /** The post a feed row shows: a Media held by the row's views (their tags or fields). */
     private static Object mediaForView(android.view.View v) {
         Class<?> mc = mediaClass;
-        if (mc == null && getId != null) mediaClass = mc = getId.getDeclaringClass();
         if (mc == null) return null;
         for (android.view.View x = v; x != null; x = x.getParent() instanceof android.view.View p ? p : null) {
             Object m = mediaInObject(x.getTag(), mc, 2);
@@ -453,43 +603,116 @@ public final class PostCountSpoof {
 
     private static volatile long checkedAt, fileTime = -1;
 
-    /** Reads the saved counts, again whenever the file changed (a restore, another process). */
-    private static void ensureLoaded() {
+    /**
+     * Hot-path entry: schedules a background load check (throttled, single-flight) and returns.
+     * Never does file IO on the caller's thread; callers read the in-memory COUNTS snapshot.
+     */
+    private static void requestLoad() {
         long now = System.currentTimeMillis();
-        if (loaded && now - checkedAt < 1000) return;
-        synchronized (PostCountSpoof.class) {
-            checkedAt = now;
-            File f = file();
-            if (f == null) return;
-            long t = f.exists() ? f.lastModified() : 0;
-            if (loaded && t == fileTime) return;
-            loaded = true;
-            fileTime = t;
-            COUNTS.clear();
-            if (t == 0) return;
-            try {
-                JSONObject o = new JSONObject(new String(new android.util.AtomicFile(f).readFully(), StandardCharsets.UTF_8));
-                for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
-                    String k = it.next();
-                    JSONObject v = o.getJSONObject(k);
-                    int[] c = new int[FIELDS.length];
-                    for (int i = 0; i < FIELDS.length; i++) c[i] = v.optInt(FIELDS[i], -1);
-                    COUNTS.put(k, c);
-                }
-            } catch (Throwable e) {
-                ModuleLog.line(TAG + "could not read saved counts");
-            }
+        if (loaded && now - checkedAt < LOAD_CHECK_INTERVAL_MS) return;
+        if (!LOAD_QUEUED.compareAndSet(false, true)) return;
+        try {
+            IO.execute(() -> {
+                try { loadOnce(); } finally { LOAD_QUEUED.set(false); }
+            });
+        } catch (Throwable t) {
+            LOAD_QUEUED.set(false);
         }
     }
 
-    private static synchronized void save() {
+    /**
+     * Background-thread only (all callers submit to IO, which serializes loads against saves):
+     * reads the saved counts, again whenever the file changed (a restore, another process).
+     */
+    private static void loadOnce() {
+        checkedAt = System.currentTimeMillis();
+        File f = file();
+        if (f == null) return;
+        long t = f.exists() ? f.lastModified() : 0;
+        if (loaded && t == fileTime) return;
+        loaded = true;
+        fileTime = t;
+        if (t == 0) {
+            COUNTS.clear();
+            return;
+        }
+        try {
+            JSONObject o = new JSONObject(new String(new android.util.AtomicFile(f).readFully(), StandardCharsets.UTF_8));
+            java.util.Map<String, int[]> parsed = new java.util.HashMap<>();
+            for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
+                String k = it.next();
+                JSONObject v = o.getJSONObject(k);
+                int[] c = new int[FIELDS.length];
+                for (int i = 0; i < FIELDS.length; i++) c[i] = v.optInt(FIELDS[i], -1);
+                parsed.put(k, c);
+            }
+            COUNTS.clear();
+            COUNTS.putAll(parsed);
+        } catch (Throwable e) {
+            ModuleLog.line(TAG + "could not read saved counts");
+        }
+    }
+
+    /**
+     * Editor-only (user-initiated, never a hook callback): runs the background load check and
+     * waits for it, so the dialog opens with the current saved values. The IO itself still
+     * happens on the IO thread; this only waits for that queued task.
+     */
+    private static void ensureLoadedBlocking() {
+        try {
+            IO.submit(() -> { loadOnce(); return null; }).get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Throwable ignored) { }
+    }
+
+    /**
+     * Debounced, single-flight save: repeated calls while a write is pending coalesce into the
+     * one pending write, which snapshots COUNTS when it runs. Documented loss window: an abrupt
+     * process kill inside the debounce (before flushSave on editor dismiss) loses the edit.
+     */
+    private static void save() {
+        if (!SAVE_QUEUED.compareAndSet(false, true)) return;
+        try {
+            ScheduledFuture<?> f = IO.schedule(() -> {
+                SAVE_QUEUED.set(false);
+                synchronized (SAVE_LOCK) { saveFuture = null; }
+                writeOnce();
+            }, SAVE_DEBOUNCE_MS, TimeUnit.MILLISECONDS);
+            synchronized (SAVE_LOCK) { saveFuture = f; }
+        } catch (Throwable t) {
+            SAVE_QUEUED.set(false);
+        }
+    }
+
+    /**
+     * Editor-dismiss flush: cancels a pending debounced write and runs the write on the IO
+     * thread, waiting for it - dismiss is user-initiated and infrequent, so waiting here closes
+     * the debounce loss window on a normal dismiss (a kill mid-flush can still lose the edit).
+     * Must not be called from the IO thread itself.
+     */
+    private static void flushSave() {
+        ScheduledFuture<?> f;
+        synchronized (SAVE_LOCK) { f = saveFuture; }
+        if (f != null && f.cancel(false)) SAVE_QUEUED.set(false); // cancelled before running: its runnable will not reset this
+        try {
+            IO.submit(() -> { writeOnce(); return null; }).get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Throwable ignored) { }
+    }
+
+    /** Background-thread only: snapshot COUNTS and write it with AtomicFile, as before. */
+    private static void writeOnce() {
         File f = file();
         if (f == null) return;
         android.util.AtomicFile atomic = new android.util.AtomicFile(f);
         java.io.FileOutputStream out = null;
         try {
+            java.util.Map<String, int[]> snapshot = new java.util.HashMap<>();
+            for (java.util.Map.Entry<String, int[]> e : COUNTS.entrySet()) snapshot.put(e.getKey(), e.getValue().clone());
             JSONObject o = new JSONObject();
-            for (java.util.Map.Entry<String, int[]> e : COUNTS.entrySet()) {
+            for (java.util.Map.Entry<String, int[]> e : snapshot.entrySet()) {
                 JSONObject v = new JSONObject();
                 for (int i = 0; i < FIELDS.length; i++) if (e.getValue()[i] >= 0) v.put(FIELDS[i], e.getValue()[i]);
                 o.put(e.getKey(), v);
@@ -507,10 +730,12 @@ public final class PostCountSpoof {
     // ----- editor (post ⋮ menu) -----
 
     public static void edit(Context ctx, Object media) {
-        String id;
-        try { id = key(String.valueOf(getId.invoke(media))); } catch (Throwable t) { return; }
-        ensureLoaded();
+        String raw = SelectedMediaAdapter.idOf(media);
+        if (raw == null) return;
+        String id = key(raw);
+        ensureLoadedBlocking();
         int[] cur = COUNTS.get(id);
+        recordReal(media); // the row on screen is recognized by its real numbers
         IeDialog dlg = new IeDialog(ctx).title(I18n.t(ctx, R.string.ig_post_counts_title))
                 .message(I18n.t(ctx, R.string.ig_post_counts_hint));
         int[] labels = {R.string.ig_post_counts_likes, R.string.ig_post_counts_comments,
@@ -528,6 +753,7 @@ public final class PostCountSpoof {
             if (cur != null && cur[i] >= 0) inputs[i].setText(String.valueOf(cur[i]));
         }
         final int[] before = cur == null ? null : cur.clone();
+        dlg.onDismiss(PostCountSpoof::flushSave);
         dlg.secondary(I18n.t(ctx, R.string.ig_post_counts_reset), () -> { COUNTS.remove(id); save(); refreshShown(ctx, id, before, null); });
         dlg.primary(ctx.getString(android.R.string.ok), () -> {
             int[] c = new int[FIELDS.length];

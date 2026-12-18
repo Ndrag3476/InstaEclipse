@@ -43,8 +43,8 @@ import ps.reso.instaeclipse.utils.core.JitGuard;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 
 /**
  * Glass navigation bar (#281): a floating, see-through, blurred bottom tab bar.
@@ -68,7 +68,7 @@ import ps.reso.instaeclipse.xposedcompat.XposedBridge;
  * is guarded: a failed lookup logs and leaves Instagram's bar as it is.
  */
 public final class GlassTabBarHook {
-    private static final String TAG = "(IE|GlassTabBar) ";
+    private static final String TAG = "(InstaEclipse | GlassTabBar) ";
     private static final String MAIN_ACTIVITY = "com.instagram.mainactivity.InstagramMainActivity";
     private static final String SESSION = "com.instagram.common.session.UserSession";
     private static final String CACHE_GATE = "GlassTabBarGate";
@@ -87,8 +87,56 @@ public final class GlassTabBarHook {
     // 1) The floating tab bar gate
     // ---------------------------------------------------------------------------------------------
 
+    private static boolean gateHooked;
+
+    /** Edge to edge needs the floating bar too: only then do pages run under it. */
+    private static boolean floating() { return FeatureFlags.glassTabBar || FeatureFlags.edgeToEdge; }
+
+    /**
+     * Instagram picks the style while its first screen starts, before the full install is done.
+     * With the lookup saved from an earlier start, the switch is in place before that.
+     */
+    public static void installEarly(ClassLoader cl) {
+        if (!floating() || !DexKitCache.isCacheValid()) return;
+        try {
+            Method gate = DexKitCache.loadMethod(CACHE_GATE, cl);
+            if (gate != null) hookGate(gate);
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "early: " + t);
+        }
+    }
+
+    private static synchronized void hookGate(Method gate) {
+        if (gateHooked) return;
+        gateHooked = true;
+        XposedBridge.hookMethod(gate, new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                JitGuard.tick(param.method);
+                if (floating()) param.setResult(true);
+            }
+        });
+        for (Method m : gate.getDeclaringClass().getDeclaredMethods()) {
+            Class<?>[] p = m.getParameterTypes();
+            if (!Modifier.isStatic(m.getModifiers()) || m.getReturnType() != int.class
+                    || p.length != 2 || p[0] != Context.class || p[1] != gate.getParameterTypes()[0]) continue;
+            // The room pages leave for the bar: edge to edge lifts it above the navigation buttons.
+            XposedBridge.hookMethod(m, new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    JitGuard.tick(param.method);
+                    if (param.getResult() instanceof Integer i && i > 0)
+                        param.setResult(i + EdgeToEdgeHook.navigationHeight());
+                }
+            });
+        }
+        ModuleLog.line(TAG + "✅ floating gate " + gate.getDeclaringClass().getName() + "." + gate.getName());
+    }
+
     public void install(DexKitBridge bridge, ClassLoader cl) {
-        if (!FeatureFlags.glassTabBar) return; // the style is chosen when Instagram starts
+        // The style is chosen when Instagram starts. While off it is still looked up, outside the
+        // long first start, so the settings know whether this Instagram version has it.
+        if (!floating() && !DexKitCache.isCacheValid()) return;
         try {
             Method gate = null;
             if (DexKitCache.isCacheValid()) gate = DexKitCache.loadMethod(CACHE_GATE, cl);
@@ -96,16 +144,13 @@ public final class GlassTabBarHook {
                 gate = findGate(bridge, cl);
                 if (gate != null) DexKitCache.saveMethod(CACHE_GATE, gate);
             }
-            if (gate == null) return; // findGate logged why
-            XposedBridge.hookMethod(gate, new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    JitGuard.tick(param.method);
-                    if (FeatureFlags.glassTabBar) param.setResult(true);
-                }
-            });
-            FeatureStatusTracker.setHooked("GlassTabBar");
-            ModuleLog.line(TAG + "✅ floating gate " + gate.getDeclaringClass().getName() + "." + gate.getName());
+            if (gate == null) { // findGate logged why
+                FeatureStatusTracker.setMissing("GlassTabBar", "Floating tab bar switch not found");
+                return;
+            }
+            if (!floating()) return;
+            hookGate(gate);
+            if (FeatureFlags.glassTabBar) FeatureStatusTracker.setHooked("GlassTabBar");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
         }
@@ -142,8 +187,21 @@ public final class GlassTabBarHook {
                 + ":L" + style.getName().replace('.', '/') + ";";
         Class<?> session = cl.loadClass(SESSION);
         Set<Method> gates = new LinkedHashSet<>();
-        for (MethodData caller : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                .declaredClass(MAIN_ACTIVITY).addUsingField(fieldDesc)))) {
+        java.util.Map<String, MethodData> callers = new java.util.LinkedHashMap<>();
+        for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                .declaredClass(MAIN_ACTIVITY).addUsingField(fieldDesc)))) callers.put(md.getDescriptor(), md);
+        // 459: InstagramMainActivity hands the style to a MainTabUtil setter instead of writing the field.
+        if (callers.isEmpty()) {
+            for (Method setter : util.getDeclaredMethods()) {
+                Class<?>[] p = setter.getParameterTypes();
+                if (!Modifier.isStatic(setter.getModifiers()) || p.length != 3 || p[2] != style
+                        || !Activity.class.isAssignableFrom(p[0]) || p[1] != session) continue;
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                        .declaredClass(MAIN_ACTIVITY).addInvoke(MethodMatcher.create().declaredClass(util.getName())
+                                .name(setter.getName()).paramTypes(p))))) callers.put(md.getDescriptor(), md);
+            }
+        }
+        for (MethodData caller : callers.values()) {
             for (MethodData inv : caller.getInvokes()) {
                 if (!inv.isMethod()) continue;
                 Method m;
@@ -156,6 +214,7 @@ public final class GlassTabBarHook {
         }
         if (gates.size() != 1) {
             ModuleLog.line(TAG + "❌ floating gate candidates: " + gates);
+            if (!gates.isEmpty()) FeatureStatusTracker.setBroken("GlassTabBar", "more than one match in this Instagram version");
             return null;
         }
         return gates.iterator().next();
@@ -221,7 +280,7 @@ public final class GlassTabBarHook {
      * Some builds/screens (e.g. the Reels tab, and IG 452 on some devices) draw the tab bar as a
      * full-width bar with a plain opaque {@link ColorDrawable} background instead of the floating
      * pill. The pill hook never fires there, so the bar stays solid. Replace that opaque background
-     * with a {@link GlassDrawable} that blurs the content behind the bar and tints it — the same
+     * with a {@link GlassDrawable} that blurs the content behind the bar and tints it - the same
      * glass look, applied to the fixed bar. Re-applied on layout because IG resets the background
      * when the style changes.
      */
@@ -243,13 +302,13 @@ public final class GlassTabBarHook {
      * A translucent, rounded background for the fixed full-width tab bar (the Reels screen, and any
      * build/screen that uses the fixed style). Unlike the floating pill on Home/Search/Profile, the
      * content directly behind this bar is the reel's video surface (a SurfaceView/TextureView), which
-     * cannot be captured into a blur RenderNode — a blur there renders nothing and falls back to an
+     * cannot be captured into a blur RenderNode - a blur there renders nothing and falls back to an
      * opaque fill, i.e. a solid black bar. So instead of blurring, we paint a see-through tint in the
      * bar's own (themed) color as a floating rounded pill, letting the reel show straight through the
      * nav the way glass should. Icons are Instagram's own views drawn on top and stay crisp.
      */
     static final class GlassDrawable extends Drawable {
-        private final int color;
+        final int color;
         private final float density;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);

@@ -287,4 +287,18 @@ public class MediaUrlPolicyTest {
         assertEquals("it is not a well-formed address", MediaUrlPolicy.shapeRefusal("not an address"));
         assertEquals("there is no address", MediaUrlPolicy.shapeRefusal((String) null));
     }
+
+    @Test
+    public void onlyAnImageFetchMayReachTheGifHost() throws Exception {
+        URL gif = new URL("https://media4.giphy.com/media/abc/giphy.gif");
+        MediaUrlPolicy images = new MediaUrlPolicy(h -> new InetAddress[] { InetAddress.getByName(PUBLIC) }, MediaUrlPolicy.DIRECT, true);
+        assertNull(images.refusal(gif));
+        assertNotNull(resolvingTo(PUBLIC).refusal(gif));
+        for (String url : new String[] { "http://media4.giphy.com/a.gif", "https://giphy.com.example.com/a.gif",
+                "https://notgiphy.com/a.gif", "https://giphy.com@example.com/a.gif" }) {
+            assertNotNull(url, images.refusal(new URL(url)));
+        }
+        MediaUrlPolicy lying = new MediaUrlPolicy(h -> new InetAddress[] { InetAddress.getByName("192.168.1.1") }, MediaUrlPolicy.DIRECT, true);
+        assertNotNull(lying.refusal(gif));
+    }
 }

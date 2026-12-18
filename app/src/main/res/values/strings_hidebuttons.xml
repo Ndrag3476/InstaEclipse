@@ -1,9 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ig_dialog_hide_dm_blend">Hide Blend in Chats</string>
-    <string name="ig_dialog_hide_threads_button">Hide Threads Button on Profiles</string>
+    <string name="ig_dialog_hide_dm_blend">Hide Blend in chats</string>
+    <string name="ig_dialog_hide_threads_button">Hide Threads button on profiles</string>
     <string name="ig_feat_hide_blend">Hide Blend</string>
     <string name="ig_feat_hide_threads">Hide Threads</string>
-    <string name="ig_hide_chat">Hide chat</string>
-    <string name="ig_unhide_chat">Unhide chat</string>
+    <!-- Piko ports, batch 2 -->
+    <string name="ig_feat_restart_needed">Restart Instagram to apply</string>
+    <string name="ig_external_downloader_title">Open in external downloader</string>
+    <string name="ig_feat_mark_read_after_reply_hint">Works with Hide DM seen on: reading stays hidden until you send a message in that chat.</string>
+    <string name="ig_focus_lock">Focus lock</string>
+    <string name="ig_focus_lock_desc">Lock these switches on for a while; they can\'t be turned off until the time is up.</string>
+    <string name="ig_focus_lock_active">Locked for %1$s more</string>
+    <string name="ig_focus_lock_pick">Lock for how long?</string>
+    <string name="ig_focus_lock_none">Turn on at least one switch first</string>
+    <string name="ig_focus_lock_confirm">Lock for %1$s? You can\'t undo this until the time is up.</string>
+    <string name="ig_focus_lock_start">Lock</string>
+    <string name="ig_focus_lock_locked_toast">Focus lock is on for %1$s more</string>
 </resources>

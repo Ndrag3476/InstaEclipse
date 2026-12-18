@@ -7,19 +7,19 @@
     <application
         android:name=".InstaEclipseApp"
         android:allowBackup="true"
-        android:largeHeap="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:description="@string/module_description"
+        android:description="@string/app_description"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.InstaEclipse"
         tools:targetApi="31">
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:theme="@style/Theme.IE.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -34,13 +34,12 @@
         </activity>
 
         <activity
-            android:name=".mods.devops.config.DataImportActivity"
+            android:name=".mods.devops.config.JsonExportActivity"
             android:exported="false"
-            android:theme="@style/Theme.InstaEclipse">
-        </activity>
+            android:theme="@style/Theme.InstaEclipse" />
 
         <activity
-            android:name=".mods.devops.config.JsonExportActivity"
+            android:name=".mods.devops.config.DataImportActivity"
             android:exported="false"
             android:theme="@style/Theme.InstaEclipse" />
 
@@ -53,6 +52,56 @@
             android:name=".ui.theme.ThemeCustomizerActivity"
             android:exported="false"
             android:theme="@style/Theme.InstaEclipse" />
+
+        <activity
+            android:name=".ui.glass.AppearanceActivity"
+            android:exported="false"
+            android:label="@string/appearance_title"
+            android:theme="@style/Theme.InstaEclipse" />
+
+        <activity android:name=".ui.screens.AboutActivity" android:exported="false"
+            android:label="@string/help_about_credits" android:theme="@style/Theme.InstaEclipse" />
+        <activity android:name=".ui.screens.SupportActivity" android:exported="false"
+            android:label="@string/about_support" android:theme="@style/Theme.InstaEclipse" />
+        <activity android:name=".ui.mediacenter.MediaCenterActivity" android:exported="false"
+            android:label="@string/mc_title" android:theme="@style/Theme.InstaEclipse"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
+        <activity android:name=".ui.mediacenter.MediaViewerActivity" android:exported="false"
+            android:label="@string/mc_title" android:theme="@style/Theme.InstaEclipse"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
+        <activity android:name=".ui.analyzer.AnalyzerActivity" android:exported="false"
+            android:label="@string/an_title" android:theme="@style/Theme.InstaEclipse" />
+        <activity android:name=".ui.analyzer.AnalyzerListActivity" android:exported="false"
+            android:label="@string/an_title" android:theme="@style/Theme.InstaEclipse" />
+        <activity android:name=".ui.screens.SupportersActivity" android:exported="false"
+            android:label="@string/supporters_title" android:theme="@style/Theme.InstaEclipse" />
+        <activity android:name=".ui.screens.DefaultLinksActivity" android:exported="false"
+            android:label="@string/links_title" android:theme="@style/Theme.InstaEclipse" />
+        <activity android:name=".ui.screens.SetupActivity" android:exported="false"
+            android:label="@string/setup_title" android:theme="@style/Theme.InstaEclipse" />
+        <!-- Handled without a restart: an install would otherwise be lost on rotation. -->
+        <activity android:name=".ui.screens.GetInstagramActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:label="@string/get_title" android:theme="@style/Theme.InstaEclipse" />
+        <receiver android:name=".utils.patcher.SessionInstaller$StatusReceiver" android:exported="false" />
+
+        <!-- Started by Instagram for "Restart app": opens Instagram again once it has closed. -->
+        <activity
+            android:name=".utils.core.RestartActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- Shizuku hands this app its binder here (Default links). Only a holder of this
+             signature-level permission, such as Shizuku's adb shell, can call it. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <!-- "Download with InstaEclipse" share target for Instagram post/reel links (#236). -->
         <activity
@@ -86,6 +135,12 @@
             android:authorities="ps.reso.instaeclipse.logmirror"
             android:exported="true" />
 
+        <!-- Receives crash reports from hooked Instagram processes and saves them to the chosen folder. -->
+        <provider
+            android:name=".utils.crash.CrashReportProvider"
+            android:authorities="ps.reso.instaeclipse.crashreport"
+            android:exported="true" />
+
         <!-- Settings sync, Instagram -> companion: the hooked Instagram process pushes its
              settings into the companion's copy after changes made in its own menu. Only
              supported Instagram packages may call it (checked in call()). -->
@@ -93,6 +148,49 @@
             android:name=".utils.core.PrefsSyncProvider"
             android:authorities="ps.reso.instaeclipse.prefsync"
             android:exported="true" />
+
+        <!-- Media Center index and Analyzer notes, written from Instagram. call() only, checked
+             against the supported Instagram packages; it stores small text fields, never files. -->
+        <provider
+            android:name=".mediacenter.MediaIndexProvider"
+            android:authorities="ps.reso.instaeclipse.mediaindex"
+            android:exported="true" />
+
+        <!-- Update manager (Requirement #6 / A11). Verified APKs are shared with the system
+             installer, and a log with the app someone picks, through this non-exported FileProvider
+             (cache/updates/ and cache/logs/ only). -->
+        <activity
+            android:name=".utils.update.UpdateManagerActivity"
+            android:exported="false"
+            android:label="@string/update_title"
+            android:theme="@style/Theme.InstaEclipse" />
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
+
+        <!-- Non-root patcher: patched APKs are shared with the system installer only,
+             through this non-exported FileProvider (cache/patcher/ only). -->
+        <activity
+            android:name=".utils.patcher.PatcherActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:label="@string/patch_title"
+            android:theme="@style/Theme.InstaEclipse" />
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.patched"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/patcher_paths" />
+        </provider>
 
         <activity android:name=".mods.media.VideoFramePickerActivity" android:exported="false" android:theme="@style/Theme.InstaEclipse" />
         <!-- Profile spoofer: picks your spoofed profile picture for Instagram's in-app menu. -->
@@ -104,45 +202,13 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <service android:name=".mods.media.DownloadBrokerService" android:exported="true" />
 
-        <!-- No-root Instagram patcher (LSPatch-style, original signature preserved). -->
-        <activity
-            android:name=".patcher.PatchInstagramActivity"
-            android:exported="false"
-            android:theme="@style/Theme.InstaEclipse" />
-
-        <!-- Receives PackageInstaller session status callbacks for the patched APK install. -->
-        <receiver
-            android:name=".patcher.PatchInstallReceiver"
-            android:exported="false" />
-
-        <!-- Shizuku: lets the app run the shell-only app-links command to auto-enable a patched
-             app's supported web addresses without root (optional; falls back to settings). -->
-        <provider
-            android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="${applicationId}.shizuku"
-            android:multiprocess="false"
-            android:enabled="true"
-            android:exported="true"
-            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
-
-        <!-- Hands the patched APK to the system installer. -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/patch_file_paths" />
-        </provider>
-
         <!-- Xposed Meta-data -->
         <meta-data
             android:name="xposedmodule"
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="@string/module_description" />
+            android:value="@string/app_description" />
         <meta-data
             android:name="xposedminversion"
             android:value="82" />
@@ -154,9 +220,10 @@
             android:resource="@array/target_app" />
 
         <!-- libxposed service (API 102): the framework hands the module app its XposedService
-             binder through this provider (see RemotePrefsMirror). -->
+             binder through this provider (see RemotePrefsMirror). Ours stands in front of the
+             library's, which takes a binder from any app. -->
         <provider
-            android:name="io.github.libxposed.service.XposedProvider"
+            android:name=".utils.core.FrameworkServiceProvider"
             android:authorities="${applicationId}.XposedService"
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
@@ -167,6 +234,9 @@
          (instead of QUERY_ALL_PACKAGES). Downloads go through the SAF folder the user picks,
          so no storage permissions are needed. -->
     <queries>
+        <!-- Default links and "Stop Play Store updates". -->
+        <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="com.android.vending" />
         <package android:name="com.instagram.android" />
         <package android:name="com.instagold.android" />
         <package android:name="com.instaflux.app" />
@@ -174,6 +244,7 @@
         <package android:name="cc.honista.app" />
         <package android:name="com.instaprime.android" />
         <package android:name="com.instafel.android" />
+        <package android:name="com.instaalpha.android" />
         <package android:name="com.instadm.android" />
         <package android:name="com.dfistagram.android" />
         <package android:name="com.Instander.android" />
@@ -184,12 +255,10 @@
         <package android:name="com.instagram2.android" />
         <package android:name="com.instagramclone.android" />
         <package android:name="com.instaclone.android" />
-        <!-- Shizuku: so the app can detect it and offer to open it for one-tap link enabling. -->
-        <package android:name="moe.shizuku.privileged.api" />
     </queries>
     <uses-permission android:name="android.permission.INTERNET" />
-
-    <!-- No-root patcher installs the patched Instagram through the system installer. -->
+    <!-- Update manager: lets Android show its own install confirmation for a verified update
+         (A11 §5). Nothing installs silently; the user is asked first and can refuse. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Signature permission guarding the companion -> Instagram broadcast bridge. Receivers
@@ -199,6 +268,9 @@
         android:name="ps.reso.instaeclipse.permission.MODULE_IPC"
         android:protectionLevel="signature" />
     <uses-permission android:name="ps.reso.instaeclipse.permission.MODULE_IPC" />
+
+    <!-- Opens Android's own "remove this app?" question (Get Instagram, Patch Instagram). -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <uses-permission android:name="android.permission.VIBRATE" />
 

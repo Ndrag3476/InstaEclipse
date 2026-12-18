@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">Desativado</string>
+    <string name="ig_minutes">%1$d min</string>
+    <string name="ig_focus_schedule">Horário de foco</string>
+    <string name="ig_focus_schedule_desc">Nestes horários só as mensagens funcionam. Não dá para alterar enquanto estiver ativo.</string>
+    <string name="ig_focus_schedule_until">Só mensagens até %1$s</string>
+    <string name="ig_focus_schedule_from">Das</string>
+    <string name="ig_focus_schedule_to">Às</string>
+    <string name="ig_focus_schedule_invalid">Escolha pelo menos um dia e dois horários diferentes</string>
+    <string name="ig_reels_limit">Limite de Reels</string>
+    <string name="ig_reels_break">Duração da pausa</string>
+    <string name="ig_reels_break_title">Hora de uma pausa</string>
+    <string name="ig_reels_break_message">Você atingiu o limite de Reels. Eles abrem de novo em %1$s.</string>
+    <string name="ig_reels_break_back">Os Reels abrem de novo em %1$s</string>
+    <string name="ig_export_media_missing">Não foi possível salvar este arquivo</string>
+    <string name="ig_export_media_partly">%1$d arquivos salvos, %2$d não foram salvos</string>
+    <string name="ig_reels_limit_by_count">Limitar por quantidade</string>
+    <string name="ig_reels_limit_by_time">Limitar por tempo</string>
+    <string name="ig_reels_limit_count_label">Reels</string>
+    <string name="ig_reels_limit_time_label">Tempo</string>
+    <string name="ig_minutes_unit">minutos</string>
+    <string name="ig_edge_to_edge">De ponta a ponta (reinicie o Instagram)</string>
+</resources>

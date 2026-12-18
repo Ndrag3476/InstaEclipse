@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tool_backup_sub">Spara alla inställningar i en fil</string>
+    <string name="tool_restore_sub">Läs in inställningar från en säkerhetskopia</string>
+    <string name="about_tagline">Ett renare, mer privat Instagram</string>
+    <string name="about_source">Källkod</string>
+    <string name="about_footer">Skapad av @reso7200 · Öppen källkod</string>
+</resources>

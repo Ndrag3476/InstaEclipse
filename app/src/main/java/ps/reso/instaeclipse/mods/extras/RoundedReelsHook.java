@@ -11,8 +11,8 @@ import ps.reso.instaeclipse.utils.core.JitGuard;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 
 /**
  * Rounded reel corners (HushGram gap "Rounded reel/story corners"): clips the reel's video
@@ -37,6 +37,7 @@ public final class RoundedReelsHook {
             Class<?> layout = ReelsBlurBarsHook.findLayoutClass(bridge, cl);
             if (layout == null) {
                 ModuleLog.line(TAG + "❌ reel container not found");
+                FeatureStatusTracker.setMissing("roundReelCorners", "the reel container was not found in this Instagram version");
                 return;
             }
             View.OnLayoutChangeListener onLayout = (v, l, t, r, b, ol, ot, or, ob) -> apply(v);

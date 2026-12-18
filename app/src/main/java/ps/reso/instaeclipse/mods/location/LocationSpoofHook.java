@@ -9,8 +9,8 @@ import android.os.SystemClock;
 import java.lang.reflect.Method;
 import java.util.Random;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
@@ -102,7 +102,7 @@ public class LocationSpoofHook {
     }
 
     private static void hookManager() {
-        for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(LocationManager.class)) {
+        for (Method m : LocationManager.class.getDeclaredMethods()) {
             switch (m.getName()) {
                 case "getLastKnownLocation":
                 case "getLastLocation":
@@ -195,7 +195,7 @@ public class LocationSpoofHook {
                     param.setResult(android.content.pm.PackageManager.PERMISSION_GRANTED);
                 }
             };
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(impl)) {
+            for (Method m : impl.getDeclaredMethods()) {
                 String n = m.getName();
                 if ((n.equals("checkPermission") || n.equals("checkSelfPermission") || n.equals("checkCallingOrSelfPermission"))
                         && m.getReturnType() == int.class) {

@@ -46,6 +46,7 @@ public class AdvancedColorPickerView extends View {
     }
 
     private void init() {
+        setFocusable(true);
         cursorPaint.setStyle(Paint.Style.STROKE);
         cursorPaint.setStrokeWidth(4.0f);
         cursorPaint.setColor(Color.WHITE);
@@ -96,7 +97,7 @@ public class AdvancedColorPickerView extends View {
         Shader whiteGrad = new LinearGradient(svRect.left, svRect.top, svRect.right, svRect.top, Color.WHITE, hueColor, Shader.TileMode.CLAMP);
         Shader blackGrad = new LinearGradient(svRect.left, svRect.top, svRect.left, svRect.bottom, 0, Color.BLACK, Shader.TileMode.CLAMP);
         svPaint.setShader(new ComposeShader(whiteGrad, blackGrad, PorterDuff.Mode.MULTIPLY));
-        int[] hueColors = {Color.RED, Color.MAGENTA, Color.GREEN, Color.CYAN, Color.BLUE, Color.YELLOW, Color.RED};
+        int[] hueColors = {Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED};
         huePaint.setShader(new LinearGradient(hueRect.left, 0.0f, hueRect.right, 0.0f, hueColors, null, Shader.TileMode.CLAMP));
     }
 
@@ -121,26 +122,83 @@ public class AdvancedColorPickerView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (event.getAction() != MotionEvent.ACTION_DOWN && event.getAction() != MotionEvent.ACTION_MOVE) {
-            return super.onTouchEvent(event);
-        }
         float x = event.getX();
         float y = event.getY();
-        if (hueRect.contains(x, y)) {
-            hue = clamp01((x - hueRect.left) / hueRect.width()) * 360.0f;
-            updateShaders();
-            notifyChanged();
-            invalidate();
-            return true;
-        }
-        if (svRect.contains(x, y)) {
-            saturation = clamp01((x - svRect.left) / svRect.width());
-            value = 1.0f - clamp01((y - svRect.top) / svRect.height());
-            notifyChanged();
-            invalidate();
-            return true;
+        boolean inside = hueRect.contains(x, y) || svRect.contains(x, y);
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                // Keep the enclosing dialog/scroll from stealing vertical drags.
+                if (inside && getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                // fall through: a down also sets the colour under the finger
+            case MotionEvent.ACTION_MOVE:
+                if (hueRect.contains(x, y)) {
+                    hue = clamp01((x - hueRect.left) / hueRect.width()) * 360.0f;
+                    updateShaders();
+                    notifyChanged();
+                    invalidate();
+                    return true;
+                }
+                if (svRect.contains(x, y)) {
+                    saturation = clamp01((x - svRect.left) / svRect.width());
+                    value = 1.0f - clamp01((y - svRect.top) / svRect.height());
+                    notifyChanged();
+                    invalidate();
+                    return true;
+                }
+                break;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                if (inside) {
+                    performClick();
+                    return true;
+                }
+                break;
         }
         return super.onTouchEvent(event);
+    }
+
+    @Override
+    public boolean performClick() {
+        return super.performClick();
+    }
+
+    // ---- accessibility: the hue strip is exposed as an adjustable SeekBar ----
+
+    @Override
+    public CharSequence getAccessibilityClassName() {
+        return "android.widget.SeekBar";
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        info.setContentDescription("Hue, #" + String.format(java.util.Locale.ROOT, "%06X", getColor() & 0xFFFFFF));
+        info.setRangeInfo(android.view.accessibility.AccessibilityNodeInfo.RangeInfo.obtain(
+                android.view.accessibility.AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_FLOAT,
+                0f, 360f, hue));
+        info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+        info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+    }
+
+    @Override
+    public boolean performAccessibilityAction(int action, android.os.Bundle arguments) {
+        if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
+            setHue(hue + 15f);
+            return true;
+        }
+        if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
+            setHue(hue - 15f);
+            return true;
+        }
+        return super.performAccessibilityAction(action, arguments);
+    }
+
+    private void setHue(float value) {
+        hue = (value % 360f + 360f) % 360f;
+        updateShaders();
+        notifyChanged();
+        invalidate();
     }
 
     private void notifyChanged() {

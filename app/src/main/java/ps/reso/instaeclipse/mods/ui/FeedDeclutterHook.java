@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedHelpers;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.core.JitGuard;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
@@ -31,7 +31,7 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * scoped to their own feed-row container so the same ids elsewhere (reels, profile, stories) are
  * left alone.
  *
- * Resource names (resolved at runtime so id-number churn between builds doesn't matter) — all
+ * Resource names (resolved at runtime so id-number churn between builds doesn't matter) - all
  * verified present in res/values/public.xml on IG 451 AND 452:
  *  - Follow/Subscribe → inline_follow_button, follow_in_header, subscribe_button,
  *                       subscribe_shortcut_button, subscribe_shortcut_stub
@@ -48,7 +48,7 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * Fails open: anything thrown while resolving or hiding is swallowed, so the feed never crashes.
  */
 public class FeedDeclutterHook {
-    private static final String TAG = "(IE|FeedDeclutter) ";
+    private static final String TAG = "(InstaEclipse | FeedDeclutter) ";
     private static final Set<View> watched = Collections.newSetFromMap(new WeakHashMap<>());
 
     private static boolean resolved;

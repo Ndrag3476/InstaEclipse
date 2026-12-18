@@ -3,7 +3,6 @@
     <string name="feat_group_social">社交</string>
     <string name="menu_feed">動態</string>
     <string name="menu_navigation">導覽</string>
-    <string name="menu_reels_stories">限時動態與 Reels</string>
     <string name="menu_messages">訊息</string>
     <string name="menu_post_menu">貼文選單與上傳</string>
     <string name="menu_likes_comments">讚與留言</string>
@@ -16,5 +15,4 @@
     <string name="menu_reels">Reels</string>
     <string name="menu_stories">限時動態</string>
     <string name="nav_tab_order_changed">分頁順序已變更</string>
-    <string name="menu_quality">畫質</string>
 </resources>

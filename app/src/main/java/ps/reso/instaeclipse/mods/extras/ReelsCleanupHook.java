@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,8 +33,8 @@ import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 import ps.reso.instaeclipse.utils.ui.ResIds;
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 
 /**
  * Clean up Reels (#279): hide the Follow button, Meta AI prompts, template / audio pills and the
@@ -71,25 +72,53 @@ public class ReelsCleanupHook {
     private final Map<Class<?>, Field[]> typePaths = new ConcurrentHashMap<>();
 
     public void install(DexKitBridge bridge, ClassLoader cl) {
-        hideRender(bridge, cl, "ClipsFollowButtonComponent", P3, () -> FeatureFlags.reelsHideFollow, "reelsHideFollow");
+        hideRender(bridge, cl, "ClipsFollowButtonComponent", P3, () -> FeatureFlags.reelsHideFollow, "reelsHideFollow",
+                "clips_author_info_inline_follow_button_component");
         hideRender(bridge, cl, "ClipsFollowButtonComponentLegacy", P2, () -> FeatureFlags.reelsHideFollow, "reelsHideFollow");
 
         hideRender(bridge, cl, "ClipsMetaAiPillComponent", P3, () -> FeatureFlags.reelsHideMetaAi, "reelsHideMetaAi");
-        hideRender(bridge, cl, "ClipsContentDeepDiveComponent", P2, () -> FeatureFlags.reelsHideMetaAi, "reelsHideMetaAi");
+        hideRender(bridge, cl, "ClipsContentDeepDiveComponent", P2, () -> FeatureFlags.reelsHideMetaAi, "reelsHideMetaAi",
+                "clips_content_deep_dive_component");
 
-        hideRender(bridge, cl, "ClipsMusicSubtitleComponent", P3, () -> FeatureFlags.reelsHidePills, "reelsHidePills");
-        hideRender(bridge, cl, "ClipsBaselAttributionPillComponent", P3, () -> FeatureFlags.reelsHidePills, "reelsHidePills");
-        hideRender(bridge, cl, "ClipsBaselCreativeToolAttributionPillComponent", P2, () -> FeatureFlags.reelsHidePills, "reelsHidePills");
-        hideRender(bridge, cl, "ClipsBaselPlatformizedCreativeToolAttributionComponent", P2, () -> FeatureFlags.reelsHidePills, "reelsHidePills");
+        hideRender(bridge, cl, "ClipsMusicSubtitleComponent", P3, () -> FeatureFlags.reelsHidePills, "reelsHidePills",
+                "music_subtitle", "audio_cta");
+        hideRender(bridge, cl, "ClipsBaselAttributionPillComponent", P3, () -> FeatureFlags.reelsHidePills, "reelsHidePills",
+                "ClipsBaselAttributionPillComponent");
+        hideRender(bridge, cl, "ClipsBaselCreativeToolAttributionPillComponent", P2, () -> FeatureFlags.reelsHidePills, "reelsHidePills",
+                "ClipsBaselCreativeToolAttributionPillComponent");
+        hideRender(bridge, cl, "ClipsBaselPlatformizedCreativeToolAttributionComponent", P2, () -> FeatureFlags.reelsHidePills, "reelsHidePills",
+                "ClipsBaselPlatformizedCreativeToolAttributionPillComponent");
 
         attributionEnums = findAttributionEnums(bridge, cl);
         if (!attributionEnums.isEmpty()) {
             hideAttribution(bridge, cl, "OrganicSecondaryAttributionComponent");
+            if (!attributionHooked) hideAttributionByShape(bridge, cl);
             hideAttribution(bridge, cl, "OverflowAttributionComponent");
         }
 
         hideRender(bridge, cl, "ClipsViewerInViewerCommentBarComponent", P3, () -> FeatureFlags.reelsHideCommentBar, "reelsHideCommentBar");
         installCommentBarController(bridge, cl);
+
+        reportMissing("reelsHideFollow", "the Reels Follow button was not found in this Instagram version");
+        if (!attributionHooked) reportMissing("reelsHideMetaAi", "the Reels Meta AI prompts were not found in this Instagram version");
+        reportMissing("reelsHidePills", "the Reels audio and template labels were not found in this Instagram version");
+        reportMissing("reelsHideCommentBar", "the Reels comment bar was not found in this Instagram version");
+    }
+
+    private static void reportHooked(String key) {
+        switch (key) {
+            case "reelsHideFollow" -> FeatureStatusTracker.setHooked("reelsHideFollow");
+            case "reelsHideMetaAi" -> FeatureStatusTracker.setHooked("reelsHideMetaAi");
+            case "reelsHidePills" -> FeatureStatusTracker.setHooked("reelsHidePills");
+            default -> FeatureStatusTracker.setHooked("reelsHideCommentBar");
+        }
+    }
+
+    /** Status keys with at least one part hooked. */
+    private static final Set<String> FOUND = Collections.synchronizedSet(new HashSet<>());
+
+    private static void reportMissing(String key, String reason) {
+        if (!FOUND.contains(key)) FeatureStatusTracker.setMissing(key, reason);
     }
 
     // ── Litho components: render -> null ─────────────────────────────────────────────────────
@@ -97,24 +126,30 @@ public class ReelsCleanupHook {
     /**
      * The component's render method: an instance method with one parameter whose return type is
      * the Litho component base class the declaring component itself extends (so a lambda that
-     * merely shares the marker string is never picked).
+     * merely shares the marker string is never picked). Instagram 457+ stripped the render markers;
+     * {@code strings} are then the trace name / test tag the same render still uses.
      */
-    private static Method renderMethod(DexKitBridge bridge, ClassLoader cl, String component, String prefix) {
+    private static Method renderMethod(DexKitBridge bridge, ClassLoader cl, String component, String prefix, String... strings) {
         return ExtrasLookup.method("Extras_ReelsRender_" + component, cl, () -> {
-            for (MethodData md : ExtrasLookup.byStrings(bridge, prefix + component + "_render")) {
-                if (md.isConstructor() || md.getParamCount() != 1) continue;
-                Method m = md.getMethodInstance(cl);
-                Class<?> ret = m.getReturnType();
-                if (!Modifier.isStatic(m.getModifiers()) && ret != Object.class && !ret.isPrimitive()
-                        && ret.isAssignableFrom(m.getDeclaringClass())) return m;
-            }
-            return null;
+            Method m = renderShaped(ExtrasLookup.byStrings(bridge, prefix + component + "_render"), cl);
+            return m != null || strings.length == 0 ? m : renderShaped(ExtrasLookup.byStrings(bridge, strings), cl);
         });
     }
 
+    private static Method renderShaped(List<MethodData> found, ClassLoader cl) throws Exception {
+        for (MethodData md : found) {
+            if (md.isConstructor() || md.getParamCount() != 1) continue;
+            Method m = md.getMethodInstance(cl);
+            Class<?> ret = m.getReturnType();
+            if (!Modifier.isStatic(m.getModifiers()) && ret != Object.class && !ret.isPrimitive()
+                    && ret.isAssignableFrom(m.getDeclaringClass())) return m;
+        }
+        return null;
+    }
+
     private static void hideRender(DexKitBridge bridge, ClassLoader cl, String component, String prefix,
-                                   BooleanSupplier flag, String statusKey) {
-        Method render = renderMethod(bridge, cl, component, prefix);
+                                   BooleanSupplier flag, String statusKey, String... strings) {
+        Method render = renderMethod(bridge, cl, component, prefix, strings);
         if (render == null) return;
         try {
             XposedBridge.hookMethod(render, new XC_MethodHook() {
@@ -124,18 +159,62 @@ public class ReelsCleanupHook {
                     if (flag.getAsBoolean() && param.getThrowable() == null) param.setResult(null);
                 }
             });
-            FeatureStatusTracker.setHooked(statusKey);
+            FOUND.add(statusKey);
+            reportHooked(statusKey);
             ModuleLog.line(TAG + "✅ " + component + " " + render.getDeclaringClass().getName() + "." + render.getName());
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + component + ": " + t);
+            FeatureStatusTracker.setBroken(statusKey, String.valueOf(t));
         }
     }
 
     // ── Attribution pills, filtered by type ──────────────────────────────────────────────────
 
+    private boolean attributionHooked;
+
     private void hideAttribution(DexKitBridge bridge, ClassLoader cl, String component) {
         Method render = renderMethod(bridge, cl, component, P3);
-        if (render == null) return;
+        if (render != null) hookAttribution(render, component);
+    }
+
+    /**
+     * Instagram 459 has neither the render markers nor any text in the attribution pill. It is still
+     * the only kind of component that holds a data object with an attribution-type field.
+     */
+    private void hideAttributionByShape(DexKitBridge bridge, ClassLoader cl) {
+        List<Method> renders = DexKitCache.methods("Extras_ReelsAttributionRenders", cl, () -> {
+            Set<Method> out = new LinkedHashSet<>();
+            for (Class<?> type : attributionEnums) {
+                for (ClassData holder : DexKitQueryCache.findClass(bridge, FindClass.create()
+                        .matcher(ClassMatcher.create().addFieldForType(type.getName())))) {
+                    if (holder.getName().equals(type.getName())) continue;
+                    for (ClassData user : DexKitQueryCache.findClass(bridge, FindClass.create()
+                            .matcher(ClassMatcher.create().addFieldForType(holder.getName())))) {
+                        Method render = componentRender(user.getName(), cl);
+                        if (render != null) out.add(render);
+                    }
+                }
+            }
+            return new ArrayList<>(out);
+        });
+        if (renders.isEmpty()) ModuleLog.line(TAG + "❌ attribution pill component not found; attribution pills are kept");
+        for (Method render : renders) hookAttribution(render, "attribution pill");
+    }
+
+    /** The one-argument render of a Litho component class (it returns a supertype of the class), or null. */
+    private static Method componentRender(String name, ClassLoader cl) {
+        try {
+            Class<?> c = cl.loadClass(name);
+            for (Method m : c.getDeclaredMethods()) {
+                Class<?> ret = m.getReturnType();
+                if (Modifier.isStatic(m.getModifiers()) || m.isSynthetic() || m.getParameterCount() != 1) continue;
+                if (ret != Object.class && ret != c && !ret.isPrimitive() && !ret.isInterface() && ret.isAssignableFrom(c)) return m;
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private void hookAttribution(Method render, String component) {
         try {
             XposedBridge.hookMethod(render, new XC_MethodHook() {
                 @Override
@@ -150,6 +229,8 @@ public class ReelsCleanupHook {
                     }
                 }
             });
+            attributionHooked = true;
+            FOUND.add("reelsHidePills");
             FeatureStatusTracker.setHooked("reelsHidePills");
             ModuleLog.line(TAG + "✅ " + component + " " + render.getDeclaringClass().getName() + "." + render.getName());
         } catch (Throwable t) {
@@ -158,15 +239,17 @@ public class ReelsCleanupHook {
     }
 
     private static Set<Class<?>> findAttributionEnums(DexKitBridge bridge, ClassLoader cl) {
-        String key = "Extras_ReelsAttributionEnum";
+        String key = "Extras_ReelsAttributionEnum2";
         String cached = DexKitCache.isCacheValid() ? DexKitCache.loadString(key) : null;
         List<String> names = new ArrayList<>();
         if (cached != null) {
             if (!cached.isEmpty() && !"missing".equals(cached)) names.addAll(Arrays.asList(cached.split(",")));
         } else {
             try {
+                // 459 moved CONTENT_DEEP_DIVE out of this enum. Exact names, because another Reels
+                // enum has TEMPLATE_CREATION next to the other two.
                 for (ClassData cd : DexKitQueryCache.findClass(bridge, FindClass.create().matcher(ClassMatcher.create()
-                        .usingStrings("CONTENT_DEEP_DIVE", "SEE_MORE_PROMPTS", "STORIES_TEMPLATE", "TEMPLATE")))) {
+                        .usingEqStrings("SEE_MORE_PROMPTS", "STORIES_TEMPLATE", "TEMPLATE")))) {
                     names.add(cd.getName());
                 }
             } catch (Throwable t) {
@@ -183,7 +266,8 @@ public class ReelsCleanupHook {
         if (cached == null) {
             StringBuilder sb = new StringBuilder();
             for (Class<?> c : out) sb.append(sb.length() == 0 ? "" : ",").append(c.getName());
-            DexKitCache.saveString(key, sb.length() == 0 ? "missing" : sb.toString());
+            if (sb.length() > 0) DexKitCache.saveString(key, sb.toString());
+            else DexKitCache.saveMissing(key);
         }
         if (out.isEmpty()) ModuleLog.line(TAG + "❌ attribution type enum not found; attribution pills are kept");
         return out;
@@ -243,6 +327,12 @@ public class ReelsCleanupHook {
         Method onViewCreated = ExtrasLookup.method("Extras_ReelsCommentBarOnViewCreated", cl, () -> {
             for (MethodData md : ExtrasLookup.byStrings(bridge, P2 + "ClipsViewerCommentBarController_onViewCreated")) {
                 if (!md.isConstructor()) return md.getMethodInstance(cl);
+            }
+            // 457+ has no marker; its onViewCreated still logs this.
+            for (MethodData md : ExtrasLookup.byStrings(bridge, "Failed to find inner layout for unified bottom bar margin adjustment")) {
+                if (!md.isConstructor() && md.getParamCount() == 2 && "android.view.View".equals(md.getParamTypeNames().get(0))) {
+                    return md.getMethodInstance(cl);
+                }
             }
             return null;
         });
@@ -313,6 +403,7 @@ public class ReelsCleanupHook {
                 n++;
             } catch (Throwable ignored) {}
         }
+        FOUND.add("reelsHideCommentBar");
         FeatureStatusTracker.setHooked("reelsHideCommentBar");
         ModuleLog.line(TAG + "✅ comment bar controller " + controller.getName() + " (" + n + " methods)");
     }

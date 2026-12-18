@@ -1,6 +1,7 @@
 package ps.reso.instaeclipse.mods.misc;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
-import ps.reso.instaeclipse.xposedcompat.AndroidAppHelper;
+import ps.reso.instaeclipse.compat.AndroidAppHelper;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -25,34 +26,38 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Set;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.dialog.IeDialog;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
+import ps.reso.instaeclipse.utils.core.IgModels;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.users.UserUtils;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 public class StoryMentionHook {
 
-    // Story @mentions go through a two-step pipeline, not a single Media-level getter:
+    // Story @mentions live behind a two-step pipeline, not a single Media-level getter:
     //   Media -> LiveTreeMediaDict (found by type) -> "reel_mentions" field (raw tree entries)
     //   -> a converter method that turns each raw entry into an Interactive sticker object,
-    //      with the mentioned User in one of Interactive's own fields.
-    // Anchor on the "reel_mentions" JSON key and the converter's debug string: method
-    // signatures get renamed on version bumps, literal JSON keys and log strings don't.
+    //      with the actual mentioned User stored in one of Interactive's own fields.
+    // Anchoring on the "reel_mentions" JSON key and the converter's own debug string is far
+    // more stable across IG versions than matching a Media-level method's signature - those
+    // getters get refactored/renamed/re-typed constantly (see git history of this file), but
+    // literal JSON field names and hardcoded log/QPL strings don't change on a version bump.
     private static volatile Method rawMentionsGetter;   // LiveTreeMediaDict -> List (raw entries)
     private static volatile Method mentionsConverter;   // List(raw) -> List<Interactive w/ User field>
+    private static volatile boolean hashedMentions;     // IG 458+: read "reel_mentions" via IgModels
 
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     // ── Entry point ──────────────────────────────────────────────────────────
 
     public void install(DexKitBridge bridge, ClassLoader classLoader) {
+        IgModels.ensure(bridge, classLoader);
         resolveMentionPipeline(bridge, classLoader);
         installButtonHook(bridge, classLoader);
         installClickHook(bridge, classLoader);
@@ -68,7 +73,7 @@ public class StoryMentionHook {
             if (g != null && c != null) {
                 rawMentionsGetter = g;
                 mentionsConverter = c;
-                ModuleLog.line("(IE|Mention) ✅ pipeline resolved from cache");
+                ModuleLog.line("(InstaEclipse | Mention) ✅ pipeline resolved from cache");
                 return;
             }
         }
@@ -78,9 +83,9 @@ public class StoryMentionHook {
             // on LiveTreeMediaDict (<=436), but IG 442+ folded the live-tree model into
             // com.instagram.feed.media.Media, so the same getter now sits directly on Media.
             // Try the current home first, then the legacy class. Only stable
-            // com.instagram.feed.media.* class names + the JSON key are used — never an X.* name.
+            // com.instagram.feed.media.* class names + the JSON key are used - never an X.* name.
             String[] mediaClasses = {
-                    "com.instagram.feed.media.Media",             // 442+ (447: Media reel_mentions getter)
+                    IgModels.mediaClassName(),                  // 442+ (renamed on 458+)
                     "com.instagram.feed.media.LiveTreeMediaDict"  // 436 and earlier
             };
             outer:
@@ -107,62 +112,58 @@ public class StoryMentionHook {
                     } catch (Throwable ignored) {}
                 }
             }
-            if (rawMentionsGetter == null) ModuleLog.line("(IE|Mention) ❌ rawMentionsGetter not found");
+            if (rawMentionsGetter == null) {
+                Class<?> media = IgModels.mediaClass(classLoader);
+                hashedMentions = media != null && IgModels.accessor(media) != null;
+                ModuleLog.line(hashedMentions
+                        ? "(InstaEclipse | Mention) ✅ reel_mentions via hashed accessor"
+                        : "(InstaEclipse | Mention) ❌ rawMentionsGetter not found");
+            }
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Mention) ❌ rawMentionsGetter query failed: " + t);
+            ModuleLog.line("(InstaEclipse | Mention) ❌ rawMentionsGetter query failed: " + t);
         }
 
         try {
-            // The converter is the static List(raw)->List(Interactive-with-User) method that
-            // walks each raw reel_mentions entry, drops entries whose user is null, and builds
-            // a com.instagram.reels.interactive.Interactive per surviving entry.
-            //
-            // It used to be uniquely identified by the "MentionTappableObject.user is null;
-            // dropping mention sticker" log string, but IG 455 hoisted that null-user log call
-            // out of the converter and into a merged Kotlin Function1 dispatch lambda
-            // (invoke(Object)Object), so on 455 that string no longer lives in the converter and
-            // the old anchor resolves nothing (-> "mentionsConverter not found").
-            //
-            // The code-path label "StoryTappableObjectExt.mentionStickerstoReelInteractives" is
-            // still emitted from inside the converter itself on both 452 and 455 (one method, one
-            // class, whole-APK-unique on both builds), so anchor on it first and keep the legacy
-            // string as a fallback for older builds. Both resolve to the same method on 452, so
-            // the query stays backward-compatible. Filter to a static method returning List so a
-            // same-string non-converter (e.g. the dispatch lambda) can never be picked.
-            String[] converterAnchors = {
-                    "StoryTappableObjectExt.mentionStickerstoReelInteractives", // 452 & 455 (converter body)
-                    "MentionTappableObject.user is null; dropping mention sticker" // <=452 legacy fallback
-            };
-            for (String anchor : converterAnchors) {
-                List<MethodData> converters;
+            List<MethodData> converters = DexKitQueryCache.findMethod(bridge, FindMethod.create()
+                    .matcher(MethodMatcher.create()
+                            .paramCount(1)
+                            .usingEqStrings(List.of("MentionTappableObject.user is null; dropping mention sticker"))));
+            for (MethodData md : converters) {
                 try {
-                    converters = DexKitQueryCache.findMethod(bridge, FindMethod.create()
-                            .matcher(MethodMatcher.create()
-                                    .paramCount(1)
-                                    .usingEqStrings(List.of(anchor))));
-                } catch (Throwable ignored) {
-                    continue;
-                }
-                for (MethodData md : converters) {
+                    Method m = md.getMethodInstance(classLoader);
+                    if (!List.class.isAssignableFrom(m.getReturnType())) continue;
+                    m.setAccessible(true);
+                    mentionsConverter = m;
+                    DexKitCache.saveMethod("MentionsConverter", m);
+                    break;
+                } catch (Throwable ignored) {}
+            }
+            if (mentionsConverter == null) {
+                // 457+: the "user is null" log moved into a shared Kotlin logger lambda; the
+                // converter (static List -> List<Interactive>) is named by its trace section,
+                // inline or through a string table.
+                for (MethodData md : ps.reso.instaeclipse.utils.core.StringTables.findMethodUsingStrings(bridge,
+                        mm -> mm.paramCount(1), "StoryTappableObjectExt.mentionStickerstoReelInteractives")) {
                     try {
                         Method m = md.getMethodInstance(classLoader);
-                        if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())) continue;
-                        if (!List.class.isAssignableFrom(m.getReturnType())) continue;
+                        if (!java.lang.reflect.Modifier.isStatic(m.getModifiers())
+                                || !List.class.isAssignableFrom(m.getReturnType())) continue;
                         m.setAccessible(true);
                         mentionsConverter = m;
                         DexKitCache.saveMethod("MentionsConverter", m);
                         break;
                     } catch (Throwable ignored) {}
                 }
-                if (mentionsConverter != null) break;
             }
-            if (mentionsConverter == null) ModuleLog.line("(IE|Mention) ❌ mentionsConverter not found");
+            if (mentionsConverter == null) ModuleLog.line("(InstaEclipse | Mention) ❌ mentionsConverter not found");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Mention) ❌ mentionsConverter query failed: " + t);
+            ModuleLog.line("(InstaEclipse | Mention) ❌ mentionsConverter query failed: " + t);
         }
 
-        if (rawMentionsGetter != null && mentionsConverter != null) {
-            ModuleLog.line("(IE|Mention) ✅ pipeline resolved: " + rawMentionsGetter.getName() + " -> " + mentionsConverter.getName());
+        if ((rawMentionsGetter != null || hashedMentions) && mentionsConverter != null) {
+            ModuleLog.line("(InstaEclipse | Mention) ✅ pipeline resolved: "
+                    + (rawMentionsGetter != null ? rawMentionsGetter.getName() : "hash(reel_mentions)")
+                    + " -> " + mentionsConverter.getName());
         }
     }
 
@@ -173,7 +174,7 @@ public class StoryMentionHook {
         if (obj == null) return null;
         Class<?> cls = obj.getClass();
         while (cls != null && cls != Object.class) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+            for (Field f : cls.getDeclaredFields()) {
                 if (f.getType().getName().equals(typeName)) {
                     try {
                         f.setAccessible(true);
@@ -189,7 +190,7 @@ public class StoryMentionHook {
 
     // ── Hook 1: append "View Mentions" to the story options list ─────────────
     //
-    // Same anchor as StoryDownloadHook — CharSequence[] builder with "[INTERNAL] Pause Playback".
+    // Same anchor as StoryDownloadHook - CharSequence[] builder with "[INTERNAL] Pause Playback".
     // Xposed stacks hooks, so both run independently on the same method.
 
     private void installButtonHook(DexKitBridge bridge, ClassLoader classLoader) {
@@ -209,12 +210,12 @@ public class StoryMentionHook {
                 builders = new java.util.ArrayList<>(
                         ps.reso.instaeclipse.mods.media.StoryDownloadHook.storyOptionBuilders(methods, classLoader));
             } catch (Throwable t) {
-                ModuleLog.line("(IE|Mention) ❌ button hook DexKit: " + t);
+                ModuleLog.line("(InstaEclipse | Mention) ❌ button hook DexKit: " + t);
             }
         }
 
         if (builders == null || builders.isEmpty()) {
-            ModuleLog.line("(IE|Mention) ❌ button builder not found");
+            ModuleLog.line("(InstaEclipse | Mention) ❌ button builder not found");
             return;
         }
         DexKitCache.saveMethods("MentionButtons", builders);
@@ -238,20 +239,20 @@ public class StoryMentionHook {
         int hooked = 0;
         for (Method m : builders) {
             try { XposedBridge.hookMethod(m, mentionHook); hooked++; }
-            catch (Throwable t) { ModuleLog.line("(IE|Mention) ❌ button hook: " + t); }
+            catch (Throwable t) { ModuleLog.line("(InstaEclipse | Mention) ❌ button hook: " + t); }
         }
-        ModuleLog.line("(IE|Mention) ✅ button hook installed on " + hooked + " builder(s)");
+        ModuleLog.line("(InstaEclipse | Mention) ✅ button hook installed on " + hooked + " builder(s)");
     }
 
     // ── Hook 2: handle "View Mentions" tap ───────────────────────────────────
     //
-    // Same anchor as StoryDownloadHook click handler. Intercepts only our label;
-    // other taps pass through to Instagram and StoryDownloadHook.
+    // Same anchor as StoryDownloadHook click handler. We intercept only our label;
+    // all other taps pass through to Instagram and to the StoryDownloadHook.
 
     private void installClickHook(DexKitBridge bridge, ClassLoader classLoader) {
         List<Method> dispatchers = ps.reso.instaeclipse.mods.media.StoryDownloadHook.storyClickDispatchers(bridge, classLoader);
         if (dispatchers.isEmpty()) {
-            ModuleLog.line("(IE|Mention) ❌ click handler not found");
+            ModuleLog.line("(InstaEclipse | Mention) ❌ click handler not found");
             return;
         }
         try {
@@ -285,44 +286,49 @@ public class StoryMentionHook {
                         }
 
                         if (ctx == null) ctx = ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
-                        if (ctx == null) { ModuleLog.line("(IE|Mention) ❌ context not found"); return; }
-                        if (media == null) { ModuleLog.line("(IE|Mention) ❌ Media not found"); return; }
+                        if (ctx == null) { ModuleLog.line("(InstaEclipse | Mention) ❌ context not found"); return; }
+                        if (media == null) { ModuleLog.line("(InstaEclipse | Mention) ❌ Media not found"); return; }
 
                         showMentionsDialog(ctx, resolveMentions(media));
                     } catch (Throwable t) {
-                        ModuleLog.line("(IE|Mention) ❌ click handler: " + t);
+                        ModuleLog.line("(InstaEclipse | Mention) ❌ click handler: " + t);
                     }
                 }
             };
             for (Method m : dispatchers) XposedBridge.hookMethod(m, clickHook);
-            ModuleLog.line("(IE|Mention) ✅ click hook installed");
+            ModuleLog.line("(InstaEclipse | Mention) ✅ click hook installed");
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Mention) ❌ click hook: " + t);
+            ModuleLog.line("(InstaEclipse | Mention) ❌ click hook: " + t);
         }
     }
 
     // ── Mention extraction ────────────────────────────────────────────────────
 
-    // media is already resolved by the caller — passed in directly
+    // media is already resolved by the caller - passed in directly
     private static List<String> resolveMentions(Object media) {
         List<String> usernames = new ArrayList<>();
         try {
-            if (rawMentionsGetter == null || mentionsConverter == null) {
-                ModuleLog.line("(IE|Mention) ❌ mention pipeline not resolved");
+            if ((rawMentionsGetter == null && !hashedMentions) || mentionsConverter == null) {
+                ModuleLog.line("(InstaEclipse | Mention) ❌ mention pipeline not resolved");
                 return usernames;
             }
 
-            // The getter may be declared directly on Media (442+) or on a sub-dict field of
-            // Media (<=436). Derive the receiver from the resolved getter's own declaring class
-            // instead of hardcoding a class name.
-            Class<?> owner = rawMentionsGetter.getDeclaringClass();
-            Object receiver = owner.isInstance(media) ? media : findFieldByType(media, owner.getName());
-            if (receiver == null) {
-                ModuleLog.line("(IE|Mention) ❌ mention receiver (" + owner.getName() + ") not found on media");
-                return usernames;
+            Object rawResult;
+            if (rawMentionsGetter == null) {
+                Object receiver = IgModels.readable(media) ? media : findFieldByType(media, IgModels.mediaClassName());
+                rawResult = IgModels.read(receiver, "reel_mentions");
+            } else {
+                // The getter may be declared directly on Media (442+) or on a sub-dict field of
+                // Media (<=436). Derive the receiver from the resolved getter's own declaring class
+                // instead of hardcoding a class name.
+                Class<?> owner = rawMentionsGetter.getDeclaringClass();
+                Object receiver = owner.isInstance(media) ? media : findFieldByType(media, owner.getName());
+                if (receiver == null) {
+                    ModuleLog.line("(InstaEclipse | Mention) ❌ mention receiver (" + owner.getName() + ") not found on media");
+                    return usernames;
+                }
+                rawResult = rawMentionsGetter.invoke(receiver);
             }
-
-            Object rawResult = rawMentionsGetter.invoke(receiver);
             if (!(rawResult instanceof List<?> raw) || raw.isEmpty()) return usernames;
 
             Object convertedResult = mentionsConverter.invoke(null, raw);
@@ -330,17 +336,17 @@ public class StoryMentionHook {
 
             for (Object item : list) {
                 if (item == null) continue;
-                // The converter returns Interactive stickers, not raw Users — the mentioned
+                // The converter returns Interactive stickers, not raw Users - the mentioned
                 // User lives in one of Interactive's own fields (unless a future version
                 // returns Users directly, which this also handles).
-                Object user = item.getClass().getName().equals("com.instagram.user.model.User")
-                        ? item : findFieldByType(item, "com.instagram.user.model.User");
+                Object user = IgModels.isUser(item)
+                        ? item : findFieldByType(item, IgModels.userClassName());
                 if (user == null) continue;
                 String username = UserUtils.callUsernameGetter(user);
                 if (username != null && !username.isEmpty()) usernames.add(username);
             }
         } catch (Throwable t) {
-            ModuleLog.line("(IE|Mention) resolveMentions exception: " + t);
+            ModuleLog.line("(InstaEclipse | Mention) resolveMentions exception: " + t);
         }
         return usernames;
     }
@@ -358,11 +364,11 @@ public class StoryMentionHook {
                 !className.startsWith("com.facebook.") &&
                 !className.startsWith("X.")) return null;
 
-        if (className.equals("com.instagram.feed.media.Media")) return obj;
+        if (IgModels.isMediaClass(className)) return obj;
 
         Class<?> cls = obj.getClass();
         while (cls != null && cls != Object.class) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+            for (Field f : cls.getDeclaredFields()) {
                 Class<?> ft = f.getType();
                 if (ft.isPrimitive() || ft.isArray()) continue;
                 f.setAccessible(true);
@@ -371,7 +377,7 @@ public class StoryMentionHook {
                 if (val == null) continue;
 
                 String vn = val.getClass().getName();
-                if (vn.equals("com.instagram.feed.media.Media")) return val;
+                if (IgModels.isMediaClass(vn)) return val;
                 if (vn.startsWith("com.instagram.") || vn.startsWith("com.facebook.") || vn.startsWith("X.")) {
                     Object found = findMediaInGraph(val, depth + 1, visited);
                     if (found != null) return found;
@@ -419,7 +425,7 @@ public class StoryMentionHook {
                                     .setPackage(ctx.getPackageName())
                                     .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
                         } catch (Throwable t) {
-                            ModuleLog.line("(IE|Mention) open profile: " + t);
+                            ModuleLog.line("(InstaEclipse | Mention) open profile: " + t);
                         }
                         return true;
                     });
@@ -441,7 +447,7 @@ public class StoryMentionHook {
                 }
                 dlg.show();
             } catch (Throwable t) {
-                ModuleLog.line("(IE|Mention) ❌ showMentionsDialog: " + t);
+                ModuleLog.line("(InstaEclipse | Mention) ❌ showMentionsDialog: " + t);
             }
         });
     }
@@ -452,7 +458,7 @@ public class StoryMentionHook {
         if (obj == null) return null;
         Class<?> cls = obj.getClass();
         while (cls != null && cls != Object.class) {
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(cls)) {
+            for (Field f : cls.getDeclaredFields()) {
                 if (Context.class.isAssignableFrom(f.getType())) {
                     f.setAccessible(true);
                     try {

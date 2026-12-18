@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">إيقاف</string>
+    <string name="ig_minutes">%1$d د</string>
+    <string name="ig_focus_schedule">جدول التركيز</string>
+    <string name="ig_focus_schedule_desc">تعمل الرسائل فقط في هذه الأوقات. لا يمكنك تغييره أثناء عمله.</string>
+    <string name="ig_focus_schedule_until">الرسائل فقط حتى %1$s</string>
+    <string name="ig_focus_schedule_from">من</string>
+    <string name="ig_focus_schedule_to">إلى</string>
+    <string name="ig_focus_schedule_invalid">اختر يومًا واحدًا على الأقل ووقتين مختلفين</string>
+    <string name="ig_reels_limit">حد الريلز</string>
+    <string name="ig_reels_break">مدة الاستراحة</string>
+    <string name="ig_reels_break_title">حان وقت الاستراحة</string>
+    <string name="ig_reels_break_message">وصلت إلى حد الريلز. تُفتح الريلز من جديد بعد %1$s.</string>
+    <string name="ig_reels_break_back">تُفتح الريلز من جديد بعد %1$s</string>
+    <string name="ig_export_media_missing">تعذّر حفظ هذا الملف</string>
+    <string name="ig_export_media_partly">حُفظ %1$d ملف، وتعذّر حفظ %2$d</string>
+    <string name="ig_reels_limit_by_count">حد بالعدد</string>
+    <string name="ig_reels_limit_by_time">حد بالوقت</string>
+    <string name="ig_reels_limit_count_label">عدد الريلز</string>
+    <string name="ig_reels_limit_time_label">وقت المشاهدة</string>
+    <string name="ig_minutes_unit">دقائق</string>
+    <string name="ig_edge_to_edge">ملء الشاشة حتى الحواف (أعد تشغيل إنستغرام)</string>
+</resources>

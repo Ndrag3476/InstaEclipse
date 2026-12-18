@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.extras;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
@@ -11,8 +12,8 @@ import java.util.List;
 import java.util.function.Predicate;
 
 import ps.reso.instaeclipse.utils.core.DexKitCache;
+import ps.reso.instaeclipse.utils.core.StringTables;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * DexKit lookups shared by the "Extras" hooks: resolve once, cache the result per IG version,
@@ -38,19 +39,34 @@ final class ExtrasLookup {
             m = finder.find();
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | Extras): " + key + " lookup failed: " + t);
+            ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.lookupFailed();
+            return null; // not remembered: the next start looks again
         }
         if (m != null) {
             DexKitCache.saveMethod(key, m);
         } else {
-            DexKitCache.saveString(key, "missing");
+            DexKitCache.saveMissing(key);
             ModuleLog.line("(InstaEclipse | Extras): " + key + " not found in this Instagram version");
         }
         return m;
     }
 
-    /** Methods whose body references every given string. */
+    /**
+     * Methods whose body references every given string - inline (older builds) or through a
+     * 457-style shared string table ({@link StringTables#findMethodUsingStrings}).
+     */
     static List<MethodData> byStrings(DexKitBridge bridge, String... strings) {
-        return DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create().usingStrings(strings)));
+        List<MethodData> direct = StringTables.withoutTables(
+                DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create().usingStrings(strings))));
+        if (direct.isEmpty()) return StringTables.findMethodUsingStrings(bridge, null, strings);
+        if (strings.length != 1) return direct;
+        // 457 keeps some inline copies of a string and routes others through the shared table
+        // (e.g. "account_switcher_max_limit_reached": inline in a lambda, via the table in the
+        // add-account click handler), so append the table users after the direct ones.
+        java.util.Map<String, MethodData> all = new java.util.LinkedHashMap<>();
+        for (MethodData m : direct) all.put(m.getDescriptor(), m);
+        for (MethodData m : StringTables.findTableUsers(bridge, strings[0])) all.putIfAbsent(m.getDescriptor(), m);
+        return new java.util.ArrayList<>(all.values());
     }
 
     /** First method invoked by {@code owner} that is static and satisfies {@code test}. */

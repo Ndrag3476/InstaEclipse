@@ -39,10 +39,6 @@ public final class CompanionBridge {
     // Official Instagram signing identity; never enroll a host by package name alone.
     // hasSigningCertificate also validates its signing-history descendants (APK v3 rotation).
     private static final String HOST_SIGNER_SHA256 = "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305";
-    // SHA-256 of OUR no-root patcher's bundled signing key. A build we patched is re-signed with
-    // this key, so trusting it directly is rotation-proof (it never depends on Instagram's own
-    // certificate, which changes on key rotation) and spares the user a manual "trust" step.
-    private static final String PATCHER_SIGNER_SHA256 = "c081890cf2a1adf13e56d7b50a4f3d8edb35b7c46d6ccc732dd997b7e433be1d";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final ThreadPoolExecutor IPC = new ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(16), new ThreadPoolExecutor.AbortPolicy());
@@ -51,130 +47,46 @@ public final class CompanionBridge {
     public interface Callback { void onResult(String error); }
     private interface Writer { void write(Parcel parcel); }
 
-    /** Name alone never enrolls a host. This intentionally excludes companion and clone packages. */
+    /**
+     * Name alone never enrolls a host: official Instagram must carry its signer, and a clone must
+     * carry the signer the user approved in the companion ({@link CloneTrust}).
+     */
     public static boolean isTrustedHost(Context context, String packageName) {
-        if (context == null || !BrokerPayload.HOST.equals(packageName)) return false;
+        if (context == null || packageName == null) return false;
+        if (!BrokerPayload.HOST.equals(packageName)) return CloneTrust.isTrusted(context, packageName);
+        // Re-signed com.instagram.android (LSPatch, unclone builds) can't carry Meta's signer;
+        // the user can pin its key in the companion exactly like a clone's.
+        return isOfficialHostSigner(context) || CloneTrust.isTrusted(context, packageName);
+    }
+
+    /** True when the installed com.instagram.android carries Meta's signing certificate. */
+    public static boolean isOfficialHostSigner(Context context) {
+        if (context == null) return false;
         try {
             byte[] expected = new byte[32];
             if (HOST_SIGNER_SHA256.length() != 64) return false;
             for (int i = 0; i < expected.length; i++)
                 expected[i] = (byte) Integer.parseInt(HOST_SIGNER_SHA256.substring(i * 2, i * 2 + 2), 16);
-            if (context.getPackageManager().hasSigningCertificate(packageName, expected, PackageManager.CERT_INPUT_SHA256))
-                return true;
-            // Trust a build re-signed with our own patcher key (what the no-root patcher produces),
-            // regardless of which original cert its sigbypass reports — so a patched Instagram works
-            // without the user approving it, and it keeps working across Instagram key rotations.
-            byte[] patcher = hex(PATCHER_SIGNER_SHA256);
-            if (patcher != null && context.getPackageManager()
-                    .hasSigningCertificate(packageName, patcher, PackageManager.CERT_INPUT_SHA256))
-                return true;
-            if (lspatchOriginalSigner(context, packageName, expected)) return true;
-            return userTrusted(context, packageName);
+            return context.getPackageManager().hasSigningCertificate(BrokerPayload.HOST, expected, PackageManager.CERT_INPUT_SHA256);
         } catch (RuntimeException ignored) { return false; }
-    }
-
-    // ---- Trusted by the user (#299) ----
-    // An Instagram not signed by Instagram (a modified or re-signed build) is refused above. The
-    // user can trust the exact signing key of the copy installed now, from the companion app's
-    // home screen. Only that key is accepted: a differently signed Instagram is refused again.
-    private static final String TRUST_PREFS = "ie_trusted_hosts";
-    private static final String TRUST_KEY = "signers";
-
-    /** True when the package's signer is one the user chose to trust in the companion app. */
-    public static boolean userTrusted(Context context, String packageName) {
-        if (context == null || !BrokerPayload.HOST.equals(packageName)) return false;
-        try {
-            java.util.Set<String> trusted = context.getSharedPreferences(TRUST_PREFS, Context.MODE_PRIVATE)
-                    .getStringSet(TRUST_KEY, java.util.Collections.emptySet());
-            PackageManager pm = context.getPackageManager();
-            for (String hex : trusted) {
-                byte[] sha = hex(hex);
-                if (sha != null && pm.hasSigningCertificate(packageName, sha, PackageManager.CERT_INPUT_SHA256)) return true;
-            }
-        } catch (RuntimeException ignored) { }
-        return false;
-    }
-
-    /** SHA-256 (hex) of the key the installed package is signed with now; null if unknown or several. */
-    public static String currentSigner(Context context, String packageName) {
-        try {
-            android.content.pm.PackageInfo info = context.getPackageManager()
-                    .getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES);
-            android.content.pm.SigningInfo signing = info.signingInfo;
-            if (signing == null) return null;
-            android.content.pm.Signature[] signers = signing.getApkContentsSigners();
-            if (signers == null || signers.length != 1) return null;
-            byte[] sha = java.security.MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray());
-            StringBuilder sb = new StringBuilder(64);
-            for (byte b : sha) sb.append(String.format(java.util.Locale.ROOT, "%02x", b));
-            return sb.toString();
-        } catch (Exception ignored) { return null; }
-    }
-
-    /** Trust (or stop trusting) the key the installed Instagram is signed with now. */
-    public static boolean setUserTrusted(Context context, boolean trust) {
-        String signer = currentSigner(context, BrokerPayload.HOST);
-        if (signer == null) return false;
-        android.content.SharedPreferences prefs = context.getSharedPreferences(TRUST_PREFS, Context.MODE_PRIVATE);
-        java.util.Set<String> next = new java.util.HashSet<>(prefs.getStringSet(TRUST_KEY, java.util.Collections.emptySet()));
-        if (trust) next.add(signer); else next.remove(signer);
-        return prefs.edit().putStringSet(TRUST_KEY, next).commit();
-    }
-
-    private static byte[] hex(String s) {
-        if (s == null || s.length() != 64 || !s.matches("[0-9a-f]+")) return null;
-        byte[] out = new byte[32];
-        for (int i = 0; i < 32; i++) out[i] = (byte) Integer.parseInt(s.substring(i * 2, i * 2 + 2), 16);
-        return out;
-    }
-
-    /** Patched Instagram (sourceDir + install time) -> whether its recorded signer matched. */
-    private static volatile String lspatchCheckedFor;
-    private static volatile boolean lspatchTrusted;
-
-    /**
-     * LSPatch re-signs the app it patches with its own key and records the original signer in
-     * assets/lspatch/config.json ("originalSignature", the certificate in hex). Without root that
-     * is how Instagram arrives, so its recorded signer is checked against the same pinned hash.
-     */
-    private static boolean lspatchOriginalSigner(Context context, String packageName, byte[] expected) {
-        try {
-            android.content.pm.PackageInfo info = context.getPackageManager().getPackageInfo(packageName, 0);
-            String key = info.applicationInfo.sourceDir + "@" + info.lastUpdateTime;
-            if (key.equals(lspatchCheckedFor)) return lspatchTrusted;
-            boolean trusted = false;
-            try (java.util.zip.ZipFile apk = new java.util.zip.ZipFile(info.applicationInfo.sourceDir)) {
-                java.util.zip.ZipEntry entry = apk.getEntry("assets/lspatch/config.json");
-                if (entry != null && entry.getSize() > 0 && entry.getSize() < 64 * 1024) {
-                    byte[] raw;
-                    try (java.io.InputStream in = apk.getInputStream(entry)) { raw = in.readAllBytes(); }
-                    String cert = new org.json.JSONObject(new String(raw, java.nio.charset.StandardCharsets.UTF_8))
-                            .optString("originalSignature", "");
-                    if (!cert.isEmpty() && cert.length() % 2 == 0 && cert.matches("[0-9a-fA-F]+")) {
-                        byte[] der = new byte[cert.length() / 2];
-                        for (int i = 0; i < der.length; i++)
-                            der[i] = (byte) Integer.parseInt(cert.substring(i * 2, i * 2 + 2), 16);
-                        trusted = java.security.MessageDigest.isEqual(expected,
-                                java.security.MessageDigest.getInstance("SHA-256").digest(der));
-                    }
-                }
-            }
-            lspatchTrusted = trusted;
-            lspatchCheckedFor = key;
-            return trusted;
-        } catch (Exception ignored) { return false; }
     }
 
     /** Called only inside a Binder transaction with Binder.getCallingUid(), never a claimed extra. */
     public static boolean isTrustedCaller(Context context, int uid) {
-        if (uid == Process.myUid()) return true;
+        return uid == Process.myUid() || trustedCallerPackage(context, uid) != null;
+    }
+
+    /** The trusted Instagram/clone package behind a Binder caller UID, or null. */
+    public static String trustedCallerPackage(Context context, int uid) {
         try {
             PackageManager pm = context.getPackageManager();
             String[] packages = pm.getPackagesForUid(uid);
-            return packages != null && packages.length == 1 && BrokerPayload.HOST.equals(packages[0])
-                    && pm.getApplicationInfo(BrokerPayload.HOST, 0).uid == uid
-                    && isTrustedHost(context, BrokerPayload.HOST);
-        } catch (Exception ignored) { return false; }
+            if (packages == null || packages.length != 1) return null;
+            String pkg = packages[0];
+            return ps.reso.instaeclipse.utils.core.CommonUtils.SUPPORTED_PACKAGES.contains(pkg)
+                    && pm.getApplicationInfo(pkg, 0).uid == uid
+                    && isTrustedHost(context, pkg) ? pkg : null;
+        } catch (Exception ignored) { return null; }
     }
 
     public static void download(Context context, DownloadRequest request, Callback callback) {
@@ -277,10 +189,7 @@ public final class CompanionBridge {
         final Writer writer;
         final Callback callback;
         final AtomicBoolean complete = new AtomicBoolean();
-        final Runnable timeout = () -> {
-            ps.reso.instaeclipse.utils.log.ModuleLog.line("(IE|Companion) connection timed out after 10 s (app frozen or starting slowly)");
-            finish(null, "Companion connection timed out");
-        };
+        final Runnable timeout = () -> finish(null, "Companion connection timed out");
         boolean bound;
         int expectedUid;
         Operation(Context context, int code, Writer writer, Callback callback) {
@@ -289,25 +198,13 @@ public final class CompanionBridge {
         }
         void start() {
             if (code == ACTIVITY && !visible(activity(caller))) { finish(null, "Open this action from the current screen"); return; }
+            if (!CompanionTrust.isGenuine(app)) { finish(null, "Companion connection unavailable"); return; }
             MAIN.postDelayed(timeout, 10_000);
             try {
                 expectedUid = app.getPackageManager().getApplicationInfo(BuildConfig.APPLICATION_ID, 0).uid;
-            } catch (Exception missing) {
-                // Instagram can't see the app: not installed for this user (Dual Messenger, Secure
-                // Folder, work profile) or hidden from it.
-                unreachable("not installed for this Instagram (Dual Messenger / Secure Folder / work profile?) " + missing);
-                return;
-            }
-            try {
                 bound = app.bindService(new Intent().setClassName(BuildConfig.APPLICATION_ID, SERVICE), this, Context.BIND_AUTO_CREATE);
-                // Refused by the system: the app is asleep or not allowed to start from another app
-                // (Samsung sleeping / deep sleeping apps, Xiaomi autostart, battery restrictions).
-                if (!bound) unreachable("start refused by the system (sleeping app / autostart / battery limits)");
-            } catch (Exception error) { unreachable("bind failed: " + error); }
-        }
-        void unreachable(String why) {
-            ps.reso.instaeclipse.utils.log.ModuleLog.line("(IE|Companion) connection unavailable: " + why);
-            finish(null, "Companion connection unavailable");
+                if (!bound) finish(null, "Companion connection unavailable");
+            } catch (Exception error) { finish(null, "Companion connection unavailable"); }
         }
         @Override public void onServiceConnected(ComponentName name, IBinder binder) {
             if (complete.get()) return;
@@ -331,8 +228,7 @@ public final class CompanionBridge {
                 finish(token, null);
             } catch (SecurityException denied) {
                 if (token != null) token.cancel();
-                // #299: a modified Instagram is refused until the user trusts it in the app.
-                finish(null, "Companion request denied. Open the InstaEclipse app to trust this Instagram");
+                finish(null, "Companion request denied");
             } catch (Exception failure) {
                 if (token != null) token.cancel();
                 finish(null, "Companion request failed");
@@ -361,6 +257,6 @@ public final class CompanionBridge {
         }
         @Override public void onServiceDisconnected(ComponentName name) { finish(null, "Companion disconnected"); }
         @Override public void onBindingDied(ComponentName name) { finish(null, "Companion connection closed"); }
-        @Override public void onNullBinding(ComponentName name) { unreachable("the app returned no connection (outdated or disabled service?)"); }
+        @Override public void onNullBinding(ComponentName name) { finish(null, "Companion connection unavailable"); }
     }
 }

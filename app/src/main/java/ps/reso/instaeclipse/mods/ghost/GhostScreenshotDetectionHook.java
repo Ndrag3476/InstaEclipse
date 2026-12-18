@@ -1,4 +1,5 @@
 package ps.reso.instaeclipse.mods.ghost;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindClass;
@@ -12,14 +13,13 @@ import org.luckypray.dexkit.result.MethodData;
 import java.lang.reflect.Method;
 import java.util.List;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.Xposed.Module;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 public class GhostScreenshotDetectionHook {
 
@@ -42,19 +42,20 @@ public class GhostScreenshotDetectionHook {
         }
 
         try {
-            // class referencing "ScreenshotNotificationManager"
+            // Step 1: Find class referencing "ScreenshotNotificationManager"
             List<ClassData> classes = DexKitQueryCache.findClass(bridge, FindClass.create()
                     .matcher(ClassMatcher.create().usingStrings("ScreenshotNotificationManager")));
 
             if (classes.isEmpty()) {
                 ModuleLog.line("(InstaEclipse | ScreenshotBlock): ❌ No class found containing 'ScreenshotNotificationManager'");
+                FeatureStatusTracker.setMissing("GhostScreenshot");
                 return;
             }
 
             for (ClassData classData : classes) {
                 String className = classData.getName();
 
-                // methods of that class
+                // Step 2: Find all methods in that class
                 List<MethodData> methods = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                         .matcher(MethodMatcher.create().declaredClass(className)));
 
@@ -62,7 +63,7 @@ public class GhostScreenshotDetectionHook {
                     ClassDataList paramTypes = method.getParamTypes();
                     String returnType = String.valueOf(method.getReturnType());
 
-                    // void method(long)
+                    // Match: void method(long)
                     if (returnType.contains("void") &&
                             paramTypes.size() == 1 &&
                             String.valueOf(paramTypes.get(0)).contains("long")) {
@@ -79,10 +80,12 @@ public class GhostScreenshotDetectionHook {
 
                         } catch (Throwable e) {
                             ModuleLog.line("(InstaEclipse | ScreenshotBlock): ❌ Hook error: " + e.getMessage());
+                            FeatureStatusTracker.setBroken("GhostScreenshot", String.valueOf(e));
                         }
                     }
                 }
             }
+            FeatureStatusTracker.setMissing("GhostScreenshot");
 
         } catch (Throwable e) {
             ModuleLog.line("(InstaEclipse | ScreenshotBlock): ❌ Exception: " + e.getMessage());

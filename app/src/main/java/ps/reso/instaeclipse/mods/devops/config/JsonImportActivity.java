@@ -1,6 +1,5 @@
 package ps.reso.instaeclipse.mods.devops.config;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
@@ -8,7 +7,6 @@ import android.os.Bundle;
 import android.widget.Toast;
 
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
 import ps.reso.instaeclipse.R;
@@ -21,6 +19,9 @@ public class JsonImportActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Recreated while the picker is open: its result is delivered to this instance; a second
+        // chooser on top would make the user pick twice.
+        if (savedInstanceState != null) return;
         Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
         intent.setType("application/json");
         intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -32,6 +33,11 @@ public class JsonImportActivity extends Activity {
         if (requestCode == PICK_JSON_FILE) {
             if (resultCode == RESULT_OK && data != null) {
                 Uri uri = data.getData();
+                if (uri == null) {
+                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(this, getString(R.string.json_cancelled), Toast.LENGTH_SHORT).show();
+                    finish();
+                    return;
+                }
                 try (InputStream inputStream = getContentResolver().openInputStream(uri)) {
                     String json = ps.reso.instaeclipse.utils.ipc.BrokerPayload.readConfig(inputStream);
                     if (json.startsWith("{") && json.endsWith("}")) {
@@ -70,9 +76,8 @@ public class JsonImportActivity extends Activity {
         finish();
     }
 
-    @SuppressLint("NewApi")
     private String readStream(InputStream inputStream) {
-        Scanner scanner = new Scanner(inputStream, StandardCharsets.UTF_8).useDelimiter("\\A");
+        Scanner scanner = new Scanner(inputStream, "UTF-8").useDelimiter("\\A");
         return scanner.hasNext() ? scanner.next() : "";
     }
 }

@@ -1,4 +1,8 @@
 package ps.reso.instaeclipse.mods.misc;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
+
+import ps.reso.instaeclipse.utils.core.IgModels;
+import ps.reso.instaeclipse.utils.core.DexKitCache;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -36,8 +40,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.mods.ui.UIHookManager;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
@@ -45,7 +49,6 @@ import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 import ps.reso.instaeclipse.utils.users.UserUtils;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Search inside the comments sheet (#230).
@@ -54,7 +57,7 @@ import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
  *   "select_comment_screen_pin_comment_tap" (X.054n on 452, X.0BCO on 451). Its static UI-state
  *   builder (the static method taking the VM class among its params and returning an object)
  *   is re-run on every update; after it we collect the rows that carry a User (author) and the
- *   comment text (longest String field) — i.e. every comment loaded so far.
+ *   comment text (longest String field) - i.e. every comment loaded so far.
  * - Sheet fragment = class whose onViewCreated uses "Failed to ingest comments close signal"
  *   (X.0Ivg on 452, X.0RtS on 451); a small "Search comments" pill is added there.
  * - The pill opens a dialog: type to filter by author or text; tap a result to copy it.
@@ -62,12 +65,11 @@ import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
  */
 public class CommentSearchHook {
 
-    private static final String TAG = "(IE|CommentSearch) ";
-    private static final String USER = "com.instagram.user.model.User";
+    private static final String TAG = "(InstaEclipse | CommentSearch) ";
     /** {username, text, comment id, parent comment id ("" = top level), likes, reply count, created (s), media id};
      *  the post caption row has no ids (its user = the post author) */
     private static volatile List<String[]> latest = new ArrayList<>();
-    /** The latest comment UI-state object and the comments-sheet fragment — walked at export time to
+    /** The latest comment UI-state object and the comments-sheet fragment - walked at export time to
      *  find the post's Media object (so the post's own photos/videos can be saved with the comments). */
     private static volatile Object lastState;
     private static java.lang.ref.WeakReference<Object> lastFragment = new java.lang.ref.WeakReference<>(null);
@@ -76,6 +78,13 @@ public class CommentSearchHook {
     private static Method commentSerializer, jsonWriterMethod;
     private static Class<?> jsonFactory;
     private static final Map<Object, String[]> ROW_CACHE = Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    /** Comment rows by comment id. Since 459 the list's row models no longer hold the Comment they were
+     *  made from (only its id), so each Comment is noted when Instagram turns it into a row. */
+    private static final Map<String, String[]> BY_ID = Collections.synchronizedMap(new LinkedHashMap<>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, String[]> e) { return size() > 5000; }
+    });
+    private static final java.util.regex.Pattern NUMERIC = java.util.regex.Pattern.compile("[0-9_:.-]+");
     /** the open comments sheet (its list is scrolled by "Load all") */
     private static java.lang.ref.WeakReference<View> sheet = new java.lang.ref.WeakReference<>(null);
     private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -87,44 +96,88 @@ public class CommentSearchHook {
 
     public void install(DexKitBridge bridge, ClassLoader cl) {
         try {
-            Class<?> vm = null;
-            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                    .usingStrings("select_comment_screen_pin_comment_tap")))) {
-                vm = cl.loadClass(md.getClassName());
-                break;
-            }
-            if (vm == null) { ModuleLog.line(TAG + "❌ view-model not found"); return; }
-            int builders = 0;
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(vm)) {
-                if (!Modifier.isStatic(m.getModifiers()) || m.getReturnType().isPrimitive()
-                        || m.getReturnType() == void.class || m.getParameterCount() < 10) continue;
-                boolean takesVm = false;
-                for (Class<?> p : m.getParameterTypes()) if (p == vm) takesVm = true;
-                if (!takesVm) continue;
-                XposedBridge.hookMethod(m, new XC_MethodHook() {
-                    @Override
-                    protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                        if (!FeatureFlags.commentSearch || param.getResult() == null) return;
-                        List<String[]> rows = collect(param.getResult());
-                        if (!rows.isEmpty()) { latest = rows; lastState = param.getResult(); }
+            List<Method> buildersList = DexKitCache.methods("CommentSearch.builders", cl, () -> {
+                List<Method> out = new ArrayList<>();
+                try {
+                    Class<?> foundVm = null;
+                    for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                            .usingStrings("select_comment_screen_pin_comment_tap")))) {
+                        foundVm = cl.loadClass(md.getClassName());
+                        break;
                     }
-                });
-                builders++;
+                    if (foundVm == null) return out;
+                    DexKitCache.saveString("CommentSearch.vmClass", foundVm.getName());
+                    for (Method m : foundVm.getDeclaredMethods()) {
+                        if (!Modifier.isStatic(m.getModifiers()) || m.getReturnType().isPrimitive()
+                                || m.getReturnType() == void.class || m.getParameterCount() < 10) continue;
+                        boolean takesVm = false;
+                        for (Class<?> p : m.getParameterTypes()) if (p == foundVm) takesVm = true;
+                        if (takesVm) out.add(m);
+                    }
+                } catch (Throwable t) {
+                    ModuleLog.line(TAG + "⚠️ builders: " + t);
+                    FeatureStatusTracker.lookupFailed();
+                }
+                return out;
+            });
+            Class<?> vm = null;
+            String vmName = DexKitCache.loadString("CommentSearch.vmClass");
+            if (vmName != null) {
+                try { vm = cl.loadClass(vmName); } catch (Throwable ignored) {}
+            } else if (!buildersList.isEmpty()) {
+                vm = buildersList.get(0).getDeclaringClass();
+                DexKitCache.saveString("CommentSearch.vmClass", vm.getName());
+            }
+            if (vm == null) { ModuleLog.line(TAG + "❌ view-model not found"); FeatureStatusTracker.setMissing("CommentSearch"); return; }
+            int builders = 0;
+            for (Method m : buildersList) {
+                try {
+                    XposedBridge.hookMethod(m, new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                            if (!FeatureFlags.commentSearch || param.getResult() == null) return;
+                            List<String[]> rows = collect(param.getResult());
+                            if (!rows.isEmpty()) { latest = rows; lastState = param.getResult(); }
+                        }
+                    });
+                    builders++;
+                } catch (Throwable ignored) {}
             }
             try {
-                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                        .usingStrings("parent_comment_id", "child_comment_count").returnType("void").paramCount(2)))) {
-                    Method m = md.getMethodInstance(cl);
-                    if (Modifier.isStatic(m.getModifiers())) { commentSerializer = m; break; }
-                }
-                if (commentSerializer != null) {
+                List<Method> serializers = DexKitCache.methods("CommentSearch.serializer", cl, () -> {
+                    List<Method> out = new ArrayList<>();
+                    try {
+                        for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                                .usingStrings("parent_comment_id", "child_comment_count").returnType("void").paramCount(2)))) {
+                            Method m = md.getMethodInstance(cl);
+                            if (Modifier.isStatic(m.getModifiers())) { out.add(m); break; }
+                        }
+                    } catch (Throwable t) {
+                        ModuleLog.line(TAG + "⚠️ serializer: " + t);
+                    }
+                    return out;
+                });
+                if (!serializers.isEmpty()) {
+                    commentSerializer = serializers.get(0);
                     Class<?> gen = commentSerializer.getParameterTypes()[0];
-                    for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                            .paramTypes("java.io.Writer").returnType(gen.getName())))) {
-                        Method m = md.getMethodInstance(cl);
-                        if (Modifier.isStatic(m.getModifiers())) continue;
-                        try { m.getDeclaringClass().getConstructor(); jsonWriterMethod = m; jsonFactory = m.getDeclaringClass(); break; }
-                        catch (NoSuchMethodException ignored) {}
+                    List<Method> writers = DexKitCache.methods("CommentSearch.writer", cl, () -> {
+                        List<Method> out = new ArrayList<>();
+                        try {
+                            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                                    .paramTypes("java.io.Writer").returnType(gen.getName())))) {
+                                Method m = md.getMethodInstance(cl);
+                                if (Modifier.isStatic(m.getModifiers())) continue;
+                                try { m.getDeclaringClass().getConstructor(); out.add(m); break; }
+                                catch (NoSuchMethodException ignored) {}
+                            }
+                        } catch (Throwable t) {
+                            ModuleLog.line(TAG + "⚠️ json writer: " + t);
+                        }
+                        return out;
+                    });
+                    if (!writers.isEmpty()) {
+                        jsonWriterMethod = writers.get(0);
+                        jsonFactory = jsonWriterMethod.getDeclaringClass();
                     }
                     commentSerializer.setAccessible(true);
                 }
@@ -132,12 +185,26 @@ public class CommentSearchHook {
             } catch (Throwable t) {
                 ModuleLog.line(TAG + "⚠️ comment json: " + t);
             }
-            int frags = 0;
-            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
-                    .usingStrings("Failed to ingest comments close signal")))) {
-                Class<?> frag = cl.loadClass(md.getClassName());
+            int mappers = hookRowMapper(bridge, cl);
+            List<Method> fragmentMethods = DexKitCache.methods("CommentSearch.fragmentOvc", cl, () -> {
+                List<Method> out = new ArrayList<>();
                 try {
-                    Method ovc = frag.getDeclaredMethod("onViewCreated", View.class, android.os.Bundle.class);
+                    for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                            .usingStrings("Failed to ingest comments close signal")))) {
+                        Class<?> frag = cl.loadClass(md.getClassName());
+                        try {
+                            out.add(frag.getDeclaredMethod("onViewCreated", View.class, android.os.Bundle.class));
+                        } catch (NoSuchMethodException ignored) {}
+                        break;
+                    }
+                } catch (Throwable t) {
+                    ModuleLog.line(TAG + "⚠️ fragment: " + t);
+                }
+                return out;
+            });
+            int frags = 0;
+            for (Method ovc : fragmentMethods) {
+                try {
                     XposedBridge.hookMethod(ovc, new XC_MethodHook() {
                         @Override
                         protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
@@ -146,14 +213,66 @@ public class CommentSearchHook {
                         }
                     });
                     frags++;
-                    break;
-                } catch (NoSuchMethodException ignored) {}
+                } catch (Throwable ignored) {}
             }
-            ModuleLog.line(TAG + "✅ vm " + vm.getName() + " builders=" + builders + " fragments=" + frags);
+            ModuleLog.line(TAG + "✅ vm " + vm.getName() + " builders=" + builders + " rowMappers=" + mappers + " fragments=" + frags);
             if (builders > 0 && frags > 0) FeatureStatusTracker.setHooked("CommentSearch");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
         }
+    }
+
+    /** 459+: note every Comment that Instagram turns into a list row (static row (session, comment, parent, ...)). */
+    private static int hookRowMapper(DexKitBridge bridge, ClassLoader cl) {
+        if (commentSerializer == null) return 0;
+        Class<?> comment = commentSerializer.getParameterTypes()[1];
+        int n = 0;
+        for (Method m : DexKitCache.methods("CommentSearch.rowMapper", cl, () -> {
+            List<Method> out = new ArrayList<>();
+            try {
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                        .usingStrings("commentId=", " parentCommentId=", "photo_comment_child_missing_overlay_info")))) {
+                    Method c = md.getMethodInstance(cl);
+                    if (Modifier.isStatic(c.getModifiers()) && java.util.Arrays.asList(c.getParameterTypes()).contains(comment)) out.add(c);
+                }
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "⚠️ row mapper: " + t);
+            }
+            return out;
+        })) {
+            try {
+                int at = java.util.Arrays.asList(m.getParameterTypes()).indexOf(comment);
+                XposedBridge.hookMethod(m, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        if (!FeatureFlags.commentSearch || param.args[at] == null) return;
+                        String u = authorOf(param.args[at]);
+                        String[] row = u != null ? commentRow(param.args[at], u) : null;
+                        if (row != null) BY_ID.put(row[2], row);
+                    }
+                });
+                n++;
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "⚠️ row mapper hook: " + t);
+            }
+        }
+        return n;
+    }
+
+    /** The commenter's username, from the Comment's user fields. */
+    private static String authorOf(Object comment) {
+        String name = null;
+        for (Class<?> k = comment.getClass(); k != null && k != Object.class; k = k.getSuperclass())
+            for (Field f : k.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) || !IgModels.isUserClass(f.getType().getName())) continue;
+                try {
+                    f.setAccessible(true);
+                    Object v = f.get(comment);
+                    String u = v != null ? UserUtils.callUsernameGetter(v) : null;
+                    if (u != null) name = u;
+                } catch (Throwable ignored) {}
+            }
+        return name;
     }
 
     /** Every (author, text) row reachable from the UI state, in order, de-duplicated. */
@@ -175,16 +294,19 @@ public class CommentSearchHook {
             if (!n.startsWith("X.") && !n.startsWith("com.instagram.")) continue;
             Object user = null;
             String text = null;
+            List<String> ids = new ArrayList<>();
             for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                for (Field f : k.getDeclaredFields()) {
                     if (Modifier.isStatic(f.getModifiers())) continue;
                     try {
                         f.setAccessible(true);
                         Object v = f.get(o);
                         if (v == null) continue;
-                        if (f.getType().getName().equals(USER)) user = v;
+                        if (IgModels.isUserClass(f.getType().getName())) user = v;
                         else if (v instanceof String s) {
-                            if (!s.startsWith("http") && !TOKEN.matcher(s).matches()
+                            // an id is longer than most comments: it must not win as "the longest text"
+                            if (NUMERIC.matcher(s).matches()) ids.add(s);
+                            else if (!s.startsWith("http") && !TOKEN.matcher(s).matches()
                                     && (text == null || s.length() > text.length())) text = s;
                         } else if (d < 4 && !f.getType().isPrimitive() && !(v instanceof Number) && !(v instanceof Boolean)) {
                             q.add(new Object[]{v, d + 1});
@@ -198,7 +320,9 @@ public class CommentSearchHook {
                 String[] row = u != null ? commentRow(o, u) : null;
                 if (row != null) { out.put(row[2], row); continue; } // by comment id (newer state wins)
             }
-            if (text != null && !text.isEmpty() && !text.matches("[0-9_:.-]+")) {
+            String[] noted = ids.isEmpty() ? null : CommentRows.forIds(BY_ID, ids, UserUtils.callUsernameGetter(user));
+            if (noted != null) { out.put(noted[2], noted); continue; }
+            if (text != null && !text.isEmpty()) {
                 String u = UserUtils.callUsernameGetter(user);
                 if (u == null || text.equals(u)) continue;
                 out.putIfAbsent(u + "\u0000" + text, new String[]{u, text, "", "", "", "", "", "", "", ""});
@@ -415,7 +539,7 @@ public class CommentSearchHook {
         ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams)
                 src.getClass().getConstructor(int.class, int.class).newInstance(w, w);
         for (Class<?> k = src.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-            for (java.lang.reflect.Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+            for (java.lang.reflect.Field f : k.getDeclaredFields()) {
                 if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || !f.getType().isPrimitive()) continue;
                 try { f.setAccessible(true); f.set(lp, f.get(src)); } catch (Throwable ignored) {}
             }
@@ -855,7 +979,7 @@ public class CommentSearchHook {
                                     ? "<video class=media controls preload=none src=\"" + name + "\" onerror=\"this.remove()\"></video>"
                                     : "<img class=media loading=lazy src=\"" + name + "\" onerror=\"this.remove()\">");
                         }
-                        ModuleLog.line(TAG + "post media: " + pi + " item(s) for " + mediaId);
+                        ModuleLog.line(TAG + "post media: " + pi + " item(s) for " + ps.reso.instaeclipse.utils.log.LogRedact.id(mediaId));
                     } catch (Throwable t) { ModuleLog.line(TAG + "post media failed: " + t); }
                 }
                 Map<String, List<String[]>> kids = new java.util.HashMap<>();
@@ -892,7 +1016,7 @@ public class CommentSearchHook {
                  .append(".replies{margin:6px 0 0 50px;border-left:2px solid var(--line);padding-left:10px}")
                  .append(".replies .c{margin-top:6px;padding:10px 12px;border-radius:14px}.replies .av{width:28px;height:28px;font-size:12px}")
                  .append("details>summary{cursor:pointer;color:var(--sub);font-size:13px;font-weight:600;margin:6px 0 0 50px;list-style:none}")
-                 .append("details>summary::before{content:'— ';}mark{background:var(--mark);color:inherit;border-radius:3px}")
+                 .append("details>summary::before{content:'· ';}mark{background:var(--mark);color:inherit;border-radius:3px}")
                  .append(".foot{color:var(--sub);font-size:12px;text-align:center;margin:20px 0 8px}.hide{display:none!important}")
                  .append(".media{display:block;margin-top:8px;max-width:min(260px,100%);max-height:320px;border-radius:12px;border:1px solid var(--line)}")
                  .append(".postmedia{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.postmedia .media{margin-top:0;max-width:min(200px,46%)}")
@@ -941,7 +1065,7 @@ public class CommentSearchHook {
 
                 // Preferred path: hand the HTML + comment media to the companion service, which saves
                 // everything into <SAF folder>/comments/<folder>/ and inlines the media as base64 data
-                // URIs — so GIF/image comments are kept on device and never expire.
+                // URIs - so GIF/image comments are kept on device and never expire.
                 String saf = FeatureFlags.downloaderCustomUri;
                 boolean delegated = false;
                 if (saf != null && !saf.isEmpty()) {
@@ -963,11 +1087,11 @@ public class CommentSearchHook {
                         }
                         ps.reso.instaeclipse.utils.ipc.CompanionBridge.downloadLegacy(ctx, it, error -> {
                             if (error != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
-                                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, error, android.widget.Toast.LENGTH_LONG).show());
+                                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, error, Toast.LENGTH_LONG).show());
                         });
                         delegated = true;
                         ModuleLog.line(TAG + "delegated comment export (" + cCount + " comments, "
-                                + media.size() + " media) to companion service: " + folder);
+                                + media.size() + " media) to companion service");
                     } catch (Throwable t) {
                         ModuleLog.line(TAG + "comment export delegate failed, writing locally: " + t);
                     }
@@ -981,7 +1105,7 @@ public class CommentSearchHook {
                     try (java.io.OutputStream out = ps.reso.instaeclipse.mods.media.FeedVideoDownloadHook.openCommentsExport(ctx, file)) {
                         out.write(html.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                     }
-                    ModuleLog.line(TAG + "exported " + cCount + " comments to " + file);
+                    ModuleLog.line(TAG + "exported " + cCount + " comments");
                     MAIN.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_comment_export_done, cCount, file), Toast.LENGTH_LONG).show());
                 }
             } catch (Throwable t) {
@@ -1081,19 +1205,19 @@ public class CommentSearchHook {
                             List<String> urls;
                             try { urls = ps.reso.instaeclipse.mods.media.FeedVideoDownloadHook.extractAllUrlsFromMedia(ctx, o); }
                             catch (Throwable ex) { urls = null; }
-                            ModuleLog.line(TAG + "post media candidate " + o.getClass().getName() + " id=" + s + " urls=" + (urls == null ? 0 : urls.size()));
+                            ModuleLog.line(TAG + "post media candidate " + o.getClass().getName() + " id=" + ps.reso.instaeclipse.utils.log.LogRedact.id(s) + " urls=" + (urls == null ? 0 : urls.size()));
                             if (urls != null && !urls.isEmpty()) return urls;
                         }
                     }
                 }
                 for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-                    for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                    for (Field f : k.getDeclaredFields()) {
                         if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || f.getType() == String.class) continue;
                         try { f.setAccessible(true); Object v = f.get(o); if (v != null) q.add(v); } catch (Throwable ignored) {}
                     }
             } catch (Throwable ignored) {}
         }
-        ModuleLog.line(TAG + "walkForMedia: " + seen.size() + " nodes, " + candidates + " id-bearing, no match for " + mediaId);
+        ModuleLog.line(TAG + "walkForMedia: " + seen.size() + " nodes, " + candidates + " id-bearing, no match for " + ps.reso.instaeclipse.utils.log.LogRedact.id(mediaId));
         return new ArrayList<>();
     }
 
@@ -1134,7 +1258,8 @@ public class CommentSearchHook {
         // Reels open comments in a half-height sheet; at that size the list can't scroll far
         // enough for Instagram to fetch more pages. Drag the sheet open to full height first.
         if (root != null && expandSheet(root)) {
-            MAIN.postDelayed(() -> startLoadAll(progress, done), 700);
+            loading = () -> startLoadAll(progress, done); // kept in "loading" so stopLoading() cancels it too
+            MAIN.postDelayed(loading, 700);
             return;
         }
         startLoadAll(progress, done);
@@ -1195,11 +1320,17 @@ public class CommentSearchHook {
         final long started = System.currentTimeMillis();
         final long[] lastChange = {started};
         final int[] lastCount = {latest.size()};
+        // Safe pacing: each expand/scroll step waits a random 0.7–1.6 s (3–6 s every 8 steps).
+        // Tapping "load all" again or closing the sheet still cancels via stopLoading().
+        final ps.reso.instaeclipse.utils.pacing.SafePacer pacer =
+                ps.reso.instaeclipse.utils.pacing.SafePacer.create(ps.reso.instaeclipse.utils.feature.FeatureFlags.safePacing);
+        final long maxRunMs = pacer.isEnabled() ? 10 * 60_000 : 5 * 60_000;
+        final int[] step = {0};
         loading = new Runnable() {
             @Override
             public void run() {
                 if (loading != this) return;
-                if (!list.isAttachedToWindow() || System.currentTimeMillis() - started > 5 * 60_000) {
+                if (!list.isAttachedToWindow() || System.currentTimeMillis() - started > maxRunMs) {
                     loading = null;
                     done.run();
                     return;
@@ -1223,8 +1354,11 @@ public class CommentSearchHook {
                     done.run();
                     return;
                 }
-                MAIN.postDelayed(this, rv ? ps.reso.instaeclipse.utils.core.Pace.between(300, 600, 1100)
-                        : ps.reso.instaeclipse.utils.core.Pace.between(450, 800, 1300));
+                long base = rv ? 300 : 450;
+                long delay = Math.max(base, pacer.delayBefore(++step[0]));
+                // the extra paced wait is not "idle": don't let a long pause end loading early
+                lastChange[0] += delay - base;
+                MAIN.postDelayed(this, delay);
             }
         };
         MAIN.post(loading);
@@ -1292,7 +1426,7 @@ public class CommentSearchHook {
                     }
                     boolean ok = cur != null && cur.isClickable()
                             && p.performAction(target, android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK, null);
-                    logA11y("click '" + t + "' via " + (target == id ? "itself" : "parent " + target) + " -> " + ok);
+                    logA11y("click via " + (target == id ? "itself" : "parent " + target) + " -> " + ok);
                     if (ok) clicked++;
                 }
                 for (int i = 0; i < n.getChildCount(); i++) q.add((int) (((long) childIdMethod.invoke(n, i)) >> 32));

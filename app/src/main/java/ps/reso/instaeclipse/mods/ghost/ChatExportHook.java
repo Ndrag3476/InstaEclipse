@@ -1,4 +1,7 @@
 package ps.reso.instaeclipse.mods.ghost;
+import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
+
+import ps.reso.instaeclipse.utils.core.IgModels;
 
 import android.app.Activity;
 import android.graphics.Color;
@@ -46,8 +49,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
-import ps.reso.instaeclipse.xposedcompat.XC_MethodHook;
-import ps.reso.instaeclipse.xposedcompat.XposedBridge;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
@@ -56,35 +59,36 @@ import ps.reso.instaeclipse.utils.ghost.ThreadNames;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 import ps.reso.instaeclipse.utils.users.UserUtils;
-import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 /**
  * Export a DM chat to an HTML file (#225): header button in the open chat.
  *
- * - Message store = class using "getUnseenMessageCount directMessage is null" (X.01eV on 452,
- *   X.04r2 on 451); instances remembered from its ctor. Its synchronized (boolean) -> ArrayList
- *   returns the loaded messages (confirmed + pending, sorted).
- * - Each message serialized with IG's own JSON serializer (static void (generator, message) using
- *   "timestamp_in_micro" + "client_context") into a StringWriter-backed generator from the factory's
- *   (Writer) -> generator method, then read as JSON: text, user_id, timestamp, item_type. No
- *   obfuscated field names.
+ * - Thread message store = class using "getUnseenMessageCount directMessage is null" (X.01eV on
+ *   452, X.04r2 on 451); instances are remembered from its constructor. Its synchronized
+ *   (boolean) -> ArrayList method returns the loaded messages (confirmed + pending, sorted).
+ * - Each message is serialized with IG's own JSON serializer (static void (generator, message)
+ *   method using "timestamp_in_micro" + "client_context") into a StringWriter-backed generator
+ *   from the factory's (Writer) -> generator method, then read as JSON: text, user_id, timestamp,
+ *   item_type. No obfuscated field names.
  * - Sender names: Users reachable from the store (participants) by id → username.
- * Only already-loaded messages are exported — Jump to first message first for a full chat.
+ * Only messages already loaded are exported - use Jump to first message first for a full chat.
  */
 public class ChatExportHook {
 
-    private static final String TAG = "(IE|ChatExport) ";
+    private static final String TAG = "(InstaEclipse | ChatExport) ";
     private static final String BTN_TAG = "ie_chat_export_btn";
-    private static final String USER = "com.instagram.user.model.User";
     private static final String SESSION = "com.instagram.common.session.UserSession";
     /** the viewer's user id, found next to the participants (set by {@link #participants}) */
     static volatile String selfId;
     private static final Map<Object, Boolean> STORES = Collections.synchronizedMap(new WeakHashMap<>());
+    /** Most recently constructed store - on 457 the open thread is a Compose host whose
+     *  thread id resolvers (tracker/intent/snapshot) all come up empty, while its store
+     *  is constructed right at thread open. */
+    private static volatile Object lastStore;
     private static Method messagesMethod, serializer, factoryWriterMethod;
+    /** True when {@link #messagesMethod} is the static (store)->List helper of newer builds. */
+    private static volatile boolean messagesStatic;
     private static Class<?> factoryClass;
-    /** true when {@link #messagesMethod} is the 455+ static (store)->List helper rather than the
-     *  legacy instance (boolean)->ArrayList accessor; controls how it is invoked. */
-    private static boolean messagesStatic;
 
     public void install(DexKitBridge bridge, ClassLoader cl) {
         try {
@@ -94,30 +98,28 @@ public class ChatExportHook {
                 store = cl.loadClass(md.getClassName());
                 break;
             }
-            if (store == null) { ModuleLog.line(TAG + "❌ message store not found"); return; }
-            // 452 and earlier: the thread store exposes a (boolean sort) -> ArrayList accessor that
-            // returns the loaded messages (confirmed + pending, optionally sorted). Preferred path.
-            for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(store)) {
+            if (store == null) { ModuleLog.line(TAG + "❌ message store not found"); FeatureStatusTracker.setMissing("ChatExport"); return; }
+            for (Method m : store.getDeclaredMethods()) {
                 Class<?>[] p = m.getParameterTypes();
-                if (p.length == 1 && p[0] == boolean.class && m.getReturnType() == java.util.ArrayList.class) { messagesMethod = m; messagesStatic = false; }
+                if (p.length == 1 && p[0] == boolean.class && m.getReturnType() == java.util.ArrayList.class) messagesMethod = m;
             }
             // 455+: that (boolean)->ArrayList accessor was inlined away (its body now lives inside
             // the store's internal "rebuild sorted message list" method), so nothing matches above
             // and messages=false. Fall back to the store's static get-messages helper: a static
             // (store) -> List that returns the thread's confirmed messages. Resolved by shape only
-            // (static, declared on the store, one param of the store type, returns List) — this is
+            // (static, declared on the store, one param of the store type, returns List) - this is
             // unique on both 452 (X.04Km#A06) and 455 (X.02Sp#A06), never anchored on an obf name.
             if (messagesMethod == null) {
-                for (Method m : ps.reso.instaeclipse.utils.core.SafeReflect.methods(store)) {
+                for (Method m : store.getDeclaredMethods()) {
                     if (!Modifier.isStatic(m.getModifiers()) || m.getDeclaringClass() != store) continue;
                     Class<?>[] p = m.getParameterTypes();
                     if (p.length == 1 && p[0] == store && m.getReturnType() == List.class) { messagesMethod = m; messagesStatic = true; break; }
                 }
             }
-            for (Constructor<?> c : ps.reso.instaeclipse.utils.core.SafeReflect.constructors(store)) {
+            for (Constructor<?> c : store.getDeclaredConstructors()) {
                 XposedBridge.hookMethod(c, new XC_MethodHook() {
                     @Override
-                    protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method); STORES.put(param.thisObject, Boolean.TRUE); }
+                    protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method); STORES.put(param.thisObject, Boolean.TRUE); lastStore = param.thisObject; }
                 });
             }
             for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
@@ -143,17 +145,10 @@ public class ChatExportHook {
             ModuleLog.line(TAG + "✅ store " + store.getName() + " messages=" + (messagesMethod != null)
                     + " serializer=" + (serializer != null) + " factory=" + (factoryClass != null ? factoryClass.getName() : "none"));
             if (messagesMethod != null && serializer != null && factoryClass != null) FeatureStatusTracker.setHooked("ChatExport");
+            else FeatureStatusTracker.setBroken("ChatExport", "only a part of it was found in this Instagram version");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
         }
-    }
-
-    /** Invokes the resolved messages accessor regardless of which build it came from: the legacy
-     *  instance {@code (boolean)->ArrayList} on 452, or the 455+ static {@code (store)->List}
-     *  fallback. Returns the thread's loaded messages, or null. */
-    private static List<?> invokeMessages(Object store) throws Exception {
-        Object r = messagesStatic ? messagesMethod.invoke(null, store) : messagesMethod.invoke(store, true);
-        return (List<?>) r;
     }
 
     /** Adds "Export chat" to the module's thread header menu. */
@@ -187,7 +182,7 @@ public class ChatExportHook {
         if (tracked == null) try { tracked = UnsentThreadButtonHook.openThread.get(); } catch (Throwable ignored) {}
         final String threadId = tracked;
         Object store = findStore(threadId);
-        ModuleLog.line(TAG + "export thread=" + threadId + " store=" + (store != null));
+        ModuleLog.line(TAG + "export thread=" + ps.reso.instaeclipse.utils.log.LogRedact.id(threadId) + " store=" + (store != null));
         if (store == null || messagesMethod == null) {
             ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_chat_export_none), Toast.LENGTH_SHORT).show();
             return;
@@ -218,9 +213,9 @@ public class ChatExportHook {
                 String folder = "chat_" + safe + "_" + stamp;   // the export's own folder
                 String file = folder + ".html";
 
-                // media manifest: row index -> {name, kind}, plus parallel url/name/mime lists for
-                // the companion service (IG's process can't write the user's SAF folder, so it
-                // fetches + saves these).
+                // media manifest (no in-process download - Instagram's process can't write to the
+                // user's SAF folder, so the companion service fetches + saves these): row index ->
+                // {name, kind}, plus parallel url/name/mime lists handed to the service.
                 Map<Integer, String[]> media = new HashMap<>();
                 List<String> mUrls = new ArrayList<>(), mNames = new ArrayList<>(), mMimes = new ArrayList<>();
                 if (withMedia) {
@@ -279,10 +274,10 @@ public class ChatExportHook {
                         .append(ps.reso.instaeclipse.utils.core.ExportBrand.htmlFooter()).append("</div></body></html>");
 
                 final int count = n;
-                // Preferred path: hand the HTML + media list to the companion DownloadSaveService,
-                // which owns the SAF folder (IG's process can't write there; a local write lands in
-                // Download/, hidden from file managers). It writes into <SAF folder>/chats/<folder>/
-                // and shows its own notification.
+                // Preferred path: hand the HTML + media list to the companion app's DownloadSaveService,
+                // which owns the user's SAF folder (Instagram's own process can't write there, so a
+                // local write would land in Download/ and be hidden from file managers). The service
+                // writes everything into <SAF folder>/chats/<folder>/ and shows its own notification.
                 String saf = FeatureFlags.downloaderCustomUri;
                 boolean delegated = false;
                 if (saf != null && !saf.isEmpty()) {
@@ -303,20 +298,21 @@ public class ChatExportHook {
                         }
                         ps.reso.instaeclipse.utils.ipc.CompanionBridge.downloadLegacy(a, it, error -> {
                             if (error != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
-                                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, error, android.widget.Toast.LENGTH_LONG).show());
+                                    android.widget.Toast.makeText(a, error, android.widget.Toast.LENGTH_LONG).show());
                         });
                         delegated = true;
                         ModuleLog.line(TAG + "delegated export (" + count + " msgs, " + mUrls.size()
-                                + " media) to companion service: " + folder);
+                                + " media) to companion service");
                     } catch (Throwable t) {
                         ModuleLog.line(TAG + "delegate failed, writing locally: " + t);
                     }
                 }
 
                 if (!delegated) {
-                    // No SAF folder set: write in-process via MediaStore (lands in Download/…,
-                    // reachable only via the gallery or a PC, but saved).
+                    // No SAF folder set: write in-process via MediaStore (lands in Download/… and is
+                    // only reachable via the gallery or a PC, but at least the data is saved).
                     int saved = 0;
+                    List<String> missing = new ArrayList<>();
                     for (int i = 0; i < mUrls.size(); i++) {
                         File tmp = null;
                         try {
@@ -332,20 +328,24 @@ public class ChatExportHook {
                                     while ((rd = in.read(buf)) != -1) mout.write(buf, 0, rd);
                                 }
                                 saved++;
-                            }
-                        } catch (Throwable ignored) {
+                            } else missing.add(mNames.get(i));
+                        } catch (Throwable failed) {
+                            missing.add(mNames.get(i));
                         } finally {
                             //noinspection ResultOfMethodCallIgnored
                             if (tmp != null) tmp.delete();
                         }
                     }
                     try (OutputStream out = ps.reso.instaeclipse.mods.media.FeedVideoDownloadHook.openChatExportFile(a, folder, file, "text/html")) {
-                        out.write(html.toString().getBytes(StandardCharsets.UTF_8));
+                        out.write(ps.reso.instaeclipse.utils.text.ExportMedia.markMissing(html.toString(), missing,
+                                I18n.t(a, R.string.ig_export_media_missing)).getBytes(StandardCharsets.UTF_8));
                     }
-                    final int fsaved = saved;
-                    ModuleLog.line(TAG + "exported locally " + count + " messages, " + fsaved + " media to " + folder);
+                    final int fsaved = saved, lost = missing.size();
+                    ModuleLog.line(TAG + "exported locally " + count + " messages, " + fsaved + " media, " + lost + " missing");
                     new Handler(Looper.getMainLooper()).post(() -> {
-                        if (fsaved > 0)
+                        if (lost > 0)
+                            ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_export_media_partly, fsaved, lost), Toast.LENGTH_LONG).show();
+                        else if (fsaved > 0)
                             ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_chat_export_done_media, count, fsaved, folder), Toast.LENGTH_LONG).show();
                         else
                             ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_chat_export_done, count, file), Toast.LENGTH_LONG).show();
@@ -858,24 +858,18 @@ public class ChatExportHook {
 
     private static void addFields(ArrayDeque<Object[]> q, Object o, int depth) {
         for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-            for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+            for (Field f : k.getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                 try { f.setAccessible(true); q.add(new Object[]{f.get(o), depth}); } catch (Throwable ignored) {}
             }
     }
 
-    static JSONObject toJson(Object message) {
-        try {
-            if (!serializer.getParameterTypes()[1].isInstance(message)) return null;
-            StringWriter sw = new StringWriter();
-            Object factory = factoryClass.getConstructor().newInstance();
-            Object gen = factoryWriterMethod.invoke(factory, sw);
-            serializer.invoke(null, gen, message);
-            if (gen instanceof java.io.Flushable f) f.flush();
-            return new JSONObject(sw.toString());
-        } catch (Throwable t) {
-            return null;
-        }
+    /** Invokes the resolved messages accessor regardless of which build it came from: the legacy
+     *  instance {@code (boolean)->ArrayList} on 452, or the 455+ static {@code (store)->List}
+     *  fallback. Returns the thread's loaded messages, or null. */
+    private static List<?> invokeMessages(Object store) throws Exception {
+        Object r = messagesStatic ? messagesMethod.invoke(null, store) : messagesMethod.invoke(store, true);
+        return (List<?>) r;
     }
 
     /** The store's loaded messages as IG's own JSON (oldest first), or null when the store or the
@@ -896,10 +890,28 @@ public class ChatExportHook {
         }
     }
 
+    static JSONObject toJson(Object message) {
+        try {
+            if (!serializer.getParameterTypes()[1].isInstance(message)) return null;
+            StringWriter sw = new StringWriter();
+            Object factory = factoryClass.getConstructor().newInstance();
+            Object gen = factoryWriterMethod.invoke(factory, sw);
+            serializer.invoke(null, gen, message);
+            if (gen instanceof java.io.Flushable f) f.flush();
+            return new JSONObject(sw.toString());
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     /** The live store for exactly this thread (its graph holds the thread id). Never guesses: stores of
      *  other chats (inbox prefetch) stay alive too, so without a confirmed match nothing is exported. */
     static Object findStore(String threadId) {
-        if (threadId == null) return null;
+        if (threadId == null) {
+            Object s = lastStore;
+            if (s != null) ModuleLog.line(TAG + "store fallback: last constructed store (threadId unresolved)");
+            return s;
+        }
         Object[] all;
         synchronized (STORES) { all = STORES.keySet().toArray(); }
         for (Object s : all) if (s != null && graphHasString(s, threadId)) return s;
@@ -920,7 +932,7 @@ public class ChatExportHook {
             String n = o.getClass().getName();
             if (!n.startsWith("X.") && !n.startsWith("com.instagram.")) continue;
             for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                for (Field f : k.getDeclaredFields()) {
                     if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
                     try { f.setAccessible(true); q.add(new Object[]{f.get(o), d + 1}); } catch (Throwable ignored) {}
                 }
@@ -963,7 +975,7 @@ public class ChatExportHook {
                 try { selfId = (String) o.getClass().getMethod("getUserId").invoke(o); } catch (Throwable ignored) {}
                 continue;
             }
-            if (o.getClass().getName().equals(USER)) {
+            if (IgModels.isUserClass(o.getClass().getName())) {
                 String u = UserUtils.callUsernameGetter(o);
                 String id = userId(o);
                 if (u != null && id != null) out.put(id, u);
@@ -973,7 +985,7 @@ public class ChatExportHook {
             String n = o.getClass().getName();
             if (!n.startsWith("X.") && !n.startsWith("com.instagram.")) continue;
             for (Class<?> k = o.getClass(); k != null && k != Object.class; k = k.getSuperclass())
-                for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(k)) {
+                for (Field f : k.getDeclaredFields()) {
                     if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || f.getType() == String.class) continue;
                     try { f.setAccessible(true); q.add(new Object[]{f.get(o), d + 1}); } catch (Throwable ignored) {}
                 }
@@ -983,7 +995,7 @@ public class ChatExportHook {
 
     /** The User's id: its only non-static final String field (A06 on 452). */
     private static String userId(Object user) {
-        for (Field f : ps.reso.instaeclipse.utils.core.SafeReflect.fields(user.getClass())) {
+        for (Field f : user.getClass().getDeclaredFields()) {
             if (f.getType() != String.class || Modifier.isStatic(f.getModifiers()) || !Modifier.isFinal(f.getModifiers())) continue;
             try { f.setAccessible(true); Object v = f.get(user); if (v instanceof String s && s.matches("\\d+")) return s; } catch (Throwable ignored) {}
         }

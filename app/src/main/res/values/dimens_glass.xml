@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Glass UI dimensions, translated from InstaEclipse_New_UI.html prototype.
+     Every value below is a prototype value (radii, KPI/feat-card heights, icon
+     sizes, segmented/search heights, chip padding, sheet radius). Code reads
+     them via R.dimen.* / getDimensionPixelSize; never duplicate them as literals. -->
+<resources>
+    <!-- Radii -->
+    <dimen name="glass_card_radius">28dp</dimen>
+    <dimen name="glass_group_radius">26dp</dimen>
+    <dimen name="glass_row_icon_corner_radius">11dp</dimen>
+    <dimen name="glass_chip_corner_radius">24dp</dimen>
+    <dimen name="glass_segmented_thumb_inset">5dp</dimen>
+
+    <!-- Card heights -->
+    <dimen name="glass_feat_card_min_height">146dp</dimen>
+    <dimen name="glass_kpi_gap">8dp</dimen>
+    <!-- Prototype .kpis gap is 12px; the 8dp above is the KPI card's inner
+         horizontal padding (16dp = gap * 2), so the grid gap is its own token. -->
+    <!-- v4: Launch + Get APK row above the KPI panel - both pills share this
+         height (the secondary row's 56dp pills in fragment_home.xml). -->
+
+    <!-- Icons -->
+    <dimen name="glass_row_icon_size">36dp</dimen>
+    <dimen name="glass_row_icon_glyph_size">19dp</dimen>
+    <dimen name="glass_row_icon_padding">7dp</dimen>
+    <dimen name="glass_tile_icon_size">30dp</dimen>
+    <dimen name="glass_sticker_width">152dp</dimen>
+    <dimen name="glass_sticker_height">106dp</dimen>
+    <!-- Height the sticker is drawn at inside a grid tile (fitCenter keeps its aspect). -->
+    <dimen name="glass_tile_scene_view_height">45dp</dimen>
+    <dimen name="glass_tile_scene_margin_top">6dp</dimen>
+    <dimen name="glass_list_icon_size">52dp</dimen>
+
+    <!-- Controls -->
+    <dimen name="glass_segmented_height">48dp</dimen>
+    <dimen name="glass_search_min_height">52dp</dimen>
+    <dimen name="glass_chip_min_height">48dp</dimen>
+    <dimen name="glass_chip_padding_horizontal">15dp</dimen>
+    <dimen name="glass_chip_padding_vertical">9dp</dimen>
+    <dimen name="glass_switch_min_touch_height">48dp</dimen>
+    <dimen name="glass_segmented_elevation">2dp</dimen>
+
+    <!-- KPI panel inner spacing (prototype .kpi padding / gaps). v4: tightened
+         so label + number + delta + link fit the compact panel at the
+         default font scale; at larger font scales the panel grows (it is
+         WRAP_CONTENT) instead of clipping. -->
+    <!-- Prototype .kpi-label info glyph (16px) + its 5px gap to the label. -->
+    <dimen name="glass_fab_entrance_offset">18dp</dimen>
+
+    <!-- v4 nav dock (GlassNavPill): theme-action cell, badge, solid finish. -->
+    <dimen name="glass_nav_dot_size">5dp</dimen>
+    <dimen name="glass_nav_dot_bottom_offset">6dp</dimen>
+    <dimen name="glass_nav_sep_height">30dp</dimen>
+    <dimen name="glass_nav_badge_min_size">20dp</dimen>
+    <dimen name="glass_nav_badge_text_size">11.5sp</dimen>
+    <dimen name="glass_nav_badge_padding_horizontal">5dp</dimen>
+    <dimen name="glass_nav_badge_right_offset">11dp</dimen>
+    <dimen name="glass_nav_badge_top_offset">2dp</dimen>
+    <dimen name="glass_nav_theme_icon_size">22dp</dimen>
+    <dimen name="glass_nav_label_text_size">12sp</dimen>
+    <!-- Features grid tile title: two 20sp lines (glass_feat_title_text_size)
+         reserved so wrapped titles keep the tile geometry. -->
+    <dimen name="glass_feat_title_min_height">48dp</dimen>
+
+    <!-- v4 KPI panel, COMPACT (confirmed two-tiles picture, then "decrease
+         the size of the box"): tight padding and slightly smaller type so
+         the WRAP_CONTENT panel hugs its texts - label + number + (delta
+         chip) + link line and nothing more, no empty space below. The
+         shared glass_kpi_* tokens above keep the prototype values. -->
+
+    <!-- Sheet inner spacing (prototype .sheet padding / gaps) -->
+
+    <!-- Text sizes (prototype px at 1x density, expressed as sp) -->
+    <!-- v4: smallest size the version number may shrink to when auto-fitting. -->
+    <dimen name="glass_chip_text_size">14.5sp</dimen>
+    <!-- Prototype .view-toggle: 48px buttons + 4px padding = 56px track;
+         capsule radius is half the track height (the 24px chip radius
+         leaves a flat on the top/bottom edges). -->
+    <dimen name="glass_view_toggle_corner_radius">28dp</dimen>
+    <!-- Prototype .row / .feat-list .row flex gaps: 13px / 16px. -->
+    <dimen name="glass_row_gap">13dp</dimen>
+    <dimen name="glass_feat_list_row_gap">16dp</dimen>
+    <!-- Prototype .row-sub margin-top 1px; .feat-list .row-sub 3px. -->
+    <dimen name="glass_row_sub_margin_top">1dp</dimen>
+    <dimen name="glass_feat_list_sub_margin_top">3dp</dimen>
+    <!-- Prototype .feat-card .card-desc margin-top: 6px. -->
+    <dimen name="glass_feat_desc_margin_top">4dp</dimen>
+    <!-- Prototype .segmented button text: 16px. -->
+    <dimen name="glass_segmented_text_size">16sp</dimen>
+    <!-- Prototype .segmented margin-bottom: 14px (segment -> KPI gap). -->
+    <!-- Prototype .row: title 16px/550, sub 13.5px, padding 15px 16px. -->
+    <dimen name="glass_row_title_text_size">16sp</dimen>
+    <dimen name="glass_row_sub_text_size">13.5sp</dimen>
+    <dimen name="glass_row_padding_vertical">12dp</dimen>
+    <dimen name="glass_row_padding_horizontal">16dp</dimen>
+    <!-- Prototype .feat-list .row: title 19px/600, sub 15px, padding 21px 18px,
+         52px icon (glass_list_icon_size), divider left 86px right 18px. -->
+    <dimen name="glass_feat_list_title_text_size">19sp</dimen>
+    <dimen name="glass_feat_list_sub_text_size">15sp</dimen>
+    <dimen name="glass_feat_list_row_padding_vertical">21dp</dimen>
+    <dimen name="glass_feat_list_row_padding_horizontal">18dp</dimen>
+    <dimen name="glass_feat_list_icon_padding">16dp</dimen>
+    <dimen name="glass_feat_list_icon_corner_radius">16dp</dimen>
+    <!-- Prototype .feat-card: title 20px/600, desc 15px, padding 24px 14px 22px,
+         grid gap 14px. Tile height tokens below are reduced ~30% from the
+         prototype (owner: tiles were too tall); fonts are unchanged. -->
+    <dimen name="glass_feat_title_text_size">20sp</dimen>
+    <dimen name="glass_feat_desc_text_size">15sp</dimen>
+    <dimen name="glass_feat_desc_min_height">40dp</dimen>
+    <dimen name="glass_feat_card_padding_top">14dp</dimen>
+    <dimen name="glass_feat_card_padding_side">14dp</dimen>
+    <dimen name="glass_feat_card_padding_bottom">12dp</dimen>
+    <dimen name="glass_feat_tile_margin">7dp</dimen>
+    <!-- Prototype .sheet .action (Done): 17px/600, ~58px tall. -->
+    <!-- Prototype .sheet side/bottom inset: 12px. -->
+    <!-- Prototype .row chevron 18px; .feat-list chevron 21px. -->
+    <dimen name="glass_row_chev_size">18dp</dimen>
+    <dimen name="glass_feat_list_chev_size">21dp</dimen>
+    <!-- Prototype dividers: .row left 61px (16px when the row has no icon);
+         .feat-list left 86px, right 18px (18px when the row has no icon). -->
+    <dimen name="glass_divider_inset">61dp</dimen>
+    <dimen name="glass_divider_inset_plain">16dp</dimen>
+    <dimen name="glass_divider_inset_feat_list">86dp</dimen>
+    <dimen name="glass_divider_inset_feat_list_end">18dp</dimen>
+    <dimen name="glass_divider_inset_feat_list_plain">18dp</dimen>
+    <!-- Prototype .view-toggle padding: 4px. -->
+    <dimen name="glass_view_toggle_padding">4dp</dimen>
+    <!-- Prototype .group-label: 13px/600, letter-spacing .13em. -->
+    <dimen name="glass_header_text_size">13sp</dimen>
+    <!-- Prototype .group-label margins: 2px sides, 14px below; main-menu
+         labels 16px top on the first, 30px below; sub-menu labels 6px first,
+         32px below (plain .group-label rule). -->
+    <dimen name="glass_header_padding_side">2dp</dimen>
+    <dimen name="glass_header_padding_bottom">14dp</dimen>
+    <dimen name="glass_header_padding_top_first">16dp</dimen>
+    <dimen name="glass_header_padding_top">30dp</dimen>
+    <dimen name="glass_header_padding_top_sub_first">6dp</dimen>
+    <dimen name="glass_header_padding_top_sub">32dp</dimen>
+    <!-- Prototype .faq-q: question 16px/600; .faq-a p: answer 15px. -->
+    <dimen name="glass_faq_question_text_size">16sp</dimen>
+    <dimen name="glass_faq_answer_text_size">15sp</dimen>
+
+    <!-- v6 Glass dashboard (friend design): flat palette-driven cards.
+         Radii / text sizes / gaps for fragment_home_glass_v6.xml.
+         Colours are NOT here - they resolve from the active palette
+         variant via GlassDashboardTheme. -->
+    <dimen name="glass_v6_card_radius">28dp</dimen>
+    <dimen name="glass_v6_card_padding">20dp</dimen>
+    <!-- Paired patch/updates cards in one row: one shared min-height floor
+         for both tiles (HomeFragment then equalizes both minimums to the
+         taller card's measured height, so the pair always matches). -->
+    <dimen name="glass_v6_pair_card_min_height">148dp</dimen>
+    <dimen name="glass_v6_section_gap">12dp</dimen>
+    <dimen name="glass_v6_space_1">1dp</dimen>
+    <dimen name="glass_v6_space_2">2dp</dimen>
+    <dimen name="glass_v6_space_4">4dp</dimen>
+    <dimen name="glass_v6_space_8">8dp</dimen>
+    <dimen name="glass_v6_space_16">16dp</dimen>
+    <dimen name="glass_v6_title_text_size">28sp</dimen>
+    <dimen name="glass_v6_version_major_text_size">64sp</dimen>
+    <dimen name="glass_v6_version_meta_text_size">14sp</dimen>
+    <dimen name="glass_v6_ig_label_text_size">16sp</dimen>
+    <dimen name="glass_v6_pill_text_size">16sp</dimen>
+    <dimen name="glass_v6_pill_padding_h">18dp</dimen>
+    <dimen name="glass_v6_pill_padding_v">10dp</dimen>
+    <dimen name="glass_v6_action_pill_height">56dp</dimen>
+    <dimen name="glass_v6_privacy_label_text_size">15sp</dimen>
+    <dimen name="glass_v6_updates_title_text_size">20sp</dimen>
+    <dimen name="glass_v6_updates_version_text_size">16sp</dimen>
+    <dimen name="glass_v6_toggle_circle_size">64dp</dimen>
+    <dimen name="glass_v6_toggle_icon_padding">18dp</dimen>
+    <dimen name="glass_v6_toggle_label_text_size">13sp</dimen>
+    <dimen name="glass_v6_progress_height">8dp</dimen>
+    <dimen name="glass_v6_progress_radius">4dp</dimen>
+    <!-- v7: Glass header logo tile, same size as Material's home_header_tile. -->
+    <dimen name="glass_v6_header_tile_size">46dp</dimen>
+    <dimen name="glass_v6_header_tile_radius">14dp</dimen>
+    <!-- 48dp: the avatar is a tap target (opens the account menu). -->
+    <dimen name="glass_v6_header_avatar_size">48dp</dimen>
+    <dimen name="glass_v6_header_version_text_size">12sp</dimen>
+    <dimen name="glass_v7_header_glyph_size">24dp</dimen>
+    <dimen name="glass_v7_header_tile_gap">12dp</dimen>
+    <!-- v8: "How to use" guide card restored to the Glass dashboard
+         (search-icon circle + hold-down instruction, as in old Glass). -->
+    <dimen name="glass_v8_guide_icon_size">48dp</dimen>
+    <dimen name="glass_v8_guide_icon_padding">13dp</dimen>
+    <dimen name="glass_v8_guide_title_text_size">17sp</dimen>
+    <dimen name="glass_v8_guide_text_gap">14dp</dimen>
+</resources>

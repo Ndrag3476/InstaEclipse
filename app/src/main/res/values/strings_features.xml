@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Features tab: search + per-category counts -->
-    <string name="feat_search_hint">Search features</string>
     <string name="feat_search_no_results">No matching features</string>
+    <string name="feat_search_empty_body">Try another keyword or check the spelling.</string>
+    <string name="feat_status_on">On</string>
+    <string name="feat_download_notifications_title">Allow download notifications?</string>
+    <string name="feat_download_notifications_body">Android requires notification permission so download progress can be shown. You can still manage downloads without allowing notifications.</string>
+    <string name="feat_download_notifications_denied">Notification permission not granted; download setting was not changed.</string>
     <string name="feat_count_on">%1$d on</string>
     <string name="feat_count_off">Off</string>
+    <string name="restore_confirm_title">Restore settings?</string>
+    <string name="restore_confirm_message">Replace your current settings with %1$d values from the backup? This cannot be undone.</string>
+    <string name="restore_locked_skipped">%1$d locked setting(s) will be skipped.</string>
+    <string name="restore_save_failed">Couldn\'t save the restored settings. Nothing was sent to Instagram.</string>
 </resources>

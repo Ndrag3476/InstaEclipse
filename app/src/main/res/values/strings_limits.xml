@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">Off</string>
+    <string name="ig_minutes">%1$d min</string>
+    <string name="ig_focus_schedule">Focus schedule</string>
+    <string name="ig_focus_schedule_desc">Only messages work at these times. You can\'t change it while it runs.</string>
+    <string name="ig_focus_schedule_until">Only messages until %1$s</string>
+    <string name="ig_focus_schedule_from">From</string>
+    <string name="ig_focus_schedule_to">To</string>
+    <string name="ig_focus_schedule_invalid">Pick at least one day and two different times</string>
+    <string name="ig_reels_limit">Reels limit</string>
+    <string name="ig_reels_break">Break length</string>
+    <string name="ig_reels_break_title">Time for a break</string>
+    <string name="ig_reels_break_message">You reached your Reels limit. Reels open again in %1$s.</string>
+    <string name="ig_reels_break_back">Reels open again in %1$s</string>
+    <string name="ig_export_media_missing">This file could not be saved</string>
+    <string name="ig_export_media_partly">%1$d files saved, %2$d could not be saved</string>
+    <string name="ig_reels_limit_by_count">Limit by number</string>
+    <string name="ig_reels_limit_by_time">Limit by time</string>
+    <string name="ig_reels_limit_count_label">Number of Reels</string>
+    <string name="ig_reels_limit_time_label">Watch time</string>
+    <string name="ig_minutes_unit">minutes</string>
+    <string name="ig_edge_to_edge">Edge to edge (restart Instagram)</string>
+</resources>

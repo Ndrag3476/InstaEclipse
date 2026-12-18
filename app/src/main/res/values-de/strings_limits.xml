@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_off">Aus</string>
+    <string name="ig_minutes">%1$d Min.</string>
+    <string name="ig_focus_schedule">Fokus-Zeitplan</string>
+    <string name="ig_focus_schedule_desc">Zu diesen Zeiten gehen nur Nachrichten. Solange er läuft, kannst du ihn nicht ändern.</string>
+    <string name="ig_focus_schedule_until">Nur Nachrichten bis %1$s</string>
+    <string name="ig_focus_schedule_from">Von</string>
+    <string name="ig_focus_schedule_to">Bis</string>
+    <string name="ig_focus_schedule_invalid">Wähle mindestens einen Tag und zwei verschiedene Uhrzeiten</string>
+    <string name="ig_reels_limit">Reels-Limit</string>
+    <string name="ig_reels_break">Länge der Pause</string>
+    <string name="ig_reels_break_title">Zeit für eine Pause</string>
+    <string name="ig_reels_break_message">Du hast dein Reels-Limit erreicht. Reels öffnen sich wieder in %1$s.</string>
+    <string name="ig_reels_break_back">Reels öffnen sich wieder in %1$s</string>
+    <string name="ig_export_media_missing">Diese Datei konnte nicht gespeichert werden</string>
+    <string name="ig_export_media_partly">%1$d Dateien gespeichert, %2$d konnten nicht gespeichert werden</string>
+    <string name="ig_reels_limit_by_count">Nach Anzahl begrenzen</string>
+    <string name="ig_reels_limit_by_time">Nach Zeit begrenzen</string>
+    <string name="ig_reels_limit_count_label">Reels</string>
+    <string name="ig_reels_limit_time_label">Zeit</string>
+    <string name="ig_minutes_unit">Minuten</string>
+    <string name="ig_edge_to_edge">Randlos bis an die Kanten (Instagram neu starten)</string>
+</resources>
