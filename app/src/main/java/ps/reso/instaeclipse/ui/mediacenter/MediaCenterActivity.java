@@ -742,6 +742,13 @@ public final class MediaCenterActivity extends AppCompatActivity {
             super.onMeasure(w, w); // square
         }
 
+        /** The folder button under the name; the name moves up to make room. */
+        private void showAllow(boolean on) {
+            allow.setVisibility(on ? VISIBLE : GONE);
+            int side = Ui.dp(getContext(), 6);
+            fallback.setPadding(side, 0, side, on ? Ui.dp(getContext(), 48) : 0);
+        }
+
         void bind(MediaQuery.Tile t, boolean isSelected) {
             MediaItem it = t.item;
             ((LayoutParams) type.getLayoutParams()).setMargins(Ui.dp(getContext(), 6), Ui.dp(getContext(), 6), 0, 0);
@@ -750,7 +757,7 @@ public final class MediaCenterActivity extends AppCompatActivity {
             album.setVisibility(t.count() > 1 ? VISIBLE : GONE);
             album.setText("❐ " + t.count());
             fallback.setVisibility(GONE);
-            allow.setVisibility(GONE);
+            showAllow(false);
             setTag(it.name);
             MediaName.Kind kind = it.kind();
             if (it.failed()) {
@@ -783,9 +790,9 @@ public final class MediaCenterActivity extends AppCompatActivity {
                     MediaRegrant.ask(MediaCenterActivity.this, it, ok -> {
                         if (!it.name.equals(getTag())) return;
                         if (ok) { main.removeCallbacks(refreshTiles); main.postDelayed(refreshTiles, 120); }
-                        else allow.setVisibility(folderHeld ? GONE : VISIBLE);
+                        else showAllow(!folderHeld);
                     });
-                } else allow.setVisibility(folderHeld ? GONE : VISIBLE);
+                } else showAllow(!folderHeld);
             }, ms -> {
                 if (kind != MediaName.Kind.VIDEO || isSelected) return;
                 length.setText(MediaThumbs.length(ms));
