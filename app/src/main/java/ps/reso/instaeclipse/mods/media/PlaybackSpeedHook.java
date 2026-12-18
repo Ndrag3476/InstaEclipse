@@ -778,9 +778,114 @@ public class PlaybackSpeedHook {
                 }
             });
             ModuleLog.line(TAG + "✅ reel scrubber gate " + gate.getDeclaringClass().getName() + "." + gate.getName());
+            installBaseInputs(bridge, cl, gate);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ reel scrubber: " + t);
         }
+    }
+
+    /**
+     * 459+: the reel decides whether to show the attached scrubber in its own method
+     * (X.0Amy.A1U on 459.0.0.39.68), which repeats the base check's duration test inline instead
+     * of calling the gate. So the gate hook alone shows nothing there. On top of it, every config
+     * the factory builds gets the base check's inputs forced: its boolean flags on and its
+     * duration thresholds at 0. Path: gate -> base check (sibling with the same parameters) ->
+     * the config fields it reads -> the only method writing all of them.
+     */
+    private static void installBaseInputs(DexKitBridge bridge, ClassLoader cl, Method gate) {
+        try {
+            Class<?>[] gp = gate.getParameterTypes();
+            if (gp.length != 3 || gp[1] != long.class || gp[2] != boolean.class) return; // legacy gate
+            Method factory = DexKitCache.isCacheValid() ? DexKitCache.loadMethod("PlaybackSpeed_scrubberCfgFactory", cl) : null;
+            String names = factory != null ? DexKitCache.loadString("PlaybackSpeed_scrubberCfgFields") : null;
+            if (factory == null || names == null) {
+                if (bridge == null) return;
+                Method base = null;
+                for (Method m : gate.getDeclaringClass().getDeclaredMethods()) {
+                    if (!m.equals(gate) && Modifier.isStatic(m.getModifiers()) && m.getReturnType() == boolean.class
+                            && java.util.Arrays.equals(m.getParameterTypes(), gp)) base = m;
+                }
+                if (base == null) return;
+                MethodData bd = bridge.getMethodData(descriptor(base));
+                if (bd == null) return;
+                String cfg = gp[0].getName();
+                java.util.Set<String> fields = new java.util.TreeSet<>();
+                for (org.luckypray.dexkit.result.UsingFieldData uf : bd.getUsingFields()) {
+                    var f = uf.getField();
+                    String t = f.getTypeName();
+                    if (uf.getUsingType().isRead() && cfg.equals(f.getDeclaredClassName())
+                            && ("boolean".equals(t) || "long".equals(t))) fields.add(f.getName());
+                }
+                if (fields.isEmpty() || fields.size() > 8) return;
+                java.util.Map<String, MethodData> common = null;
+                var cd = bridge.getClassData(cfg);
+                if (cd == null) return;
+                for (var f : cd.getFields()) {
+                    if (!fields.contains(f.getName())) continue;
+                    java.util.Map<String, MethodData> w = new java.util.HashMap<>();
+                    for (MethodData md : f.getWriters()) w.put(md.getDescriptor(), md);
+                    if (common == null) common = w;
+                    else common.keySet().retainAll(w.keySet());
+                }
+                if (common == null || common.size() != 1) return;
+                MethodData writer = common.values().iterator().next();
+                if (!writer.isMethod() || "void".equals(writer.getReturnTypeName())) return;
+                factory = writer.getMethodInstance(cl);
+                names = String.join(",", fields);
+                DexKitCache.saveMethod("PlaybackSpeed_scrubberCfgFactory", factory);
+                DexKitCache.saveString("PlaybackSpeed_scrubberCfgFields", names);
+            }
+            Class<?> config = gp[0];
+            if (!factory.getReturnType().isAssignableFrom(config)) return;
+            List<Field> flags = new ArrayList<>();
+            List<Field> limits = new ArrayList<>();
+            for (String n : names.split(",")) {
+                Field f = config.getDeclaredField(n);
+                if (Modifier.isStatic(f.getModifiers())) return;
+                f.setAccessible(true);
+                if (f.getType() == boolean.class) flags.add(f);
+                else if (f.getType() == long.class) limits.add(f);
+                else return;
+            }
+            XposedBridge.hookMethod(factory, new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                    Object r = param.getResult();
+                    if (!FeatureFlags.forceReelScrubber || !config.isInstance(r)) return;
+                    try {
+                        for (Field f : flags) f.setBoolean(r, true);
+                        for (Field f : limits) f.setLong(r, 0L);
+                    } catch (IllegalAccessException e) {
+                        ModuleLog.line(TAG + "⚠️ scrubber config: " + e);
+                    }
+                }
+            });
+            ModuleLog.line(TAG + "✅ reel scrubber config " + config.getName() + "{" + names + "} via "
+                    + factory.getDeclaringClass().getName() + "." + factory.getName());
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "⚠️ reel scrubber config: " + t);
+        }
+    }
+
+    /** Dex descriptor of {@code m}, e.g. {@code LX/0Hmi;->A01(LX/0AJG;JZ)Z}. */
+    static String descriptor(Method m) {
+        StringBuilder sb = new StringBuilder(typeSig(m.getDeclaringClass())).append("->").append(m.getName()).append('(');
+        for (Class<?> p : m.getParameterTypes()) sb.append(typeSig(p));
+        return sb.append(')').append(typeSig(m.getReturnType())).toString();
+    }
+
+    private static String typeSig(Class<?> c) {
+        if (c.isArray()) return c.getName().replace('.', '/');
+        if (c == void.class) return "V";
+        if (c == boolean.class) return "Z";
+        if (c == byte.class) return "B";
+        if (c == char.class) return "C";
+        if (c == short.class) return "S";
+        if (c == int.class) return "I";
+        if (c == long.class) return "J";
+        if (c == float.class) return "F";
+        if (c == double.class) return "D";
+        return "L" + c.getName().replace('.', '/') + ";";
     }
 
     /** Speed chooser from the post ⋯ menu; applies to the playing feed video and the next ones. */

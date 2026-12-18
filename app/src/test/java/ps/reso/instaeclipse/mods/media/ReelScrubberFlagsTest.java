@@ -51,4 +51,13 @@ public class ReelScrubberFlagsTest {
         List<Set<String>> wide = Collections.singletonList(s("A0A", "A0B", "A0C", "A0D", "A0E", "A0F", "A0G"));
         assertTrue(PlaybackSpeedHook.selectScrubberFlags(s(), wide).isEmpty());
     }
+
+    @Test
+    public void descriptorMatchesDexFormat() throws Exception {
+        assertEquals("Ljava/lang/String;->regionMatches(ZILjava/lang/String;II)Z",
+                PlaybackSpeedHook.descriptor(String.class.getMethod("regionMatches",
+                        boolean.class, int.class, String.class, int.class, int.class)));
+        assertEquals("Ljava/lang/String;->getBytes()[B",
+                PlaybackSpeedHook.descriptor(String.class.getMethod("getBytes")));
+    }
 }
