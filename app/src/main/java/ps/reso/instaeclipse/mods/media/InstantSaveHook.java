@@ -33,10 +33,9 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * No obfuscated class OR field name is hardcoded: the two hooked classes are literal-named, the
  * Media is found by field type and the long-press callback by constructor-argument order.
  *
- * Keep-viewed (#62): when FeatureFlags.keepViewedInstants is on, the bind hook above ALSO queues
- * the bind-time media for a silent local save (same downloader as the long-press save), deduped by
- * media id. Scope is deliberately local-only: the file lands on this phone and can be opened from
- * there later, but the Instant does NOT become reopenable inside Instagram (server-side seen gate).
+ * Instants history: when FeatureFlags.keepInstantHistory is on, the bind hook above also keeps the
+ * bind-time media in InstantHistory (private to this phone, opened from "View past Instants").
+ * The Instant does NOT become reopenable inside Instagram (server-side seen gate).
  */
 public class InstantSaveHook {
 
@@ -68,7 +67,6 @@ public class InstantSaveHook {
             if (lambda == null) {
                 ModuleLog.line("(InstaEclipse | InstantSave) ⚠️ viewer cache: viewer lambda not found");
                 FeatureStatusTracker.setMissing("KeepInstantHistory", "the Instants viewer was not found in this Instagram version");
-                FeatureStatusTracker.setMissing("KeepViewedInstants", "the Instants viewer was not found in this Instagram version");
                 return;
             }
             for (java.lang.reflect.Constructor<?> c : lambda.getDeclaredConstructors()) {
@@ -81,14 +79,12 @@ public class InstantSaveHook {
                             Object media = findInstantMedia(p.args);
                             if (media != null) {
                                 currentMedia = media;
-                                autoCacheInstant(media);
                                 if (FeatureFlags.keepInstantHistory) rememberInstant(media);
                             }
                         } catch (Throwable ignored) {}
                     }
                 });
             }
-            FeatureStatusTracker.setHooked("KeepViewedInstants");
             FeatureStatusTracker.setHooked("KeepInstantHistory");
             ModuleLog.line("(InstaEclipse | InstantSave) ✅ viewer cache hooked: " + lambda.getName());
         } catch (Throwable t) {
@@ -271,25 +267,6 @@ public class InstantSaveHook {
         return null;
     }
 
-    // #62 keep-viewed: media ids already auto-cached this process, so rebinds/preloads of the
-    // same Instant don't save it twice. Process-lifetime only (a restart may re-cache once).
-    private static final java.util.Set<String> autoCachedIds =
-            java.util.concurrent.ConcurrentHashMap.newKeySet();
-    static final int AUTO_CACHE_SEEN_CAP = 512;
-
-    /**
-     * Gate for the keep-viewed auto-save: flag on, a usable media id, and the id not cached yet.
-     * Marks the id seen when it passes. The seen set is size-capped (cleared wholesale at the cap)
-     * so a long viewing session can't grow it forever.
-     */
-    static boolean shouldAutoCache(boolean keepViewedOn, String mediaId, java.util.Set<String> seen) {
-        if (!keepViewedOn || mediaId == null || mediaId.isEmpty() || seen == null) return false;
-        synchronized (seen) {
-            if (seen.size() >= AUTO_CACHE_SEEN_CAP) seen.clear();
-            return seen.add(mediaId);
-        }
-    }
-
     /** The Media's id via its public getId() ("" when unavailable - callers treat that as no-id). */
     static String instantMediaId(Object media) {
         if (media == null) return "";
@@ -301,36 +278,14 @@ public class InstantSaveHook {
         }
     }
 
-    /**
-     * #62: silently save a just-viewed Instant locally. Runs on the bind path, so it only does the
-     * cheap gate here and hands the download to the downloader's executor; any failure is logged
-     * and skipped - this path must never break the viewer.
-     */
-    private static void autoCacheInstant(Object media) {
-        try {
-            String id = instantMediaId(media);
-            if (!shouldAutoCache(FeatureFlags.keepViewedInstants, id, autoCachedIds)) {
-                if (FeatureFlags.keepViewedInstants && id.isEmpty()) {
-                    ModuleLog.line("(InstaEclipse | InstantSave) keep-viewed: media without id, skipped");
-                }
-                return;
-            }
-            downloadInstantMedia(media, false);
-            ModuleLog.line("(InstaEclipse | InstantSave) keep-viewed: queued instant " + ps.reso.instaeclipse.utils.log.LogRedact.id(id));
-        } catch (Throwable t) {
-            ModuleLog.line("(InstaEclipse | InstantSave) keep-viewed: skipped (" + t + ")");
-        }
-    }
-
     /** Saves the cached current Instant's media via the module's downloader (long-press path). */
     private static void saveCurrent() {
         downloadInstantMedia(currentMedia, true);
     }
 
     /**
-     * The one download path for a received Instant's media. {@code announce} shows the toasts the
-     * user-initiated long-press save expects; the keep-viewed auto-save passes false (silent, log
-     * only) so viewing Instants doesn't toast per item.
+     * The download path for a received Instant's media. {@code announce} shows the toasts the
+     * user-initiated long-press save expects; false keeps it silent (log only).
      */
     private static void downloadInstantMedia(final Object media, final boolean announce) {
         final Context ctx = AndroidAppHelper.currentApplication();

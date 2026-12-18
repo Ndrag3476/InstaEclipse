@@ -76,8 +76,6 @@
     <string name="ig_font_picker_failed">Không thể mở trình chọn tệp tại đây</string>
     <string name="ig_menu_search_hint">Tìm cài đặt</string>
     <string name="ig_menu_search_empty">Không có cài đặt phù hợp</string>
-    <string name="ig_keep_viewed_instants_title">Lưu Instants khi bạn mở</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">Lưu Instants khi bạn mở</string>
     <string name="ie_clone_dialog">Gói: %1$s\n\nKhóa ký (SHA-256):\n%2$s\n\nChỉ tin tưởng bản sao mà bạn cài từ nguồn đáng tin.</string>
     <string name="ie_clone_trusted_toast">Đã tin cậy. Hãy khởi động lại ứng dụng sao chép để áp dụng.</string>
     <string name="ie_clone_trust_failed">Không đọc được khóa ký nào của ứng dụng này</string>

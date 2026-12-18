@@ -76,8 +76,6 @@
     <string name="ig_font_picker_failed">无法在此处打开文件选择器</string>
     <string name="ig_menu_search_hint">搜索设置</string>
     <string name="ig_menu_search_empty">没有匹配的设置</string>
-    <string name="ig_keep_viewed_instants_title">打开 Instants 时自动保存</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">打开 Instants 时自动保存</string>
     <string name="ie_clone_dialog">包名：%1$s\n\n签名密钥（SHA-256）：\n%2$s\n\n仅信任你从可信来源安装的克隆应用。</string>
     <string name="ie_clone_trusted_toast">已信任。请重启克隆应用以生效。</string>
     <string name="ie_clone_trust_failed">无法读取此应用的单个签名密钥</string>

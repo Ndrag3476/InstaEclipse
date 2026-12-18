@@ -77,8 +77,6 @@
     <string name="ig_font_picker_failed">Impossible d\'ouvrir le sélecteur de fichiers ici</string>
     <string name="ig_menu_search_hint">Rechercher dans les réglages</string>
     <string name="ig_menu_search_empty">Aucun réglage correspondant</string>
-    <string name="ig_keep_viewed_instants_title">Enregistrer les Instants à l\'ouverture</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">Enregistrer les Instants à l\'ouverture</string>
     <string name="ie_clone_dialog">Paquet : %1$s\n\nClé de signature (SHA-256) :\n%2$s\n\nNe faites confiance qu\'à un clone installé depuis une source fiable.</string>
     <string name="ie_clone_trusted_toast">Approuvé. Redémarrez l\'application clone pour appliquer.</string>
     <string name="ie_clone_trust_failed">Impossible de lire une clé de signature unique pour cette application</string>

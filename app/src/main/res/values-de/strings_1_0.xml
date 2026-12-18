@@ -77,8 +77,6 @@
     <string name="ig_font_picker_failed">Dateiauswahl kann hier nicht geöffnet werden</string>
     <string name="ig_menu_search_hint">Einstellungen durchsuchen</string>
     <string name="ig_menu_search_empty">Keine passenden Einstellungen</string>
-    <string name="ig_keep_viewed_instants_title">Instants beim Öffnen speichern</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">Instants beim Öffnen speichern</string>
     <string name="ie_clone_dialog">Paket: %1$s\n\nSignaturschlüssel (SHA-256):\n%2$s\n\nVertraue nur einem Klon, den du aus einer vertrauenswürdigen Quelle installiert hast.</string>
     <string name="ie_clone_trusted_toast">Vertrauenswürdig. Starte die Klon-App neu, um dies zu übernehmen.</string>
     <string name="ie_clone_trust_failed">Für diese App konnte kein einzelner Signaturschlüssel gelesen werden</string>

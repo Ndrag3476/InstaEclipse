@@ -73,6 +73,12 @@ public final class SettingsRestore {
             Object value = typed(key, e.getValue().getAsJsonPrimitive());
             if (value != null) out.put(key, value);
         }
+        // Older backups: "Save Instants when you open them" is now part of Instants history.
+        JsonElement oldKeep = settings.get("keepViewedInstants");
+        if (oldKeep != null && oldKeep.isJsonPrimitive() && oldKeep.getAsJsonPrimitive().isBoolean()
+                && oldKeep.getAsBoolean()) {
+            out.put("keepInstantHistory", Boolean.TRUE);
+        }
         return out;
     }
 

@@ -322,6 +322,7 @@ public class FeaturesFragment extends Fragment {
         }
         fragmentView = inflater.inflate(R.layout.fragment_features, container, false);
         localCache = ps.reso.instaeclipse.utils.core.CommonUtils.companionCache(requireContext());
+        ps.reso.instaeclipse.utils.core.SettingsManager.migrateInstantsHistory(localCache);
         readSupport();
         if (ps.reso.instaeclipse.utils.core.BackgroundAccess.needsStoragePermission()
                 && ContextCompat.checkSelfPermission(requireContext(), android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -3080,7 +3081,7 @@ public class FeaturesFragment extends Fragment {
                 {R.string.dl_files, "downloaderUsernameFolder", R.string.dl_folder_each, 0,
                         "downloaderAddTimestamp", R.string.dl_date, 0},
                 {R.string.dl_keep, "saveInstants", R.string.dl_instants, R.string.dl_instants_sub,
-                        "keepViewedInstants", R.string.dl_instants_history, R.string.dl_instants_history_sub,
+                        "keepInstantHistory", R.string.dl_instants_history, R.string.dl_instants_history_sub,
                         "cacheStories", R.string.dl_stories_kept, R.string.dl_stories_kept_sub}};
         for (Object[] section : sections) {
             List<FeatureItem> group = new ArrayList<>();
@@ -3137,7 +3138,6 @@ public class FeaturesFragment extends Fragment {
                 createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_dialog_downloader_dm_media), "enableDmMediaDownload"),
                 createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_dialog_downloader_offer_audio), "offerAudioDownload"),
                 createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_dialog_misc_save_instants), "saveInstants"),
-                createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_dialog_misc_keep_viewed_instants), "keepViewedInstants"),
                 createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_instant_history_title), "keepInstantHistory"),
                 createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_dialog_misc_cache_stories), "cacheStories")
         ));

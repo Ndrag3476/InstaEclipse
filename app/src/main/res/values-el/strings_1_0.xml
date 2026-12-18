@@ -76,8 +76,6 @@
     <string name="ig_font_picker_failed">Δεν είναι δυνατό το άνοιγμα της επιλογής αρχείου εδώ</string>
     <string name="ig_menu_search_hint">Αναζήτηση ρυθμίσεων</string>
     <string name="ig_menu_search_empty">Καμία αντιστοιχία ρυθμίσεων</string>
-    <string name="ig_keep_viewed_instants_title">Αποθήκευση των Instants όταν τα ανοίγετε</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">Αποθήκευση των Instants όταν τα ανοίγετε</string>
     <string name="ie_clone_dialog">Πακέτο: %1$s\n\nΚλειδί υπογραφής (SHA-256):\n%2$s\n\nΕμπιστευτείτε μόνο κλώνο που εγκαταστήσατε από πηγή που εμπιστεύεστε.</string>
     <string name="ie_clone_trusted_toast">Εμπιστεύεστε αυτή την εφαρμογή. Επανεκκινήστε την εφαρμογή-κλώνο για εφαρμογή.</string>
     <string name="ie_clone_trust_failed">Δεν ήταν δυνατή η ανάγνωση ενός μοναδικού κλειδιού υπογραφής για αυτή την εφαρμογή</string>

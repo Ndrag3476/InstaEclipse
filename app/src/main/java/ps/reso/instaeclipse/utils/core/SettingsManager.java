@@ -237,7 +237,6 @@ public class SettingsManager {
         editor.putBoolean("downloaderAddTimestamp", FeatureFlags.downloaderAddTimestamp);
         editor.putBoolean("copyMediaLink", FeatureFlags.copyMediaLink);
         editor.putBoolean("saveInstants", FeatureFlags.saveInstants);
-        editor.putBoolean("keepViewedInstants", FeatureFlags.keepViewedInstants);
         editor.putBoolean("uploadInstants", FeatureFlags.uploadInstants);
         editor.putBoolean("cacheStories", FeatureFlags.cacheStories);
         editor.putBoolean("customFontEnabled", FeatureFlags.customFontEnabled);
@@ -348,6 +347,22 @@ public class SettingsManager {
         if (!prefs.contains("isGhostModeEnabled") || prefs.getBoolean("isGhostModeEnabled", false) != master) {
             prefs.edit().putBoolean("isGhostModeEnabled", master).apply();
         }
+    }
+
+    /**
+     * "Save Instants when you open them" (keepViewedInstants) was merged into Instants history
+     * (keepInstantHistory). Once per prefs file: the switch is on if either old one was on, and
+     * the old key is dropped. Used for Instagram's prefs and the companion's cache.
+     */
+    public static boolean migrateInstantsHistory(SharedPreferences p) {
+        if (p == null || p.getBoolean("instantsHistoryMergedV1", false)) return false;
+        boolean on = p.getBoolean("keepInstantHistory", false) || p.getBoolean("keepViewedInstants", false);
+        p.edit()
+                .putBoolean("keepInstantHistory", on)
+                .remove("keepViewedInstants")
+                .putBoolean("instantsHistoryMergedV1", true)
+                .apply();
+        return true;
     }
 
     /** Marks keys whose value this save changed, so an older companion value never overrides them. */
@@ -579,6 +594,7 @@ public class SettingsManager {
         FeatureFlags.themeOledSurfaces = prefs.getBoolean("themeOledSurfaces", false);
         FeatureFlags.themeAccentOnly = prefs.getBoolean("themeAccentOnly", false);
         FeatureFlags.themeAccentColor = prefs.getInt("themeAccentColor", 0xFF3897F0);
+        migrateInstantsHistory(prefs);
         FeatureFlags.keepInstantHistory = prefs.getBoolean("keepInstantHistory", false);
         FeatureFlags.pinnedStoryUsers = prefs.getString("pinnedStoryUsers", "");
         FeatureFlags.pinnedStoryLimit = prefs.getInt("pinnedStoryLimit", 30);
@@ -642,7 +658,6 @@ public class SettingsManager {
         FeatureFlags.downloaderAddTimestamp   = prefs.getBoolean("downloaderAddTimestamp", false);
         FeatureFlags.copyMediaLink            = prefs.getBoolean("copyMediaLink", false);
         FeatureFlags.saveInstants             = prefs.getBoolean("saveInstants", false);
-        FeatureFlags.keepViewedInstants       = prefs.getBoolean("keepViewedInstants", false);
         FeatureFlags.uploadInstants           = prefs.getBoolean("uploadInstants", false);
         FeatureFlags.cacheStories             = prefs.getBoolean("cacheStories", false);
         FeatureFlags.customFontEnabled        = prefs.getBoolean("customFontEnabled", false);

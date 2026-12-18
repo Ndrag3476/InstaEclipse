@@ -86,8 +86,6 @@
     <string name="ig_font_picker_failed">Det går inte att öppna filväljaren här</string>
     <string name="ig_menu_search_hint">Sök i inställningar</string>
     <string name="ig_menu_search_empty">Inga inställningar matchar</string>
-    <string name="ig_keep_viewed_instants_title">Spara Instants när du öppnar dem</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">Spara Instants när du öppnar dem</string>
     <string name="ie_clone_dialog">Paket: %1$s\n\nSigneringsnyckel (SHA-256):\n%2$s\n\nLita bara på en klon som du har installerat från en källa du litar på.</string>
     <string name="ie_clone_trust">Lita på</string>
     <string name="ie_clone_untrust">Sluta lita på</string>

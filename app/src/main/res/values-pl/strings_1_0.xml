@@ -76,8 +76,6 @@
     <string name="ig_font_picker_failed">Nie można tu otworzyć selektora plików</string>
     <string name="ig_menu_search_hint">Szukaj w ustawieniach</string>
     <string name="ig_menu_search_empty">Brak pasujących ustawień</string>
-    <string name="ig_keep_viewed_instants_title">Zapisuj Instants po otwarciu</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">Zapisuj Instants po otwarciu</string>
     <string name="ie_clone_dialog">Pakiet: %1$s\n\nKlucz podpisu (SHA-256):\n%2$s\n\nUfaj tylko klonowi zainstalowanemu ze źródła, któremu ufasz.</string>
     <string name="ie_clone_trusted_toast">Zaufano. Uruchom ponownie aplikację klona, aby zastosować.</string>
     <string name="ie_clone_trust_failed">Nie udało się odczytać pojedynczego klucza podpisu tej aplikacji</string>

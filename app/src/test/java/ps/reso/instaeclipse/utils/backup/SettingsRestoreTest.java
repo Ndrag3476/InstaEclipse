@@ -113,4 +113,12 @@ public class SettingsRestoreTest {
         back.putAll(SettingsRestore.parseCompanionLocal(root.toString()));
         assertEquals(out, back);
     }
+
+    @Test public void oldKeepViewedInstantsRestoresAsInstantsHistory() {
+        Map<String, Object> on = SettingsRestore.parse("{\"keepViewedInstants\":true,\"keepInstantHistory\":false}");
+        assertEquals(Boolean.TRUE, on.get("keepInstantHistory"));
+        assertFalse(on.containsKey("keepViewedInstants"));
+        Map<String, Object> off = SettingsRestore.parse("{\"keepViewedInstants\":false,\"keepInstantHistory\":true}");
+        assertEquals(Boolean.TRUE, off.get("keepInstantHistory"));
+    }
 }

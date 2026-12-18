@@ -76,8 +76,6 @@
     <string name="ig_font_picker_failed">Fayl seçicisi burada açıla bilmir</string>
     <string name="ig_menu_search_hint">Ayarlarda axtar</string>
     <string name="ig_menu_search_empty">Uyğun ayar yoxdur</string>
-    <string name="ig_keep_viewed_instants_title">Instants-ı açdıqda saxla</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">Instants-ı açdıqda saxla</string>
     <string name="ie_clone_dialog">Paket: %1$s\n\nİmza açarı (SHA-256):\n%2$s\n\nYalnız etibar etdiyiniz mənbədən quraşdırdığınız klona etibar edin.</string>
     <string name="ie_clone_trusted_toast">Etibarlıdır. Tətbiq etmək üçün klon tətbiqi yenidən başladın.</string>
     <string name="ie_clone_trust_failed">Bu tətbiq üçün tək imza açarını oxumaq mümkün olmadı</string>

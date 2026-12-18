@@ -883,7 +883,7 @@ public class DialogUtils {
 
         LinearLayout media = card(context);
         media.addView(withNew(context, menuRow(context, R.drawable.m3_down, R.string.ig_dialog_menu_downloader, "downloader", () -> showDownloaderOptions(context),
-                sectionCount(context, "downloader", "downloaderCompatibility", "downloaderAllowFallback", "enablePostDownload", "enableStoryDownload", "enableReelDownload", "enableProfileDownload", "enableVoiceDownload", "enableDmMediaDownload", "offerAudioDownload", "saveInstants", "keepViewedInstants", "cacheStories", "downloaderUsernameFolder", "downloaderAddTimestamp", "enableStickerDownload", "keepInstantHistory")),
+                sectionCount(context, "downloader", "downloaderCompatibility", "downloaderAllowFallback", "enablePostDownload", "enableStoryDownload", "enableReelDownload", "enableProfileDownload", "enableVoiceDownload", "enableDmMediaDownload", "offerAudioDownload", "saveInstants", "cacheStories", "downloaderUsernameFolder", "downloaderAddTimestamp", "enableStickerDownload", "keepInstantHistory")),
                 sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS)));
         media.addView(menuRow(context, R.drawable.m3_share, R.string.menu_post_menu, "postmenu", () -> showPostMenuOptions(context),
                 sectionCount(context, "postmenu", "copyMediaLink", "offerCopyImage", "offerMediaInfo", "offerPlaybackSpeed", "maxUploadQuality", "uploadInstants")));
@@ -4173,8 +4173,7 @@ public class DialogUtils {
                 flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_dialog_downloader_offer_audio, "offerAudioDownload"),
                 // Save Instants (#184) - long-press a received Instant to save its media.
                 flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_dialog_misc_save_instants, "saveInstants"),
-                // Keep Viewed Instants (#62) - auto-save a received Instant locally when viewed (not reopenable in Instagram).
-                flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_dialog_misc_keep_viewed_instants, "keepViewedInstants"),
+                // Instants history - keep viewed Instants on this phone; "View past Instants" opens them.
                 flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_instant_history_title, "keepInstantHistory"),
                 createActionRow(context, R.drawable.ic_eye, I18n.t(context, R.string.ig_instant_history_view), A_MEDIA, v -> showInstantHistory(context)),
                 // Cache Stories (24h) - keep viewed stories locally so they survive expiry/deletion.

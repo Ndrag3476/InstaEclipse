@@ -76,8 +76,6 @@
     <string name="ig_font_picker_failed">無法在此開啟檔案選擇器</string>
     <string name="ig_menu_search_hint">搜尋設定</string>
     <string name="ig_menu_search_empty">沒有符合的設定</string>
-    <string name="ig_keep_viewed_instants_title">開啟 Instants 時自動儲存</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">開啟 Instants 時自動儲存</string>
     <string name="ie_clone_dialog">套件名稱：%1$s\n\n簽署金鑰（SHA-256）：\n%2$s\n\n只信任你從可信來源安裝的複製版應用程式。</string>
     <string name="ie_clone_trusted_toast">已信任。請重新啟動複製版應用程式以套用。</string>
     <string name="ie_clone_trust_failed">無法讀取此應用程式的單一簽署金鑰</string>

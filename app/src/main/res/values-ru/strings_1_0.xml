@@ -76,8 +76,6 @@
     <string name="ig_font_picker_failed">Здесь нельзя открыть выбор файла</string>
     <string name="ig_menu_search_hint">Поиск по настройкам</string>
     <string name="ig_menu_search_empty">Нет подходящих настроек</string>
-    <string name="ig_keep_viewed_instants_title">Сохранять Instants при открытии</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">Сохранять Instants при открытии</string>
     <string name="ie_clone_dialog">Пакет: %1$s\n\nКлюч подписи (SHA-256):\n%2$s\n\nДоверяйте только клону, установленному из надёжного источника.</string>
     <string name="ie_clone_trusted_toast">Доверие подтверждено. Перезапустите приложение-клон, чтобы применить.</string>
     <string name="ie_clone_trust_failed">Не удалось прочитать единственный ключ подписи этого приложения</string>

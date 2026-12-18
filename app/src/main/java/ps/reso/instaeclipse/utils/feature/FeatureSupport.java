@@ -74,7 +74,6 @@ public final class FeatureSupport {
             new Entry("enablePostDownload", "PostDownload", R.string.ig_dialog_downloader_posts),
             new Entry("copyMediaLink", "CopyMediaLink", R.string.ig_copy_link_title),
             new Entry("saveInstants", "SaveInstants", R.string.ig_instant_save_title),
-            new Entry("keepViewedInstants", "KeepViewedInstants", R.string.ig_keep_viewed_instants_title),
             new Entry("uploadInstants", "UploadInstants", R.string.ig_instant_upload_title),
             new Entry("cacheStories", "CacheStories", R.string.ig_story_cache_title),
             new Entry("customFontEnabled", "CustomFont", R.string.ig_custom_font_title),

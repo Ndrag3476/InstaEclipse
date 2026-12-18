@@ -523,8 +523,6 @@ Stay on this screen until it finishes.</string>
     <string name="ig_instant_save_title">Save Instants</string>
     <string name="ig_dialog_misc_save_instants">Save Instants (long-press to save)</string>
     <!-- #62: local auto-save only - the file lands on this phone like "Save Instants" does; the Instant is NOT reopenable inside Instagram (server-side seen gate). -->
-    <string name="ig_keep_viewed_instants_title">Save Instants when you open them</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">Save Instants when you open them</string>
     <string name="ig_instant_saving">Saving Instant…</string>
     <string name="ig_instant_saved">Instant saved</string>
     <string name="ig_instant_save_none">No Instant media found</string>

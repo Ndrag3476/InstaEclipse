@@ -76,8 +76,6 @@
     <string name="ig_font_picker_failed">No se puede abrir el selector de archivos aquí</string>
     <string name="ig_menu_search_hint">Buscar ajustes</string>
     <string name="ig_menu_search_empty">Ningún ajuste coincide</string>
-    <string name="ig_keep_viewed_instants_title">Guardar Instants al abrirlos</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">Guardar Instants al abrirlos</string>
     <string name="ie_clone_dialog">Paquete: %1$s\n\nClave de firma (SHA-256):\n%2$s\n\nConfía solo en un clon que hayas instalado desde una fuente de confianza.</string>
     <string name="ie_clone_trusted_toast">De confianza. Reinicia la app clon para aplicarlo.</string>
     <string name="ie_clone_trust_failed">No se pudo leer una única clave de firma de esta app</string>

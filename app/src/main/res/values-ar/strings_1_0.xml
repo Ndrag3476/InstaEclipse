@@ -64,8 +64,6 @@
     <string name="ig_font_picker_failed">لا يمكن فتح منتقي الملفات هنا</string>
     <string name="ig_menu_search_hint">البحث في الإعدادات</string>
     <string name="ig_menu_search_empty">لا توجد إعدادات مطابقة</string>
-    <string name="ig_keep_viewed_instants_title">حفظ Instants عند فتحها</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">حفظ Instants عند فتحها</string>
     <string name="ie_clone_dialog">الحزمة: %1$s\n\nمفتاح التوقيع (SHA-256):\n%2$s\n\nلا تثق إلا بنسخة مستنسخة ثبّتَّها من مصدر تثق به.</string>
     <string name="ie_clone_trusted_toast">تمت الموثوقية. أعد تشغيل التطبيق المستنسخ للتطبيق.</string>
     <string name="ie_clone_trust_failed">تعذّرت قراءة مفتاح توقيع واحد لهذا التطبيق</string>

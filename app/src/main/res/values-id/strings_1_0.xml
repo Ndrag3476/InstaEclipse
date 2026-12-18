@@ -76,8 +76,6 @@
     <string name="ig_font_picker_failed">Tidak dapat membuka pemilih file di sini</string>
     <string name="ig_menu_search_hint">Cari pengaturan</string>
     <string name="ig_menu_search_empty">Tidak ada pengaturan yang cocok</string>
-    <string name="ig_keep_viewed_instants_title">Simpan Instants saat dibuka</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">Simpan Instants saat dibuka</string>
     <string name="ie_clone_dialog">Paket: %1$s\n\nKunci penandatanganan (SHA-256):\n%2$s\n\nHanya percayai klon yang Anda instal dari sumber tepercaya.</string>
     <string name="ie_clone_trusted_toast">Dipercaya. Mulai ulang aplikasi klon untuk menerapkan.</string>
     <string name="ie_clone_trust_failed">Tidak dapat membaca satu pun kunci penandatanganan aplikasi ini</string>

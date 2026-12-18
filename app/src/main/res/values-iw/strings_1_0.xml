@@ -64,8 +64,6 @@
     <string name="ig_font_picker_failed">לא ניתן לפתוח בוחר קבצים כאן</string>
     <string name="ig_menu_search_hint">חפש בהגדרות</string>
     <string name="ig_menu_search_empty">אין הגדרות תואמות</string>
-    <string name="ig_keep_viewed_instants_title">שמור Instants כשאתה פותח אותם</string>
-    <string name="ig_dialog_misc_keep_viewed_instants">שמור Instants כשאתה פותח אותם</string>
     <string name="ie_clone_dialog">חבילה: %1$s\n\nמפתח חתימה (SHA-256):\n%2$s\n\nסמוך רק על שיבוט שהתקנת ממקור מהימן.</string>
     <string name="ie_clone_trusted_toast">מהימן. הפעל מחדש את אפליקציית השיבוט כדי להחיל.</string>
     <string name="ie_clone_trust_failed">לא ניתן היה לקרוא מפתח חתימה יחיד לאפליקציה זו</string>
