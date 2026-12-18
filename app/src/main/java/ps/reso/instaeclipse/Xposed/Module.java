@@ -636,6 +636,11 @@ public class Module {
                         ModuleLog.line("(InstaEclipse | GhostStorySeen): ❌ Failed to hook");
                     }
                     try {
+                        if (!skip("StoryTrayOrderHook")) ps.reso.instaeclipse.mods.ghost.StoryTrayOrderHook.install(dexKitBridge, lpparam.classLoader); // unseen stories first
+                    } catch (Throwable ignored) {
+                        ModuleLog.line("(InstaEclipse | StoryTrayOrder): ❌ Failed to hook");
+                    }
+                    try {
                         ps.reso.instaeclipse.utils.ghost.CurrentConversation.install(dexKitBridge, lpparam.classLoader);
                     } catch (Throwable ignored) {
                         ModuleLog.line("(InstaEclipse | CurrentConversation): ❌ Failed to hook");
