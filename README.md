@@ -7,6 +7,7 @@
   <p>
     <a href="https://t.me/Eclipse_mods_a"><img alt="Telegram channel" src="https://img.shields.io/badge/Telegram-Announcements-26A5E4?style=for-the-badge&logo=telegram&labelColor=0d0d0d"/></a>
     <a href="https://t.me/EclipseMods_Discussion"><img alt="Telegram group" src="https://img.shields.io/badge/Telegram-Chat-26A5E4?style=for-the-badge&logo=telegram&labelColor=0d0d0d"/></a>
+    <a href="https://discord.gg/4WQdnRy5pq"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join-5865F2?style=for-the-badge&logo=discord&labelColor=0d0d0d"/></a>
     <a href="#community"><img alt="Discord" src="https://img.shields.io/badge/Discord-Opening_soon-5865F2?style=for-the-badge&logo=discord&labelColor=0d0d0d"/></a>
     <a href="https://ko-fi.com/eclipsemodsdev"><img alt="Support on Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support-FF6433?style=for-the-badge&logo=kofi&labelColor=0d0d0d"/></a>
     <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-GPL--3.0-1a1a2e?style=for-the-badge&labelColor=0d0d0d"/></a>
@@ -415,7 +416,7 @@ Force stop Instagram and clear its cache, then open it again.
 Install [Instagram 455.0.0.8.72 from APKMirror](https://www.apkmirror.com/apk/instagram/instagram-instagram/instagram-455-0-0-8-72-release/) instead.
 
 **Still stuck?**
-Ask in the [Telegram group](https://t.me/EclipseMods_Discussion). Someone will help.
+Ask on [Discord](https://discord.gg/4WQdnRy5pq) or in the [Telegram group](https://t.me/EclipseMods_Discussion).
 
 ---
 
@@ -423,6 +424,7 @@ Ask in the [Telegram group](https://t.me/EclipseMods_Discussion). Someone will h
 
 - **Announcements and downloads:** [Telegram channel](https://t.me/Eclipse_mods_a)
 - **Questions and help:** [Telegram group](https://t.me/EclipseMods_Discussion)
+- **Discord:** [join the server](https://discord.gg/4WQdnRy5pq) for help, bug reports and test builds
 - **Discord:** opening soon. The invite link will be posted here and in the Telegram channel.
 
 ---
@@ -439,8 +441,7 @@ InstaEclipse is free, and every feature stays free. If it's useful to you, you c
 
 ### Creator and owner
 
-<img src="assets/logo.png" width="80" alt=""/><br/>
-<a href="https://discord.gg/4WQdnRy5pq"><b>ReSo7200</b></a>
+<a href="https://git.eclipsemods.com/ReSo7200"><img src="people/ReSo7200.webp" width="80" height="80" alt=""/><br/><b>ReSo7200</b></a>
 
 <br/><br/>
 
@@ -474,7 +475,7 @@ InstaEclipse is free, and every feature stays free. If it's useful to you, you c
 
 Pull requests, bug reports, ideas and translations are all welcome.
 
-- Found a bug or have an idea? Open an issue in this repository's Issues tab, or tell us in the [Telegram group](https://t.me/EclipseMods_Discussion)
+- Found a bug or have an idea? Open an issue in this repository's Issues tab, or tell us on [Discord](https://discord.gg/4WQdnRy5pq) or in the [Telegram group](https://t.me/EclipseMods_Discussion)
 - Want to build something? Fork the repo and open a pull request
 
 ---
