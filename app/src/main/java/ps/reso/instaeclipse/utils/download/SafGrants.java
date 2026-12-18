@@ -14,6 +14,8 @@ import android.net.Uri;
  */
 public final class SafGrants {
     public static final int FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+    /** The folders the Media Center was let open (a string set in the companion's settings). */
+    public static final String MEDIA_CENTER_FOLDERS = "mediaCenterFolders";
 
     private SafGrants() { }
 
@@ -25,6 +27,25 @@ public final class SafGrants {
         } catch (SecurityException e) {
             return false;
         }
+    }
+
+    /**
+     * Releases {@code oldUri} after it was replaced by {@code newUri}, unless still in use: by the
+     * settings in {@code stillUsed} or by the Media Center ({@code prefs}' folders), which may hold
+     * the very same folder (Download/InstaEclipse). Releasing it there left the Media Center unable
+     * to open the files it had listed.
+     */
+    public static void releaseReplaced(ContentResolver cr, android.content.SharedPreferences prefs,
+                                       String oldUri, String newUri, String... stillUsed) {
+        releaseReplaced(cr, oldUri, newUri, inUse(prefs, stillUsed));
+    }
+
+    /** {@code stillUsed} plus the Media Center's folders. */
+    static String[] inUse(android.content.SharedPreferences prefs, String... stillUsed) {
+        java.util.List<String> used = new java.util.ArrayList<>();
+        if (stillUsed != null) java.util.Collections.addAll(used, stillUsed);
+        if (prefs != null) used.addAll(prefs.getStringSet(MEDIA_CENTER_FOLDERS, java.util.Collections.emptySet()));
+        return used.toArray(new String[0]);
     }
 
     /** Releases {@code oldUri} after it was replaced by {@code newUri}, unless still in use. */

@@ -111,6 +111,9 @@ public final class MediaCenterActivity extends AppCompatActivity {
     private RecyclerView grid;
     private Adapter adapter;
     private boolean scanned;
+    /** Whether the companion may open Download/InstaEclipse (checked at each reload). */
+    private volatile boolean folderHeld;
+    private final Runnable refreshTiles = () -> { if (adapter != null) adapter.notifyDataSetChanged(); };
     private ActivityResultLauncher<Uri> pickFolder;
     private ActivityResultLauncher<IntentSenderRequest> askDelete;
     private List<MediaItem> pendingGalleryDelete = new ArrayList<>();
@@ -160,6 +163,7 @@ public final class MediaCenterActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        MediaRegrant.retryRefused();
         try { getContentResolver().registerContentObserver(MediaIndexProvider.URI, false, indexChanges); } catch (Throwable ignored) { }
     }
 
@@ -367,6 +371,7 @@ public final class MediaCenterActivity extends AppCompatActivity {
         IO.execute(() -> {
             List<MediaItem> items = MediaIndexDb.get(this).all();
             boolean access = MediaFolders.needsAccess(this, items);
+            folderHeld = MediaFolders.holdsDefault(this);
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 all = items;
@@ -660,7 +665,7 @@ public final class MediaCenterActivity extends AppCompatActivity {
     /** A square tile: the picture, its type, album size, favourite / failed / selected marks. */
     private final class TileView extends FrameLayout {
         final ImageView image, mark, check;
-        final TextView type, album, fallback, length;
+        final TextView type, album, fallback, length, allow;
 
         TileView(Context ctx) {
             super(ctx);
@@ -676,6 +681,21 @@ public final class MediaCenterActivity extends AppCompatActivity {
             fallback.setGravity(Gravity.CENTER);
             fallback.setPadding(Ui.dp(ctx, 6), 0, Ui.dp(ctx, 6), 0);
             addView(fallback, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            allow = new TextView(ctx);
+            allow.setText(R.string.mc_allow_short);
+            allow.setTextSize(12);
+            allow.setTextColor(Appearance.color(ctx, com.google.android.material.R.attr.colorOnPrimary));
+            allow.setPadding(Ui.dp(ctx, 10), Ui.dp(ctx, 5), Ui.dp(ctx, 10), Ui.dp(ctx, 6));
+            GradientDrawable ab = new GradientDrawable();
+            ab.setColor(Appearance.color(ctx, androidx.appcompat.R.attr.colorPrimary));
+            ab.setCornerRadius(Ui.dp(ctx, 16));
+            allow.setBackground(ab);
+            allow.setContentDescription(getString(R.string.mc_allow_folder));
+            allow.setOnClickListener(v -> pickFolder.launch(MediaFolders.DEFAULT_FOLDER));
+            allow.setVisibility(GONE);
+            LayoutParams alw = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            alw.bottomMargin = Ui.dp(ctx, 34);
+            addView(allow, alw);
             type = badge(ctx);
             addView(type, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START));
             album = badge(ctx);
@@ -730,6 +750,8 @@ public final class MediaCenterActivity extends AppCompatActivity {
             album.setVisibility(t.count() > 1 ? VISIBLE : GONE);
             album.setText("❐ " + t.count());
             fallback.setVisibility(GONE);
+            allow.setVisibility(GONE);
+            setTag(it.name);
             MediaName.Kind kind = it.kind();
             if (it.failed()) {
                 mark.setImageResource(R.drawable.ic_ui_error);
@@ -755,6 +777,15 @@ public final class MediaCenterActivity extends AppCompatActivity {
             MediaThumbs.load(image, it, () -> {
                 fallback.setText(label.isEmpty() ? it.name : label);
                 fallback.setVisibility(VISIBLE);
+                if (kind == MediaName.Kind.AUDIO) return; // never has a picture
+                if (MediaRegrant.mayAsk(it)) {
+                    // quietly ask Instagram to let the companion open its file again
+                    MediaRegrant.ask(MediaCenterActivity.this, it, ok -> {
+                        if (!it.name.equals(getTag())) return;
+                        if (ok) { main.removeCallbacks(refreshTiles); main.postDelayed(refreshTiles, 120); }
+                        else allow.setVisibility(folderHeld ? GONE : VISIBLE);
+                    });
+                } else allow.setVisibility(folderHeld ? GONE : VISIBLE);
             }, ms -> {
                 if (kind != MediaName.Kind.VIDEO || isSelected) return;
                 length.setText(MediaThumbs.length(ms));

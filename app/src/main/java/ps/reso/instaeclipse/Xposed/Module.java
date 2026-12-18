@@ -553,6 +553,11 @@ public class Module {
                     } catch (Throwable e) {
                         ModuleLog.line("(InstaEclipse | RestoreReceiver): ❌ " + e.getMessage());
                     }
+                    try {
+                        ps.reso.instaeclipse.mediacenter.MediaGrants.register(context);
+                    } catch (Throwable e) {
+                        ModuleLog.line("(InstaEclipse | MediaCenter): ❌ " + e.getMessage());
+                    }
                     final Runnable installFeatureHooks = () -> {
                     sweepStartMs = android.os.SystemClock.elapsedRealtime();
                     sweepGroupStartMs = sweepStartMs;

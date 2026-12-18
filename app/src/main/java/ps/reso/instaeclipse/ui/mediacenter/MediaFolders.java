@@ -27,7 +27,7 @@ import ps.reso.instaeclipse.utils.core.CommonUtils;
  */
 final class MediaFolders {
 
-    static final String PREF = "mediaCenterFolders";
+    static final String PREF = ps.reso.instaeclipse.utils.download.SafGrants.MEDIA_CENTER_FOLDERS;
     /** Download/InstaEclipse on the phone's own storage, to open the folder picker there. */
     static final Uri DEFAULT_FOLDER = Uri.parse(
             "content://com.android.externalstorage.documents/document/primary%3ADownload%2FInstaEclipse");
@@ -54,6 +54,18 @@ final class MediaFolders {
         Set<String> s = new LinkedHashSet<>(prefs.getStringSet(PREF, new HashSet<>()));
         s.add(tree.toString());
         prefs.edit().putStringSet(PREF, s).apply();
+    }
+
+    /** True once the companion may open Download/InstaEclipse (or a folder holding it). */
+    static boolean holdsDefault(Context ctx) {
+        for (Uri t : trees(ctx)) {
+            try {
+                String id = DocumentsContract.getTreeDocumentId(t);
+                if (id != null && ("primary:Download/InstaEclipse".equalsIgnoreCase(id)
+                        || "primary:Download".equalsIgnoreCase(id) || "primary:".equalsIgnoreCase(id))) return true;
+            } catch (Throwable ignored) { }
+        }
+        return false;
     }
 
     /** True when files saved by Instagram itself may be unreadable here (no folder for them). */

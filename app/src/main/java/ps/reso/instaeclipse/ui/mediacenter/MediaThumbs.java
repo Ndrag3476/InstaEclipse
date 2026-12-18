@@ -16,6 +16,8 @@ import android.util.Size;
 import android.widget.ImageView;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -59,6 +61,28 @@ final class MediaThumbs {
         return u != null ? Uri.parse(u) : null;
     }
 
+    /**
+     * Every address the item may be read from, best first: its file in a folder the companion may
+     * open, then its gallery item (readable through the grant Instagram gave). Either can stop
+     * working on its own (a folder permission given back, a grant lost), so both are tried.
+     */
+    static List<Uri> addresses(MediaItem it) {
+        List<Uri> out = new ArrayList<>(2);
+        if (it.uri != null) out.add(Uri.parse(it.uri));
+        if (it.savedUri != null && !it.savedUri.equals(it.uri)) out.add(Uri.parse(it.savedUri));
+        return out;
+    }
+
+    /** The first address that opens now, or null (background thread). */
+    static Uri firstReadable(ContentResolver cr, MediaItem it) {
+        for (Uri u : addresses(it)) {
+            try (android.content.res.AssetFileDescriptor fd = cr.openAssetFileDescriptor(u, "r")) {
+                if (fd != null) return u;
+            } catch (Throwable ignored) { }
+        }
+        return null;
+    }
+
     private static String key(MediaItem it, Uri uri) {
         return it.name + "|" + (uri != null ? uri : "");
     }
@@ -79,9 +103,13 @@ final class MediaThumbs {
         view.setImageDrawable(null);
         if (uri == null || it.kind() == MediaName.Kind.AUDIO) { if (onMissing != null) onMissing.run(); return; }
         Context app = view.getContext().getApplicationContext();
+        List<Uri> all = addresses(it);
         POOL.execute(() -> {
             Bitmap b = null;
-            try { b = make(app, it, uri, key); } catch (Throwable ignored) { }
+            for (Uri u : all) {
+                try { b = make(app, it, u, key); } catch (Throwable ignored) { }
+                if (b != null) break;
+            }
             final Bitmap got = b;
             final Long length = LENGTHS.get(key);
             MAIN.post(() -> {

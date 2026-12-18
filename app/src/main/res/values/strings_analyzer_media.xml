@@ -48,7 +48,11 @@
     <string name="mc_delete_text">They are removed from the phone, not only from this list.</string>
     <string name="mc_deleted">%d deleted</string>
     <string name="mc_delete_some">%1$d deleted, %2$d could not be: choose their folder first</string>
-    <string name="mc_cant_open">InstaEclipse can\'t open this file. Choose its folder above to show it.</string>
+    <string name="mc_cant_open">InstaEclipse can\'t open this file.</string>
+    <string name="mc_allow_text">Instagram saved this file itself. Let InstaEclipse open its download folder once to show it here.</string>
+    <string name="mc_allow_folder">Allow access to the InstaEclipse folder</string>
+    <string name="mc_allow_short">Allow access</string>
+    <string name="mc_file_gone">This file can\'t be found. It may have been moved or deleted.</string>
     <string name="mc_open_post">Open in Instagram</string>
     <string name="mc_posted">Posted %s</string>
     <string name="mc_saved_on">Saved %s</string>

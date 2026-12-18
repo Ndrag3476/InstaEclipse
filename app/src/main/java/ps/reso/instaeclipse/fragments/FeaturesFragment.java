@@ -246,7 +246,7 @@ public class FeaturesFragment extends Fragment {
                 ps.reso.instaeclipse.utils.toast.IeToast.makeText(requireContext(), getString(R.string.ie_crash_folder_failed), Toast.LENGTH_SHORT).show();
                 return;
             }
-            ps.reso.instaeclipse.utils.download.SafGrants.releaseReplaced(cr,
+            ps.reso.instaeclipse.utils.download.SafGrants.releaseReplaced(cr, localCache,
                     localCache.getString(ps.reso.instaeclipse.utils.crash.CrashReportProvider.PREF_URI, ""),
                     uri.toString(), localCache.getString("downloaderCustomUri", ""));
             String path = uri.getPath();
@@ -270,7 +270,7 @@ public class FeaturesFragment extends Fragment {
                     ps.reso.instaeclipse.utils.toast.IeToast.makeText(requireContext(), getString(R.string.ie_crash_folder_failed), Toast.LENGTH_SHORT).show();
                     return;
                 }
-                ps.reso.instaeclipse.utils.download.SafGrants.releaseReplaced(cr,
+                ps.reso.instaeclipse.utils.download.SafGrants.releaseReplaced(cr, localCache,
                         localCache.getString("downloaderCustomUri", ""), uri.toString(),
                         localCache.getString(ps.reso.instaeclipse.utils.crash.CrashReportProvider.PREF_URI, ""));
 
@@ -2189,7 +2189,7 @@ public class FeaturesFragment extends Fragment {
     private void resetCrashFolder() {
         // Give the folder grant back (unless downloads still use it); it used to be kept forever
         // and count against the per-app limit of persisted grants.
-        ps.reso.instaeclipse.utils.download.SafGrants.releaseReplaced(requireContext().getContentResolver(),
+        ps.reso.instaeclipse.utils.download.SafGrants.releaseReplaced(requireContext().getContentResolver(), localCache,
                 localCache.getString(ps.reso.instaeclipse.utils.crash.CrashReportProvider.PREF_URI, ""),
                 null, localCache.getString("downloaderCustomUri", ""));
         localCache.edit()
@@ -3233,7 +3233,7 @@ public class FeaturesFragment extends Fragment {
 
     private void resetDownloadFolder() {
         // Release the folder grant unless crash reports still use it (it used to be kept forever).
-        ps.reso.instaeclipse.utils.download.SafGrants.releaseReplaced(requireContext().getContentResolver(),
+        ps.reso.instaeclipse.utils.download.SafGrants.releaseReplaced(requireContext().getContentResolver(), localCache,
                 localCache.getString("downloaderCustomUri", ""), null,
                 localCache.getString(ps.reso.instaeclipse.utils.crash.CrashReportProvider.PREF_URI, ""));
         SharedPreferences.Editor editor = localCache.edit();

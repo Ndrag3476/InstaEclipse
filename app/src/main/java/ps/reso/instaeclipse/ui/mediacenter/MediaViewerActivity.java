@@ -58,6 +58,7 @@ public final class MediaViewerActivity extends AppCompatActivity {
     private TextView who, when, caption, counter;
     private ImageButton favourite, openPost;
     private VideoView playing;
+    private androidx.activity.result.ActivityResultLauncher<Uri> pickFolder;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -70,6 +71,24 @@ public final class MediaViewerActivity extends AppCompatActivity {
         super.onCreate(state);
         items = new ArrayList<>(MediaCenterActivity.viewerItems);
         if (items.isEmpty()) { finish(); return; }
+        pickFolder = registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree(), uri -> {
+            if (uri == null) return;
+            try {
+                getContentResolver().takePersistableUriPermission(uri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            } catch (SecurityException e) { return; }
+            MediaFolders.add(this, uri);
+            IO.execute(() -> {
+                MediaFolders.scan(this);
+                java.util.Map<Long, String> found = new java.util.HashMap<>();
+                for (MediaItem m : MediaIndexDb.get(this).all()) found.put(m.id, m.uri);
+                main.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    for (MediaItem m : items) if (found.get(m.id) != null) m.uri = found.get(m.id);
+                    pager.getAdapter().notifyDataSetChanged();
+                });
+            });
+        });
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setStatusBarColor(Color.BLACK);
         getWindow().setNavigationBarColor(Color.BLACK);
@@ -274,6 +293,8 @@ public final class MediaViewerActivity extends AppCompatActivity {
         final ImageView image;
         final VideoView video;
         final TextView message;
+        final View allow;
+        final LinearLayout notice;
 
         Page(Context ctx, boolean playable) {
             super(ctx);
@@ -284,17 +305,60 @@ public final class MediaViewerActivity extends AppCompatActivity {
                 video = new VideoView(ctx);
                 addView(video, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
             } else video = null;
+            notice = new LinearLayout(ctx);
+            notice.setOrientation(LinearLayout.VERTICAL);
+            notice.setGravity(Gravity.CENTER_HORIZONTAL);
+            notice.setPadding(Ui.dp(ctx, 32), 0, Ui.dp(ctx, 32), 0);
             message = white(15);
             message.setGravity(Gravity.CENTER);
-            message.setPadding(Ui.dp(ctx, 32), 0, Ui.dp(ctx, 32), 0);
-            addView(message, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            notice.addView(message, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            allow = Ui.button(ctx, getString(R.string.mc_allow_folder), false, () -> pickFolder.launch(MediaFolders.DEFAULT_FOLDER));
+            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            alp.topMargin = Ui.dp(ctx, 16);
+            notice.addView(allow, alp);
+            notice.setVisibility(GONE);
+            addView(notice, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         }
 
         void bind(MediaItem it, boolean selected) {
-            message.setVisibility(GONE);
+            notice.setVisibility(GONE);
             image.setImageDrawable(null);
-            Uri uri = MediaThumbs.readable(it);
-            if (uri == null) { message.setText(R.string.mc_cant_open); message.setVisibility(VISIBLE); return; }
+            String key = it.name;
+            setTag(key);
+            if (video != null) video.setVisibility(VISIBLE);
+            IO.execute(() -> {
+                Uri uri = MediaThumbs.firstReadable(getContentResolver(), it);
+                main.post(() -> {
+                    if (!key.equals(getTag())) return;
+                    if (uri != null) show(it, uri, selected);
+                    else blocked(it, selected);
+                });
+            });
+        }
+
+        /** Can't open it: ask Instagram for the file's grant again, quietly; else offer the folder. */
+        private void blocked(MediaItem it, boolean selected) {
+            String key = it.name;
+            if (MediaRegrant.mayAsk(it)) {
+                MediaRegrant.ask(MediaViewerActivity.this, it, ok -> {
+                    if (!key.equals(getTag())) return;
+                    if (ok) bind(it, selected && pager.getCurrentItem() == items.indexOf(it));
+                    else notice(it);
+                });
+                return;
+            }
+            notice(it);
+        }
+
+        private void notice(MediaItem it) {
+            if (video != null) video.setVisibility(GONE);
+            boolean folder = !MediaFolders.holdsDefault(MediaViewerActivity.this);
+            message.setText(folder ? R.string.mc_allow_text : R.string.mc_file_gone);
+            allow.setVisibility(folder ? VISIBLE : GONE);
+            notice.setVisibility(VISIBLE);
+        }
+
+        private void show(MediaItem it, Uri uri, boolean selected) {
             if (video != null) {
                 if (it.kind() == MediaName.Kind.AUDIO) {
                     image.setImageResource(R.drawable.ic_mic);
@@ -306,7 +370,8 @@ public final class MediaViewerActivity extends AppCompatActivity {
                 video.setMediaController(mc);
                 video.setOnErrorListener((mp, what, extra) -> {
                     message.setText(R.string.mc_no_player);
-                    message.setVisibility(VISIBLE);
+                    allow.setVisibility(GONE);
+                    notice.setVisibility(VISIBLE);
                     return true;
                 });
                 video.setOnPreparedListener(mp -> { mp.setLooping(it.kind() == MediaName.Kind.VIDEO); mc.show(2500); });
@@ -318,7 +383,6 @@ public final class MediaViewerActivity extends AppCompatActivity {
             image.setImageTintList(null);
             int max = Math.max(getResources().getDisplayMetrics().widthPixels, 1080);
             String key = it.name;
-            setTag(key);
             IO.execute(() -> {
                 Bitmap b = null;
                 try { b = MediaThumbs.decode(getContentResolver(), uri, max); } catch (Throwable ignored) { }
@@ -326,7 +390,7 @@ public final class MediaViewerActivity extends AppCompatActivity {
                 main.post(() -> {
                     if (!key.equals(getTag())) return;
                     if (got != null) image.setImageBitmap(got);
-                    else { message.setText(R.string.mc_cant_open); message.setVisibility(VISIBLE); }
+                    else notice(it);
                 });
             });
         }
