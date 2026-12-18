@@ -1000,6 +1000,13 @@ public class DialogUtils {
     /** A section's row in the menu: icon, name, how many switches are on. */
     private static View menuRow(Context context, int iconRes, int labelRes, String key, Runnable onClick, String count) {
         LinearLayout row = createPlainMenuRow(context, iconRes, I18n.t(context, labelRes), onClick, null, key);
+        // The section keeps its pill while one of its new switches hasn't been seen.
+        String[] flags = SECTION_FLAGS.get(key);
+        if (flags != null) {
+            java.util.List<String> fresh = new java.util.ArrayList<>();
+            for (String f : flags) if (NEW_FLAGS.contains(f)) fresh.add(f);
+            withNew(context, row, flagsHaveNew(fresh));
+        }
         if (count != null && !count.equals(I18n.t(context, R.string.feat_count_off))) {
             TextView end = new TextView(context);
             end.setText(count);
@@ -1068,7 +1075,11 @@ public class DialogUtils {
         return sectionCount(context, sectionId, 0, flagNames);
     }
 
+    /** The switches each main-menu row counts (recorded by sectionCount), for the row's "New" pill. */
+    private static final java.util.Map<String, String[]> SECTION_FLAGS = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static String sectionCount(Context context, String sectionId, int extra, String... flagNames) {
+        SECTION_FLAGS.put(sectionId, flagNames);
         java.util.List<ToggleRow> rows = SECTION_TOGGLE_ROWS.get(sectionId);
         if (rows != null && !rows.isEmpty()) {
             int on = extra;
@@ -1099,7 +1110,7 @@ public class DialogUtils {
     /** Switch for FeatureFlags.{flag}: toggling sets the flag, saves, then runs {@code after} (may be null). */
     private static ToggleRow flagSwitch(Context context, int iconRes, String accentHex, int labelRes, String flag, Runnable after) {
         ToggleRow row = createSwitch(context, iconRes, accentHex, restartLabel(context, I18n.t(context, labelRes), flag), flagValue(flag));
-        if (NEW_FLAGS.contains(flag)) row.markNew();
+        if (NEW_FLAGS.contains(flag) && pillOnce(row, flag)) row.markNew();
         row.setOnCheckedChangeListener((b, checked) -> {
             setFlagValue(flag, checked);
             SettingsManager.saveAllFlags();
@@ -1127,8 +1138,7 @@ public class DialogUtils {
     }
 
     /** FeatureFlags switches added in this release (catalog entries carry their own "since"). */
-    static final java.util.Set<String> NEW_FLAGS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(
-            java.util.Arrays.asList("profileFollowsYouLabel", "confirmFollow", "confirmUnfollow")));
+    static final java.util.Set<String> NEW_FLAGS = ps.reso.instaeclipse.utils.feature.NewSeen.NEW_FLAGS;
 
     /** Appends "Restart Instagram to apply" for features that only install at startup. */
     private static String restartLabel(Context context, String label, String flag) {
@@ -1588,7 +1598,7 @@ public class DialogUtils {
         // Opens Instagram's own internal developer settings (deep link settings_devoptions). The
         // screen is an on-demand module that Instagram may download the first time it opens.
         layout.addView(withNew(context, createActionRow(context, R.drawable.ic_ui_external,
-                I18n.t(context, R.string.ig_dialog_dev_open_ig), A_PRIMARY, v -> openInstagramDevOptions(context)), true));
+                I18n.t(context, R.string.ig_dialog_dev_open_ig), A_PRIMARY, v -> openInstagramDevOptions(context)), "row:igDevOptions"));
 
         layout.addView(createActionRow(context, R.drawable.ic_download, I18n.t(context, R.string.ig_dialog_dev_import), A_SUCCESS, v -> {
             Activity instagramActivity = UIHookManager.getCurrentActivity();
@@ -3196,7 +3206,7 @@ public class DialogUtils {
                 ToggleRow row = createSwitch(context, e.icon, accentHex, label,
                         ps.reso.instaeclipse.utils.feature.FeatureCatalog.raw(e.key));
                 row.setSummary(summary);
-                if (e.isNew()) row.markNew();
+                if (e.isNew() && pillOnce(row, e.key)) row.markNew();
                 row.setOnCheckedChangeListener((b, checked) -> {
                     ps.reso.instaeclipse.utils.feature.FeatureCatalog.set(e.key, checked);
                     SettingsManager.saveAllFlags();
@@ -3205,8 +3215,8 @@ public class DialogUtils {
                 return ifSupported(context, row, e.key);
             }
             default: {
-                CharSequence title = e.isNew() ? newLabel(context, label) : label;
                 View row = createActionRow(context, e.icon, label, accentHex, v -> editCatalogValue(context, e, v, afterChange));
+                CharSequence title = e.isNew() && pillOnce(row, e.key) ? newLabel(context, label) : label;
                 TextView t = (TextView) findFirstText(row);
                 if (t != null) t.setText(title);
                 setCatalogSubtitle(context, row, e, summary);
@@ -3317,19 +3327,43 @@ public class DialogUtils {
     private static View withNew(Context context, View row, boolean isNew) {
         if (!isNew) return row;
         View t = findFirstText(row);
-        if (t instanceof TextView) ((TextView) t).setText(newLabel(context, ((TextView) t).getText()));
+        if (t instanceof TextView && !ps.reso.instaeclipse.utils.ui.NewBadge.has(((TextView) t).getText()))
+            ((TextView) t).setText(newLabel(context, ((TextView) t).getText()));
         return row;
     }
 
-    /** True when {@code section} has a feature added in this release (the menu row gets the pill). */
+    /**
+     * True while {@code section} has a feature added in this release whose row the user hasn't
+     * seen yet (the menu row gets the pill). Opening the section marks its rows seen as they show.
+     */
     private static boolean sectionHasNew(String... sections) {
+        java.util.List<String> fresh = new java.util.ArrayList<>();
         for (String sec : sections) {
             for (ps.reso.instaeclipse.utils.feature.FeatureCatalog.Entry e
                     : ps.reso.instaeclipse.utils.feature.FeatureCatalog.section(sec)) {
-                if (e.isNew()) return true;
+                if (e.isNew()) fresh.add(e.key);
             }
         }
-        return false;
+        return ps.reso.instaeclipse.utils.feature.NewSeen.anyUnseen(fresh, SettingsManager.newSeen());
+    }
+
+    private static boolean flagsHaveNew(java.util.Collection<String> flags) {
+        return ps.reso.instaeclipse.utils.feature.NewSeen.anyUnseen(flags, SettingsManager.newSeen());
+    }
+
+    /**
+     * True when {@code key}'s pill hasn't been seen yet; then the row is watched and the pill is
+     * remembered as seen once the row is on screen (it stays on this row until the menu is drawn again).
+     */
+    private static boolean pillOnce(View row, String key) {
+        if (ps.reso.instaeclipse.utils.feature.NewSeen.isSeen(SettingsManager.newSeen(), key)) return false;
+        ps.reso.instaeclipse.utils.ui.NewBadge.onceOnScreen(row, () -> SettingsManager.markNewSeen(key));
+        return true;
+    }
+
+    /** The pill on an action row until the row has been seen once. */
+    private static View withNew(Context context, View row, String key) {
+        return withNew(context, row, pillOnce(row, key));
     }
 
     /** Count of switched-on catalog features in the sections, for a menu row's subtitle. */
@@ -3368,7 +3402,7 @@ public class DialogUtils {
         }
         layout.addView(createDivider(context));
         layout.addView(withNew(context, createActionRow(context, R.drawable.ic_ui_external,
-                I18n.t(context, R.string.ig_open_links_here), A_PRIMARY, v -> openLinkHandlingSettings(context)), true));
+                I18n.t(context, R.string.ig_open_links_here), A_PRIMARY, v -> openLinkHandlingSettings(context)), "row:openLinksHere"));
         layout.addView(createInfoSection(context, "", I18n.t(context, R.string.ig_open_links_here_hint)));
         // Group / mute Instagram's notifications (ported from HushGram).
         ToggleRow group = flagSwitch(context, R.drawable.ic_notification, A_PRIMARY, R.string.ig_notif_group_title, "groupNotifications", () -> {

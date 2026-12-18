@@ -70,6 +70,15 @@ public final class CompanionSync {
                 if (!tsKey.startsWith(TS) || !(entry.getValue() instanceof Long)) continue;
                 String key = tsKey.substring(TS.length());
                 long ts = (Long) entry.getValue();
+                if (ps.reso.instaeclipse.utils.feature.NewSeen.KEY.equals(key)) {
+                    // Seen "New" pills: always a union, never replaced (see NewSeen).
+                    Object v = all.get(key);
+                    String have = ig.getString(key, "");
+                    String merged = ps.reso.instaeclipse.utils.feature.NewSeen.merge(have, v instanceof String ? (String) v : "");
+                    if (!merged.equals(have)) { e.putString(key, merged); applied++; }
+                    e.putLong(APPLIED + key, ts);
+                    continue;
+                }
                 if (ts <= ig.getLong(APPLIED + key, 0) || ts <= ig.getLong(IG_TS + key, 0)) continue;
                 Object v = all.get(key);
                 if (v instanceof Boolean) e.putBoolean(key, (Boolean) v);

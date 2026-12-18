@@ -129,6 +129,7 @@ public final class ModuleReplies {
         // SettingsManager persists these double-valued flags as strings.
         types.put("spoofLat", String.class);
         types.put("spoofLng", String.class);
+        types.put(ps.reso.instaeclipse.utils.feature.NewSeen.KEY, String.class);
         return Collections.unmodifiableMap(types);
     }
 

@@ -149,7 +149,19 @@ public final class PrefsMerge {
                 out.put(key, null);
             }
         }
+        unionSeen(out, instagram, companion);
         return out;
+    }
+
+    /** The seen "New" pills only ever grow: both sides' sets together, whatever the stamps say. */
+    static void unionSeen(Map<String, Object> out, Map<String, ?> instagram, Map<String, ?> companion) {
+        String key = ps.reso.instaeclipse.utils.feature.NewSeen.KEY;
+        out.remove(key);
+        Object c = companion == null ? null : companion.get(key);
+        Object i = instagram == null ? null : instagram.get(key);
+        String have = c instanceof String ? (String) c : "";
+        String merged = ps.reso.instaeclipse.utils.feature.NewSeen.merge(have, i instanceof String ? (String) i : "");
+        if (!merged.equals(have)) out.put(key, merged);
     }
 
     private static long stamp(Map<String, ?> map, String key) {

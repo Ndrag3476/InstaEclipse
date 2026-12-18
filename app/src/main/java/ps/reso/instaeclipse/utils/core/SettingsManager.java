@@ -365,6 +365,21 @@ public class SettingsManager {
         return true;
     }
 
+    /** The "New" pills already seen (see NewSeen). */
+    public static String newSeen() {
+        if (prefs == null && appContext != null) prefs = appContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        return prefs == null ? "" : prefs.getString(ps.reso.instaeclipse.utils.feature.NewSeen.KEY, "");
+    }
+
+    /** Remembers that {@code key}'s "New" pill was seen, here and (merged) in the companion. */
+    public static void markNewSeen(String key) {
+        String next = ps.reso.instaeclipse.utils.feature.NewSeen.add(newSeen(), java.util.Collections.singleton(key));
+        if (next == null || prefs == null) return;
+        prefs.edit().putString(ps.reso.instaeclipse.utils.feature.NewSeen.KEY, next)
+                .putLong("__igts_" + ps.reso.instaeclipse.utils.feature.NewSeen.KEY, System.currentTimeMillis()).apply();
+        if (appContext != null) CompanionSync.pushAsync(appContext);
+    }
+
     /** Marks keys whose value this save changed, so an older companion value never overrides them. */
     private static void stampChangedKeys(java.util.Map<String, ?> before) {
         long now = System.currentTimeMillis();

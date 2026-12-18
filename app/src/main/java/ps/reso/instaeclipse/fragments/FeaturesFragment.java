@@ -606,7 +606,7 @@ public class FeaturesFragment extends Fragment {
             row.tvTitle.setTextColor(Appearance.color(ctx, master
                     ? com.google.android.material.R.attr.colorOnPrimaryContainer
                     : com.google.android.material.R.attr.colorOnSurface));
-            row.tvNew.setVisibility(item.isNew ? View.VISIBLE : View.GONE);
+            row.tvNew.setVisibility(showsPill(item) ? View.VISIBLE : View.GONE);
             // Only the list of sections has icons; inside a section the words are enough.
             row.ivIcon.setVisibility(item.menuIcon != 0 ? View.VISIBLE : View.GONE);
             if (item.menuIcon != 0) row.ivIcon.setImageResource(item.menuIcon);
@@ -822,6 +822,7 @@ public class FeaturesFragment extends Fragment {
         searchRow.setVisibility(isMain ? View.VISIBLE : View.GONE);
         if (!isMain) clearSearchSilently();
         boolean back = isMain || "qt".equals(currentMenu);
+        if (!menu.equals(currentMenu)) pillsShown.clear(); // a pill seen in the last list is gone in this one
         currentMenu = menu;
         String about = isMain ? null : menuDescription(menu);
         tvHeaderSubtitle.setText(about);
@@ -1014,9 +1015,54 @@ public class FeaturesFragment extends Fragment {
         return item;
     }
 
+    // ── "New" pills: shown until the row has been on screen once (see NewSeen) ──
+
+    /** Pills drawn in the list on screen now: they stay until the user leaves it. */
+    private final Set<String> pillsShown = new HashSet<>();
+    private final Set<String> seenPending = new HashSet<>();
+    private final Runnable sendSeen = this::sendSeen;
+
+    private String seenNew() {
+        return localCache == null ? "" : localCache.getString(ps.reso.instaeclipse.utils.feature.NewSeen.KEY, "");
+    }
+
+    /** A switch's pill while unseen, a section's while it holds an unseen one; marks a shown switch seen. */
+    private boolean showsPill(FeatureItem item) {
+        if (!item.isNew) return false;
+        String pillKey = item.prefKey != null ? item.prefKey
+                : item.category != null ? "nav:" + item.category.key : null;
+        if (pillKey == null) return true;
+        if (pillsShown.contains(pillKey)) return true;
+        if (item.prefKey != null && ps.reso.instaeclipse.utils.feature.NewSeen.isSeen(seenNew(), item.prefKey)) return false;
+        pillsShown.add(pillKey);
+        if (item.prefKey != null) markSeen(item.prefKey);
+        return true;
+    }
+
+    private void markSeen(String key) {
+        if (localCache == null) return;
+        String next = ps.reso.instaeclipse.utils.feature.NewSeen.add(seenNew(), java.util.Collections.singleton(key));
+        if (next == null) return;
+        localCache.edit().putString(ps.reso.instaeclipse.utils.feature.NewSeen.KEY, next).apply();
+        seenPending.add(key);
+        searchHandler.removeCallbacks(sendSeen);
+        searchHandler.postDelayed(sendSeen, 600); // one message for a whole screen of rows
+    }
+
+    /** Tells Instagram (its menu drops the same pills); it merges, so nothing it saw is lost. */
+    private void sendSeen() {
+        Context ctx = getContext();
+        if (ctx == null || seenPending.isEmpty()) return;
+        seenPending.clear();
+        Intent b = new Intent("ps.reso.instaeclipse.ACTION_UPDATE_PREF_STRING");
+        b.putExtra("key", ps.reso.instaeclipse.utils.feature.NewSeen.KEY);
+        b.putExtra("value", seenNew());
+        ps.reso.instaeclipse.utils.core.CommonUtils.broadcastToInstagram(ctx, b);
+        makeLocalCacheWorldReadable();
+    }
+
     /** Switches added in this release (catalog entries carry their own "since"). */
-    private static final java.util.Set<String> NEW_FLAGS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(
-            java.util.Arrays.asList("confirmCalls", "confirmLikes", "confirmFollows", "confirmFeedRefresh", "backLeavesHome", "disableSearchHistory", "hideInstants", "hideDmSuggestions", "enableStickerDownload", "profileSpoofer", "profileMenuTools", "postCountSpoof", "profileAnalyzer")));
+    private static final java.util.Set<String> NEW_FLAGS = ps.reso.instaeclipse.utils.feature.NewSeen.NEW_FLAGS;
 
     private FeatureItem createSwitch(int iconRes, String accentHex, String title, String prefKey) {
         FeatureItem item = createSwitch(title, prefKey);
@@ -1290,8 +1336,11 @@ public class FeaturesFragment extends Fragment {
         if (cat == null) return;
         Set<String> seen = new HashSet<>();
         int on = 0;
+        String seenNew = seenNew();
+        nav.isNew = false;
         for (FeatureItem fi : flattenItems(cat.builder.build())) {
-            if (fi.isNew) nav.isNew = true;
+            // The section keeps its pill while it holds a new switch the user hasn't seen.
+            if (fi.isNew && fi.prefKey != null && !ps.reso.instaeclipse.utils.feature.NewSeen.isSeen(seenNew, fi.prefKey)) nav.isNew = true;
             if (fi.type != FeatureItem.TYPE_SWITCH || fi.prefKey == null || !seen.add(fi.prefKey)) continue;
             if (getCurrentState(fi.prefKey) && !unsupported.contains(fi.prefKey)) on++;
         }
@@ -3520,5 +3569,7 @@ public class FeaturesFragment extends Fragment {
         if (prefsReply != null) { prefsReply.cancel(); prefsReply = null; }
         if (configReply != null) { configReply.cancel(); configReply = null; }
         if (diagnosticReply != null) { diagnosticReply.cancel(); diagnosticReply = null; }
+        searchHandler.removeCallbacks(sendSeen);
+        sendSeen();
     }
 }

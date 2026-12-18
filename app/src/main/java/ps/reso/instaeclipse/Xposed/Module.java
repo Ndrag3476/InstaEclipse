@@ -1574,6 +1574,8 @@ public class Module {
                     ModuleLog.line("(InstaEclipse) Sync: Updating string pref " + key);
 
                     android.content.SharedPreferences prefs = ctx.getSharedPreferences(ps.reso.instaeclipse.utils.core.SettingsManager.PREF_NAME, Context.MODE_PRIVATE);
+                    // Seen "New" pills are a union of both sides, never replaced.
+                    if (ps.reso.instaeclipse.utils.feature.NewSeen.KEY.equals(key)) value = ps.reso.instaeclipse.utils.feature.NewSeen.merge(prefs.getString(key, ""), value);
                     prefs.edit().putString(key, value).apply();
 
                     SettingsManager.loadAllFlags(ctx);

@@ -22,6 +22,48 @@ public final class NewBadge {
 
     private NewBadge() {}
 
+    /**
+     * Runs {@code seen} once, the first time at least half of {@code row} is on screen (checked
+     * before each frame while it is attached, so scrolling to it counts). Nothing else changes:
+     * the pill stays on this row until the list is drawn again.
+     */
+    public static void onceOnScreen(android.view.View row, Runnable seen) {
+        row.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener() {
+            private android.view.ViewTreeObserver.OnPreDrawListener check;
+            private boolean done;
+
+            @Override public void onViewAttachedToWindow(android.view.View v) {
+                if (done || check != null) return;
+                check = () -> {
+                    android.graphics.Rect r = new android.graphics.Rect();
+                    if (!done && v.isShown() && v.getHeight() > 0 && v.getGlobalVisibleRect(r)
+                            && r.height() * 2 >= v.getHeight()) {
+                        done = true;
+                        v.post(() -> stop(v));
+                        seen.run();
+                    }
+                    return true;
+                };
+                v.getViewTreeObserver().addOnPreDrawListener(check);
+            }
+
+            @Override public void onViewDetachedFromWindow(android.view.View v) {
+                stop(v);
+            }
+
+            private void stop(android.view.View v) {
+                if (check == null) return;
+                v.getViewTreeObserver().removeOnPreDrawListener(check);
+                check = null;
+            }
+        });
+    }
+
+    /** True when {@code text} already carries the pill. */
+    public static boolean has(CharSequence text) {
+        return text instanceof Spanned && ((Spanned) text).getSpans(0, text.length(), Pill.class).length > 0;
+    }
+
     /** {@code label + " " + badgeText} with the badge text drawn as a pill. */
     public static CharSequence append(CharSequence label, String badgeText, float density) {
         return append(label, badgeText, density, FILL, TEXT);
