@@ -9,7 +9,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import ps.reso.instaeclipse.utils.root.ShellRunner;
+import ps.reso.instaeclipse.utils.links.ShellResult;
 
 /**
  * Installs an app and its parts through the {@code pm} command, with root or Shizuku. It only ever
@@ -20,10 +20,10 @@ final class PmInstaller {
 
     /** How a command reaches a shell that may install apps. */
     interface Shell {
-        ShellRunner.Result run(String command) throws IOException;
+        ShellResult run(String command) throws IOException;
 
         /** Hands the file's bytes to an open session. */
-        ShellRunner.Result write(int session, File apk, String name) throws IOException;
+        ShellResult write(int session, File apk, String name) throws IOException;
     }
 
     interface Progress { void onPercent(int percent); }
@@ -48,7 +48,7 @@ final class PmInstaller {
     static InstallProblem install(Shell shell, List<File> apks, int userId, Progress progress) throws IOException {
         long total = 0, done = 0;
         for (File apk : apks) total += apk.length();
-        ShellRunner.Result created = shell.run(create(userId, total));
+        ShellResult created = shell.run(create(userId, total));
         Matcher m = SESSION.matcher(created.stdout);
         if (!created.ok() || !m.find()) throw new IOException("no session: " + created.summary());
         int session = Integer.parseInt(m.group(1));
@@ -56,7 +56,7 @@ final class PmInstaller {
         try {
             for (int i = 0; i < apks.size(); i++) {
                 File apk = apks.get(i);
-                ShellRunner.Result r = shell.write(session, apk, i + ".apk");
+                ShellResult r = shell.write(session, apk, i + ".apk");
                 if (!r.ok()) {
                     InstallProblem p = InstallProblem.ofPm(r.stdout + "\n" + r.stderr);
                     if (p != null) return p;
@@ -65,7 +65,7 @@ final class PmInstaller {
                 done += apk.length();
                 progress.onPercent(total <= 0 ? 100 : (int) (100 * done / total));
             }
-            ShellRunner.Result r = shell.run(commit(session));
+            ShellResult r = shell.run(commit(session));
             if (r.ok() && r.stdout.contains("Success")) {
                 committed = true;
                 return null;

@@ -14,5 +14,9 @@ public class InstaEclipseApp extends Application {
         // API 102, read by the hooked app); legacy flavor: no-op (Instagram uses XSharedPreferences)
         RemotePrefsMirror.start(this);
         ps.reso.instaeclipse.utils.core.CompanionPrefs.loadTested(this);
+        // The old "Use root" choice (root support was removed): drop its file once.
+        new Thread(() -> {
+            try { deleteSharedPreferences("instaeclipse_root"); } catch (RuntimeException ignored) { }
+        }, "ie-old-prefs").start();
     }
 }

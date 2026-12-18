@@ -31,7 +31,7 @@ public class SharedLogFileTest {
         assertTrue(old.createNewFile() && old.setLastModified(System.currentTimeMillis() - 7_200_000L));
         Logging.append("a line for the log");
         File file = LoggingFragment.logFileToShare(app, Collections.singletonMap("com.instagram.android", "from Instagram"),
-                Collections.emptyMap(), "Companion app log");
+                "Companion app log");
         String text = new String(Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8);
         assertTrue(text, text.contains("App version: " + BuildConfig.VERSION_NAME));
         assertTrue(text, text.contains("from Instagram"));

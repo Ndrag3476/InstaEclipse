@@ -14,8 +14,6 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.function.Consumer;
 
-import ps.reso.instaeclipse.utils.root.ShellRunner;
-
 import rikka.shizuku.Shizuku;
 
 /** Runs a command through Shizuku, which has the same rights as adb. Optional on every phone. */
@@ -68,7 +66,7 @@ public final class ShizukuShell {
 
     /** Runs a command, optionally feeding it {@code input}, and returns whatever it answered. */
     @WorkerThread
-    public static ShellRunner.Result exec(String[] command, InputStream input) throws IOException {
+    public static ShellResult exec(String[] command, InputStream input) throws IOException {
         Process p = null;
         try {
             Method newProcess = Shizuku.class.getDeclaredMethod("newProcess",
@@ -87,7 +85,7 @@ public final class ShizukuShell {
                 broken = e.getMessage();
             }
             String out = text(p.getInputStream()), err = text(p.getErrorStream());
-            return new ShellRunner.Result(p.waitFor(), out, err, false, false, broken);
+            return new ShellResult(p.waitFor(), out, err, broken);
         } catch (Throwable t) {
             throw new IOException("Shizuku could not run " + command[1], t);
         } finally {

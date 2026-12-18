@@ -58,7 +58,6 @@ import ps.reso.instaeclipse.utils.feature.FeatureCatalog;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.ipc.ModuleReplies;
 import ps.reso.instaeclipse.utils.links.AppLinks;
-import ps.reso.instaeclipse.utils.root.RootUi;
 import ps.reso.instaeclipse.utils.update.UpdateManagerActivity;
 import ps.reso.instaeclipse.utils.update.UpdateSource;
 
@@ -583,7 +582,7 @@ public class HomeFragment extends Fragment {
                     confirmed = false;
                     health = null;
                     showStatus();
-                    RootUi.restartInstagram(this, pkg, () -> {
+                    InstagramTools.restart(requireContext(), pkg, () -> {
                         if (isAdded() && getView() != null) restart.setEnabled(true);
                     });
                 })

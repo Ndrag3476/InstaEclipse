@@ -111,24 +111,6 @@ public class CrashReportProvider extends ContentProvider {
         return out;
     }
 
-    /**
-     * Companion-side entry for reports collected with root ({@code RootActions.collectCrashes}):
-     * same name check, size cap and folders as a report handed over by Instagram.
-     *
-     * @return where it was saved, or {@code null} (logged) when it wasn't.
-     */
-    @Nullable
-    public static String saveCollected(Context ctx, String name, String text) {
-        if (ctx == null || name == null || !NAME.matcher(name).matches() || text == null) {
-            warn("collected report rejected: bad name " + name, null);
-            return null;
-        }
-        SharedPreferences prefs = CommonUtils.companionCache(ctx);
-        String path = save(ctx, prefs, name, capText(text).getBytes(StandardCharsets.UTF_8), null);
-        if (path == null) warn("collected report " + name + " could not be saved anywhere", null);
-        return path;
-    }
-
     public static boolean isEnabled(Context ctx) {
         return CommonUtils.companionCache(ctx).getBoolean(PREF_ENABLED, true);
     }

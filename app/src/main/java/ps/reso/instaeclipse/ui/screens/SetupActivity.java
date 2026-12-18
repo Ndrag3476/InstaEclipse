@@ -18,12 +18,9 @@ import ps.reso.instaeclipse.utils.core.CommonUtils;
 import ps.reso.instaeclipse.utils.core.RemotePrefsMirror;
 import ps.reso.instaeclipse.utils.links.AppLinks;
 import ps.reso.instaeclipse.utils.links.ShizukuShell;
-import ps.reso.instaeclipse.utils.patcher.InstallWay;
 import ps.reso.instaeclipse.utils.patcher.InstalledInstagram;
 import ps.reso.instaeclipse.utils.patcher.PatcherActivity;
 import ps.reso.instaeclipse.utils.patcher.SetupAdvice;
-import ps.reso.instaeclipse.utils.root.RootAccess;
-import ps.reso.instaeclipse.utils.root.RootStatus;
 
 /** Looks at the phone, recommends one way to get InstaEclipse running, and lists the others. */
 public final class SetupActivity extends SubScreenActivity {
@@ -31,7 +28,6 @@ public final class SetupActivity extends SubScreenActivity {
 
     @Nullable private InstalledInstagram instagram;
     @Nullable private SetupAdvice advice;
-    private boolean hasSu;
 
     @NonNull @Override protected CharSequence title() { return getString(R.string.setup_title); }
 
@@ -46,13 +42,12 @@ public final class SetupActivity extends SubScreenActivity {
 
         RowGroup phone = Ui.section(screen, getString(R.string.setup_phone));
         phone.addView(new Row(this).title(R.string.setup_instagram).support(instagramText()));
-        phone.addView(rootRow());
         phone.addView(shizukuRow());
 
         RowGroup other = Ui.section(screen, getString(R.string.setup_other));
         boolean again = advice == SetupAdvice.PATCH_AGAIN || advice == SetupAdvice.NEW_KEY;
         if (advice == SetupAdvice.PATCH || advice == SetupAdvice.PATCHED || again) {
-            other.addView(new Row(this).title(R.string.setup_framework_other).support(R.string.setup_framework_other_sub)
+            other.addView(new Row(this).title(R.string.setup_framework_alt).support(R.string.setup_framework_other_sub)
                     .opens(() -> Ui.openUrl(this, VECTOR)));
         }
         if (advice != SetupAdvice.PATCH && !again) {
@@ -73,10 +68,6 @@ public final class SetupActivity extends SubScreenActivity {
             case GET_INSTAGRAM:
                 row.title(R.string.setup_get).support(R.string.setup_get_sub)
                         .button(getString(R.string.setup_start), true, this::getInstagram);
-                break;
-            case USE_FRAMEWORK:
-                row.title(R.string.setup_framework).support(R.string.setup_framework_sub)
-                        .button(getString(R.string.setup_framework_get), false, () -> Ui.openUrl(this, VECTOR));
                 break;
             case NEW_KEY:
                 row.title(R.string.setup_new_key).support(R.string.setup_new_key_sub)
@@ -102,19 +93,10 @@ public final class SetupActivity extends SubScreenActivity {
         }
     }
 
-    private Row rootRow() {
-        Row row = new Row(this).title(R.string.setup_root);
-        if (InstallWay.now(this) == InstallWay.ROOT) return row.support(R.string.setup_root_on);
-        if (!hasSu) return row.support(R.string.setup_root_none);
-        row.support(R.string.setup_root_off).button(getString(R.string.setup_root_use), false, this::askRoot);
-        return row;
-    }
-
     private Row shizukuRow() {
         Row row = new Row(this).title(R.string.links_shizuku);
         if (ShizukuShell.allowed()) {
-            return row.support(InstallWay.now(this) == InstallWay.ROOT
-                    ? R.string.setup_shizuku_spare : R.string.setup_shizuku_on);
+            return row.support(R.string.setup_shizuku_on);
         }
         if (ShizukuShell.running()) {
             row.support(R.string.setup_shizuku_ask).button(getString(R.string.setup_allow), false, () ->
@@ -134,21 +116,6 @@ public final class SetupActivity extends SubScreenActivity {
         return row;
     }
 
-    private void askRoot() {
-        GlassDialogs.builder(this).setTitle(R.string.links_root_title).setMessage(R.string.setup_root_ask)
-                .setPositiveButton(R.string.links_root_ok, (d, w) -> {
-                    RootAccess.setEnabled(this, true);
-                    RootAccess.checkAsync(this, status -> {
-                        if (status != RootStatus.GRANTED) {
-                            RootAccess.setEnabled(this, false);
-                            if (!isFinishing()) Ui.toast(this, R.string.links_root_denied);
-                        }
-                        if (!isFinishing() && !isDestroyed()) rebuild();
-                    });
-                })
-                .setNegativeButton(R.string.ui_cancel, null).show();
-    }
-
     private void patch(boolean again) {
         startActivity(new Intent(this, PatcherActivity.class).putExtra(PatcherActivity.EXTRA_USE_INSTALLED, again));
     }
@@ -164,12 +131,10 @@ public final class SetupActivity extends SubScreenActivity {
         new Thread(() -> {
             String pkg = AppLinks.instagram(app);
             InstalledInstagram found = InstalledInstagram.read(app, pkg == null ? CommonUtils.IG_PACKAGE_NAME : pkg);
-            boolean su = AppLinks.hasSu();
-            SetupAdvice what = SetupAdvice.of(RemotePrefsMirror.isConnected(), su || RootAccess.isEnabled(app), found);
+            SetupAdvice what = SetupAdvice.of(RemotePrefsMirror.isConnected(), found);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 instagram = found;
-                hasSu = su;
                 advice = what;
                 rebuild();
             });

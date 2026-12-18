@@ -1625,6 +1625,13 @@ public class Module {
                 } else if (CommonUtils.ACTION_CLEAR_LOGS.equals(action)) {
                     Logging.clear();
 
+                } else if (ps.reso.instaeclipse.utils.ipc.HostCommands.ACTION_RESTART.equals(action)) {
+                    // The app's "Restart Instagram": Instagram quits itself and the app opens it again.
+                    ps.reso.instaeclipse.utils.ipc.HostCommands.onRestart(ctx, intent);
+
+                } else if (ps.reso.instaeclipse.utils.ipc.HostCommands.ACTION_FLUSH_CRASHES.equals(action)) {
+                    ps.reso.instaeclipse.utils.ipc.HostCommands.onFlushCrashes(ctx, intent);
+
                 } else if (CommonUtils.ACTION_REQUEST_DIAGNOSTICS.equals(action)) {
                     FeatureManager.refreshFeatureStatus();
                     Intent reply = new Intent(CommonUtils.ACTION_DIAGNOSTICS_REPLY);
@@ -1728,6 +1735,8 @@ public class Module {
         filter.addAction("ps.reso.instaeclipse.ACTION_REQUEST_PREFS");
         filter.addAction("ps.reso.instaeclipse.ACTION_EXPORT_CONFIG");
         filter.addAction("ps.reso.instaeclipse.ACTION_BACKUP_SETTINGS");
+        filter.addAction(ps.reso.instaeclipse.utils.ipc.HostCommands.ACTION_RESTART);
+        filter.addAction(ps.reso.instaeclipse.utils.ipc.HostCommands.ACTION_FLUSH_CRASHES);
 
         // Only the companion (holding the signature permission) can reach this receiver.
         ps.reso.instaeclipse.utils.core.IpcSecurity.registerCompanionOnlyReceiver(context, receiver, filter);

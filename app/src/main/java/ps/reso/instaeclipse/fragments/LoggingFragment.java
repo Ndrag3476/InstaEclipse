@@ -173,8 +173,6 @@ public class LoggingFragment extends Fragment {
     private boolean loadedOnce;
 
     private final Map<String, String> liveReplies = new HashMap<>();
-    /** Logs read with root from Instagram's data dir, for apps whose mirror file is missing. */
-    private final Map<String, String> rootLogs = new HashMap<>();
     private boolean waitingForInstagram;
     /** Last live request timed out with no reply: the status line says so instead of
      *  claiming Instagram is simply not running. */
@@ -387,7 +385,6 @@ public class LoggingFragment extends Fragment {
         List<String> targets = findInstalledTargets(ctx);
         noTargetInstalled = targets.isEmpty();
         if (noTargetInstalled) return;
-        readMissingWithRoot(ctx.getApplicationContext());
         cancelLogReplies();
         logsNonce = ps.reso.instaeclipse.utils.core.IpcSecurity.newNonce();
         for (String pkg : targets) {
@@ -419,44 +416,6 @@ public class LoggingFragment extends Fragment {
         mainHandler.postDelayed(pendingTimeout, INSTAGRAM_REPLY_TIMEOUT_MS);
     }
 
-    /**
-     * Root fallback (opt-in): when Instagram can't write the mirror file (started before the
-     * companion was installed or updated, or provider blocked), read its own log file instead.
-     * Only for signer-trusted hosts; never runs su when "Use root" is off.
-     */
-    private void readMissingWithRoot(Context app) {
-        // Automatic load (onResume/refresh) must never trigger a grant prompt: only an already
-        // granted session is reused here. Asking again is the explicit toggle-on / status retry.
-        if (ps.reso.instaeclipse.utils.root.RootAccess.session(app).status()
-                != ps.reso.instaeclipse.utils.root.RootStatus.GRANTED) {
-            rootLogs.clear();
-            return;
-        }
-        List<String> missing = new ArrayList<>();
-        for (String pkg : ps.reso.instaeclipse.utils.root.RootUi.installedTargets(app, true)) {
-            File f = new File(LogMirrorProvider.mirrorDir(app), pkg + ".log");
-            if (!f.isFile() || f.length() == 0) missing.add(pkg);
-        }
-        if (missing.isEmpty()) {
-            rootLogs.clear();
-            return;
-        }
-        ps.reso.instaeclipse.utils.root.RootActions actions = ps.reso.instaeclipse.utils.root.RootUi.actions(app);
-        ps.reso.instaeclipse.utils.root.RootAccess.runAsync(() -> {
-            Map<String, String> got = new HashMap<>();
-            for (String pkg : missing) {
-                String text = actions.readModuleLog(pkg);
-                if (text != null && !text.isEmpty()) got.put(pkg, text);
-            }
-            return got;
-        }, got -> {
-            if (listView == null) return;
-            rootLogs.clear();
-            if (got != null) rootLogs.putAll(got);
-            if (!rootLogs.isEmpty()) reload();
-        });
-    }
-
     private void cancelLogReplies() {
         for (ps.reso.instaeclipse.utils.ipc.ModuleReplies.Pending reply : logReplies) reply.cancel();
         logReplies.clear();
@@ -467,8 +426,7 @@ public class LoggingFragment extends Fragment {
         if (ctx == null) return;
         Context app = ctx.getApplicationContext();
         int gen = loadGeneration.incrementAndGet();
-        Map<String, String> replies = new HashMap<>(rootLogs);
-        replies.putAll(liveReplies); // a live answer is newer than the file read with root
+        Map<String, String> replies = new HashMap<>(liveReplies);
         String companionTag = getString(R.string.logs_source_companion);
         if (!loadedOnce) setProgress(true);
         List<Entry> current = allEntries; // treated as immutable; replaced, never mutated
@@ -804,7 +762,6 @@ public class LoggingFragment extends Fragment {
         if (noTargetInstalled) res = R.string.logs_status_none;
         else if (!liveReplies.isEmpty()) res = R.string.logs_status_live;
         else if (instagramTimedOut) res = R.string.logging_instagram_timeout;
-        else if (!rootLogs.isEmpty() && !waitingForInstagram) res = R.string.logs_status_root;
         else if (!waitingForInstagram) res = R.string.logs_status_saved;
         else {
             // Waiting for Instagram: keep what the line said (hiding it moved the whole list).
@@ -910,12 +867,11 @@ public class LoggingFragment extends Fragment {
         }
         Context app = ctx.getApplicationContext();
         Map<String, String> replies = new HashMap<>(liveReplies);
-        Map<String, String> fromRoot = new HashMap<>(rootLogs);
         String companionTitle = getString(R.string.logs_export_companion_section);
         saving = true;
         setProgress(true);
         exportExecutor.execute(() -> {
-            File written = logFileToShare(app, replies, fromRoot, companionTitle);
+            File written = logFileToShare(app, replies, companionTitle);
             mainHandler.post(() -> {
                 saving = false;
                 if (!waitingForInstagram) setProgress(false);
@@ -940,7 +896,7 @@ public class LoggingFragment extends Fragment {
     /** Background thread. Writes the log to the cache, in place of the ones shared before; null if that failed. */
     @Nullable
     static File logFileToShare(Context app, Map<String, String> replies,
-                               Map<String, String> fromRoot, String companionTitle) {
+                               String companionTitle) {
         File dir = new File(app.getCacheDir(), "logs");
         File[] old = dir.listFiles();
         // An app may still be reading the last one, so keep those of the past hour.
@@ -950,7 +906,7 @@ public class LoggingFragment extends Fragment {
         if (!dir.isDirectory() && !dir.mkdirs()) return null;
         File file = new File(dir, LogExport.fileName(new Date(), TimeZone.getDefault()));
         try (OutputStream raw = new FileOutputStream(file)) {
-            writeFullLog(app, raw, replies, fromRoot, companionTitle);
+            writeFullLog(app, raw, replies, companionTitle);
             return file;
         } catch (Exception e) {
             android.util.Log.w("InstaEclipse", "[Logs] share failed", e);
@@ -980,14 +936,13 @@ public class LoggingFragment extends Fragment {
         if (uri == null || ctx == null) return; // picker cancelled
         Context app = ctx.getApplicationContext();
         Map<String, String> replies = new HashMap<>(liveReplies);
-        Map<String, String> fromRoot = new HashMap<>(rootLogs);
         String companionTitle = getString(R.string.logs_export_companion_section);
         saving = true;
         setProgress(true);
         ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, R.string.logs_saving, Toast.LENGTH_SHORT).show();
         try {
             exportExecutor.execute(() -> {
-                boolean ok = writeFullLog(app, uri, replies, fromRoot, companionTitle);
+                boolean ok = writeFullLog(app, uri, replies, companionTitle);
                 mainHandler.post(() -> {
                     saving = false;
                     if (!waitingForInstagram) setProgress(false);
@@ -1004,10 +959,10 @@ public class LoggingFragment extends Fragment {
 
     /** Background thread. Streams every log source completely: no entry or size cap. */
     private static boolean writeFullLog(Context app, Uri uri, Map<String, String> replies,
-                                        Map<String, String> fromRoot, String companionTitle) {
+                                        String companionTitle) {
         try (OutputStream raw = app.getContentResolver().openOutputStream(uri, "wt")) {
             if (raw == null) return false;
-            writeFullLog(app, raw, replies, fromRoot, companionTitle);
+            writeFullLog(app, raw, replies, companionTitle);
             return true;
         } catch (Throwable t) {
             android.util.Log.w("InstaEclipse", "[Logs] save to storage failed", t);
@@ -1016,7 +971,7 @@ public class LoggingFragment extends Fragment {
     }
 
     private static void writeFullLog(Context app, OutputStream raw, Map<String, String> replies,
-                                     Map<String, String> fromRoot, String companionTitle) throws java.io.IOException {
+                                     String companionTitle) throws java.io.IOException {
         OutputStream out = new java.io.BufferedOutputStream(raw, 64 * 1024);
         LogExport.writeText(out, LogExport.header(deviceInfo(app), new Date(), TimeZone.getDefault()));
         Map<String, Boolean> written = new HashMap<>();
@@ -1040,11 +995,6 @@ public class LoggingFragment extends Fragment {
             LogExport.writeText(out, LogExport.sectionTitle("Instagram log [" + r.getKey() + "] (live reply)"));
             LogExport.writeText(out, LogExport.redacted(r.getValue()));
             written.put(r.getKey(), true);
-        }
-        for (Map.Entry<String, String> r : fromRoot.entrySet()) {
-            if (written.containsKey(r.getKey()) || r.getValue() == null || r.getValue().isEmpty()) continue;
-            LogExport.writeText(out, LogExport.sectionTitle("Instagram log [" + r.getKey() + "] (read with root)"));
-            LogExport.writeText(out, LogExport.redacted(r.getValue()));
         }
         LogExport.writeText(out, LogExport.sectionTitle(companionTitle));
         LogExport.writeText(out, Logging.getSnapshot());
@@ -1092,7 +1042,6 @@ public class LoggingFragment extends Fragment {
         CommonUtils.broadcastToInstagram(ctx, new Intent(CommonUtils.ACTION_CLEAR_LOGS));
         Logging.clear();
         liveReplies.clear();
-        rootLogs.clear();
         Context app = ctx.getApplicationContext();
         try {
             loadExecutor.execute(() -> {

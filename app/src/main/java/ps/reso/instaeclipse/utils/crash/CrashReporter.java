@@ -285,6 +285,11 @@ public final class CrashReporter {
         } catch (Throwable t) { return null; }
     }
 
+    /** Saves the reports still waiting now (the app asked); returns how many were saved. */
+    public static int flushNow(Context ctx) {
+        return ctx == null ? 0 : flushPending(ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx);
+    }
+
     private static int flushPending(Context ctx) {
         File dir = new File(ctx.getFilesDir(), PENDING_DIR);
         File[] files = dir.listFiles();

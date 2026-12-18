@@ -406,7 +406,7 @@ public class FeaturesFragment extends Fragment {
                 }
             }
 
-            /** Lets the activity handle Back, then re-arms: on API 31+ a root activity is only moved
+            /** Lets the activity handle Back, then re-arms: on API 31+ a task's first activity is only moved
              *  to the back, so leaving this disabled would break Back in sub-menus afterwards. */
             private void passThrough() {
                 setEnabled(false);
@@ -475,7 +475,7 @@ public class FeaturesFragment extends Fragment {
         /** Sub-menu this main-menu row opens (used to recompute its count). */
         Category category;
         /**
-         * Companion-only switch (e.g. "Use root"): its state comes
+         * Companion-only switch: its state comes
          * from {@link #localChecked} and a toggle calls {@link #onLocalToggle} right away.
          */
         java.util.function.BooleanSupplier localChecked;
@@ -1163,7 +1163,6 @@ public class FeaturesFragment extends Fragment {
             case "quality": loadQualityMenu(); break;
             case "downloader": loadDownloaderMenu(); break;
             case "postmenu": loadPostMenuMenu(); break;
-            case "root": loadRootMenu(); break;
             case "backup": loadBackupMenu(); break;
             default: loadMainMenu(); break;
         }
@@ -1205,11 +1204,16 @@ public class FeaturesFragment extends Fragment {
             }
             if (g == GROUP_TOOLS) {
                 rows.add(menuRow(R.drawable.m3_save, R.string.ig_dialog_section_backup_restore, this::loadBackupMenu));
-                FeatureItem root = menuRow(R.drawable.m3_shield, R.string.root_menu_title, this::loadRootMenu);
-                root.subtitle = rootMenuSubtitle();
-                rows.add(root);
                 rows.add(menuRow(R.drawable.m3_moon, R.string.feat_appstyle_title, this::openAppearanceSettings));
                 rows.add(menuRow(R.drawable.m3_restart, R.string.home_restart_instagram, this::restartInstagram));
+                FeatureItem dexkit = menuRow(R.drawable.m3_broom, R.string.igtool_dexkit,
+                        () -> InstagramTools.clearDexKitCache(requireContext()));
+                dexkit.subtitle = getString(R.string.igtool_dexkit_sub);
+                rows.add(dexkit);
+                FeatureItem crashes = menuRow(R.drawable.m3_warn, R.string.igtool_crashes,
+                        () -> InstagramTools.saveCrashReports(requireContext()));
+                crashes.subtitle = getString(R.string.igtool_crashes_sub);
+                rows.add(crashes);
                 rows.add(menuRow(R.drawable.m3_info, R.string.help_about_credits, this::showAboutDialog));
             }
             defs.add(getString(groupTitles[g]));
@@ -3286,119 +3290,24 @@ public class FeaturesFragment extends Fragment {
         restoreFileLauncher.launch(new String[]{"application/json"});
     }
 
-    /**
-     * Same as the Home tab: force stop + reopen with root, else Instagram's App info page (it used
-     * to only show a "kill Instagram manually" toast). It restarts the one picked on Home.
-     */
+    /** Same as the Home tab: Instagram quits itself and the app opens it again. It restarts the one picked on Home. */
     private void restartInstagram() {
-        java.util.List<String> targets = ps.reso.instaeclipse.utils.root.RootUi.installedTargets(requireContext(), false);
+        java.util.List<String> targets = InstagramTools.installedTargets(requireContext(), false);
         if (targets.isEmpty()) {
             ps.reso.instaeclipse.utils.toast.IeToast.makeText(requireContext(), getString(R.string.not_installed_instagram), Toast.LENGTH_SHORT).show();
             return;
         }
-        String pkg = ps.reso.instaeclipse.utils.core.CommonUtils.activeInstagramPackage(requireContext());
+        String active = ps.reso.instaeclipse.utils.core.CommonUtils.activeInstagramPackage(requireContext());
+        String pkg = active != null && targets.contains(active) ? active : targets.get(0);
         // Restarting kills the running app: confirm instead of doing it on one
         // tap, like the Home tab's restart button.
         ps.reso.instaeclipse.ui.glass.GlassDialogs.builder(requireContext())
                 .setTitle(R.string.home_action_restart)
                 .setMessage(R.string.home_restart_confirm)
                 .setPositiveButton(android.R.string.ok, (dialog, which) ->
-                        ps.reso.instaeclipse.utils.root.RootUi.restartInstagram(this, pkg, null))
+                        InstagramTools.restart(requireContext(), pkg, null))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
-    }
-
-    // =========================================================
-    // ROOT ACCESS (optional, off by default)
-    // =========================================================
-
-    /** Status being checked right now (the root prompt may be showing). */
-    private boolean rootChecking;
-
-    private String rootMenuSubtitle() {
-        return isAdded() && ps.reso.instaeclipse.utils.root.RootAccess.isEnabled(requireContext())
-                ? rootStatusText() : getString(R.string.root_menu_sub);
-    }
-
-    private String rootStatusText() {
-        Context ctx = requireContext();
-        if (!ps.reso.instaeclipse.utils.root.RootAccess.isEnabled(ctx)) return getString(R.string.root_status_off);
-        if (rootChecking) return getString(R.string.root_status_checking);
-        switch (ps.reso.instaeclipse.utils.root.RootAccess.session(ctx).status()) {
-            case GRANTED: return getString(R.string.root_status_granted);
-            case DENIED: return getString(R.string.root_status_denied);
-            case NOT_ROOTED: return getString(R.string.root_status_not_rooted);
-            default: return getString(R.string.root_status_unknown);
-        }
-    }
-
-    private void loadRootMenu() {
-        showMenu("root", getString(R.string.root_menu_title), buildRootDefs());
-    }
-
-    private void reloadRootMenuIfShown() {
-        if (isAdded() && "root".equals(currentMenu)) loadRootMenu();
-    }
-
-    private List<Object> buildRootDefs() {
-        Context ctx = requireContext();
-        boolean on = ps.reso.instaeclipse.utils.root.RootAccess.isEnabled(ctx);
-        List<Object> defs = new ArrayList<>();
-
-        FeatureItem use = new FeatureItem();
-        use.type = FeatureItem.TYPE_SWITCH;
-        use.iconRes = R.drawable.ic_ui_shield;
-        use.accentColor = Color.parseColor("#FF453A");
-        use.title = getString(R.string.root_use);
-        use.subtitle = getString(R.string.root_use_hint);
-        use.localChecked = () -> ps.reso.instaeclipse.utils.root.RootAccess.isEnabled(ctx);
-        use.onLocalToggle = checked -> {
-            ps.reso.instaeclipse.utils.root.RootAccess.setEnabled(ctx, checked);
-            if (checked) checkRoot(); else reloadRootMenuIfShown();
-        };
-        FeatureItem status = createClickable(R.drawable.ic_ui_info, "#8E8E93", rootStatusText(), this::checkRoot);
-        status.textColor = 0;
-        if (on && !rootChecking) {
-            ps.reso.instaeclipse.utils.root.RootStatus st =
-                    ps.reso.instaeclipse.utils.root.RootAccess.session(ctx).status();
-            if (st == ps.reso.instaeclipse.utils.root.RootStatus.DENIED
-                    || st == ps.reso.instaeclipse.utils.root.RootStatus.NOT_ROOTED) {
-                status.subtitle = getString(R.string.root_retry);
-            } else if (st != ps.reso.instaeclipse.utils.root.RootStatus.GRANTED) {
-                status.subtitle = getString(R.string.root_check_again);
-            }
-        }
-        defs.add(getString(R.string.root_section_access));
-        defs.add(Arrays.asList(use, status));
-
-        defs.add(getString(R.string.root_section_actions));
-        defs.add(Arrays.asList(
-                createTool(R.drawable.ic_ui_restart, "#FF9F0A", getString(R.string.root_action_restart),
-                        getString(R.string.root_action_restart_sub), this::restartInstagram),
-                createTool(R.drawable.ic_ui_delete, "#FF9F0A", getString(R.string.root_action_dexkit),
-                        getString(R.string.root_action_dexkit_sub),
-                        () -> ps.reso.instaeclipse.utils.root.RootUi.clearDexKitCache(this, null)),
-                createTool(R.drawable.ic_ui_shield, "#FF453A", getString(R.string.root_action_crashes),
-                        getString(R.string.root_action_crashes_sub),
-                        () -> ps.reso.instaeclipse.utils.root.RootUi.collectCrashes(this, null))
-        ));
-        FeatureItem note = new FeatureItem();
-        note.type = FeatureItem.TYPE_EMPTY;
-        note.subtitle = getString(R.string.root_footer);
-        defs.add(note);
-        return defs;
-    }
-
-    /** Off the main thread; the root manager may prompt. Status row updates when it returns. */
-    private void checkRoot() {
-        Context ctx = requireContext();
-        if (!ps.reso.instaeclipse.utils.root.RootAccess.isEnabled(ctx) || rootChecking) return;
-        rootChecking = true;
-        reloadRootMenuIfShown();
-        ps.reso.instaeclipse.utils.root.RootAccess.checkAsync(ctx, st -> {
-            rootChecking = false;
-            reloadRootMenuIfShown();
-        });
     }
 
     private void importDevConfig() {

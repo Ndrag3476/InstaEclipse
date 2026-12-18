@@ -20,12 +20,10 @@ import ps.reso.instaeclipse.ui.kit.SubScreenActivity;
 import ps.reso.instaeclipse.ui.kit.Ui;
 import ps.reso.instaeclipse.utils.core.CompanionPrefs;
 import ps.reso.instaeclipse.utils.links.AppLinks;
-import ps.reso.instaeclipse.utils.root.RootAccess;
-import ps.reso.instaeclipse.utils.root.RootStatus;
 
 /**
- * Makes Instagram links open in Instagram, with root or Shizuku. There is no manual way here:
- * Android puts choices made by hand back to the browser.
+ * Makes Instagram links open in Instagram with Shizuku, or by hand in Android's "Open by default"
+ * settings (Android may put choices made by hand back to the browser for a patched Instagram).
  */
 public final class DefaultLinksActivity extends SubScreenActivity {
     private static final String SHIZUKU_SETUP = "https://shizuku.rikka.app/guide/setup/";
@@ -50,18 +48,20 @@ public final class DefaultLinksActivity extends SubScreenActivity {
         if (!allOn) open.button(getString(R.string.links_turn_on), true, this::turnOn)
                 .setEnabled(instagram != null && !working);
         top.addView(open);
-        if (!RootAccess.isEnabled(this)) {
-            Row shizuku = new Row(this).title(R.string.links_shizuku);
-            if (!AppLinks.shizukuInstalled(this)) {
-                shizuku.support(R.string.links_shizuku_sub)
-                        .button(getString(R.string.links_shizuku_get), false, () -> Ui.openUrl(this, SHIZUKU_SETUP));
-            } else if (!AppLinks.shizukuRunning()) {
-                shizuku.support(R.string.links_shizuku_stopped)
-                        .button(getString(R.string.ui_open), false, this::openShizuku);
-            } else {
-                shizuku.support(R.string.links_shizuku_running);
-            }
-            top.addView(shizuku);
+        Row shizuku = new Row(this).title(R.string.links_shizuku);
+        if (!AppLinks.shizukuInstalled(this)) {
+            shizuku.support(R.string.links_shizuku_sub)
+                    .button(getString(R.string.links_shizuku_get), false, () -> Ui.openUrl(this, SHIZUKU_SETUP));
+        } else if (!AppLinks.shizukuRunning()) {
+            shizuku.support(R.string.links_shizuku_stopped)
+                    .button(getString(R.string.ui_open), false, this::openShizuku);
+        } else {
+            shizuku.support(R.string.links_shizuku_running);
+        }
+        top.addView(shizuku);
+        if (instagram != null && !allOn) {
+            top.addView(new Row(this).title(R.string.links_android).support(R.string.links_android_sub)
+                    .opens(() -> Ui.start(this, AppLinks.openByDefault(instagram))));
         }
 
         if (!state.isEmpty()) {
@@ -107,17 +107,7 @@ public final class DefaultLinksActivity extends SubScreenActivity {
 
     private void turnOn() {
         switch (AppLinks.way(this)) {
-            case ROOT: checkRootThenRun(); break;
-            case SHIZUKU: run(false); break;
-            case ASK_ROOT:
-                GlassDialogs.builder(this).setTitle(R.string.links_root_title)
-                        .setMessage(R.string.links_root_body)
-                        .setPositiveButton(R.string.links_root_ok, (d, w) -> {
-                            RootAccess.setEnabled(this, true);
-                            checkRootThenRun();
-                        })
-                        .setNegativeButton(R.string.ui_cancel, null).show();
-                break;
+            case SHIZUKU: run(); break;
             case ASK_SHIZUKU: askShizuku(); break;
             case START_SHIZUKU:
                 GlassDialogs.builder(this).setTitle(R.string.links_shizuku)
@@ -136,40 +126,27 @@ public final class DefaultLinksActivity extends SubScreenActivity {
     private void askShizuku() {
         AppLinks.askShizuku(ok -> runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
-            if (ok) run(false);
+            if (ok) run();
             else Ui.toast(this, R.string.links_shizuku_denied);
         }));
     }
 
-    private void checkRootThenRun() {
-        setWorking(true);
-        RootAccess.checkAsync(this, status -> {
-            if (isFinishing() || isDestroyed()) return;
-            if (status == RootStatus.GRANTED) {
-                run(true);
-            } else if (AppLinks.shizukuRunning()) {
-                setWorking(false);
-                askShizuku();
-            } else {
-                setWorking(false);
-                Ui.toast(this, R.string.links_root_denied);
-            }
-        });
-    }
-
-    private void run(boolean root) {
+    private void run() {
         setWorking(true);
         Context app = getApplicationContext();
         String pkg = instagram;
-        RootAccess.runAsync(() -> AppLinks.enable(app, pkg, root), ok -> {
-            if (isFinishing() || isDestroyed()) return;
-            working = false;
-            // What Android says now decides the message, not the command's own answer.
-            refresh(() -> {
-                if (!state.containsValue(false)) return;
-                Ui.toast(this, state.containsValue(true) ? R.string.links_partly : R.string.links_failed);
+        new Thread(() -> {
+            AppLinks.enable(app, pkg);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                working = false;
+                // What Android says now decides the message, not the command's own answer.
+                refresh(() -> {
+                    if (!state.containsValue(false)) return;
+                    Ui.toast(this, state.containsValue(true) ? R.string.links_partly : R.string.links_failed);
+                });
             });
-        });
+        }, "ie-links-on").start();
     }
 
     private void setWorking(boolean on) {

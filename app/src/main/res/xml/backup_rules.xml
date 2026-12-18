@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Auto Backup on API 28-30 (see data_extraction_rules.xml for API 31+).
-     Settings (shared_prefs) are backed up, except the clone trust store, crash bookkeeping,
-     the root opt-in, and the main prefs file that holds the lock passcode hash + salt.
+     Settings (shared_prefs) are backed up, except the clone trust store, crash bookkeeping
+     and the main prefs file that holds the lock passcode hash + salt.
      Logs are not: they are diagnostic, can be several MB, and contain account/thread details
      that must not end up in a cloud backup. -->
 <full-backup-content>
@@ -17,8 +17,6 @@
     <exclude domain="sharedpref" path="instaeclipse_clone_trust.xml" />
     <!-- Crash-report bookkeeping is per device. -->
     <exclude domain="sharedpref" path="instaeclipse_crash.xml" />
-    <!-- "Use root" is an explicit choice on each device (RootAccess). -->
-    <exclude domain="sharedpref" path="instaeclipse_root.xml" />
     <!-- Holds the DM/app lock passcode hash + salt (SettingsManager.PREF_NAME):
          a cloud/device-transfer copy would let anyone with the backup brute-force
          the passcode offline, so the whole file stays out of backups. -->

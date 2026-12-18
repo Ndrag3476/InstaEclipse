@@ -13,7 +13,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -24,21 +23,18 @@ import java.util.function.Consumer;
 
 import ps.reso.instaeclipse.utils.core.CommonUtils;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.root.RootAccess;
-import ps.reso.instaeclipse.utils.root.RootCommands;
-import ps.reso.instaeclipse.utils.root.RootSession;
-import ps.reso.instaeclipse.utils.root.ShellRunner;
 
 /**
  * Makes Instagram open Instagram links. A patched Instagram has another signature, so Android
- * stops trusting it with those addresses and only root or adb rights can turn them back on.
+ * stops trusting it with those addresses. Shizuku (adb rights) turns them back on; without it
+ * the user does it in Android's "Open by default" settings.
  */
 public final class AppLinks {
     /** Shown first, in this order; everything else the app declares follows alphabetically. */
     private static final List<String> MAIN = Arrays.asList(
             "instagram.com", "www.instagram.com", "ig.me", "instagr.am");
 
-    public enum Way { ROOT, ASK_ROOT, SHIZUKU, ASK_SHIZUKU, START_SHIZUKU, GET_SHIZUKU }
+    public enum Way { SHIZUKU, ASK_SHIZUKU, START_SHIZUKU, GET_SHIZUKU }
 
     private AppLinks() { }
 
@@ -54,12 +50,10 @@ public final class AppLinks {
         return null;
     }
 
-    /** What this phone offers. Root only when the user switched it on, or asks first. */
+    /** What this phone offers. */
     @NonNull
     public static Way way(@NonNull Context ctx) {
-        if (RootAccess.isEnabled(ctx)) return Way.ROOT;
         if (ShizukuShell.allowed()) return Way.SHIZUKU;
-        if (hasSu()) return Way.ASK_ROOT;
         if (ShizukuShell.running()) return Way.ASK_SHIZUKU;
         return ShizukuShell.installed(ctx) ? Way.START_SHIZUKU : Way.GET_SHIZUKU;
     }
@@ -75,13 +69,17 @@ public final class AppLinks {
         return ctx.getPackageManager().getLaunchIntentForPackage(ShizukuShell.PACKAGE);
     }
 
-    /** A {@code su} command is there; running it is the user's choice. */
-    public static boolean hasSu() {
-        String path = System.getenv("PATH");
-        for (String dir : ((path == null ? "" : path) + ":/system/bin:/system/xbin:/sbin:/product/bin").split(":")) {
-            if (!dir.isEmpty() && new File(dir, "su").exists()) return true;
+    /**
+     * Android's own "Open by default" page for {@code pkg} (Android 12+), else its App info page:
+     * there the user turns the addresses on without Shizuku.
+     */
+    @NonNull
+    public static Intent openByDefault(@NonNull String pkg) {
+        Uri data = Uri.fromParts("package", pkg, null);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return new Intent(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, data);
         }
-        return false;
+        return new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, data);
     }
 
     /** Each address and whether it opens in Instagram right now, as Android reports it. */
@@ -121,30 +119,21 @@ public final class AppLinks {
 
     /** Turns every address on. False when the command could not run or failed. */
     @WorkerThread
-    public static boolean enable(@NonNull Context ctx, @NonNull String pkg, boolean root) {
-        int user = RootAccess.userId();
+    public static boolean enable(@NonNull Context ctx, @NonNull String pkg) {
+        int user = android.os.Process.myUid() / 100_000;
         try {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                run(ctx, root, LinkCommands.always(pkg, user));
+                ShizukuShell.run(LinkCommands.always(pkg, user));
                 return true;
             }
-            List<String> hosts = LinkCommands.hosts(run(ctx, root, LinkCommands.read(pkg)));
+            List<String> hosts = LinkCommands.hosts(ShizukuShell.run(LinkCommands.read(pkg)));
             if (hosts.isEmpty()) throw new IOException("no addresses listed");
-            run(ctx, root, LinkCommands.allow(pkg, user));
-            run(ctx, root, LinkCommands.select(pkg, user, hosts));
+            ShizukuShell.run(LinkCommands.allow(pkg, user));
+            ShizukuShell.run(LinkCommands.select(pkg, user, hosts));
             return true;
         } catch (IOException | RuntimeException e) {
             ModuleLog.line("[links] could not turn the addresses on", e);
             return false;
         }
-    }
-
-    private static String run(Context ctx, boolean root, String[] command) throws IOException {
-        if (!root) return ShizukuShell.run(command);
-        StringBuilder script = new StringBuilder();
-        for (String part : command) script.append(script.length() == 0 ? "" : " ").append(RootCommands.quote(part));
-        ShellRunner.Result r = RootAccess.session(ctx).run("app links", script.toString(), RootSession.ACTION_TIMEOUT_MS);
-        if (r == null || !r.ok()) throw new IOException("root command failed");
-        return r.stdout;
     }
 }

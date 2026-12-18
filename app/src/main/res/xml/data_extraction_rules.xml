@@ -14,8 +14,6 @@
         <exclude domain="sharedpref" path="instaeclipse_clone_trust.xml" />
         <!-- Crash-report bookkeeping is per device. -->
         <exclude domain="sharedpref" path="instaeclipse_crash.xml" />
-        <!-- "Use root" is an explicit choice on each device (RootAccess). -->
-        <exclude domain="sharedpref" path="instaeclipse_root.xml" />
         <!-- Holds the DM/app lock passcode hash + salt (SettingsManager.PREF_NAME):
              never back up or transfer it (see backup_rules.xml). -->
         <exclude domain="sharedpref" path="instaeclipse_prefs.xml" />
@@ -35,8 +33,6 @@
         <exclude domain="sharedpref" path="instaeclipse_clone_trust.xml" />
         <!-- Crash-report bookkeeping is per device. -->
         <exclude domain="sharedpref" path="instaeclipse_crash.xml" />
-        <!-- "Use root" is an explicit choice on each device (RootAccess). -->
-        <exclude domain="sharedpref" path="instaeclipse_root.xml" />
         <!-- Holds the DM/app lock passcode hash + salt (SettingsManager.PREF_NAME):
              never back up or transfer it (see backup_rules.xml). -->
         <exclude domain="sharedpref" path="instaeclipse_prefs.xml" />
