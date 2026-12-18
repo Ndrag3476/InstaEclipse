@@ -332,7 +332,7 @@ public final class EdgeToEdgeHook {
         final ViewGroup view;
         java.lang.ref.WeakReference<View> content = new java.lang.ref.WeakReference<>(null);
         View bar, title, list, profile;
-        boolean reels, ownGap;
+        boolean reels, ownGap, profileLogged;
         /** Layouts left in which {@link #ownGap} may turn out wrong; -1: it did, don't try again. */
         int ownGapChecks;
         /** The space set above each list. The same list comes back when a page over it is closed. */
@@ -378,17 +378,29 @@ public final class EdgeToEdgeHook {
             if (ownGap && ownGapChecks > 0) {
                 // It went away together with ours: then ours has to stay.
                 ownGapChecks--;
-                if (profile != null && profile.isShown() && view.getTop() == 0 && windowTop(profile) == 0) {
+                if (profile != null && profile.isShown() && view.getTop() == 0 && near(windowTop(profile), 0, top)) {
                     ownGap = false;
                     ownGapChecks = -1;
                 }
             } else if (!ownGap && ownGapChecks == 0 && profile != null && top > 0 && profile.isShown()
-                    && profile.getHeight() > 0 && view.getTop() == top && windowTop(profile) == 2 * top) {
-                ownGap = true;
-                ownGapChecks = 5;
-                ModuleLog.line(TAG + "profile has its own gap");
+                    && profile.getHeight() > 0 && view.getTop() == top) {
+                int at = windowTop(profile);
+                // Phones round the inset a little differently, so "twice the gap" is a range.
+                if (near(at, 2 * top, top)) {
+                    ownGap = true;
+                    ownGapChecks = 5;
+                    ModuleLog.line(TAG + "profile has its own gap (bar at " + at + ", gap " + top + ")");
+                } else if (!profileLogged) {
+                    profileLogged = true;
+                    ModuleLog.line(TAG + "profile bar at " + at + ", gap " + top);
+                }
             }
             return ownGap;
+        }
+
+        /** Within a quarter of the status bar gap of {@code want}. */
+        private static boolean near(int at, int want, int top) {
+            return Math.abs(at - want) <= Math.max(4, top / 4);
         }
 
         private static int windowTop(View v) {
