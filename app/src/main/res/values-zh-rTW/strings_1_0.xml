@@ -246,7 +246,7 @@
     <string name="home_framework_unsupported_message">InstaEclipse 1.0.0 需要新版框架（libxposed API 102）。請更新你的框架應用程式，然後重新開啟 Instagram。目前 Instagram 中沒有任何功能處於啟用狀態。</string>
     <string name="glass_v7_detected_title">偵測到的 Instagram 應用程式</string>
     <string name="home_restart_confirm">立即重新啟動 Instagram？應用程式中任何未儲存的內容（草稿、進行中的上傳）可能會遺失。</string>
-    <string name="logs_empty_no_target_body">請安裝支援的 Instagram 應用程式，在 LSPosed 中啟用 InstaEclipse 的情況下開啟一次，然後回到這裡點一下「重新整理」。</string>
+    <string name="logs_empty_no_target_body">請安裝支援的 Instagram 應用程式，在 Vector 中啟用 InstaEclipse 的情況下開啟一次，然後回到這裡點一下「重新整理」。</string>
     <string name="logs_clear_confirm_title">清除所有日誌？</string>
     <string name="logs_clear_confirm_body">這會永久清除已儲存的 Instagram 與 InstaEclipse 日誌。請先匯出你需要的內容。</string>
     <string name="logs_clear_confirm_action">清除日誌</string>
@@ -559,7 +559,7 @@
     <string name="patch_before_body">第一次使用時必須移除你現有的 Instagram，因為已修補的版本簽章不同。之後你需要重新登入。以後再修補會保留你的登入狀態。完成後請開啟預設連結。</string>
     <string name="help_wrong">有問題嗎？</string>
     <string name="help_crash">Instagram 當機或無法開啟</string>
-    <string name="help_crash_body">請先重新啟動 Instagram。反覆當機後，InstaEclipse 會暫停自身功能，讓 Instagram 能再次開啟。\n\n如果仍然當機，請在 Vector 或 LSPosed 中關閉 InstaEclipse。如果此時 Instagram 能開啟，請回報問題並附上日誌。</string>
+    <string name="help_crash_body">請先重新啟動 Instagram。反覆當機後，InstaEclipse 會暫停自身功能，讓 Instagram 能再次開啟。\n\n如果仍然當機，請在 Vector 中關閉 InstaEclipse。如果此時 Instagram 能開啟，請回報問題並附上日誌。</string>
     <string name="help_not_loading">InstaEclipse 沒有載入</string>
     <string name="help_not_loading_body">有 Root：開啟 Vector，開啟 InstaEclipse，勾選 Instagram，然後重新啟動 Instagram。\n\n無 Root：一般的 Instagram 無法載入 InstaEclipse。請使用「修補 Instagram」。</string>
     <string name="help_one">某個功能停止運作</string>

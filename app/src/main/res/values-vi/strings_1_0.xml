@@ -246,7 +246,7 @@
     <string name="home_framework_unsupported_message">InstaEclipse 1.0.0 cần framework hiện đại (libxposed API 102). Hãy cập nhật ứng dụng framework rồi mở lại Instagram. Hiện không có tính năng nào đang hoạt động trong Instagram.</string>
     <string name="glass_v7_detected_title">Ứng dụng Instagram được phát hiện</string>
     <string name="home_restart_confirm">Khởi động lại Instagram ngay? Mọi thứ chưa lưu trong ứng dụng (bản nháp, nội dung đang đăng) có thể bị mất.</string>
-    <string name="logs_empty_no_target_body">Hãy cài ứng dụng Instagram được hỗ trợ, mở một lần khi InstaEclipse đã bật trong LSPosed, rồi quay lại đây và nhấn Làm mới.</string>
+    <string name="logs_empty_no_target_body">Hãy cài ứng dụng Instagram được hỗ trợ, mở một lần khi InstaEclipse đã bật trong Vector, rồi quay lại đây và nhấn Làm mới.</string>
     <string name="logs_clear_confirm_title">Xóa toàn bộ nhật ký?</string>
     <string name="logs_clear_confirm_body">Việc này xóa vĩnh viễn nhật ký Instagram và InstaEclipse đã lưu. Hãy xuất những gì bạn cần trước.</string>
     <string name="logs_clear_confirm_action">Xóa nhật ký</string>
@@ -559,7 +559,7 @@
     <string name="patch_before_body">Lần đầu, Instagram bạn đang có phải được gỡ, vì bản đã vá có chữ ký khác. Sau đó bạn đăng nhập lại. Các lần vá sau giữ đăng nhập của bạn. Hãy bật liên kết mặc định sau đó.</string>
     <string name="help_wrong">Có vấn đề?</string>
     <string name="help_crash">Instagram bị lỗi hoặc không mở được</string>
-    <string name="help_crash_body">Hãy khởi động lại Instagram trước. Sau nhiều lần lỗi, InstaEclipse tạm dừng các tính năng của mình để Instagram mở lại được.\n\nNếu vẫn lỗi, hãy tắt InstaEclipse trong Vector hoặc LSPosed. Nếu Instagram mở được, hãy báo cáo vấn đề và đính kèm nhật ký.</string>
+    <string name="help_crash_body">Hãy khởi động lại Instagram trước. Sau nhiều lần lỗi, InstaEclipse tạm dừng các tính năng của mình để Instagram mở lại được.\n\nNếu vẫn lỗi, hãy tắt InstaEclipse trong Vector. Nếu Instagram mở được, hãy báo cáo vấn đề và đính kèm nhật ký.</string>
     <string name="help_not_loading">InstaEclipse không tải</string>
     <string name="help_not_loading_body">Có root: mở Vector, bật InstaEclipse, tick Instagram, rồi khởi động lại Instagram.\n\nKhông root: Instagram thường không thể tải InstaEclipse. Hãy dùng Vá Instagram.</string>
     <string name="help_one">Một tính năng ngừng hoạt động</string>

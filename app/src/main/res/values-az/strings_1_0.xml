@@ -247,7 +247,7 @@
     <string name="home_framework_unsupported_message">InstaEclipse 1.0.0-da müasir framework (libxposed API 102) tələb edir. Framework tətbiqinizi yeniləyin, sonra Instagram-ı yenidən açın. Hazırda Instagram daxilində heç bir funksiya aktiv deyil.</string>
     <string name="glass_v7_detected_title">Aşkar edilmiş Instagram tətbiqləri</string>
     <string name="home_restart_confirm">Instagram indi yenidən başladılsın? Tətbiqdə saxlanmamış hər şey (qaralamalar, davam edən yükləmələr) itə bilər.</string>
-    <string name="logs_empty_no_target_body">Dəstəklənən Instagram tətbiqini quraşdırın, LSPosed-də InstaEclipse aktiv ikən onu bir dəfə açın, sonra bura qayıdıb Yenilə düyməsinə toxunun.</string>
+    <string name="logs_empty_no_target_body">Dəstəklənən Instagram tətbiqini quraşdırın, Vector-da InstaEclipse aktiv ikən onu bir dəfə açın, sonra bura qayıdıb Yenilə düyməsinə toxunun.</string>
     <string name="logs_clear_confirm_title">Bütün qeydlər təmizlənsin?</string>
     <string name="logs_clear_confirm_body">Bu, saxlanmış Instagram və InstaEclipse qeydlərini həmişəlik silir. Əvvəlcə lazım olanları ixrac edin.</string>
     <string name="logs_clear_confirm_action">Qeydləri təmizlə</string>
@@ -560,7 +560,7 @@
     <string name="patch_before_body">İlk dəfə sizdəki Instagram silinməlidir, çünki patch edilmişin imzası fərqlidir. Sonra yenidən daxil olursunuz. Sonrakı patch-lər girişinizi saxlayır. Sonda Standart bağlantılar seçimini aktiv edin.</string>
     <string name="help_wrong">Nəsə səhvdir?</string>
     <string name="help_crash">Instagram qəzaya uğrayır və ya açılmır</string>
-    <string name="help_crash_body">Əvvəlcə Instagram-ı yenidən başladın. Təkrarlanan qəzalardan sonra InstaEclipse öz funksiyalarını dayandırır ki, Instagram yenidən açıla bilsin.\n\nHələ də qəza olursa, InstaEclipse-i Vector və ya LSPosed-də söndürün. Onda Instagram açılırsa, problemi bildirin və qeydi əlavə edin.</string>
+    <string name="help_crash_body">Əvvəlcə Instagram-ı yenidən başladın. Təkrarlanan qəzalardan sonra InstaEclipse öz funksiyalarını dayandırır ki, Instagram yenidən açıla bilsin.\n\nHələ də qəza olursa, InstaEclipse-i Vector və ya Vector-da söndürün. Onda Instagram açılırsa, problemi bildirin və qeydi əlavə edin.</string>
     <string name="help_not_loading">InstaEclipse yüklənmir</string>
     <string name="help_not_loading_body">Root ilə: Vector-u açın, InstaEclipse-i aktiv edin, Instagram-ı işarələyin, sonra Instagram-ı yenidən başladın.\n\nRoot olmadan: adi Instagram InstaEclipse-i yükləyə bilməz. Instagram-ı patch et seçimindən istifadə edin.</string>
     <string name="help_one">Bir funksiya işləməyi dayandırdı</string>

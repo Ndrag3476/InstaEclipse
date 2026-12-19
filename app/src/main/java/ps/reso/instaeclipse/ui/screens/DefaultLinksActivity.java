@@ -26,7 +26,7 @@ import ps.reso.instaeclipse.utils.links.AppLinks;
  * settings (Android may put choices made by hand back to the browser for a patched Instagram).
  */
 public final class DefaultLinksActivity extends SubScreenActivity {
-    private static final String SHIZUKU_SETUP = "https://shizuku.rikka.app/guide/setup/";
+    private static final String SHIZUKU_SETUP = "https://github.com/RikkaApps/Shizuku/releases";
     private static final String OUTSIDE = "openLinksExternally";
 
     private String instagram;

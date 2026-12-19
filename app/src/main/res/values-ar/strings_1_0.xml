@@ -534,7 +534,7 @@
     <string name="patch_before_body">في المرة الأولى يجب إزالة Instagram الذي لديك، لأن للنسخة المرقّعة توقيعًا مختلفًا. ثم تسجّل الدخول مرة أخرى. أما الترقيعات اللاحقة فتحتفظ بتسجيل دخولك. فعّل الروابط الافتراضية بعد ذلك.</string>
     <string name="help_wrong">هناك مشكلة؟</string>
     <string name="help_crash">Instagram يتعطل أو لا يفتح</string>
-    <string name="help_crash_body">أعد تشغيل Instagram أولًا. بعد تعطلات متكررة يوقف InstaEclipse ميزاته مؤقتًا ليتمكن Instagram من الفتح مجددًا.\n\nإذا استمر التعطل، فأوقف InstaEclipse في Vector أو LSPosed. فإذا فتح Instagram حينها، فأبلغ عن المشكلة وأرفق السجل.</string>
+    <string name="help_crash_body">أعد تشغيل Instagram أولًا. بعد تعطلات متكررة يوقف InstaEclipse ميزاته مؤقتًا ليتمكن Instagram من الفتح مجددًا.\n\nإذا استمر التعطل، فأوقف InstaEclipse في Vector. فإذا فتح Instagram حينها، فأبلغ عن المشكلة وأرفق السجل.</string>
     <string name="help_not_loading">InstaEclipse لا يُحمَّل</string>
     <string name="help_not_loading_body">مع الروت: افتح Vector وفعّل InstaEclipse وحدّد Instagram ثم أعد تشغيل Instagram.\n\nدون روت: لا يستطيع Instagram العادي تحميل InstaEclipse. استخدم ترقيع Instagram.</string>
     <string name="help_one">توقفت ميزة واحدة عن العمل</string>
@@ -633,7 +633,7 @@
     <string name="home_framework_unsupported_message">يحتاج InstaEclipse في الإصدار 1.0.0 إلى إطار عمل حديث (libxposed API 102). حدّث تطبيق إطار العمل ثم أعد فتح Instagram. لا توجد ميزات مفعّلة داخل Instagram حاليًا.</string>
     <string name="glass_v7_detected_title">تطبيقات Instagram المكتشفة</string>
     <string name="home_restart_confirm">هل تريد إعادة تشغيل Instagram الآن؟ قد يضيع أي شيء غير محفوظ في التطبيق (المسودات وعمليات الرفع الجارية).</string>
-    <string name="logs_empty_no_target_body">ثبّت تطبيق Instagram مدعومًا وافتحه مرة واحدة مع تفعيل InstaEclipse في LSPosed، ثم عُد إلى هنا واضغط تحديث.</string>
+    <string name="logs_empty_no_target_body">ثبّت تطبيق Instagram مدعومًا وافتحه مرة واحدة مع تفعيل InstaEclipse في Vector، ثم عُد إلى هنا واضغط تحديث.</string>
     <string name="logs_clear_confirm_title">مسح كل السجلات؟</string>
     <plurals name="home_features_on">
         <item quantity="zero">لا توجد ميزات مفعّلة (%1$d)</item>

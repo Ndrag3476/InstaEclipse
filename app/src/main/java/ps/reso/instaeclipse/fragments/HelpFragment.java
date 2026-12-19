@@ -31,7 +31,7 @@ import ps.reso.instaeclipse.utils.patcher.PatcherActivity;
 public class HelpFragment extends Fragment {
 
     /** JingMatrix's LSPosed, now called Vector. */
-    private static final String VECTOR_URL = "https://github.com/JingMatrix/LSPosed/releases/latest";
+    private static final String VECTOR_URL = "https://github.com/JingMatrix/Vector/releases/latest";
 
     @Nullable
     @Override
@@ -64,14 +64,14 @@ public class HelpFragment extends Fragment {
         community.addView(new Row(ctx).icon(R.drawable.ic_telegram_logo).title(R.string.help_telegram)
                 .opens(() -> Ui.openUrl(ctx, RepoLinks.TELEGRAM_URL)));
         if (RepoLinks.hasDiscord()) {
-            community.addView(new Row(ctx).icon(R.drawable.m3_chat).title("Discord")
+            community.addView(new Row(ctx).icon(R.drawable.ic_discord_logo).title("Discord")
                     .opens(() -> Ui.openUrl(ctx, RepoLinks.DISCORD_URL)));
         } else {
-            community.addView(new Row(ctx).icon(R.drawable.m3_chat).title("Discord").support(R.string.discord_soon));
+            community.addView(new Row(ctx).icon(R.drawable.ic_discord_logo).title("Discord").support(R.string.discord_soon));
         }
         community.addView(new Row(ctx).icon(R.drawable.m3_warn).title(R.string.help_report)
                 .opens(() -> Ui.openUrl(ctx, RepoLinks.reportUrl())));
-        community.addView(new Row(ctx).icon(R.drawable.m3_heart).title(R.string.about_support)
+        community.addView(new Row(ctx).icon(R.drawable.ic_kofi_logo).title(R.string.about_support)
                 .support(R.string.about_support_sub).opens(() -> open(SupportActivity.class)));
         community.addView(new Row(ctx).icon(R.drawable.m3_info).title(R.string.help_about_credits)
                 .opens(() -> open(AboutActivity.class)));

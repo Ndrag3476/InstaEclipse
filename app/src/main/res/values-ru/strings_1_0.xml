@@ -246,7 +246,7 @@
     <string name="home_framework_unsupported_message">Для InstaEclipse 1.0.0 нужен современный фреймворк (libxposed API 102). Обновите приложение фреймворка и снова откройте Instagram. Сейчас в Instagram нет активных функций.</string>
     <string name="glass_v7_detected_title">Найденные приложения Instagram</string>
     <string name="home_restart_confirm">Перезапустить Instagram сейчас? Всё несохранённое в приложении (черновики, текущие загрузки) может быть потеряно.</string>
-    <string name="logs_empty_no_target_body">Установите поддерживаемое приложение Instagram, один раз откройте его с включённым InstaEclipse в LSPosed, затем вернитесь сюда и нажмите «Обновить».</string>
+    <string name="logs_empty_no_target_body">Установите поддерживаемое приложение Instagram, один раз откройте его с включённым InstaEclipse в Vector, затем вернитесь сюда и нажмите «Обновить».</string>
     <string name="logs_clear_confirm_title">Очистить все логи?</string>
     <string name="logs_clear_confirm_body">Это безвозвратно очистит сохранённые логи Instagram и InstaEclipse. Сначала экспортируйте всё нужное.</string>
     <string name="logs_clear_confirm_action">Очистить логи</string>
@@ -559,7 +559,7 @@
     <string name="patch_before_body">В первый раз ваш Instagram нужно удалить, потому что у пропатченного другая подпись. Затем вы входите снова. Последующие патчи сохраняют ваш вход. После этого включите ссылки по умолчанию.</string>
     <string name="help_wrong">Что-то не так?</string>
     <string name="help_crash">Instagram вылетает или не открывается</string>
-    <string name="help_crash_body">Сначала перезапустите Instagram. После повторных сбоев InstaEclipse приостанавливает свои функции, чтобы Instagram мог снова открыться.\n\nЕсли он всё равно вылетает, выключите InstaEclipse в Vector или LSPosed. Если после этого Instagram откроется, сообщите о проблеме и приложите лог.</string>
+    <string name="help_crash_body">Сначала перезапустите Instagram. После повторных сбоев InstaEclipse приостанавливает свои функции, чтобы Instagram мог снова открыться.\n\nЕсли он всё равно вылетает, выключите InstaEclipse в Vector. Если после этого Instagram откроется, сообщите о проблеме и приложите лог.</string>
     <string name="help_not_loading">InstaEclipse не загружается</string>
     <string name="help_not_loading_body">С root: откройте Vector, включите InstaEclipse, отметьте Instagram, затем перезапустите Instagram.\n\nБез root: обычный Instagram не может загрузить InstaEclipse. Используйте «Пропатчить Instagram».</string>
     <string name="help_one">Одна функция перестала работать</string>

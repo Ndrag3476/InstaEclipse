@@ -4608,10 +4608,10 @@ public class DialogUtils {
         links.addView(createActionRow(context, R.drawable.ic_telegram_logo, I18n.t(context, R.string.about_telegram), A_TELEGRAM,
                 v -> openLink(context, ps.reso.instaeclipse.utils.core.ExportBrand.TELEGRAM)));
         if (ps.reso.instaeclipse.utils.core.RepoLinks.hasDiscord()) {
-            links.addView(createActionRow(context, 0, "Discord", A_SOCIAL,
+            links.addView(createActionRow(context, R.drawable.ic_discord_logo, "Discord", A_SOCIAL,
                     v -> openLink(context, ps.reso.instaeclipse.utils.core.RepoLinks.DISCORD_URL)));
         }
-        links.addView(createActionRow(context, R.drawable.m3_heart, I18n.t(context, R.string.about_support), A_SOCIAL,
+        links.addView(createActionRow(context, R.drawable.ic_kofi_logo, I18n.t(context, R.string.about_support), A_SOCIAL,
                 v -> openLink(context, ps.reso.instaeclipse.utils.core.RepoLinks.SUPPORT_URL)));
         layout.addView(links);
         layout.addView(createInfoSection(context, "", I18n.t(context, R.string.about_footer)));

@@ -234,7 +234,7 @@
     <string name="home_framework_unsupported_message">InstaEclipse 1.0.0 דורש מסגרת מודרנית (libxposed API 102). עדכן את אפליקציית המסגרת ואז פתח שוב את Instagram. כרגע אין תכונות פעילות בתוך Instagram.</string>
     <string name="glass_v7_detected_title">אפליקציות Instagram שזוהו</string>
     <string name="home_restart_confirm">להפעיל מחדש את Instagram עכשיו? כל מה שלא נשמר באפליקציה (טיוטות, העלאות בתהליך) עלול ללכת לאיבוד.</string>
-    <string name="logs_empty_no_target_body">התקן אפליקציית Instagram נתמכת, פתח אותה פעם אחת כש-InstaEclipse מופעל ב-LSPosed, ואז חזור לכאן והקש על רענן.</string>
+    <string name="logs_empty_no_target_body">התקן אפליקציית Instagram נתמכת, פתח אותה פעם אחת כש-InstaEclipse מופעל ב-Vector, ואז חזור לכאן והקש על רענן.</string>
     <string name="logs_clear_confirm_title">לנקות את כל היומנים?</string>
     <string name="logs_clear_confirm_body">פעולה זו מוחקת לצמיתות את היומנים השמורים של Instagram ושל InstaEclipse. ייצא קודם את מה שאתה צריך.</string>
     <string name="logs_clear_confirm_action">נקה יומנים</string>
@@ -547,7 +547,7 @@
     <string name="patch_before_body">בפעם הראשונה צריך להסיר את Instagram שיש לך, כי לזו המתוקנת יש חתימה שונה. לאחר מכן תתחבר שוב. תיקונים מאוחרים יותר שומרים על ההתחברות שלך. הפעל אחר כך את קישורי ברירת המחדל.</string>
     <string name="help_wrong">משהו לא בסדר?</string>
     <string name="help_crash">Instagram קורסת או לא נפתחת</string>
-    <string name="help_crash_body">הפעל מחדש את Instagram קודם. לאחר קריסות חוזרות InstaEclipse משהה את התכונות שלו, כדי ש-Instagram תוכל להיפתח שוב.\n\nאם היא עדיין קורסת, כבה את InstaEclipse ב-Vector או ב-LSPosed. אם Instagram נפתחת אז, דווח על הבעיה וצרף את היומן.</string>
+    <string name="help_crash_body">הפעל מחדש את Instagram קודם. לאחר קריסות חוזרות InstaEclipse משהה את התכונות שלו, כדי ש-Instagram תוכל להיפתח שוב.\n\nאם היא עדיין קורסת, כבה את InstaEclipse ב-Vector. אם Instagram נפתחת אז, דווח על הבעיה וצרף את היומן.</string>
     <string name="help_not_loading">InstaEclipse לא נטען</string>
     <string name="help_not_loading_body">עם root: פתח את Vector, הפעל את InstaEclipse, סמן את Instagram ואז הפעל מחדש את Instagram.\n\nבלי root: Instagram הרגילה לא יכולה לטעון את InstaEclipse. השתמש ב\"תקן את Instagram\".</string>
     <string name="help_one">תכונה אחת הפסיקה לעבוד</string>

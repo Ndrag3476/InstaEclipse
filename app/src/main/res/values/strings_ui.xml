@@ -214,7 +214,7 @@
     <string name="setup_shizuku_stopped">Installed but not running</string>
     <string name="setup_shizuku_none">Not installed. Optional.</string>
     <string name="setup_allow">Allow</string>
-    <string name="setup_framework_alt">With Vector or LSPosed</string>
+    <string name="setup_framework_alt">With Vector</string>
     <string name="setup_framework_other_sub">Use Vector instead of patching</string>
     <string name="setup_patch_other_sub">Works without a framework</string>
     <string name="patch_before">Before you start</string>
@@ -223,7 +223,7 @@
     <!-- Help -->
     <string name="help_wrong">Something wrong?</string>
     <string name="help_crash">Instagram crashes or won\'t open</string>
-    <string name="help_crash_body">Restart Instagram first. After repeated crashes InstaEclipse pauses its own features, so Instagram can open again.\n\nIf it still crashes, switch InstaEclipse off in Vector or LSPosed. If Instagram then opens, report the problem and attach the log.</string>
+    <string name="help_crash_body">Restart Instagram first. After repeated crashes InstaEclipse pauses its own features, so Instagram can open again.\n\nIf it still crashes, switch InstaEclipse off in Vector. If Instagram then opens, report the problem and attach the log.</string>
     <string name="help_not_loading">InstaEclipse isn\'t loading</string>
     <string name="help_not_loading_body">With root: open Vector, switch InstaEclipse on, tick Instagram, then restart Instagram.\n\nWithout root: the normal Instagram can\'t load InstaEclipse. Use Patch Instagram.</string>
     <string name="help_one">One feature stopped working</string>

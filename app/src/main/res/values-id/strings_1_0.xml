@@ -247,7 +247,7 @@
     <string name="home_framework_unsupported_message">InstaEclipse 1.0.0 memerlukan framework modern (libxposed API 102). Perbarui aplikasi framework Anda, lalu buka kembali Instagram. Saat ini tidak ada fitur yang aktif di dalam Instagram.</string>
     <string name="glass_v7_detected_title">Aplikasi Instagram terdeteksi</string>
     <string name="home_restart_confirm">Mulai ulang Instagram sekarang? Apa pun yang belum disimpan di aplikasi (draf, unggahan yang sedang berjalan) bisa hilang.</string>
-    <string name="logs_empty_no_target_body">Instal aplikasi Instagram yang didukung, buka sekali dengan InstaEclipse aktif di LSPosed, lalu kembali ke sini dan ketuk Muat ulang.</string>
+    <string name="logs_empty_no_target_body">Instal aplikasi Instagram yang didukung, buka sekali dengan InstaEclipse aktif di Vector, lalu kembali ke sini dan ketuk Muat ulang.</string>
     <string name="logs_clear_confirm_title">Bersihkan semua log?</string>
     <string name="logs_clear_confirm_body">Ini menghapus permanen log Instagram dan InstaEclipse yang tersimpan. Ekspor dulu yang Anda perlukan.</string>
     <string name="logs_clear_confirm_action">Bersihkan log</string>
@@ -560,7 +560,7 @@
     <string name="patch_before_body">Pertama kali, Instagram yang Anda miliki harus dihapus, karena yang di-patch memiliki tanda tangan berbeda. Setelah itu Anda masuk lagi. Patch berikutnya mempertahankan login Anda. Aktifkan tautan default setelahnya.</string>
     <string name="help_wrong">Ada masalah?</string>
     <string name="help_crash">Instagram crash atau tidak mau terbuka</string>
-    <string name="help_crash_body">Mulai ulang Instagram dulu. Setelah crash berulang, InstaEclipse menjeda fiturnya sendiri agar Instagram bisa terbuka lagi.\n\nJika masih crash, matikan InstaEclipse di Vector atau LSPosed. Jika Instagram lalu terbuka, laporkan masalahnya dan lampirkan log.</string>
+    <string name="help_crash_body">Mulai ulang Instagram dulu. Setelah crash berulang, InstaEclipse menjeda fiturnya sendiri agar Instagram bisa terbuka lagi.\n\nJika masih crash, matikan InstaEclipse di Vector. Jika Instagram lalu terbuka, laporkan masalahnya dan lampirkan log.</string>
     <string name="help_not_loading">InstaEclipse tidak termuat</string>
     <string name="help_not_loading_body">Dengan root: buka Vector, aktifkan InstaEclipse, centang Instagram, lalu mulai ulang Instagram.\n\nTanpa root: Instagram biasa tidak dapat memuat InstaEclipse. Gunakan Patch Instagram.</string>
     <string name="help_one">Satu fitur berhenti berfungsi</string>

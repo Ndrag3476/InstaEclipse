@@ -248,7 +248,7 @@
     <string name="home_framework_unsupported_message">Το InstaEclipse απαιτεί σύγχρονο framework (libxposed API 102) στην έκδοση 1.0.0. Ενημερώστε την εφαρμογή του framework και ανοίξτε ξανά το Instagram. Προς το παρόν δεν υπάρχουν ενεργές λειτουργίες μέσα στο Instagram.</string>
     <string name="glass_v7_detected_title">Εντοπισμένες εφαρμογές Instagram</string>
     <string name="home_restart_confirm">Να γίνει επανεκκίνηση του Instagram τώρα; Ό,τι δεν έχει αποθηκευτεί στην εφαρμογή (πρόχειρα, μεταφορτώσεις σε εξέλιξη) μπορεί να χαθεί.</string>
-    <string name="logs_empty_no_target_body">Εγκαταστήστε μια υποστηριζόμενη εφαρμογή Instagram, ανοίξτε την μία φορά με ενεργό το InstaEclipse στο LSPosed, μετά επιστρέψτε εδώ και πατήστε Ανανέωση.</string>
+    <string name="logs_empty_no_target_body">Εγκαταστήστε μια υποστηριζόμενη εφαρμογή Instagram, ανοίξτε την μία φορά με ενεργό το InstaEclipse στο Vector, μετά επιστρέψτε εδώ και πατήστε Ανανέωση.</string>
     <string name="logs_clear_confirm_title">Εκκαθάριση όλων των καταγραφών;</string>
     <string name="logs_clear_confirm_body">Αυτό διαγράφει μόνιμα τις αποθηκευμένες καταγραφές Instagram και InstaEclipse. Εξαγάγετε πρώτα ό,τι χρειάζεστε.</string>
     <string name="logs_clear_confirm_action">Εκκαθάριση καταγραφών</string>
@@ -561,7 +561,7 @@
     <string name="patch_before_body">Την πρώτη φορά πρέπει να αφαιρεθεί το Instagram που έχετε, γιατί αυτό με patch έχει διαφορετική υπογραφή. Μετά συνδέεστε ξανά. Τα επόμενα patch κρατούν τη σύνδεσή σας. Ενεργοποιήστε μετά τους προεπιλεγμένους συνδέσμους.</string>
     <string name="help_wrong">Κάτι δεν πάει καλά;</string>
     <string name="help_crash">Το Instagram καταρρέει ή δεν ανοίγει</string>
-    <string name="help_crash_body">Επανεκκινήστε πρώτα το Instagram. Μετά από επαναλαμβανόμενες καταρρεύσεις το InstaEclipse σταματά τις δικές του λειτουργίες ώστε να ανοίγει ξανά το Instagram.\n\nΑν εξακολουθεί να καταρρέει, απενεργοποιήστε το InstaEclipse στο Vector ή το LSPosed. Αν τότε ανοίξει το Instagram, αναφέρετε το πρόβλημα και επισυνάψτε την καταγραφή.</string>
+    <string name="help_crash_body">Επανεκκινήστε πρώτα το Instagram. Μετά από επαναλαμβανόμενες καταρρεύσεις το InstaEclipse σταματά τις δικές του λειτουργίες ώστε να ανοίγει ξανά το Instagram.\n\nΑν εξακολουθεί να καταρρέει, απενεργοποιήστε το InstaEclipse στο Vector. Αν τότε ανοίξει το Instagram, αναφέρετε το πρόβλημα και επισυνάψτε την καταγραφή.</string>
     <string name="help_not_loading">Το InstaEclipse δεν φορτώνει</string>
     <string name="help_not_loading_body">Με root: ανοίξτε το Vector, ενεργοποιήστε το InstaEclipse, επιλέξτε το Instagram και μετά επανεκκινήστε το Instagram.\n\nΧωρίς root: το κανονικό Instagram δεν μπορεί να φορτώσει το InstaEclipse. Χρησιμοποιήστε το Patch στο Instagram.</string>
     <string name="help_one">Μία λειτουργία σταμάτησε να δουλεύει</string>

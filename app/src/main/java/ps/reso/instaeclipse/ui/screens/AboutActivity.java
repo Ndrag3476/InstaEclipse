@@ -41,14 +41,14 @@ public final class AboutActivity extends SubScreenActivity {
                     .opens(() -> Ui.openUrl(this, RepoLinks.repoUrl())));
         }
 
-        app.addView(new Row(this).title(R.string.about_telegram)
+        app.addView(new Row(this).icon(R.drawable.ic_telegram_logo).title(R.string.about_telegram)
                 .opens(() -> Ui.openUrl(this, RepoLinks.TELEGRAM_URL)));
         if (RepoLinks.hasDiscord()) {
-            app.addView(new Row(this).title("Discord").opens(() -> Ui.openUrl(this, RepoLinks.DISCORD_URL)));
+            app.addView(new Row(this).icon(R.drawable.ic_discord_logo).title("Discord").opens(() -> Ui.openUrl(this, RepoLinks.DISCORD_URL)));
         } else {
-            app.addView(new Row(this).title("Discord").support(R.string.discord_soon));
+            app.addView(new Row(this).icon(R.drawable.ic_discord_logo).title("Discord").support(R.string.discord_soon));
         }
-        app.addView(new Row(this).title(R.string.about_support).support(R.string.about_support_sub)
+        app.addView(new Row(this).icon(R.drawable.ic_kofi_logo).title(R.string.about_support).support(R.string.about_support_sub)
                 .opens(() -> startActivity(new Intent(this, SupportActivity.class))));
 
         Ui.section(screen, getString(R.string.about_people)).addView(new Row(this)

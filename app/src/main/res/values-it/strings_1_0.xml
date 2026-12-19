@@ -249,7 +249,7 @@
     <string name="home_framework_unsupported_message">InstaEclipse richiede un framework moderno (libxposed API 102) nella 1.0.0. Aggiorna l\'app del tuo framework, poi riapri Instagram. Al momento nessuna funzione è attiva dentro Instagram.</string>
     <string name="glass_v7_detected_title">App Instagram rilevate</string>
     <string name="home_restart_confirm">Riavviare Instagram ora? Tutto ciò che non è salvato nell\'app (bozze, caricamenti in corso) potrebbe andare perso.</string>
-    <string name="logs_empty_no_target_body">Installa un\'app Instagram supportata, aprila una volta con InstaEclipse attivo in LSPosed, poi torna qui e tocca Aggiorna.</string>
+    <string name="logs_empty_no_target_body">Installa un\'app Instagram supportata, aprila una volta con InstaEclipse attivo in Vector, poi torna qui e tocca Aggiorna.</string>
     <string name="logs_clear_confirm_title">Cancellare tutti i log?</string>
     <string name="logs_clear_confirm_body">Questo cancella definitivamente i log salvati di Instagram e InstaEclipse. Esporta prima ciò che ti serve.</string>
     <string name="logs_clear_confirm_action">Cancella log</string>
@@ -562,7 +562,7 @@
     <string name="patch_before_body">La prima volta, l\'Instagram che hai va rimosso, perché quello con patch ha una firma diversa. Poi accedi di nuovo. Le patch successive mantengono il tuo accesso. Attiva poi i link predefiniti.</string>
     <string name="help_wrong">Qualcosa non va?</string>
     <string name="help_crash">Instagram si blocca o non si apre</string>
-    <string name="help_crash_body">Prima riavvia Instagram. Dopo crash ripetuti InstaEclipse mette in pausa le sue funzioni, così Instagram può riaprirsi.\n\nSe si blocca ancora, disattiva InstaEclipse in Vector o LSPosed. Se poi Instagram si apre, segnala il problema e allega il log.</string>
+    <string name="help_crash_body">Prima riavvia Instagram. Dopo crash ripetuti InstaEclipse mette in pausa le sue funzioni, così Instagram può riaprirsi.\n\nSe si blocca ancora, disattiva InstaEclipse in Vector. Se poi Instagram si apre, segnala il problema e allega il log.</string>
     <string name="help_not_loading">InstaEclipse non si carica</string>
     <string name="help_not_loading_body">Con root: apri Vector, attiva InstaEclipse, spunta Instagram, poi riavvia Instagram.\n\nSenza root: l\'Instagram normale non può caricare InstaEclipse. Usa Applica patch a Instagram.</string>
     <string name="help_one">Una funzione ha smesso di funzionare</string>
