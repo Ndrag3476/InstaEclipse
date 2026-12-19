@@ -969,6 +969,21 @@ public class ReelDownloadHook {
                 v -> MediaInfo.show(act, media, controller));
         if (FeatureFlags.copyMediaLink) tryRow(add, holder, act, R.string.ig_copy_link_title, "COPY_LINK",
                 v -> PostDownloadContextMenuHook.triggerCopyLink(act, media, controller));
+        // Hold Reels for quality: the quality choice also sits in the Reel's own hold menu
+        if (ps.reso.instaeclipse.utils.feature.FeatureCatalog.on(ReelsQualityHold.KEY))
+            qualityRow(add, holder, act);
+    }
+
+    @android.annotation.SuppressLint("DiscouragedApi")
+    private static void qualityRow(Method add, Object holder, Activity act) {
+        try {
+            int icon = act.getResources().getIdentifier("instagram_hd_pano_outline_24", "drawable", act.getPackageName());
+            if (icon == 0) icon = optionIcon(act, "WHY_AM_I_SEEING_THIS");
+            invokeRowAdder(add, holder, act, I18n.t(act, R.string.ig_dialog_quality_force_reels), icon,
+                    v -> ps.reso.instaeclipse.utils.dialog.DialogUtils.showReelQualityPicker(act));
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | Reel) ⚠️ quality row failed: " + t);
+        }
     }
 
     private static void tryRow(Method add, Object holder, Activity act, int title, String iconOf, View.OnClickListener click) {

@@ -705,6 +705,7 @@ public class DialogUtils {
     }
 
     private static boolean searchValue(String key) {
+        if ("forceReelQuality".equals(key)) return FeatureFlags.forceReelQuality > 0;
         return ps.reso.instaeclipse.utils.feature.FeatureCatalog.entry(key) != null
                 ? ps.reso.instaeclipse.utils.feature.FeatureCatalog.raw(key) : flagValue(key);
     }

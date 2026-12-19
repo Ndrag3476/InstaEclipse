@@ -100,6 +100,7 @@ final class MenuSearchIndex {
         {R.string.ig_dialog_feed_video_hold_2x, "feedVideoHold2x", "showFeedOptions"},
         {R.string.ig_dialog_feed_video_double_tap_skip, "feedVideoDoubleTapSkip", "showFeedOptions"},
         {R.string.ig_dialog_max_upload_quality, "maxUploadQuality", "showQualityOptions"},
+        {R.string.ig_dialog_quality_force_reels, "forceReelQuality", "showQualityOptions"},
         {R.string.ig_dialog_downloader_reel_scrubber, "forceReelScrubber", "showReelsOptions"},
         {R.string.ig_dialog_reels_hold_left_slow, "holdLeftSlowMotion", "showReelsOptions"},
         {R.string.ig_background_play_title, "keepVideoPlayingBackground", "showReelsOptions"},
