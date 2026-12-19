@@ -5,6 +5,7 @@ import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.result.MethodData;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -14,67 +15,169 @@ import ps.reso.instaeclipse.compat.XC_MethodHook;
 import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
-import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 /**
- * Story tray order with Hide Story Views on: unseen stories first, seen ones after.
+ * Story tray order: your own story first, then unseen stories, then seen ones, each group in
+ * Instagram's own order.
  *
- * <p>The server ranks the tray by what it thinks you have seen. With story views hidden it never
- * hears about them, so stories you already watched (grey ring here) stay at the front, mixed in
- * with new ones. Instagram has its own "unseen first" pass in ReelStore (the private
- * (List) -> ArrayList method that splits by the reel's seen check), but runs it only behind a
- * flag. Here the static tray filter of ReelStore, (UserSession, List) -> ArrayList, which every
- * tray path goes through, gets the same stable split afterwards, using the same seen check.
+ * <p>The server ranks the tray by what it thinks you have seen, so watched stories (grey ring)
+ * end up mixed in with new ones, and with story views hidden it never hears about them at all.
+ * Instagram has its own "unseen first" pass in ReelStore (the private (List) -> ArrayList method
+ * that splits by the reel's seen check) but runs it only behind a flag. The same split is applied
+ * here to every way ReelStore hands out the home tray:
+ * <ul>
+ *   <li>the static tray filter (UserSession, List) -> ArrayList (pagination, partial loads),</li>
+ *   <li>the main tray read (boolean, boolean) -> List (first load, pull to refresh, the tray
+ *       controller and the story viewer),</li>
+ *   <li>the plain tray list () -> ArrayList that the main read refreshes.</li>
+ * </ul>
  */
 public final class StoryTrayOrderHook {
 
     private static final String TAG = "(InstaEclipse | StoryTrayOrder) ";
-    private static final String CACHE_KEY = "StoryTrayOrder_v1";
+    private static final String CACHE_KEY = "StoryTrayOrder_v2";
     private static final String USER_SESSION = "com.instagram.common.session.UserSession";
+    /** The "add to your story" placeholder shown when you have no story. */
+    private static final String ADD_TO_STORY = "add_to_story";
+
+    private static Method isSeen;
+    private static volatile Field[] reelStringFields;
+    private static volatile Field storeSessionField;
 
     private StoryTrayOrderHook() {}
 
     public static void install(DexKitBridge bridge, ClassLoader cl) {
         List<Method> found = DexKitCache.methods(CACHE_KEY, cl, () -> resolve(bridge, cl));
-        if (found.size() != 2) {
+        if (found.size() < 2) {
             ModuleLog.line(TAG + "❌ tray filter / seen check not found");
             return;
         }
         Method filter = found.get(0);
-        Method isSeen = found.get(1);
+        isSeen = found.get(1);
         isSeen.setAccessible(true);
+
+        // Static filter: the session is the first argument.
         XposedBridge.hookMethod(filter, new XC_MethodHook() {
             @Override
             protected void afterHookedMethod(MethodHookParam param) {
-                if (!FeatureFlags.isGhostStory) return;
-                Object result = param.getResult();
-                if (!(result instanceof ArrayList<?> list) || list.size() < 2) return;
-                Object session = param.args[0];
-                ArrayList<Object> unseen = new ArrayList<>(list.size());
-                ArrayList<Object> seen = new ArrayList<>();
-                try {
-                    for (Object reel : list) {
-                        if (reel != null && isSeen.getDeclaringClass().isInstance(reel)
-                                && Boolean.TRUE.equals(isSeen.invoke(reel, session))) {
-                            seen.add(reel);
-                        } else {
-                            unseen.add(reel);
-                        }
-                    }
-                } catch (Throwable t) {
-                    return; // leave Instagram's order alone
-                }
-                if (seen.isEmpty() || unseen.isEmpty()) return;
-                unseen.addAll(seen);
-                param.setResult(unseen);
+                List<Object> sorted = sort(param.getResult(), param.args[0]);
+                if (sorted != null) param.setResult(sorted);
             }
         });
+        int reads = 0;
+        // Instance tray reads: the session is a field of the store.
+        for (int i = 2; i < found.size(); i++) {
+            XposedBridge.hookMethod(found.get(i), new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    List<Object> sorted = sort(param.getResult(), session(param.thisObject));
+                    if (sorted != null) param.setResult(sorted);
+                }
+            });
+            reads++;
+        }
         ModuleLog.line(TAG + "✅ " + filter.getDeclaringClass().getName() + "." + filter.getName()
-                + " seen=" + isSeen.getDeclaringClass().getName() + "." + isSeen.getName());
+                + " seen=" + isSeen.getDeclaringClass().getName() + "." + isSeen.getName()
+                + " reads=" + reads);
     }
 
-    /** [static tray filter, reel seen check], or null to retry next launch. */
+    private static List<Object> sort(Object result, Object session) {
+        if (session == null) return null;
+        return order(result, session, isSeen, userId(session));
+    }
+
+    /**
+     * Own story first, then unseen, then seen, each group in the given order; null when nothing
+     * needs to move or anything is off (Instagram's order is then left alone). Always a new
+     * ArrayList, never the input.
+     */
+    static List<Object> order(Object result, Object session, Method seenCheck, String me) {
+        if (!(result instanceof List<?> list) || list.size() < 2) return null;
+        ArrayList<Object> own = new ArrayList<>(1);
+        ArrayList<Object> unseen = new ArrayList<>(list.size());
+        ArrayList<Object> seen = new ArrayList<>();
+        try {
+            Class<?> reelClass = seenCheck.getDeclaringClass();
+            for (Object reel : list) {
+                if (reel == null || !reelClass.isInstance(reel)) {
+                    unseen.add(reel);
+                } else if (isOwn(reel, reelClass, me)) {
+                    own.add(reel);
+                } else if (Boolean.TRUE.equals(seenCheck.invoke(reel, session))) {
+                    seen.add(reel);
+                } else {
+                    unseen.add(reel);
+                }
+            }
+        } catch (Throwable t) {
+            return null;
+        }
+        ArrayList<Object> out = new ArrayList<>(list.size());
+        out.addAll(own);
+        out.addAll(unseen);
+        out.addAll(seen);
+        if (out.equals(list)) return null;
+        return out;
+    }
+
+    /** The reel's id is your user id for your own story, or the "add to story" placeholder. */
+    private static boolean isOwn(Object reel, Class<?> reelClass, String me)
+            throws IllegalAccessException {
+        Field[] fields = reelStringFields;
+        if (fields == null || fields.length > 0 && fields[0].getDeclaringClass() != reelClass) {
+            ArrayList<Field> f = new ArrayList<>();
+            for (Field field : reelClass.getDeclaredFields()) {
+                if (field.getType() == String.class && !Modifier.isStatic(field.getModifiers())) {
+                    field.setAccessible(true);
+                    f.add(field);
+                }
+            }
+            reelStringFields = fields = f.toArray(new Field[0]);
+        }
+        for (Field field : fields) {
+            Object v = field.get(reel);
+            if (v == null) continue;
+            if (ADD_TO_STORY.equals(v) || (me != null && me.equals(v))) return true;
+        }
+        return false;
+    }
+
+    private static String userId(Object session) {
+        try {
+            Object id = session.getClass().getMethod("getUserId").invoke(session);
+            return id instanceof String s ? s : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static Object session(Object store) {
+        if (store == null) return null;
+        try {
+            Field f = storeSessionField;
+            if (f == null) {
+                for (Field field : store.getClass().getDeclaredFields()) {
+                    if (USER_SESSION.equals(field.getType().getName())
+                            && !Modifier.isStatic(field.getModifiers())) {
+                        field.setAccessible(true);
+                        f = field;
+                        break;
+                    }
+                }
+                if (f == null) return null;
+                storeSessionField = f;
+            }
+            return f.get(store);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * [static tray filter, reel seen check, main tray read?, plain tray list?], or null to retry
+     * next launch. The two reads are optional (missing on older Instagram builds).
+     */
     private static List<Method> resolve(DexKitBridge bridge, ClassLoader cl) {
         List<MethodData> anchor = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                 .matcher(MethodMatcher.create()
@@ -86,6 +189,8 @@ public final class StoryTrayOrderHook {
             Class<?> sessionClass = Class.forName(USER_SESSION, false, cl);
 
             Method filter = null;
+            Method trayRead = null;
+            int trayReads = 0;
             for (Method m : storeClass.getDeclaredMethods()) {
                 Class<?>[] p = m.getParameterTypes();
                 if (Modifier.isStatic(m.getModifiers()) && m.getReturnType() == ArrayList.class
@@ -93,12 +198,18 @@ public final class StoryTrayOrderHook {
                     if (filter != null) return new ArrayList<>(); // ambiguous
                     filter = m;
                 }
+                if (!Modifier.isStatic(m.getModifiers()) && m.getReturnType() == List.class
+                        && p.length == 2 && p[0] == boolean.class && p[1] == boolean.class) {
+                    trayRead = m;
+                    trayReads++;
+                }
             }
             if (filter == null) return new ArrayList<>();
+            if (trayReads != 1) trayRead = null;
 
             // Instagram's own seen-last split: the instance (List) -> ArrayList method that calls
             // exactly one boolean (UserSession) check on the reel.
-            Method isSeen = null;
+            Method seenCheck = null;
             List<MethodData> splits = DexKitQueryCache.findMethod(bridge, FindMethod.create()
                     .matcher(MethodMatcher.create()
                             .declaredClass(store)
@@ -117,14 +228,37 @@ public final class StoryTrayOrderHook {
                     candidate = m;
                 }
                 if (hits == 1) {
-                    if (isSeen != null && !isSeen.equals(candidate)) return new ArrayList<>();
-                    isSeen = candidate;
+                    if (seenCheck != null && !seenCheck.equals(candidate)) return new ArrayList<>();
+                    seenCheck = candidate;
                 }
             }
-            if (isSeen == null) return new ArrayList<>();
+            if (seenCheck == null) return new ArrayList<>();
             List<Method> out = new ArrayList<>();
             out.add(filter);
-            out.add(isSeen);
+            out.add(seenCheck);
+            if (trayRead != null) {
+                out.add(trayRead);
+                // The plain tray list: the store's own () -> ArrayList the main read calls.
+                List<MethodData> reads = DexKitQueryCache.findMethod(bridge, FindMethod.create()
+                        .matcher(MethodMatcher.create()
+                                .declaredClass(store)
+                                .name(trayRead.getName())
+                                .paramTypes("boolean", "boolean")));
+                if (reads.size() == 1) {
+                    Method plain = null;
+                    int plainHits = 0;
+                    for (MethodData inv : reads.get(0).getInvokes()) {
+                        if (!inv.getClassName().equals(store) || !inv.isMethod()) continue;
+                        if (!inv.getParamTypeNames().isEmpty()) continue;
+                        if (!"java.util.ArrayList".equals(inv.getReturnTypeName())) continue;
+                        Method m = inv.getMethodInstance(cl);
+                        if (Modifier.isStatic(m.getModifiers())) continue;
+                        if (plain == null || !plain.equals(m)) plainHits++;
+                        plain = m;
+                    }
+                    if (plainHits == 1) out.add(plain);
+                }
+            }
             return out;
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ resolve: " + t);
