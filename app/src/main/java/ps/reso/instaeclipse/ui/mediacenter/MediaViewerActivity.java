@@ -309,6 +309,9 @@ public final class MediaViewerActivity extends AppCompatActivity {
     private void playAt(int position) {
         if (playing != null) { playing.pause(); playing = null; }
         RecyclerView rv = (RecyclerView) pager.getChildAt(0);
+        // a video's controls float above the whole screen: the pages next to this one put theirs away
+        for (int i = 0; i < rv.getChildCount(); i++)
+            if (rv.getChildAt(i) instanceof Page other && other.mc != null && rv.getChildAdapterPosition(other) != position) other.mc.hide();
         RecyclerView.ViewHolder h = rv.findViewHolderForAdapterPosition(position);
         if (h != null && h.itemView instanceof Page p && p.video != null) {
             playing = p.video;
@@ -338,6 +341,7 @@ public final class MediaViewerActivity extends AppCompatActivity {
         @Override
         public void onViewRecycled(@NonNull RecyclerView.ViewHolder h) {
             Page p = (Page) h.itemView;
+            if (p.mc != null) p.mc.hide();
             if (p.video != null) p.video.stopPlayback();
         }
     }
@@ -348,6 +352,8 @@ public final class MediaViewerActivity extends AppCompatActivity {
         final TextView message;
         final View allow;
         final LinearLayout notice;
+        /** This page's video controls (seek bar), or null. */
+        MediaController mc;
 
         Page(Context ctx, boolean playable) {
             super(ctx);
@@ -418,16 +424,22 @@ public final class MediaViewerActivity extends AppCompatActivity {
                     image.setScaleType(ImageView.ScaleType.CENTER);
                     image.setImageTintList(ColorStateList.valueOf(Color.WHITE));
                 }
-                MediaController mc = new MediaController(getContext());
-                mc.setAnchorView(this);
-                video.setMediaController(mc);
+                if (mc != null) mc.hide();
+                MediaController controls = new MediaController(getContext());
+                mc = controls;
+                controls.setAnchorView(this);
+                video.setMediaController(controls);
                 video.setOnErrorListener((mp, what, extra) -> {
                     message.setText(R.string.mc_no_player);
                     allow.setVisibility(GONE);
                     notice.setVisibility(VISIBLE);
                     return true;
                 });
-                video.setOnPreparedListener(mp -> { mp.setLooping(it.kind() == MediaName.Kind.VIDEO); mc.show(2500); });
+                video.setOnPreparedListener(mp -> {
+                    mp.setLooping(it.kind() == MediaName.Kind.VIDEO);
+                    // only the page on screen shows its controls (the next and previous ones load too)
+                    if (items.indexOf(it) == pager.getCurrentItem()) controls.show(2500);
+                });
                 video.setVideoURI(uri);
                 if (selected) { playing = video; video.start(); }
                 return;
