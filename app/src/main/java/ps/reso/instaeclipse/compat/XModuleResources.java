@@ -48,6 +48,32 @@ public final class XModuleResources {
         }
     }
 
+    /**
+     * Opens the module's resources once at startup. The open table keeps working when the module
+     * is updated while Instagram runs (Android removes the old APK file, so a first load after the
+     * update fails and the menu would come up blank).
+     */
+    public static void preload(String apkPath) {
+        if (apkPath == null) return;
+        new Thread(() -> {
+            try {
+                createInstance(apkPath, null);
+            } catch (Throwable t) {
+                ps.reso.instaeclipse.utils.log.ModuleLog.line("(InstaEclipse | Resources) preload failed: " + t);
+            }
+        }, "IE-ResPreload").start();
+    }
+
+    /** Whether the module's resources can be read (false after an update until Instagram restarts). */
+    public static boolean available(String apkPath) {
+        try {
+            createInstance(apkPath, null);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** Framework-provided module ApplicationInfo when it matches {@code apkPath}, else a minimal one. */
     static ApplicationInfo moduleInfo(String apkPath) {
         ApplicationInfo fromFramework = null;

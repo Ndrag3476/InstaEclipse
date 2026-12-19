@@ -495,6 +495,9 @@ public class Module {
                     // silently unavailable.
                     registerSyncReceiver(context);
                     ps.reso.instaeclipse.utils.i18n.ResourceDiagnostics.runOnce(context);
+                    // Keep our own strings and icons open, so updating the module while Instagram
+                    // runs doesn't leave the menu blank.
+                    ps.reso.instaeclipse.compat.XModuleResources.preload(moduleSourceDir);
                     SettingsManager.init(context);
                     // Settings changed in the companion while Instagram wasn't running.
                     ps.reso.instaeclipse.utils.core.CompanionSync.pull(context);

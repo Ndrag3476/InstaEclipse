@@ -112,6 +112,16 @@ public class DialogUtils {
     private static final float SECTION_TITLE_SP  = 22f;   // title of the menu and of each section
 
     public static void showEclipseOptionsDialog(Context context) {
+        if (Module.moduleSourceDir != null
+                && !ps.reso.instaeclipse.compat.XModuleResources.available(Module.moduleSourceDir)
+                && !moduleTableReadable(context)) {
+            // Our strings and icons are gone: the module was updated while Instagram kept running.
+            // Plain English, as no translation can be read now.
+            ps.reso.instaeclipse.utils.toast.IeToast.makeText(context,
+                    "InstaEclipse was updated. Close and reopen Instagram to open its menu.",
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
         SettingsManager.init(context);
         clearSectionStack();
         currentMenu = null;
@@ -228,6 +238,15 @@ public class DialogUtils {
         final int restore = mainScrollY;
         mainScrollY = 0;
         if (restore > 0) scrollView.post(() -> scrollView.scrollTo(0, restore));
+    }
+
+    /** Whether any copy of our string table can be read (installed package or embedded APK). */
+    private static boolean moduleTableReadable(Context context) {
+        try {
+            return !I18n.t(context, R.string.ig_dialog_title).isEmpty();
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** Runs {@code go} for Back, swiped or pressed, where Android reports it without a key. */
