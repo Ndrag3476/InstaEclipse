@@ -12,7 +12,6 @@ import android.graphics.RectF;
 import android.graphics.RecordingCanvas;
 import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
-import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
@@ -487,7 +486,7 @@ public final class GlassTabBarHook {
                 fill.setColor((opaqueColor & 0x00FFFFFF) | (a << 24));
                 canvas.drawRoundRect(r, radius, radius, fill);
                 if (FeatureFlags.liquidGlass) {
-                    Liquid.rim(canvas, r, radius, density, dark);
+                    GlassLook.rim(canvas, r, radius, density, dark);
                     return;
                 }
                 // Faint edge to define the glass against the moving video.
@@ -616,18 +615,15 @@ public final class GlassTabBarHook {
     private static final class Glass {
         private final float density;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
         private Object clipNode, blurNode; // RenderNode (API 31+), kept as Object for older devices
         private Object lensShader;         // RuntimeShader (API 33+), liquid glass only
-        private int effectKey = -1;        // which RenderEffect blurNode carries: 0 plain, 1 liquid
+        private int effectKey = -1;        // which RenderEffect blurNode carries: 0 frosted, 1 liquid with lens, 2 liquid without
         private boolean drawing;
         float cornerRadius = -1f; // <0 = pill (height/2); >=0 = explicit radius (0 = rectangular)
 
         Glass(float density) {
             this.density = density;
-            edge.setStyle(Paint.Style.STROKE);
-            edge.setStrokeWidth(Math.max(1f, density * 0.75f));
         }
 
         void draw(Canvas c, Rect b, View bar, int color) {
@@ -647,19 +643,12 @@ public final class GlassTabBarHook {
                 }
             }
             // Tint: more opaque without blur so the icons stay readable over busy content.
-            float alpha = blurred ? (dark ? 0.55f : 0.68f) : 0.86f;
-            if (liquid && blurred) alpha = dark ? 0.24f : 0.26f; // clear glass: the lens shows through
+            float alpha = GlassLook.tint(liquid, dark, blurred);
             int a = Math.round(Color.alpha(color) * alpha);
             fill.setColor((color & 0x00FFFFFF) | (a << 24));
             c.drawRoundRect(rect, radius, radius, fill);
-            if (liquid) {
-                Liquid.rim(c, rect, radius, density, dark);
-                return;
-            }
-            edge.setColor(dark ? 0x26FFFFFF : 0x14000000);
-            float inset = edge.getStrokeWidth() / 2f;
-            rect.inset(inset, inset);
-            c.drawRoundRect(rect, radius - inset, radius - inset, edge);
+            if (liquid) GlassLook.rim(c, rect, radius, density, dark);
+            else GlassLook.edge(c, rect, radius, density, dark);
         }
 
         /** Blurs what is drawn behind the bar (its earlier siblings) into the pill. */
@@ -675,26 +664,24 @@ public final class GlassTabBarHook {
             RenderNode blur = (RenderNode) blurNode;
             // Liquid glass records a margin around the pill, so the lens can pull in what is
             // just outside it, and blurs less (the bending carries the look, not the frost).
-            boolean liquid = FeatureFlags.liquidGlass && Build.VERSION.SDK_INT >= 33 && !Liquid.broken;
-            int m = liquid ? Math.round(Liquid.MARGIN_DP * density) : 0;
-            int key = liquid ? 1 : 0;
+            boolean liquid = FeatureFlags.liquidGlass;
+            boolean lens = liquid && GlassLook.lensAvailable();
+            int m = lens ? Math.round(GlassLook.MARGIN_DP * density) : 0;
+            int key = !liquid ? 0 : lens ? 1 : 2;
             if (key != effectKey) {
-                float r = (liquid ? 5f : 20f) * density;
-                RenderEffect fx = RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP);
-                if (liquid) {
-                    try {
-                        if (lensShader == null) lensShader = Liquid.newLens();
-                        fx = Liquid.chain(lensShader, fx);
-                    } catch (Throwable t) { // shader refused on this phone: plain blur from now on
-                        Liquid.broken = true;
-                        ModuleLog.line(TAG + "⚠️ lens: " + t);
-                        return false;
-                    }
+                RenderEffect fx;
+                try {
+                    if (lens && lensShader == null) lensShader = GlassLook.newLens();
+                    fx = GlassLook.effect(liquid, density, lensShader);
+                } catch (Throwable t) { // shader refused on this phone: no lens from now on
+                    GlassLook.broken = true;
+                    ModuleLog.line(TAG + "⚠️ lens: " + t);
+                    return false;
                 }
                 blur.setRenderEffect(fx);
                 effectKey = key;
             }
-            if (liquid) Liquid.setUniforms(lensShader, m, w, h, radius, density);
+            if (lens) GlassLook.setUniforms(lensShader, m, w, h, radius, density);
             int bw = w + 2 * m, bh = h + 2 * m;
 
             blur.setPosition(0, 0, bw, bh);
@@ -738,95 +725,6 @@ public final class GlassTabBarHook {
 
         private static float luminance(int color) {
             return (0.299f * Color.red(color) + 0.587f * Color.green(color) + 0.114f * Color.blue(color)) / 255f;
-        }
-    }
-
-    /**
-     * The liquid glass look: a lens at the edges of the pill that bends what is behind it (with a
-     * touch of colour split, like thick glass), and a light rim that catches the light from the top
-     * left. The lens is an AGSL shader (Android 13+); the rim is plain drawing and works everywhere.
-     */
-    static final class Liquid {
-        static volatile boolean broken;
-        static final float MARGIN_DP = 14f; // content recorded around the pill for the lens to pull in
-
-        private static final String LENS =
-                "uniform shader content;\n"
-                + "uniform float2 origin;\n"
-                + "uniform float2 size;\n"
-                + "uniform float radius;\n"
-                + "uniform float depth;\n"
-                + "uniform float bend;\n"
-                + "uniform float split;\n"
-                + "float box(float2 p, float2 b, float r) {\n"
-                + "  float2 q = abs(p) - b + r;\n"
-                + "  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;\n"
-                + "}\n"
-                + "half4 main(float2 xy) {\n"
-                + "  float2 hs = size * 0.5;\n"
-                + "  float2 p = xy - origin - hs;\n"
-                + "  float r = min(radius, min(hs.x, hs.y));\n"
-                + "  float d = box(p, hs, r);\n"
-                + "  if (d > 0.0) return content.eval(xy);\n"
-                + "  float2 n = float2(box(p + float2(1.0, 0.0), hs, r) - box(p - float2(1.0, 0.0), hs, r),\n"
-                + "                    box(p + float2(0.0, 1.0), hs, r) - box(p - float2(0.0, 1.0), hs, r));\n"
-                + "  float len = length(n);\n"
-                + "  n = len > 0.0001 ? n / len : float2(0.0);\n"
-                + "  float t = clamp(1.0 + d / depth, 0.0, 1.0);\n"
-                + "  float k = t * t * t;\n"
-                + "  float2 o = n * k * bend;\n"
-                + "  half4 g = content.eval(xy + o);\n"
-                + "  half rr = content.eval(xy + o * (1.0 + split)).r;\n"
-                + "  half bb = content.eval(xy + o * (1.0 - split)).b;\n"
-                + "  return half4(rr, g.g, bb, g.a);\n"
-                + "}\n";
-
-        @android.annotation.TargetApi(33)
-        static Object newLens() {
-            return new android.graphics.RuntimeShader(LENS);
-        }
-
-        @android.annotation.TargetApi(33)
-        static RenderEffect chain(Object lens, RenderEffect blur) {
-            // The blur runs first, then the lens bends the blurred picture.
-            return RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect((android.graphics.RuntimeShader) lens, "content"), blur);
-        }
-
-        @android.annotation.TargetApi(33)
-        static void setUniforms(Object o, int margin, int w, int h, float radius, float density) {
-            android.graphics.RuntimeShader lens = (android.graphics.RuntimeShader) o;
-            lens.setFloatUniform("origin", margin, margin);
-            lens.setFloatUniform("size", w, h);
-            lens.setFloatUniform("radius", radius);
-            lens.setFloatUniform("depth", Math.min(16f * density, Math.min(w, h) / 2f));
-            lens.setFloatUniform("bend", 12f * density);
-            lens.setFloatUniform("split", 0.12f);
-        }
-
-        private static final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private static final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private static final RectF tmp = new RectF();
-
-        /** The bright rim: strong at the top left, softer at the bottom right, faint at the sides. */
-        static void rim(Canvas c, RectF r, float radius, float density, boolean dark) {
-            float sw = Math.max(1f, density * 1.1f);
-            int hi = dark ? 0x8CFFFFFF : 0xE6FFFFFF;
-            int lo = dark ? 0x40FFFFFF : 0x80FFFFFF;
-            int mid = dark ? 0x14FFFFFF : 0x1A000000;
-            rimPaint.setStyle(Paint.Style.STROKE);
-            rimPaint.setStrokeWidth(sw);
-            rimPaint.setShader(new android.graphics.LinearGradient(r.left, r.top, r.right, r.bottom,
-                    new int[]{hi, mid, mid, lo}, new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
-            tmp.set(r);
-            tmp.inset(sw / 2f, sw / 2f);
-            float rr = Math.max(0f, Math.min(radius, Math.min(tmp.width(), tmp.height()) / 2f) - sw / 2f);
-            c.drawRoundRect(tmp, rr, rr, rimPaint);
-            // A soft sheen along the top inside edge, like light sitting on the glass.
-            glowPaint.setStyle(Paint.Style.FILL);
-            glowPaint.setShader(new android.graphics.LinearGradient(0, r.top, 0, r.top + r.height() * 0.45f,
-                    dark ? 0x1AFFFFFF : 0x33FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-            float full = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
-            c.drawRoundRect(r, full, full, glowPaint);
         }
     }
 }

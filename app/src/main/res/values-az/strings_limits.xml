@@ -21,5 +21,9 @@
     <string name="ig_reels_limit_time_label">Baxış vaxtı</string>
     <string name="ig_minutes_unit">dəqiqə</string>
     <string name="ig_edge_to_edge">Kənardan kənara</string>
-    <string name="ig_liquid_glass">Maye şüşə üslubu</string>
+    <string name="ig_glass_style">Şüşə üslubu</string>
+    <string name="ig_glass_liquid">Maye şüşə</string>
+    <string name="ig_glass_frosted">Buzlu şüşə</string>
+    <string name="ig_glass_style_note">İstifadə etmək üçün birinə toxunun. Panel dərhal dəyişir.</string>
+    <string name="ig_glass_style_note_old">İstifadə etmək üçün birinə toxunun. Kənarlarda əyilmə Android 13 və ya daha yenisini tələb edir, ona görə burada Maye şüşə onsuz şəffafdır.</string>
 </resources>

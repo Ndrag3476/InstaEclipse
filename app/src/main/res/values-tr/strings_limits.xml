@@ -21,5 +21,9 @@
     <string name="ig_reels_limit_time_label">İzleme süresi</string>
     <string name="ig_minutes_unit">dakika</string>
     <string name="ig_edge_to_edge">Kenardan kenara</string>
-    <string name="ig_liquid_glass">Sıvı cam stili</string>
+    <string name="ig_glass_style">Cam stili</string>
+    <string name="ig_glass_liquid">Sıvı cam</string>
+    <string name="ig_glass_frosted">Buzlu cam</string>
+    <string name="ig_glass_style_note">Kullanmak için birine dokunun. Çubuk hemen değişir.</string>
+    <string name="ig_glass_style_note_old">Kullanmak için birine dokunun. Kenarlardaki kırılma Android 13 veya üstü gerektirir, bu yüzden burada Sıvı cam onsuz şeffaftır.</string>
 </resources>

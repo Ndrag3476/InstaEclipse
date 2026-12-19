@@ -21,5 +21,9 @@
     <string name="ig_reels_limit_time_label">Время просмотра</string>
     <string name="ig_minutes_unit">минуты</string>
     <string name="ig_edge_to_edge">От края до края</string>
-    <string name="ig_liquid_glass">Стиль «жидкое стекло»</string>
+    <string name="ig_glass_style">Стиль стекла</string>
+    <string name="ig_glass_liquid">Жидкое стекло</string>
+    <string name="ig_glass_frosted">Матовое стекло</string>
+    <string name="ig_glass_style_note">Нажмите на один, чтобы включить его. Панель меняется сразу.</string>
+    <string name="ig_glass_style_note_old">Нажмите на один, чтобы включить его. Преломление по краям требует Android 13 или новее, поэтому здесь жидкое стекло прозрачное без него.</string>
 </resources>

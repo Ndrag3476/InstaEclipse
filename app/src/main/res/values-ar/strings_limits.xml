@@ -21,5 +21,9 @@
     <string name="ig_reels_limit_time_label">وقت المشاهدة</string>
     <string name="ig_minutes_unit">دقائق</string>
     <string name="ig_edge_to_edge">ملء الشاشة حتى الحواف</string>
-    <string name="ig_liquid_glass">نمط الزجاج السائل</string>
+    <string name="ig_glass_style">نمط الزجاج</string>
+    <string name="ig_glass_liquid">زجاج سائل</string>
+    <string name="ig_glass_frosted">زجاج مصنفر</string>
+    <string name="ig_glass_style_note">اضغط على أحدهما لاستخدامه. يتغير الشريط فورًا.</string>
+    <string name="ig_glass_style_note_old">اضغط على أحدهما لاستخدامه. انحناء الحواف يحتاج Android 13 أو أحدث، لذلك يظهر الزجاج السائل هنا شفافًا بدونه.</string>
 </resources>

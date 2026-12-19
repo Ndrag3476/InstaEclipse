@@ -21,5 +21,9 @@
     <string name="ig_reels_limit_time_label">Zeit</string>
     <string name="ig_minutes_unit">Minuten</string>
     <string name="ig_edge_to_edge">Randlos bis an die Kanten</string>
-    <string name="ig_liquid_glass">Liquid-Glass-Stil</string>
+    <string name="ig_glass_style">Glasstil</string>
+    <string name="ig_glass_liquid">Flüssiges Glas</string>
+    <string name="ig_glass_frosted">Milchglas</string>
+    <string name="ig_glass_style_note">Tippe auf eins, um es zu verwenden. Die Leiste ändert sich sofort.</string>
+    <string name="ig_glass_style_note_old">Tippe auf eins, um es zu verwenden. Die Brechung an den Rändern braucht Android 13 oder neuer, hier ist flüssiges Glas daher klar ohne sie.</string>
 </resources>

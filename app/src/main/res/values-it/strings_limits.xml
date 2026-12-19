@@ -21,5 +21,9 @@
     <string name="ig_reels_limit_time_label">Tempo</string>
     <string name="ig_minutes_unit">minuti</string>
     <string name="ig_edge_to_edge">Da bordo a bordo</string>
-    <string name="ig_liquid_glass">Stile vetro liquido</string>
+    <string name="ig_glass_style">Stile vetro</string>
+    <string name="ig_glass_liquid">Vetro liquido</string>
+    <string name="ig_glass_frosted">Vetro smerigliato</string>
+    <string name="ig_glass_style_note">Tocca uno per usarlo. La barra cambia subito.</string>
+    <string name="ig_glass_style_note_old">Tocca uno per usarlo. La curvatura sui bordi richiede Android 13 o successivo, quindi qui il vetro liquido è trasparente senza di essa.</string>
 </resources>

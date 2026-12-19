@@ -21,5 +21,9 @@
     <string name="ig_reels_limit_time_label">Tiempo</string>
     <string name="ig_minutes_unit">minutos</string>
     <string name="ig_edge_to_edge">De borde a borde</string>
-    <string name="ig_liquid_glass">Estilo cristal líquido</string>
+    <string name="ig_glass_style">Estilo de cristal</string>
+    <string name="ig_glass_liquid">Cristal líquido</string>
+    <string name="ig_glass_frosted">Cristal esmerilado</string>
+    <string name="ig_glass_style_note">Toca uno para usarlo. La barra cambia al instante.</string>
+    <string name="ig_glass_style_note_old">Toca uno para usarlo. La curvatura en los bordes necesita Android 13 o superior, así que aquí el cristal líquido es transparente sin ella.</string>
 </resources>

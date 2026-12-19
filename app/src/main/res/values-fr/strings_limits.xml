@@ -21,5 +21,9 @@
     <string name="ig_reels_limit_time_label">Durée</string>
     <string name="ig_minutes_unit">minutes</string>
     <string name="ig_edge_to_edge">Bord à bord</string>
-    <string name="ig_liquid_glass">Style verre liquide</string>
+    <string name="ig_glass_style">Style de verre</string>
+    <string name="ig_glass_liquid">Verre liquide</string>
+    <string name="ig_glass_frosted">Verre dépoli</string>
+    <string name="ig_glass_style_note">Touchez-en un pour l\'utiliser. La barre change tout de suite.</string>
+    <string name="ig_glass_style_note_old">Touchez-en un pour l\'utiliser. La courbure des bords demande Android 13 ou plus récent, ici le verre liquide reste donc clair sans elle.</string>
 </resources>

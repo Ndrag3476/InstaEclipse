@@ -21,5 +21,9 @@
     <string name="ig_reels_limit_time_label">Watch time</string>
     <string name="ig_minutes_unit">minutes</string>
     <string name="ig_edge_to_edge">Edge to edge</string>
-    <string name="ig_liquid_glass">Liquid glass style</string>
+    <string name="ig_glass_style">Glass style</string>
+    <string name="ig_glass_liquid">Liquid glass</string>
+    <string name="ig_glass_frosted">Frosted glass</string>
+    <string name="ig_glass_style_note">Tap one to use it. The bar changes right away.</string>
+    <string name="ig_glass_style_note_old">Tap one to use it. The bending at the edges needs Android 13 or newer, so here Liquid is clear glass without it.</string>
 </resources>

@@ -21,5 +21,9 @@
     <string name="ig_reels_limit_time_label">觀看時間</string>
     <string name="ig_minutes_unit">分鐘</string>
     <string name="ig_edge_to_edge">全螢幕顯示</string>
-    <string name="ig_liquid_glass">液態玻璃風格</string>
+    <string name="ig_glass_style">玻璃風格</string>
+    <string name="ig_glass_liquid">液態玻璃</string>
+    <string name="ig_glass_frosted">霧面玻璃</string>
+    <string name="ig_glass_style_note">點一下其中一個即可使用，導覽列會立即改變。</string>
+    <string name="ig_glass_style_note_old">點一下其中一個即可使用。邊緣折射需要 Android 13 或更新版本，因此這裡的液態玻璃只是透明效果。</string>
 </resources>

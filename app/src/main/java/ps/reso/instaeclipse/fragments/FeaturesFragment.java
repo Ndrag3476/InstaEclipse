@@ -2735,10 +2735,16 @@ public class FeaturesFragment extends Fragment {
         defs.add(Arrays.asList(
                 createSwitch(R.drawable.ic_palette, "#FF375F", getString(R.string.ig_free_app_icons), "freeAppIcons")));
 
-        defs.add(getString(R.string.ig_glass_tab_bar_section));
+        defs.add(getString(R.string.ig_glass_liquid));
+        FeatureItem glassStyle = createClickable(R.drawable.ic_sparkle, "#FF375F", glassStyleText(), null);
+        glassStyle.onClick = () -> chooseGlassStyle(glassStyle);
+        glassStyle.requiresAnyOf = Arrays.asList("glassTabBar");
         defs.add(Arrays.asList(
                 createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_tab_bar), "glassTabBar"),
-                createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_liquid_glass), "liquidGlass"),
+                glassStyle));
+
+        defs.add(getString(R.string.ig_glass_tab_bar_section));
+        defs.add(Arrays.asList(
                 createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_edge_to_edge), "edgeToEdge")));
 
         defs.add(getString(R.string.theme_section_colors));
@@ -3090,6 +3096,24 @@ public class FeaturesFragment extends Fragment {
         int dp = localCache.getInt("feedCornerRadius", 0);
         return getString(R.string.ig_feed_corner_radius) + "  ·  "
                 + (dp <= 0 ? getString(R.string.ig_dialog_extras_share_domain_off) : dp + " dp");
+    }
+    private String glassStyleText() {
+        return getString(R.string.ig_glass_style) + "  ·  "
+                + getString(getCurrentState("liquidGlass") ? R.string.ig_glass_liquid : R.string.ig_glass_frosted);
+    }
+    /** Liquid or frosted glass, picked from a live preview of each. */
+    private void chooseGlassStyle(FeatureItem row) {
+        Context c = requireContext();
+        GlassDialogs.builder(c).setTitle(R.string.ig_glass_style)
+                .setView(ps.reso.instaeclipse.ui.kit.GlassStylePicker.build(c, getCurrentState("liquidGlass"),
+                        liquid -> putBoolPref("liquidGlass", liquid)))
+                .setPositiveButton(android.R.string.ok, null)
+                .setOnDismissListener(d -> {
+                    if (!isAdded()) return;
+                    row.title = glassStyleText();
+                    refreshVisibleMenu();
+                })
+                .show();
     }
     private void chooseFeedCorner() {
         int[] radii = ps.reso.instaeclipse.utils.dialog.DialogUtils.FEED_CORNER_RADII;

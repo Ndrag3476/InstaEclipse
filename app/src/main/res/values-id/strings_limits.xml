@@ -21,5 +21,9 @@
     <string name="ig_reels_limit_time_label">Waktu menonton</string>
     <string name="ig_minutes_unit">menit</string>
     <string name="ig_edge_to_edge">Dari tepi ke tepi</string>
-    <string name="ig_liquid_glass">Gaya kaca cair</string>
+    <string name="ig_glass_style">Gaya kaca</string>
+    <string name="ig_glass_liquid">Kaca cair</string>
+    <string name="ig_glass_frosted">Kaca buram</string>
+    <string name="ig_glass_style_note">Ketuk salah satu untuk memakainya. Bilah langsung berubah.</string>
+    <string name="ig_glass_style_note_old">Ketuk salah satu untuk memakainya. Lengkungan di tepi butuh Android 13 atau lebih baru, jadi di sini Kaca cair tetap bening tanpanya.</string>
 </resources>

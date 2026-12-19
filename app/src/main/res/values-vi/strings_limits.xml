@@ -21,5 +21,9 @@
     <string name="ig_reels_limit_time_label">Thời gian xem</string>
     <string name="ig_minutes_unit">phút</string>
     <string name="ig_edge_to_edge">Tràn viền</string>
-    <string name="ig_liquid_glass">Kiểu kính lỏng</string>
+    <string name="ig_glass_style">Kiểu kính</string>
+    <string name="ig_glass_liquid">Kính lỏng</string>
+    <string name="ig_glass_frosted">Kính mờ</string>
+    <string name="ig_glass_style_note">Chạm vào một kiểu để dùng. Thanh thay đổi ngay.</string>
+    <string name="ig_glass_style_note_old">Chạm vào một kiểu để dùng. Hiệu ứng uốn cong ở viền cần Android 13 trở lên, nên ở đây Kính lỏng chỉ trong suốt mà không có nó.</string>
 </resources>

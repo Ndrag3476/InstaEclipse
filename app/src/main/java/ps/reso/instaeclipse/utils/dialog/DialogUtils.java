@@ -876,7 +876,7 @@ public class DialogUtils {
 
         LinearLayout appearance = card(context);
         appearance.addView(menuRow(context, R.drawable.m3_paint, R.string.ig_dialog_menu_theme, "theme", () -> showThemeOptions(context),
-                sectionCount(context, "theme", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PERSONAL), "customThemeEnabled", "customFontEnabled", "customEmojiEnabled", "freeAppIcons", "glassTabBar", "liquidGlass", "edgeToEdge", "themeDynamicAccent", "themeOledSurfaces", "themeAccentOnly")));
+                sectionCount(context, "theme", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PERSONAL), "customThemeEnabled", "customFontEnabled", "customEmojiEnabled", "freeAppIcons", "glassTabBar", "edgeToEdge", "themeDynamicAccent", "themeOledSurfaces", "themeAccentOnly")));
         appearance.addView(withNew(context, menuRow(context, R.drawable.m3_feed, R.string.menu_feed, "feed", () -> showFeedOptions(context),
                 sectionCount(context, "feed", "hideSuggestionsInFeed", "hideThreadsSuggestions", "hideLikedPosts", "hideCommunityNotes", "hidePlusUpsells", "followingOnlyFeed", "hideStoriesTray", "disableDiscoverPeople", "expandCaptions", "exactTimestamps", "highResolutionImages", "enablePhotoZoom", "disableVideoAutoPlay", "confirmFeedRefresh", "hideSuggestionsInReels", "hidePaidPartnerships", "hideExploreGrid", "exploreNoPersonalization", "hideSearchSuggestions", "hideFeedFollowButton", "feedVideoSeekBar", "feedVideoHold2x", "feedVideoDoubleTapSkip", "feedVideoTapPause", "open_home_following", "full_screen_home", "comments_without_keyboard", "comment_gif_name", "select_text", "hide_repost_home", "hide_repost_other", "hide_save_home", "hide_save_other", "disable_home_retap_refresh", "disable_pull_to_refresh", "disable_swipe_to_navigate", "disable_double_tap_comments", "disable_pinch_zoom", "disable_long_press_preview")),
                 sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_FEED)));
@@ -2059,6 +2059,23 @@ public class DialogUtils {
                     ps.reso.instaeclipse.utils.toast.IeToast.makeText(context,
                             I18n.t(context, R.string.ig_toast_restart_manual), Toast.LENGTH_LONG).show();
                 })
+                .show();
+    }
+
+    private static String glassStyleLabel(Context context) {
+        return I18n.t(context, R.string.ig_glass_style) + "  \u00b7  "
+                + I18n.t(context, FeatureFlags.liquidGlass ? R.string.ig_glass_liquid : R.string.ig_glass_frosted);
+    }
+
+    /** Liquid or frosted glass, from a live preview of each: the bar changes at once. */
+    private static void showGlassStyleDialog(Context context, TextView label) {
+        new IeDialog(context)
+                .title(I18n.t(context, R.string.ig_glass_style))
+                .view(ps.reso.instaeclipse.ui.kit.GlassStylePicker.build(context, FeatureFlags.liquidGlass, liquid -> {
+                    FeatureFlags.liquidGlass = liquid;
+                    SettingsManager.saveAllFlags();
+                    if (label != null) label.setText(glassStyleLabel(context));
+                }))
                 .show();
     }
 
@@ -3966,10 +3983,13 @@ public class DialogUtils {
                 flagSwitch(context, R.drawable.ic_palette, A_THEME, R.string.ig_free_app_icons, "freeAppIcons")));
 
         // ---- Navigation bar: floating glass tab bar (#281), applies on the next Instagram start ----
-        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_tab_bar_section)));
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_liquid)));
         layout.addView(cardOf(context,
                 flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_tab_bar, "glassTabBar"),
-                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_liquid_glass, "liquidGlass"),
+                createActionRow(context, R.drawable.ic_sparkle, glassStyleLabel(context), A_THEME,
+                        v -> showGlassStyleDialog(context, (TextView) findFirstText(v)))));
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_tab_bar_section)));
+        layout.addView(cardOf(context,
                 flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_edge_to_edge, "edgeToEdge")));
 
         // ---- Colors ----
