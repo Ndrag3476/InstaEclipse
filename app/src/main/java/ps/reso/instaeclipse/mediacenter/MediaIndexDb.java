@@ -21,7 +21,7 @@ import java.util.Map;
 public final class MediaIndexDb extends SQLiteOpenHelper {
 
     public static final String NAME = "media_center.db";
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
     private static volatile MediaIndexDb instance;
 
     public static MediaIndexDb get(Context ctx) {
@@ -54,6 +54,7 @@ public final class MediaIndexDb extends SQLiteOpenHelper {
                 + " folder TEXT, locked INTEGER NOT NULL DEFAULT 0, locked_path TEXT)");
         db.execSQL("CREATE INDEX items_pk ON items(pk)");
         createV2Tables(db);
+        createV3Tables(db);
         db.execSQL("CREATE TABLE meta (pk TEXT PRIMARY KEY, code TEXT, caption TEXT,"
                 + " taken_at INTEGER NOT NULL DEFAULT 0, author TEXT, account TEXT, account_name TEXT,"
                 + " noted_at INTEGER NOT NULL)");
@@ -66,6 +67,11 @@ public final class MediaIndexDb extends SQLiteOpenHelper {
                 + " added INTEGER NOT NULL, PRIMARY KEY (coll, item))");
     }
 
+    /** The picture of each person files were saved from, as Instagram showed it then. */
+    private static void createV3Tables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS pictures (author TEXT PRIMARY KEY, pic TEXT NOT NULL, updated INTEGER NOT NULL)");
+    }
+
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) {
@@ -73,6 +79,7 @@ public final class MediaIndexDb extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE items ADD COLUMN locked_path TEXT");
             createV2Tables(db);
         }
+        if (oldVersion < 3) createV3Tables(db);
     }
 
     /** A collection: a named set of files the user puts together. */
@@ -156,6 +163,24 @@ public final class MediaIndexDb extends SQLiteOpenHelper {
         v.put("account_name", accountName);
         v.put("noted_at", System.currentTimeMillis());
         getWritableDatabase().insertWithOnConflict("meta", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    /** Remembers {@code author}'s picture link (the newest wins). */
+    public synchronized void picture(String author, String pic) {
+        if (author == null || pic == null) return;
+        ContentValues v = new ContentValues();
+        v.put("author", author.toLowerCase(java.util.Locale.ROOT));
+        v.put("pic", pic);
+        v.put("updated", System.currentTimeMillis());
+        getWritableDatabase().insertWithOnConflict("pictures", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    /** People's picture links: user name (lower case) -> link. */
+    public synchronized Map<String, String> pictures() {
+        Map<String, String> out = new java.util.HashMap<>();
+        Cursor c = getReadableDatabase().query("pictures", new String[]{"author", "pic"}, null, null, null, null, null);
+        try { while (c.moveToNext()) out.put(c.getString(0), c.getString(1)); } finally { c.close(); }
+        return out;
     }
 
     public synchronized void setFavourite(java.util.Collection<Long> ids, boolean on) {
@@ -349,6 +374,7 @@ public final class MediaIndexDb extends SQLiteOpenHelper {
                     if (it.accountName == null) it.accountName = n[4];
                     if (it.takenAt == 0) it.takenAt = taken.get(pk);
                 }
+                it.author = MediaName.author(it.author);
                 out.add(it);
             }
         } finally { c.close(); }

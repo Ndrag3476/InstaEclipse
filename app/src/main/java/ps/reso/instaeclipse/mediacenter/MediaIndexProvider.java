@@ -58,9 +58,10 @@ public class MediaIndexProvider extends ContentProvider {
             case MediaIndex.NOTE: {
                 String pk = text(b, "pk", 40, "\\d+");
                 if (pk == null) return;
+                String author = text(b, "author", 64, "[A-Za-z0-9._]+");
                 db.note(pk, text(b, "code", 64, "[A-Za-z0-9_-]+"), text(b, "caption", 300, null),
-                        Math.max(0, b.getLong("takenAt", 0)), text(b, "author", 64, "[A-Za-z0-9._]+"),
-                        account, accountName);
+                        Math.max(0, b.getLong("takenAt", 0)), author, account, accountName);
+                db.picture(author, MediaIndex.pictureLink(text(b, "pic", 2048, null)));
                 return;
             }
             case MediaIndex.SAVED:

@@ -282,4 +282,6 @@
     <string name="mc_move_old_busy">Moving files…</string>
     <string name="mc_move_old_done">%1$d files moved</string>
     <string name="mc_move_old_some">%1$d files moved, %2$d couldn\'t be moved</string>
+    <string name="mc_menu_people_all">Show all %1$d people</string>
+    <string name="mc_menu_people_fewer">Show fewer</string>
 </resources>

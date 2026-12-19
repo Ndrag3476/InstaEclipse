@@ -102,6 +102,8 @@ public final class MediaCenterActivity extends AppCompatActivity implements Medi
     /** What the grid shows: the chip filter, the search, the account and the side menu's place. */
     private final MediaQuery.Options opts = new MediaQuery.Options();
     private List<MediaIndexDb.Collection> collections = new ArrayList<>();
+    /** People's picture links by user name (lower case): from downloads, then from Analyzer. */
+    private java.util.Map<String, String> pictures = new java.util.HashMap<>();
     private androidx.drawerlayout.widget.DrawerLayout drawer;
     private LinearLayout menu, placeBar;
     private Chip placeChip;
@@ -447,12 +449,16 @@ public final class MediaCenterActivity extends AppCompatActivity implements Medi
         IO.execute(() -> {
             List<MediaItem> items = MediaIndexDb.get(this).all();
             List<MediaIndexDb.Collection> colls = MediaIndexDb.get(this).collections();
+            java.util.Map<String, String> pics = new java.util.HashMap<>();
+            try { pics.putAll(ps.reso.instaeclipse.analyzer.AnalyzerStore.get(this).picturesByName()); } catch (Throwable ignored) { }
+            try { pics.putAll(MediaIndexDb.get(this).pictures()); } catch (Throwable ignored) { }
             boolean access = MediaFolders.needsAccess(this, items);
             folderHeld = MediaFolders.holdsDefault(this);
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 all = items;
                 collections = colls;
+                pictures = pics;
                 accessCard.setVisibility(access && !opts.locked ? View.VISIBLE : View.GONE);
                 accountChips();
                 show();
@@ -539,19 +545,19 @@ public final class MediaCenterActivity extends AppCompatActivity implements Medi
     }
 
     private void refreshMenu() {
-        MediaMenu.fill(menu, this, all, opts, collections);
+        MediaMenu.fill(menu, this, all, opts, collections, pictures);
     }
 
     @Override
     public void options(@NonNull LinearLayout m) {
         RowGroup g = Ui.section(m, getString(R.string.mc_menu_options));
-        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).icon(R.drawable.ic_ui_timer).title(R.string.mc_sort_posted)
+        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).dense().icon(R.drawable.ic_ui_timer).title(R.string.mc_sort_posted)
                 .support(R.string.mc_sort_posted_sub).toggle(opts.byPosted, on -> {
                     opts.byPosted = on;
                     CommonUtils.companionCache(this).edit().putBoolean(PREF_BY_POSTED, on).apply();
                     show();
                 }), Ui.matchWrap());
-        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).icon(R.drawable.ic_ui_gallery).title(R.string.mc_gallery)
+        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).dense().icon(R.drawable.ic_ui_gallery).title(R.string.mc_gallery)
                 .support(R.string.mc_gallery_sub).toggle(MediaGallery.shown(this), on -> IO.execute(() -> {
                     boolean ok = MediaGallery.apply(this, on);
                     main.post(() -> {
@@ -560,16 +566,16 @@ public final class MediaCenterActivity extends AppCompatActivity implements Medi
                         else Ui.toast(this, on ? R.string.mc_gallery_on : R.string.mc_gallery_off);
                     });
                 })), Ui.matchWrap());
-        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).icon(R.drawable.ic_ui_movie).title(R.string.mc_mini)
+        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).dense().icon(R.drawable.ic_ui_movie).title(R.string.mc_mini)
                 .support(R.string.mc_mini_sub).toggle(CommonUtils.companionCache(this).getBoolean(MediaViewerActivity.PREF_MINI, true),
                         on -> CommonUtils.companionCache(this).edit().putBoolean(MediaViewerActivity.PREF_MINI, on).apply()), Ui.matchWrap());
-        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).icon(R.drawable.ic_ui_search).title(R.string.mc_find)
+        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).dense().icon(R.drawable.ic_ui_search).title(R.string.mc_find)
                 .support(R.string.mc_find_sub).tap(() -> {
                     drawer.closeDrawer(Gravity.START);
                     if (MediaFolders.trees(this).isEmpty()) pickFolder.launch(MediaFolders.DEFAULT_FOLDER);
                     else rescan(true);
                 }), Ui.matchWrap());
-        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).icon(R.drawable.ic_ui_folder).title(R.string.mc_move_old)
+        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).dense().icon(R.drawable.ic_ui_folder).title(R.string.mc_move_old)
                 .support(R.string.mc_move_old_sub).tap(() -> {
                     drawer.closeDrawer(Gravity.START);
                     GlassDialogs.builder(this)

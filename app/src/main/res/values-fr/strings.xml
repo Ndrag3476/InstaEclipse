@@ -595,4 +595,6 @@ Restez sur cet écran jusqu\'à la fin.</string>
     <string name="ig_dialog_confirm_follow">Demander avant de suivre</string>
     <string name="ig_dialog_confirm_unfollow">Demander avant de ne plus suivre ou d\'annuler une demande</string>
     <string name="ig_confirm_follow_title">Suivre ce profil ?</string>
+    <string name="mc_menu_people_all">Voir les %1$d personnes</string>
+    <string name="mc_menu_people_fewer">Voir moins</string>
 </resources>

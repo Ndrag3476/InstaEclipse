@@ -344,4 +344,6 @@
     <string name="ig_dialog_confirm_follow">Hỏi trước khi theo dõi</string>
     <string name="ig_dialog_confirm_unfollow">Hỏi trước khi bỏ theo dõi hoặc hủy yêu cầu</string>
     <string name="ig_confirm_follow_title">Theo dõi trang cá nhân này?</string>
+    <string name="mc_menu_people_all">Hiện tất cả %1$d người</string>
+    <string name="mc_menu_people_fewer">Ẩn bớt</string>
 </resources>

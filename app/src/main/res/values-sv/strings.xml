@@ -569,4 +569,6 @@ Stanna på den här skärmen tills det är klart.</string>
     <string name="ig_dialog_confirm_follow">Fråga innan du följer</string>
     <string name="ig_dialog_confirm_unfollow">Fråga innan du slutar följa eller avbryter en förfrågan</string>
     <string name="ig_confirm_follow_title">Följ den här profilen?</string>
+    <string name="mc_menu_people_all">Visa alla %1$d personer</string>
+    <string name="mc_menu_people_fewer">Visa färre</string>
 </resources>

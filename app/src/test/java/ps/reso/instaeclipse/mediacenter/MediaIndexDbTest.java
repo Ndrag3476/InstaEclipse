@@ -122,6 +122,14 @@ public class MediaIndexDbTest {
         assertEquals(2, db.all().size());
     }
 
+    @Test public void picturesAreKeptByUserNameNewestFirst() {
+        db.picture("Bob", "https://a.cdninstagram.com/1.jpg");
+        db.picture("bob", "https://a.cdninstagram.com/2.jpg");
+        db.picture(null, "https://a.cdninstagram.com/3.jpg");
+        assertEquals(1, db.pictures().size());
+        assertEquals("https://a.cdninstagram.com/2.jpg", db.pictures().get("bob"));
+    }
+
     @Test public void favouritesAndDelete() {
         long a = db.put(saved("a_post_1_2.jpg"));
         long b = db.put(saved("b_post_3_4.jpg"));

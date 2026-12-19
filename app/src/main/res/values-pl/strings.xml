@@ -609,4 +609,6 @@ Pozostań na tym ekranie do zakończenia.</string>
     <string name="ig_dialog_confirm_follow">Pytaj przed obserwowaniem</string>
     <string name="ig_dialog_confirm_unfollow">Pytaj przed przestaniem obserwowania lub anulowaniem prośby</string>
     <string name="ig_confirm_follow_title">Obserwować ten profil?</string>
+    <string name="mc_menu_people_all">Pokaż wszystkie osoby (%1$d)</string>
+    <string name="mc_menu_people_fewer">Pokaż mniej</string>
 </resources>

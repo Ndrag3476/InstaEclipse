@@ -568,4 +568,6 @@
     <string name="ig_dialog_confirm_follow">追蹤前詢問</string>
     <string name="ig_dialog_confirm_unfollow">取消追蹤或撤回要求前詢問</string>
     <string name="ig_confirm_follow_title">追蹤此個人檔案？</string>
+    <string name="mc_menu_people_all">顯示全部 %1$d 人</string>
+    <string name="mc_menu_people_fewer">收合</string>
 </resources>

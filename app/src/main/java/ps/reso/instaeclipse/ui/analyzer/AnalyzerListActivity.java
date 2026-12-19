@@ -43,6 +43,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
     private List<AnalyzerLogic.Person> people;
     private List<AnalyzerStore.LogEntry> log;
     private java.util.Map<String, String> keep;
+    private java.util.Map<String, String> pictures;
     private ActivityResultLauncher<String> export;
 
     @Override
@@ -58,6 +59,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
             List<AnalyzerLogic.Event> ev = null;
             List<AnalyzerLogic.Person> pp = null;
             java.util.Map<String, String> kp = store.keep(account);
+            java.util.Map<String, String> pics = store.picturesByName();
             List<AnalyzerStore.LogEntry> lg = LOG.equals(kind) ? store.log(account) : null;
             if (KEEP.equals(kind)) {
                 pp = new ArrayList<>();
@@ -77,7 +79,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
             }
             List<AnalyzerLogic.Event> e2 = ev;
             List<AnalyzerLogic.Person> p2 = pp;
-            main.post(() -> { if (!isFinishing()) { events = e2; people = p2; log = lg; keep = kp; rebuild(); } });
+            main.post(() -> { if (!isFinishing()) { events = e2; people = p2; log = lg; keep = kp; pictures = pics; rebuild(); } });
         });
     }
 
@@ -112,12 +114,13 @@ public final class AnalyzerListActivity extends SubScreenActivity {
         RowGroup g = Ui.section(screen, getString(R.string.an_people, n));
         if (n == 0) { Ui.note(g, getString(KEEP.equals(kind) ? R.string.an_keep_empty : R.string.an_list_empty)); return; }
         if (events != null) {
-            for (int i = 0; i < Math.min(SHOW, n); i++) g.addView(AnalyzerActivity.eventRow(this, events.get(i)), Ui.matchWrap());
+            for (int i = 0; i < Math.min(SHOW, n); i++) g.addView(AnalyzerActivity.eventRow(this, events.get(i), pictures), Ui.matchWrap());
         } else {
             for (int i = 0; i < Math.min(SHOW, n); i++) {
                 AnalyzerLogic.Person p = people.get(i);
                 Row r = new Row(this).title(p.username != null ? "@" + p.username : p.id).support(p.fullName);
-                if (p.pic != null) r.picture(p.pic); else r.icon(KEEP.equals(kind) ? R.drawable.ic_ui_pin : R.drawable.m3_user);
+                String pic = p.pic != null ? p.pic : AnalyzerActivity.pictureOf(pictures, p.username);
+                if (pic != null) r.picture(pic); else r.icon(KEEP.equals(kind) ? R.drawable.ic_ui_pin : R.drawable.m3_user);
                 r.tap(() -> personMenu(p));
                 g.addView(r, Ui.matchWrap());
             }

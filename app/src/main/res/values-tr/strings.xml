@@ -607,4 +607,6 @@
     <string name="ig_dialog_confirm_follow">Takip etmeden önce sor</string>
     <string name="ig_dialog_confirm_unfollow">Takipten çıkmadan veya isteği iptal etmeden önce sor</string>
     <string name="ig_confirm_follow_title">Bu profili takip et?</string>
+    <string name="mc_menu_people_all">%1$d kişinin tümünü göster</string>
+    <string name="mc_menu_people_fewer">Daha az göster</string>
 </resources>

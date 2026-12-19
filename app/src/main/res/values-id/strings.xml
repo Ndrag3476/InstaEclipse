@@ -592,4 +592,6 @@ Tetap di layar ini sampai selesai.</string>
     <string name="ig_dialog_confirm_follow">Tanya sebelum mengikuti</string>
     <string name="ig_dialog_confirm_unfollow">Tanya sebelum berhenti mengikuti atau membatalkan permintaan</string>
     <string name="ig_confirm_follow_title">Ikuti profil ini?</string>
+    <string name="mc_menu_people_all">Tampilkan semua %1$d orang</string>
+    <string name="mc_menu_people_fewer">Tampilkan lebih sedikit</string>
 </resources>

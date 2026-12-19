@@ -73,6 +73,21 @@ public final class Row extends LinearLayout {
         return this;
     }
 
+    /** A tighter row for long lists such as a side menu: less height, one line of title. */
+    public Row dense() {
+        setMinimumHeight(Ui.dp(getContext(), 44));
+        setPaddingRelative(Ui.dp(getContext(), 12), Ui.dp(getContext(), 4), Ui.dp(getContext(), 12), Ui.dp(getContext(), 4));
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return this;
+    }
+
+    /** The picture view added by {@link #picture}, or null. */
+    @Nullable public ImageView pictureView() {
+        View v = getChildAt(0);
+        return v instanceof ImageView && v != texts ? (ImageView) v : null;
+    }
+
     public Row title(@NonNull CharSequence text) {
         title.setText(text);
         return this;

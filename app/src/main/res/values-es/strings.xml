@@ -572,4 +572,6 @@
     <string name="ig_dialog_confirm_follow">Preguntar antes de seguir</string>
     <string name="ig_dialog_confirm_unfollow">Preguntar antes de dejar de seguir o cancelar una solicitud</string>
     <string name="ig_confirm_follow_title">¿Seguir este perfil?</string>
+    <string name="mc_menu_people_all">Ver las %1$d personas</string>
+    <string name="mc_menu_people_fewer">Ver menos</string>
 </resources>

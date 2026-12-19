@@ -70,6 +70,7 @@ public final class AnalyzerActivity extends SubScreenActivity {
         List<AnalyzerLogic.Event> events;
         List<long[]> counts;
         java.util.Set<String> keep;
+        java.util.Map<String, String> pictures;
         long lastFull;
         int quickToday;
     }
@@ -148,6 +149,7 @@ public final class AnalyzerActivity extends SubScreenActivity {
                 s.followers = store.state(a, AnalyzerLogic.FOLLOWERS);
                 s.following = store.state(a, AnalyzerLogic.FOLLOWING);
                 s.events = store.events(a);
+                s.pictures = store.picturesByName();
                 s.counts = store.counts(a);
                 s.keep = store.keep(a).keySet();
                 s.lastFull = store.lastFullUpdate(a);
@@ -289,7 +291,7 @@ public final class AnalyzerActivity extends SubScreenActivity {
 
         RowGroup recent = Ui.section(screen, getString(R.string.an_latest));
         if (snap.events.isEmpty()) Ui.note(recent, getString(R.string.an_no_changes));
-        for (int i = 0; i < Math.min(5, snap.events.size()); i++) recent.addView(eventRow(this, snap.events.get(i)), Ui.matchWrap());
+        for (int i = 0; i < Math.min(5, snap.events.size()); i++) recent.addView(eventRow(this, snap.events.get(i), snap.pictures), Ui.matchWrap());
         if (snap.events.size() > 5)
             recent.addView(new Row(this).title(R.string.an_see_all).opens(() -> openList(AnalyzerListActivity.ALL_EVENTS)), Ui.matchWrap());
 
@@ -412,7 +414,12 @@ public final class AnalyzerActivity extends SubScreenActivity {
         return scroll;
     }
 
-    static Row eventRow(Context ctx, AnalyzerLogic.Event e) {
+    /** {@code username}'s picture link from {@code pictures} (user name in lower case -> link), or null. */
+    static String pictureOf(Map<String, String> pictures, String username) {
+        return pictures == null || username == null ? null : pictures.get(username.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    static Row eventRow(Context ctx, AnalyzerLogic.Event e, Map<String, String> pictures) {
         String user = e.username != null ? e.username : e.id;
         String text;
         switch (e.type) {
@@ -425,7 +432,8 @@ public final class AnalyzerActivity extends SubScreenActivity {
         String when = DateUtils.formatDateTime(ctx, e.ts, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_ALL);
         int icon = AnalyzerLogic.LOST_FOLLOWER.equals(e.type) || AnalyzerLogic.YOU_UNFOLLOWED.equals(e.type) ? R.drawable.m3_close
                 : AnalyzerLogic.PROFILE_CHANGE.equals(e.type) ? R.drawable.ic_ui_edit : R.drawable.m3_check;
-        Row r = new Row(ctx).icon(icon).title(text)
+        String pic = pictureOf(pictures, e.username);
+        Row r = (pic != null ? new Row(ctx).picture(pic) : new Row(ctx).icon(icon)).title(text)
                 .support(when + " · " + ctx.getString(e.exact ? R.string.an_exact : R.string.an_noticed)
                         + (AnalyzerLogic.unconfirmed(e) ? " · " + ctx.getString(R.string.an_unconfirmed) : ""));
         if (e.username != null) r.tap(() -> openProfile(ctx, e.username));

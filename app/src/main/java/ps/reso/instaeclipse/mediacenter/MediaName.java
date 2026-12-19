@@ -45,7 +45,7 @@ public final class MediaName {
 
     private MediaName(String fileName, String author, String type, String mediaId, int slide, int slides, String stamp) {
         this.fileName = fileName;
-        this.author = author;
+        this.author = author(author);
         this.type = type;
         this.source = sourceOf(type);
         this.kind = kindOf(fileName, type);
@@ -123,6 +123,20 @@ public final class MediaName {
         String t = type;
         if (tail.contains("_audio") && !t.endsWith("_audio") && !t.endsWith("_music")) t = t + "_audio";
         return new MediaName(fileName, author.isEmpty() ? null : author, t, id, slide, slides, stamp);
+    }
+
+    // A save time some savers put after the user name: "_2026_12_14_23_14_52", "_20261214_231452".
+    private static final Pattern AUTHOR_STAMP = Pattern.compile(
+            "(?:_\\d{4}_\\d{2}_\\d{2}_\\d{2}_\\d{2}_\\d{2}|_\\d{8}_\\d{6})$");
+
+    /**
+     * A user name without a save time stuck to its end (files from other savers, moved in with
+     * "Move old files"), or null when nothing is left.
+     */
+    public static String author(String author) {
+        if (author == null) return null;
+        String a = AUTHOR_STAMP.matcher(author).replaceFirst("");
+        return a.isEmpty() ? null : a;
     }
 
     static Source sourceOf(String type) {

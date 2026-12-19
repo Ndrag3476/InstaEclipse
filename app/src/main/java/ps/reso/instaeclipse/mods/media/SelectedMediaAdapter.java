@@ -192,10 +192,13 @@ public final class SelectedMediaAdapter implements SelectedMediaSnapshot.Access 
             if (cap instanceof String c) caption = c;
             else if (cap != null) caption = string(val(adapter, cap, "text"));
             if (caption != null && caption.length() > 280) caption = caption.substring(0, 280);
-            String author = null;
+            String author = null, pic = null;
             Object user = val(adapter, media, "user");
-            if (user != null) author = string(val(adapter, user, "username"));
-            ps.reso.instaeclipse.mediacenter.MediaIndex.note(context, id, code, caption, takenMs, author);
+            if (user != null) {
+                author = string(val(adapter, user, "username"));
+                pic = string(val(adapter, user, "profile_pic_url"));
+            }
+            ps.reso.instaeclipse.mediacenter.MediaIndex.note(context, id, code, caption, takenMs, author, pic);
         } catch (Throwable ignored) { }
     }
 

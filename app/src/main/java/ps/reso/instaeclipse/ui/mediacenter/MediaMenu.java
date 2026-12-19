@@ -78,7 +78,7 @@ final class MediaMenu {
 
     /** Fills {@code menu} for the screen's current choice {@code now}. */
     static void fill(LinearLayout menu, Host host, List<MediaItem> all, MediaQuery.Options now,
-                     List<MediaIndexDb.Collection> colls) {
+                     List<MediaIndexDb.Collection> colls, java.util.Map<String, String> pictures) {
         android.content.Context ctx = menu.getContext();
         menu.removeAllViews();
         TextView title = Ui.text(ctx, R.style.TextAppearance_IE_M3_SubscreenTitle, ctx.getString(R.string.mc_title));
@@ -94,11 +94,11 @@ final class MediaMenu {
         add(top, host, base, now, R.drawable.ic_ui_view_grid, ctx.getString(R.string.mc_menu_all), all);
         MediaQuery.Options fav = base.copy();
         fav.filter = MediaQuery.Filter.FAVOURITES;
-        top.addView(new Row(ctx).icon(R.drawable.ic_ui_heart).title(R.string.mc_filter_favourites)
+        top.addView(new Row(ctx).dense().icon(R.drawable.ic_ui_heart).title(R.string.mc_filter_favourites)
                 .end(String.valueOf(MediaQuery.count(all, fav))).tap(() -> host.choose(fav)), Ui.matchWrap());
         MediaQuery.Options locked = base.copy();
         locked.locked = true;
-        top.addView(new Row(ctx).icon(now.locked ? R.drawable.m3_check : R.drawable.m3_lock).title(R.string.mc_locked)
+        top.addView(new Row(ctx).dense().icon(now.locked ? R.drawable.m3_check : R.drawable.m3_lock).title(R.string.mc_locked)
                 .support(R.string.mc_locked_sub).tap(() -> host.choose(locked)), Ui.matchWrap());
 
         RowGroup types = Ui.section(menu, ctx.getString(R.string.mc_menu_types));
@@ -119,28 +119,75 @@ final class MediaMenu {
             Row r = add(cg, host, o, now, R.drawable.ic_ui_folder, c.name, all);
             r.setOnLongClickListener(v -> { host.editCollection(c); return true; });
         }
-        cg.addView(new Row(ctx).icon(R.drawable.ic_ui_edit).title(R.string.mc_collection_new)
+        cg.addView(new Row(ctx).dense().icon(R.drawable.ic_ui_edit).title(R.string.mc_collection_new)
                 .tap(host::newCollection), Ui.matchWrap());
 
         List<MediaQuery.Person> people = MediaQuery.people(all, base);
         if (!people.isEmpty()) {
             RowGroup pg = Ui.section(menu, ctx.getString(R.string.mc_menu_people));
+            boolean everyone = Boolean.TRUE.equals(menu.getTag(R.id.mc_menu_everyone));
+            int shown = 0;
             for (MediaQuery.Person p : people) {
+                boolean here = p.author.equalsIgnoreCase(Objects.toString(now.author, ""));
+                // the first few, everyone when asked, and always the one being shown
+                if (!everyone && shown >= PEOPLE_SHOWN && !here) continue;
+                shown++;
                 MediaQuery.Options o = base.copy();
                 o.author = p.author;
-                Row r = new Row(ctx).icon(p.author.equalsIgnoreCase(Objects.toString(now.author, "")) ? R.drawable.m3_check : R.drawable.m3_user)
-                        .title("@" + p.author).support(MediaQuery.size(p.bytes)).end(String.valueOf(p.count))
-                        .tap(() -> host.choose(o));
-                pg.addView(r, Ui.matchWrap());
+                pg.addView(person(ctx, p, here, pictures).tap(() -> host.choose(o)), Ui.matchWrap());
+            }
+            if (people.size() > PEOPLE_SHOWN) {
+                pg.addView(new Row(ctx).dense().icon(everyone ? R.drawable.ic_ui_expand_less : R.drawable.ic_ui_expand_more)
+                        .title(everyone ? ctx.getString(R.string.mc_menu_people_fewer)
+                                : ctx.getString(R.string.mc_menu_people_all, people.size()))
+                        .tap(() -> {
+                            menu.setTag(R.id.mc_menu_everyone, !everyone);
+                            fill(menu, host, all, now, colls, pictures);
+                        }), Ui.matchWrap());
             }
         }
         host.options(menu);
     }
 
+    /** How many people the menu lists before "Show all". */
+    static final int PEOPLE_SHOWN = 5;
+
+    /** A person's row: their picture (link, else their saved profile picture), name, size and count. */
+    private static Row person(android.content.Context ctx, MediaQuery.Person p, boolean here,
+                              java.util.Map<String, String> pictures) {
+        Row r = new Row(ctx).dense();
+        String link = pictures == null ? null : pictures.get(p.author.toLowerCase(java.util.Locale.ROOT));
+        if (here) r.icon(R.drawable.m3_check);
+        else if (link != null || p.face == null) r.picture(link);
+        else {
+            r.picture((String) null);
+            android.widget.ImageView v = r.pictureView();
+            if (v != null) {
+                android.content.res.ColorStateList tint = v.getImageTintList();
+                v.setImageTintList(null);
+                MediaThumbs.load(v, p.face, () -> {
+                    v.setImageTintList(tint);
+                    v.setImageResource(R.drawable.m3_user);
+                }, null);
+            }
+        }
+        android.widget.ImageView v = r.pictureView();
+        if (v != null && !here) {
+            v.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            v.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(android.view.View view, android.graphics.Outline outline) {
+                    outline.setOval(0, 0, view.getWidth(), view.getHeight());
+                }
+            });
+            v.setClipToOutline(true);
+        }
+        return r.title("@" + p.author).support(MediaQuery.size(p.bytes)).end(String.valueOf(p.count));
+    }
+
     private static Row add(RowGroup g, Host host, MediaQuery.Options o, MediaQuery.Options now, int icon,
                            String label, List<MediaItem> all) {
         boolean here = same(o, now);
-        Row r = new Row(g.getContext()).icon(here ? R.drawable.m3_check : icon).title(label)
+        Row r = new Row(g.getContext()).dense().icon(here ? R.drawable.m3_check : icon).title(label)
                 .end(String.valueOf(MediaQuery.count(all, o))).tap(() -> host.choose(o));
         g.addView(r, Ui.matchWrap());
         return r;

@@ -503,4 +503,6 @@ Resta su questa schermata fino al termine.</string>
     <string name="ig_dialog_confirm_follow">Chiedi prima di seguire</string>
     <string name="ig_dialog_confirm_unfollow">Chiedi prima di smettere di seguire o annullare una richiesta</string>
     <string name="ig_confirm_follow_title">Seguire questo profilo?</string>
+    <string name="mc_menu_people_all">Mostra tutte le %1$d persone</string>
+    <string name="mc_menu_people_fewer">Mostra meno</string>
 </resources>

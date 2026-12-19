@@ -80,6 +80,8 @@ public final class MediaQuery {
         public final String author;
         public int count;
         public long bytes;
+        /** Their newest saved profile picture file, or null. */
+        public MediaItem face;
 
         Person(String author) { this.author = author; }
     }
@@ -117,6 +119,8 @@ public final class MediaQuery {
             if (p == null) by.put(key, p = new Person(it.author));
             p.count++;
             p.bytes += Math.max(0, it.size);
+            if (it.source() == MediaName.Source.PROFILE && it.kind() == MediaName.Kind.PHOTO && !it.failed()
+                    && (p.face == null || it.savedAt > p.face.savedAt)) p.face = it;
         }
         List<Person> out = new ArrayList<>(by.values());
         out.sort(Comparator.comparingInt((Person p) -> -p.count).thenComparing(p -> p.author.toLowerCase(Locale.ROOT)));

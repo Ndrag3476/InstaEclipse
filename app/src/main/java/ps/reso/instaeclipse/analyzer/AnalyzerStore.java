@@ -209,6 +209,19 @@ public final class AnalyzerStore extends SQLiteOpenHelper {
         return out;
     }
 
+    /** Pictures Analyzer knows by user name (lower case) -> picture link, for other screens. */
+    public synchronized Map<String, String> picturesByName() {
+        Map<String, String> out = new java.util.HashMap<>();
+        SQLiteDatabase db = getReadableDatabase();
+        for (String table : new String[]{"accounts", "people"}) {
+            Cursor c = db.query(table, new String[]{"username", "pic"}, "username IS NOT NULL AND pic IS NOT NULL",
+                    null, null, null, null);
+            try { while (c.moveToNext()) out.put(c.getString(0).toLowerCase(java.util.Locale.ROOT), c.getString(1)); }
+            finally { c.close(); }
+        }
+        return out;
+    }
+
     public synchronized AnalyzerLogic.ListState state(String account, String list) {
         SQLiteDatabase db = getReadableDatabase();
         AnalyzerLogic.ListState s = new AnalyzerLogic.ListState();

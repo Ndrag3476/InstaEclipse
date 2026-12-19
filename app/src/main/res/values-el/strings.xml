@@ -593,4 +593,6 @@
     <string name="ig_dialog_confirm_follow">Ερώτηση πριν την ακολούθηση</string>
     <string name="ig_dialog_confirm_unfollow">Ερώτηση πριν την κατάργηση ακολούθησης ή ακύρωση αιτήματος</string>
     <string name="ig_confirm_follow_title">Ακολούθηση αυτού του προφίλ;</string>
+    <string name="mc_menu_people_all">Εμφάνιση όλων (%1$d άτομα)</string>
+    <string name="mc_menu_people_fewer">Εμφάνιση λιγότερων</string>
 </resources>
