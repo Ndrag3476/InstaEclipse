@@ -395,29 +395,44 @@ public final class EdgeToEdgeHook {
             if (ownGap && ownGapChecks > 0) {
                 // It went away together with ours: then ours has to stay.
                 ownGapChecks--;
-                if (profile != null && profile.isShown() && view.getTop() == 0 && near(windowTop(profile), 0, top)) {
+                if (profile != null && profile.isShown() && view.getTop() == 0
+                        && contentTop(profile) < top / 2) {
                     ownGap = false;
                     ownGapChecks = -1;
                 }
             } else if (!ownGap && ownGapChecks == 0 && profile != null && top > 0 && profile.isShown()
                     && profile.getHeight() > 0 && view.getTop() == top) {
-                int at = windowTop(profile);
-                // Phones round the inset a little differently, so "twice the gap" is a range.
-                if (near(at, 2 * top, top)) {
+                int bar = windowTop(profile), content = contentTop(profile);
+                // Instagram's own gap is either above the bar or inside it, above its buttons:
+                // either way the buttons sit about one more gap below ours.
+                if (content - top >= top * 3 / 4) {
                     ownGap = true;
                     ownGapChecks = 5;
-                    ModuleLog.line(TAG + "profile has its own gap (bar at " + at + ", gap " + top + ")");
+                    ModuleLog.line(TAG + "profile has its own gap (bar at " + bar + ", buttons at " + content + ", gap " + top + ")");
                 } else if (!profileLogged) {
                     profileLogged = true;
-                    ModuleLog.line(TAG + "profile bar at " + at + ", gap " + top);
+                    ModuleLog.line(TAG + "profile bar at " + bar + ", buttons at " + content + ", gap " + top);
                 }
             }
             return ownGap;
         }
 
-        /** Within a quarter of the status bar gap of {@code want}. */
-        private static boolean near(int at, int want, int top) {
-            return Math.abs(at - want) <= Math.max(4, top / 4);
+        /** Window top of the highest visible button or text inside {@code bar}, or of the bar itself. */
+        private static int contentTop(View bar) {
+            int best = Integer.MAX_VALUE;
+            java.util.ArrayDeque<View> q = new java.util.ArrayDeque<>();
+            q.add(bar);
+            int seen = 0;
+            while (!q.isEmpty() && seen++ < 200) {
+                View v = q.poll();
+                if (v.getVisibility() != View.VISIBLE || v.getHeight() == 0) continue;
+                if (v instanceof ViewGroup g && g.getChildCount() > 0) {
+                    for (int i = 0; i < g.getChildCount(); i++) q.add(g.getChildAt(i));
+                } else if (v != bar) {
+                    best = Math.min(best, windowTop(v));
+                }
+            }
+            return best == Integer.MAX_VALUE ? windowTop(bar) : best;
         }
 
         private static int windowTop(View v) {
