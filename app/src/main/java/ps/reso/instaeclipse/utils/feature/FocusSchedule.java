@@ -86,5 +86,28 @@ public final class FocusSchedule {
         return FeatureFlags.disableReelsExceptDM || !FeatureFlags.disableReels && now();
     }
 
-    public static String startupTab() { return now() ? "DIRECT" : FeatureFlags.startupTab; }
+    public static String startupTab() {
+        if (now()) return "DIRECT";
+        String tab = FeatureFlags.startupTab;
+        if (FeatureFlags.hideTabHome && (tab.isEmpty() || tab.equals("FEED"))) return firstVisibleTab();
+        return tab;
+    }
+
+    /** Home tab hidden: open on the first tab still on the bar (in the user's order), not the feed. */
+    private static String firstVisibleTab() {
+        java.util.List<String> order = new java.util.ArrayList<>();
+        for (String n : FeatureFlags.navTabOrder.split(",")) if (!n.trim().isEmpty()) order.add(n.trim());
+        for (String n : ps.reso.instaeclipse.mods.ui.DistractionFreeUIHook.ORDERABLE_TABS) if (!order.contains(n)) order.add(n);
+        for (String n : order) {
+            switch (n) {
+                case "clips_tab": if (!FeatureFlags.hideTabReels && !reels()) return "CLIPS"; break;
+                case "direct_tab": if (!FeatureFlags.hideTabMessages) return "DIRECT"; break;
+                case "search_tab": return "SEARCH";
+                case "profile_tab": if (!FeatureFlags.hideTabProfile) return "PROFILE"; break;
+                case "news_tab": if (!FeatureFlags.hideTabActivity) return "NEWS"; break;
+                default: break; // feed is hidden, create opens the camera
+            }
+        }
+        return "";
+    }
 }
