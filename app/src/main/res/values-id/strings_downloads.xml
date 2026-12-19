@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Pisahkan media menurut jenis</string>
+    <string name="dl_split_type_sub">Postingan, Reels, story, pesan, dan Instants masing-masing punya folder sendiri</string>
+    <string name="dl_post_date">Pertahankan tanggal posting asli</string>
+    <string name="dl_post_date_sub">File yang disimpan mendapat tanggal postingan dibagikan, jadi galeri mengurutkannya menurut tanggal itu</string>
+    <string name="dl_quick_carousel">Unduh carousel cepat</string>
+    <string name="dl_quick_carousel_sub">Simpan item di layar langsung, tanpa bertanya saat ini atau semua</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">按类型分开保存</string>
+    <string name="dl_split_type_sub">帖子、Reels、快拍、私信和 Instants 各自保存到单独的文件夹</string>
+    <string name="dl_post_date">保留原始发布日期</string>
+    <string name="dl_post_date_sub">保存的文件使用帖子的发布日期，相册会按该日期排序</string>
+    <string name="dl_quick_carousel">快速下载轮播</string>
+    <string name="dl_quick_carousel_sub">直接保存屏幕上的这一项，不再询问当前还是全部</string>
+</resources>

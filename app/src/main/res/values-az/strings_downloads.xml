@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Medianı növə görə ayır</string>
+    <string name="dl_split_type_sub">Paylaşımlar, Reels, hekayələr, mesajlar və Instants hər biri ayrı qovluğa düşür</string>
+    <string name="dl_post_date">Orijinal paylaşım tarixini saxla</string>
+    <string name="dl_post_date_sub">Yadda saxlanan fayllar paylaşımın tarixini alır, qalereya onları həmin tarixə görə sıralayır</string>
+    <string name="dl_quick_carousel">Sürətli karusel yükləmə</string>
+    <string name="dl_quick_carousel_sub">Ekrandakı elementi dərhal yadda saxla, cari və ya hamısı soruşulmadan</string>
+</resources>

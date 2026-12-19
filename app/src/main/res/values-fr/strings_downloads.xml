@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Séparer les médias par type</string>
+    <string name="dl_split_type_sub">Publications, Reels, stories, messages et Instants ont chacun leur propre dossier</string>
+    <string name="dl_post_date">Garder la date de publication d’origine</string>
+    <string name="dl_post_date_sub">Les fichiers enregistrés prennent la date de partage de la publication, la galerie les trie donc selon cette date</string>
+    <string name="dl_quick_carousel">Téléchargement rapide de carrousel</string>
+    <string name="dl_quick_carousel_sub">Enregistrer tout de suite l’élément affiché, sans demander actuel ou tout</string>
+</resources>

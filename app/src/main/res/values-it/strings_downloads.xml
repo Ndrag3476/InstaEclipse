@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Dividi i media per tipo</string>
+    <string name="dl_split_type_sub">Post, Reels, storie, messaggi e Instants hanno ciascuno la propria cartella</string>
+    <string name="dl_post_date">Mantieni la data originale del post</string>
+    <string name="dl_post_date_sub">I file salvati prendono la data in cui il post è stato condiviso, così la galleria li ordina per quella data</string>
+    <string name="dl_quick_carousel">Download rapido del carosello</string>
+    <string name="dl_quick_carousel_sub">Salva subito l’elemento sullo schermo, senza chiedere attuale o tutti</string>
+</resources>

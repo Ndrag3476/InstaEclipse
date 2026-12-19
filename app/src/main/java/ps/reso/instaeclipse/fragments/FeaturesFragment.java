@@ -3132,9 +3132,12 @@ public class FeaturesFragment extends Fragment {
                 {R.string.dl_quality, "quality", R.string.dl_video_quality, R.string.dl_video_quality_sub,
                         "downloaderCompatibility", R.string.dl_compat, R.string.dl_compat_sub,
                         "downloaderAllowFallback", R.string.dl_lower, R.string.dl_lower_sub,
-                        "offerAudioDownload", R.string.dl_audio, R.string.dl_audio_sub},
+                        "offerAudioDownload", R.string.dl_audio, R.string.dl_audio_sub,
+                        "quick_carousel_download", R.string.dl_quick_carousel, R.string.dl_quick_carousel_sub},
                 {R.string.dl_files, "downloaderUsernameFolder", R.string.dl_folder_each, 0,
-                        "downloaderAddTimestamp", R.string.dl_date, 0},
+                        "split_media_by_type", R.string.dl_split_type, R.string.dl_split_type_sub,
+                        "downloaderAddTimestamp", R.string.dl_date, 0,
+                        "keep_post_date", R.string.dl_post_date, R.string.dl_post_date_sub},
                 {R.string.dl_keep, "saveInstants", R.string.dl_instants, R.string.dl_instants_sub,
                         "keepInstantHistory", R.string.dl_instants_history, R.string.dl_instants_history_sub,
                         "cacheStories", R.string.dl_stories_kept, R.string.dl_stories_kept_sub}};
@@ -3218,6 +3221,7 @@ public class FeaturesFragment extends Fragment {
                 createClickable(R.drawable.ic_folder, "#FF9F0A", folderTitle, this::pickDownloadFolder),
                 createClickable(R.drawable.ic_delete, "#FF453A", getString(R.string.feat_downloader_reset_folder), this::resetDownloadFolder)
         ));
+        addCatalog(defs, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS, "#FF9F0A");
 
         return defs;
     }

@@ -680,6 +680,7 @@ public class DialogUtils {
         switch (section) {
             case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_MESSAGES: return "showMessagesOptions";
             case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PROFILES: return "showProfilesOptions";
+            case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS: return "showDownloaderOptions";
             default: return null;
         }
     }
@@ -891,7 +892,7 @@ public class DialogUtils {
 
         LinearLayout media = card(context);
         media.addView(withNew(context, menuRow(context, R.drawable.m3_down, R.string.ig_dialog_menu_downloader, "downloader", () -> showDownloaderOptions(context),
-                sectionCount(context, "downloader", "downloaderCompatibility", "downloaderAllowFallback", "enablePostDownload", "enableStoryDownload", "enableReelDownload", "enableProfileDownload", "enableVoiceDownload", "enableDmMediaDownload", "offerAudioDownload", "saveInstants", "cacheStories", "downloaderUsernameFolder", "downloaderAddTimestamp", "enableStickerDownload", "keepInstantHistory")),
+                sectionCount(context, "downloader", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS), "downloaderCompatibility", "downloaderAllowFallback", "enablePostDownload", "enableStoryDownload", "enableReelDownload", "enableProfileDownload", "enableVoiceDownload", "enableDmMediaDownload", "offerAudioDownload", "saveInstants", "cacheStories", "downloaderUsernameFolder", "downloaderAddTimestamp", "enableStickerDownload", "keepInstantHistory")),
                 sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS)));
         media.addView(menuRow(context, R.drawable.m3_share, R.string.menu_post_menu, "postmenu", () -> showPostMenuOptions(context),
                 sectionCount(context, "postmenu", "copyMediaLink", "offerCopyImage", "offerMediaInfo", "offerPlaybackSpeed", "maxUploadQuality", "uploadInstants")));
@@ -4247,8 +4248,9 @@ public class DialogUtils {
                 folderBlock,
                 flagSwitch(context, R.drawable.ic_folder, A_MEDIA, R.string.ig_dialog_downloader_username_subfolder, "downloaderUsernameFolder"),
                 flagSwitch(context, R.drawable.ic_timer, A_MEDIA, R.string.ig_dialog_downloader_add_timestamp, "downloaderAddTimestamp")));
-
         registerSectionToggleRows("downloader", layout);
+        // After the count above: the menu row adds the catalog's own switches with catalogOn.
+        addCatalogCard(context, layout, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS, A_MEDIA);
         showSectionDialog(context, I18n.t(context, R.string.ig_dialog_section_downloader), layout, () -> {});
     }
 

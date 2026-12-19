@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Medien nach Art trennen</string>
+    <string name="dl_split_type_sub">Beiträge, Reels, Stories, Nachrichten und Instants bekommen je einen eigenen Ordner</string>
+    <string name="dl_post_date">Ursprüngliches Beitragsdatum behalten</string>
+    <string name="dl_post_date_sub">Gespeicherte Dateien bekommen das Datum, an dem der Beitrag geteilt wurde, und die Galerie sortiert sie danach</string>
+    <string name="dl_quick_carousel">Schneller Karussell-Download</string>
+    <string name="dl_quick_carousel_sub">Das Element auf dem Bildschirm sofort speichern, ohne nach aktuell oder alle zu fragen</string>
+</resources>

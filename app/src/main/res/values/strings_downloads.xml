@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Split media by type</string>
+    <string name="dl_split_type_sub">Posts, Reels, stories, messages and Instants each get their own folder</string>
+    <string name="dl_post_date">Keep original post date</string>
+    <string name="dl_post_date_sub">Saved files get the date the post was shared, so your gallery sorts them by that date</string>
+    <string name="dl_quick_carousel">Quick carousel download</string>
+    <string name="dl_quick_carousel_sub">Save the item on screen right away, without asking current or all</string>
+</resources>

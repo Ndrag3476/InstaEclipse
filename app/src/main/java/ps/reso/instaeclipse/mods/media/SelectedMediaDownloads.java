@@ -152,6 +152,7 @@ final class SelectedMediaDownloads {
         if (!canShow(ctx)) return;
         int n = captured.children.size();
         boolean known = current >= 0 && current < n;
+        if (known && FeedVideoDownloadHook.quickCarousel()) { showItemChoices(ctx, captured.children.get(current)); return; }
         ArrayList<CharSequence> labels = new ArrayList<>();
         if (known) labels.add(I18n.t(ctx, R.string.ig_dl_carousel_current, current + 1, n));
         labels.add(I18n.t(ctx, R.string.ig_dl_carousel_all, n));

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Separar contenido por tipo</string>
+    <string name="dl_split_type_sub">Publicaciones, Reels, historias, mensajes e Instants van cada uno a su propia carpeta</string>
+    <string name="dl_post_date">Mantener la fecha original de publicación</string>
+    <string name="dl_post_date_sub">Los archivos guardados llevan la fecha en que se compartió la publicación, así la galería los ordena por esa fecha</string>
+    <string name="dl_quick_carousel">Descarga rápida de carrusel</string>
+    <string name="dl_quick_carousel_sub">Guardar al instante el elemento en pantalla, sin preguntar actual o todos</string>
+</resources>

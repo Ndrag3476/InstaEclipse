@@ -2,6 +2,8 @@ package ps.reso.instaeclipse.utils.feature;
 
 import static ps.reso.instaeclipse.utils.feature.FeatureCatalog.*;
 
+import ps.reso.instaeclipse.R;
+
 /**
  * Every catalog feature, one line each, grouped by menu section. Entries added in
  * {@link FeatureCatalog#CURRENT_RELEASE} show a "New" badge in the menu.
@@ -15,6 +17,11 @@ final class CatalogEntries {
     private CatalogEntries() {}
 
     static Entry[] build() {
-        return flatten();
+        return flatten(
+                // Downloads: saved through the downloader, so they share its status.
+                hook("PostDownload",
+                        bool("split_media_by_type", S_DOWNLOADS, R.string.dl_split_type, R.string.dl_split_type_sub, R.drawable.ic_folder),
+                        bool("keep_post_date", S_DOWNLOADS, R.string.dl_post_date, R.string.dl_post_date_sub, R.drawable.ic_timer),
+                        bool("quick_carousel_download", S_DOWNLOADS, R.string.dl_quick_carousel, R.string.dl_quick_carousel_sub, R.drawable.ic_download)));
     }
 }

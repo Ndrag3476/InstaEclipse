@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Tách phương tiện theo loại</string>
+    <string name="dl_split_type_sub">Bài viết, Reels, tin, tin nhắn và Instants mỗi loại có thư mục riêng</string>
+    <string name="dl_post_date">Giữ ngày đăng gốc</string>
+    <string name="dl_post_date_sub">Tệp đã lưu mang ngày bài viết được chia sẻ, nên thư viện sắp xếp theo ngày đó</string>
+    <string name="dl_quick_carousel">Tải nhanh bài nhiều ảnh</string>
+    <string name="dl_quick_carousel_sub">Lưu ngay mục đang hiện trên màn hình, không hỏi mục hiện tại hay tất cả</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">פיצול מדיה לפי סוג</string>
+    <string name="dl_split_type_sub">פוסטים, ריילס, סטוריז, הודעות ו־Instants מקבלים כל אחד תיקייה משלו</string>
+    <string name="dl_post_date">שמירת תאריך הפרסום המקורי</string>
+    <string name="dl_post_date_sub">הקבצים השמורים מקבלים את התאריך שבו הפוסט שותף, כך שהגלריה ממיינת אותם לפיו</string>
+    <string name="dl_quick_carousel">הורדת קרוסלה מהירה</string>
+    <string name="dl_quick_carousel_sub">שמירת הפריט שעל המסך מיד, בלי לשאול נוכחי או הכול</string>
+</resources>

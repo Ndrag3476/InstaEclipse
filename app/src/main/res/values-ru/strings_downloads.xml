@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Разделять медиа по типу</string>
+    <string name="dl_split_type_sub">Публикации, Reels, истории, сообщения и Instants сохраняются в отдельные папки</string>
+    <string name="dl_post_date">Сохранять исходную дату публикации</string>
+    <string name="dl_post_date_sub">Файлы получают дату публикации, и галерея сортирует их по ней</string>
+    <string name="dl_quick_carousel">Быстрое скачивание карусели</string>
+    <string name="dl_quick_carousel_sub">Сразу сохранять элемент на экране, не спрашивая «текущий или все»</string>
+</resources>

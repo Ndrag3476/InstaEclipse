@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">تقسيم الوسائط حسب النوع</string>
+    <string name="dl_split_type_sub">لكل من المنشورات والريلز والقصص والرسائل واللحظات مجلد خاص</string>
+    <string name="dl_post_date">الاحتفاظ بتاريخ النشر الأصلي</string>
+    <string name="dl_post_date_sub">تحمل الملفات المحفوظة تاريخ نشر المنشور، فيرتبها المعرض حسب هذا التاريخ</string>
+    <string name="dl_quick_carousel">تنزيل سريع للمنشورات المتعددة</string>
+    <string name="dl_quick_carousel_sub">حفظ العنصر الظاهر على الشاشة فورًا، دون السؤال عن الحالي أو الكل</string>
+</resources>

@@ -68,7 +68,9 @@ public final class DownloadPublisher {
         values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
         values.put(MediaStore.MediaColumns.RELATIVE_PATH,
                 mediaStorePath(customPath, Environment.getExternalStorageDirectory().getAbsolutePath(),
-                        DownloadFiles.segment(owner, 64), usernameFolder) + typeSuffix(mime));
+                        DownloadFiles.segment(owner, 64), usernameFolder) + typeSuffix(ctx, filename));
+        long posted = postDate(ctx, filename);
+        if (posted > 0) values.put(MediaStore.MediaColumns.DATE_TAKEN, posted);
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri uri = ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
         if (uri == null) throw new IOException("Cannot create gallery item");
@@ -99,7 +101,7 @@ public final class DownloadPublisher {
             String owner, boolean usernameFolder, DownloadEngine.Cancellation cancellation) throws IOException {
         if (usernameFolder && owner != null && !owner.isEmpty())
             dir = new File(dir, DownloadFiles.segment(owner, 64));
-        String type = typeFolder(mime, splitByType());
+        String type = typeFolder(filename, splitByType(ctx));
         if (type != null) dir = new File(dir, type);
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create download folder");
         File temp = File.createTempFile(".ie_pending_", ".tmp", dir);
@@ -126,6 +128,9 @@ public final class DownloadPublisher {
                 target.delete();
                 throw new IOException("Cannot publish downloaded file", failure);
             }
+            long posted = postDate(ctx, filename);
+            if (posted > 0 && !target.setLastModified(posted))
+                ps.reso.instaeclipse.utils.log.ModuleLog.line("(InstaEclipse | DL) post date not set on the file");
             MediaScannerConnection.scanFile(ctx, new String[]{target.getAbsolutePath()}, new String[]{mime}, null);
             ps.reso.instaeclipse.mediacenter.MediaIndex.saved(ctx, target.getName(), null, mime, target.length(), owner, false);
         } finally { temp.delete(); }
@@ -169,7 +174,7 @@ public final class DownloadPublisher {
             if (sub == null) throw new IOException("Cannot create username sub-folder");
             dir = sub;
         }
-        String type = typeFolder(mime, splitByType());
+        String type = typeFolder(filename, splitByType(ctx));
         if (type != null) {
             DocumentFile sub = dir.findFile(type);
             if (sub == null || !sub.isDirectory()) sub = dir.createDirectory(type);
@@ -188,6 +193,7 @@ public final class DownloadPublisher {
             long size = file.length();
             if (size > 0 && size != source.length()) throw new IOException("Incomplete SAF copy");
             complete = true;
+            stampPostDate(ctx, file.getUri(), postDate(ctx, filename));
             String name = file.getName();
             ps.reso.instaeclipse.mediacenter.MediaIndex.saved(ctx, name != null ? name : filename, file.getUri(), mime,
                     source.length(), owner, ps.reso.instaeclipse.mediacenter.MediaIndex.inCompanion(ctx));
@@ -198,28 +204,71 @@ public final class DownloadPublisher {
     }
 
     static final String SPLIT_KEY = "split_media_by_type";
+    static final String POST_DATE_KEY = "keep_post_date";
 
-    /** Downloads run in Instagram's process, where the catalog values are loaded. */
-    public static void markReady() {
-        ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("SplitMediaByType");
-        ps.reso.instaeclipse.utils.log.ModuleLog.line("(InstaEclipse | Downloads): ✅ framework-only: sort by type ready");
+    /** A catalog switch: Instagram's process has the catalog loaded, the companion reads its cache. */
+    private static boolean setting(Context ctx, String key) {
+        if (ctx != null && ps.reso.instaeclipse.mediacenter.MediaIndex.inCompanion(ctx))
+            return ps.reso.instaeclipse.utils.core.CommonUtils.companionCache(ctx).getBoolean(key, false);
+        return ps.reso.instaeclipse.utils.feature.FeatureCatalog.on(key);
     }
 
-    private static boolean splitByType() {
-        return ps.reso.instaeclipse.utils.feature.FeatureCatalog.on(SPLIT_KEY);
+    private static boolean splitByType(Context ctx) {
+        return setting(ctx, SPLIT_KEY);
     }
 
-    private static String typeSuffix(String mime) {
-        String type = typeFolder(mime, splitByType());
+    private static String typeSuffix(Context ctx, String filename) {
+        String type = typeFolder(filename, splitByType(ctx));
         return type == null ? "" : "/" + type;
     }
 
-    /** Sub-folder for a file's media type, or null when the option is off or the type is unknown. */
-    static String typeFolder(String mime, boolean on) {
-        if (!on || mime == null) return null;
-        if (mime.startsWith("image/")) return "Photos";
-        if (mime.startsWith("video/")) return "Videos";
-        if (mime.startsWith("audio/")) return "Audio";
-        return null;
+    /** When the post was shared (ms), read from the media number in the file name; 0 when off or unknown. */
+    static long postDate(Context ctx, String filename) {
+        if (!setting(ctx, POST_DATE_KEY)) return 0;
+        return postDate(filename, System.currentTimeMillis());
+    }
+
+    static long postDate(String filename, long now) {
+        ps.reso.instaeclipse.mediacenter.MediaName name = ps.reso.instaeclipse.mediacenter.MediaName.parse(filename);
+        switch (name.source) {
+            case POST: case REEL: case STORY: case HIGHLIGHT:
+                return ps.reso.instaeclipse.mediacenter.MediaName.postedAt(name.mediaId, now);
+            default:
+                return 0; // messages, comments and profile pictures carry no post number
+        }
+    }
+
+    /**
+     * Sets a saved SAF file's date. Android has no SAF call for it; the open file's own path
+     * works where the storage allows it, and the file simply keeps today's date where it doesn't.
+     */
+    private static void stampPostDate(Context ctx, Uri uri, long posted) {
+        if (posted <= 0) return;
+        try (android.os.ParcelFileDescriptor pfd = ctx.getContentResolver().openFileDescriptor(uri, "rw")) {
+            if (pfd == null) return;
+            boolean ok = new File("/proc/self/fd/" + pfd.getFd()).setLastModified(posted);
+            ps.reso.instaeclipse.utils.log.ModuleLog.line("(InstaEclipse | DL) post date " + (ok ? "set" : "not set") + " on the saved file");
+        } catch (Throwable t) {
+            ps.reso.instaeclipse.utils.log.ModuleLog.line("(InstaEclipse | DL) post date not set: " + t.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * Sub-folder for what the file is (posts, Reels, stories, messages, Instants...), read from
+     * its name; null when the option is off or the name doesn't say.
+     */
+    static String typeFolder(String filename, boolean on) {
+        if (!on || filename == null) return null;
+        switch (ps.reso.instaeclipse.mediacenter.MediaName.parse(filename).source) {
+            case POST: return "Posts";
+            case REEL: return "Reels";
+            case STORY: return "Stories";
+            case HIGHLIGHT: return "Highlights";
+            case DM: return "Messages";
+            case INSTANT: return "Instants";
+            case COMMENT: return "Comments";
+            case PROFILE: return "Profile pictures";
+            default: return null;
+        }
     }
 }

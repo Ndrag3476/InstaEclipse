@@ -2903,6 +2903,11 @@ public class FeedVideoDownloadHook {
 
     // ── Carousel download chooser ─────────────────────────────────────────────
 
+    /** "Quick carousel download": save the slide on screen without the current / all question. */
+    static boolean quickCarousel() {
+        return ps.reso.instaeclipse.utils.feature.FeatureCatalog.on("quick_carousel_download");
+    }
+
     private static void showCarouselBottomSheet(Context ctx, List<String> urls,
                                                  String username, String mediaId,
                                                  int n, int safeIdx, Object[] audioSrc) {
@@ -2987,6 +2992,8 @@ public class FeedVideoDownloadHook {
                 actions.add(() -> downloadAudio(ctx, (String) audioSrc[0], fAudioName,
                         user, (Boolean) audioSrc[1], (Long) audioSrc[2], (Long) audioSrc[3]));
             }
+
+            if (quickCarousel()) { actions.get(0).run(); return; } // the slide on screen, no question
 
             new ps.reso.instaeclipse.utils.dialog.IeDialog(ctx)
                     .title(I18n.t(ctx, R.string.ig_dl_title))
@@ -3208,6 +3215,11 @@ public class FeedVideoDownloadHook {
         if (idx >= urls.size()) idx = 0;
         final int current = idx;
         int n = urls.size();
+        if (quickCarousel()) {
+            String url = urls.get(current);
+            startDirectDownload(ctx, url, isVideoUrl(url), current + 1, n);
+            return;
+        }
         new ps.reso.instaeclipse.utils.dialog.IeDialog(ctx)
                 .title(I18n.t(ctx, R.string.ig_dl_title))
                 .choices(new CharSequence[]{

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Dela upp media efter typ</string>
+    <string name="dl_split_type_sub">Inlägg, Reels, stories, meddelanden och Instants får var sin mapp</string>
+    <string name="dl_post_date">Behåll ursprungligt inläggsdatum</string>
+    <string name="dl_post_date_sub">Sparade filer får datumet då inlägget delades, så galleriet sorterar dem efter det</string>
+    <string name="dl_quick_carousel">Snabb karusellnedladdning</string>
+    <string name="dl_quick_carousel_sub">Spara objektet på skärmen direkt, utan att fråga aktuell eller alla</string>
+</resources>

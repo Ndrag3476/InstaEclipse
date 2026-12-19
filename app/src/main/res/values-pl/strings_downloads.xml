@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Dziel multimedia według typu</string>
+    <string name="dl_split_type_sub">Posty, rolki, relacje, wiadomości i Instants trafiają do osobnych folderów</string>
+    <string name="dl_post_date">Zachowaj oryginalną datę posta</string>
+    <string name="dl_post_date_sub">Zapisane pliki dostają datę udostępnienia posta, więc galeria sortuje je według tej daty</string>
+    <string name="dl_quick_carousel">Szybkie pobieranie karuzeli</string>
+    <string name="dl_quick_carousel_sub">Od razu zapisz element widoczny na ekranie, bez pytania o bieżący lub wszystkie</string>
+</resources>

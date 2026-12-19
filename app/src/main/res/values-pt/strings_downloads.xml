@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Separar mídia por tipo</string>
+    <string name="dl_split_type_sub">Posts, Reels, stories, mensagens e Instants ficam cada um em sua própria pasta</string>
+    <string name="dl_post_date">Manter a data original da publicação</string>
+    <string name="dl_post_date_sub">Os arquivos salvos recebem a data em que o post foi compartilhado, então a galeria os ordena por essa data</string>
+    <string name="dl_quick_carousel">Download rápido de carrossel</string>
+    <string name="dl_quick_carousel_sub">Salvar na hora o item da tela, sem perguntar atual ou todos</string>
+</resources>

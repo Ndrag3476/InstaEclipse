@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">依類型分開儲存</string>
+    <string name="dl_split_type_sub">貼文、Reels、限時動態、訊息和 Instants 各自存到獨立資料夾</string>
+    <string name="dl_post_date">保留原始發布日期</string>
+    <string name="dl_post_date_sub">儲存的檔案使用貼文的發布日期，相簿會依該日期排序</string>
+    <string name="dl_quick_carousel">快速下載輪播</string>
+    <string name="dl_quick_carousel_sub">直接儲存螢幕上的這一項，不再詢問目前還是全部</string>
+</resources>

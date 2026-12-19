@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Medyayı türe göre ayır</string>
+    <string name="dl_split_type_sub">Gönderiler, Reels, hikayeler, mesajlar ve Instants ayrı klasörlere kaydedilir</string>
+    <string name="dl_post_date">Orijinal gönderi tarihini koru</string>
+    <string name="dl_post_date_sub">Kaydedilen dosyalar gönderinin paylaşıldığı tarihi alır, galeri onları bu tarihe göre sıralar</string>
+    <string name="dl_quick_carousel">Hızlı carousel indirme</string>
+    <string name="dl_quick_carousel_sub">Ekrandaki öğeyi hemen kaydet, mevcut veya tümü diye sorma</string>
+</resources>

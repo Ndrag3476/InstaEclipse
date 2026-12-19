@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dl_split_type">Διαχωρισμός πολυμέσων ανά τύπο</string>
+    <string name="dl_split_type_sub">Αναρτήσεις, Reels, ιστορίες, μηνύματα και Instants μπαίνουν το καθένα σε δικό του φάκελο</string>
+    <string name="dl_post_date">Διατήρηση αρχικής ημερομηνίας ανάρτησης</string>
+    <string name="dl_post_date_sub">Τα αποθηκευμένα αρχεία παίρνουν την ημερομηνία που κοινοποιήθηκε η ανάρτηση, έτσι η συλλογή τα ταξινομεί με αυτήν</string>
+    <string name="dl_quick_carousel">Γρήγορη λήψη καρουζέλ</string>
+    <string name="dl_quick_carousel_sub">Αποθήκευση του στοιχείου που φαίνεται στην οθόνη αμέσως, χωρίς ερώτηση για τρέχον ή όλα</string>
+</resources>
