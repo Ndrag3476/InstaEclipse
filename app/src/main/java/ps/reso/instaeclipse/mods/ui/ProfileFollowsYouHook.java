@@ -125,8 +125,7 @@ public class ProfileFollowsYouHook {
         if (frag == null) return;
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             try {
-                Object vm = fieldOfType(frag, VIEW_MODEL);
-                Object user = vm != null ? fieldOfType(vm, IgModels.userClassName()) : null;
+                Object user = viewedUser(frag);
                 if (user != null && sameUser(user, userId)) apply(frag, followedBy);
             } catch (Throwable t) {
                 ModuleLog.line(TAG + "⚠️ follow result: " + t);
@@ -138,8 +137,7 @@ public class ProfileFollowsYouHook {
         try {
             View root = (View) frag.getClass().getMethod("getView").invoke(frag);
             if (root == null) return;
-            Object vm0 = fieldOfType(frag, VIEW_MODEL);
-            Object shown = vm0 != null ? fieldOfType(vm0, IgModels.userClassName()) : null;
+            Object shown = viewedUser(frag);
             if (ProfileSpoofHook.isOwnOrCopied(shown)) return;
             if (ProfileSpoofHook.spoofedProfileInFront(root)) return;
             Boolean followsMe = known != null ? known : followedBy(frag);
@@ -202,8 +200,7 @@ public class ProfileFollowsYouHook {
 
     private static Boolean cachedResult(Object frag) {
         try {
-            Object vm = fieldOfType(frag, VIEW_MODEL);
-            Object user = vm != null ? fieldOfType(vm, IgModels.userClassName()) : null;
+            Object user = viewedUser(frag);
             if (user == null) return null;
             for (java.util.Map.Entry<String, Boolean> e : RESULTS.entrySet())
                 if (sameUserStrict(user, e.getKey())) return e.getValue();
@@ -261,8 +258,7 @@ public class ProfileFollowsYouHook {
     }
 
     private static Boolean followedBy(Object frag) throws Exception {
-        Object vm = fieldOfType(frag, VIEW_MODEL);
-        Object user = vm != null ? fieldOfType(vm, IgModels.userClassName()) : null;
+        Object user = viewedUser(frag);
         if (user == null) return null;
         Method getter = followedByGetter;
         Object r = getter != null ? getter.invoke(user) : IgModels.read(user, "followed_by");
@@ -271,6 +267,32 @@ public class ProfileFollowsYouHook {
             r = IgModels.read(IgModels.read(user, "friendship_status"), "followed_by");
         }
         return r instanceof Boolean b ? b : null;
+    }
+
+    /**
+     * The User shown on this profile screen. Older builds keep it in a UserDetailViewModel field;
+     * 458+ keep it inside a state flow of the view model, so search a few levels deep and, when
+     * several users turn up, take the one whose username is in the profile's title bar.
+     */
+    private static Object viewedUser(Object frag) throws Exception {
+        Object vm = fieldOfType(frag, VIEW_MODEL);
+        if (vm == null) return null;
+        Object direct = fieldOfType(vm, IgModels.userClassName());
+        if (direct != null) return direct;
+        List<Object> users = new java.util.ArrayList<>();
+        ps.reso.instaeclipse.mods.media.ProfilePicDownloadHook.collectUsers(vm, 3,
+                java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()), users);
+        if (users.size() == 1) return users.get(0);
+        if (users.isEmpty()) return null;
+        View root = (View) frag.getClass().getMethod("getView").invoke(frag);
+        Context ctx = root != null ? root.getContext() : null;
+        while (ctx instanceof android.content.ContextWrapper && !(ctx instanceof android.app.Activity))
+            ctx = ((android.content.ContextWrapper) ctx).getBaseContext();
+        String name = ctx instanceof android.app.Activity a ? ProfileMenuHook.profileUsername(a) : null;
+        if (name == null) return null;
+        for (Object u : users)
+            if (name.equals(ps.reso.instaeclipse.utils.users.UserUtils.callUsernameGetter(u))) return u;
+        return null;
     }
 
     private static Object fieldOfType(Object o, String type) throws IllegalAccessException {

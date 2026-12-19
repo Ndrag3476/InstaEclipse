@@ -178,7 +178,8 @@ public class ProfilePicDownloadHook {
         return url instanceof String s && s.startsWith("http") ? s : null;
     }
 
-    private static void collectUsers(Object o, int depth, java.util.Set<Object> seen, List<Object> out) {
+    /** Every User model reachable from {@code o} within {@code depth} field hops (at most 8). */
+    public static void collectUsers(Object o, int depth, java.util.Set<Object> seen, List<Object> out) {
         if (o == null || depth < 0 || out.size() >= 8 || !seen.add(o)) return;
         if (IgModels.isUser(o)) {
             out.add(o);
