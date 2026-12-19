@@ -21,4 +21,5 @@
     <string name="ig_reels_limit_time_label">Tiempo</string>
     <string name="ig_minutes_unit">minutos</string>
     <string name="ig_edge_to_edge">De borde a borde</string>
+    <string name="ig_liquid_glass">Estilo cristal líquido</string>
 </resources>

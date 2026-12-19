@@ -21,4 +21,5 @@
     <string name="ig_reels_limit_time_label">İzleme süresi</string>
     <string name="ig_minutes_unit">dakika</string>
     <string name="ig_edge_to_edge">Kenardan kenara</string>
+    <string name="ig_liquid_glass">Sıvı cam stili</string>
 </resources>

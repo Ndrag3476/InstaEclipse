@@ -149,6 +149,7 @@ final class MenuSearchIndex {
         {R.string.ie_show_hide_button, "showHideChatButton", "showHideChatsOptions"},
         {R.string.ig_free_app_icons, "freeAppIcons", "showThemeOptions"},
         {R.string.ig_glass_tab_bar, "glassTabBar", "showThemeOptions"},
+        {R.string.ig_liquid_glass, "liquidGlass", "showThemeOptions"},
         {R.string.ig_edge_to_edge, "edgeToEdge", "showThemeOptions"},
         {R.string.theme_dynamic_accent, "themeDynamicAccent", "showThemeOptions"},
         {R.string.theme_oled_surfaces, "themeOledSurfaces", "showThemeOptions"},

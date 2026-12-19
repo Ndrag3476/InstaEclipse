@@ -21,4 +21,5 @@
     <string name="ig_reels_limit_time_label">Durée</string>
     <string name="ig_minutes_unit">minutes</string>
     <string name="ig_edge_to_edge">Bord à bord</string>
+    <string name="ig_liquid_glass">Style verre liquide</string>
 </resources>

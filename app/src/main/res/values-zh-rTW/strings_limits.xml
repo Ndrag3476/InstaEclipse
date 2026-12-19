@@ -21,4 +21,5 @@
     <string name="ig_reels_limit_time_label">觀看時間</string>
     <string name="ig_minutes_unit">分鐘</string>
     <string name="ig_edge_to_edge">全螢幕顯示</string>
+    <string name="ig_liquid_glass">液態玻璃風格</string>
 </resources>

@@ -876,7 +876,7 @@ public class DialogUtils {
 
         LinearLayout appearance = card(context);
         appearance.addView(menuRow(context, R.drawable.m3_paint, R.string.ig_dialog_menu_theme, "theme", () -> showThemeOptions(context),
-                sectionCount(context, "theme", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PERSONAL), "customThemeEnabled", "customFontEnabled", "customEmojiEnabled", "freeAppIcons", "glassTabBar", "edgeToEdge", "themeDynamicAccent", "themeOledSurfaces", "themeAccentOnly")));
+                sectionCount(context, "theme", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PERSONAL), "customThemeEnabled", "customFontEnabled", "customEmojiEnabled", "freeAppIcons", "glassTabBar", "liquidGlass", "edgeToEdge", "themeDynamicAccent", "themeOledSurfaces", "themeAccentOnly")));
         appearance.addView(withNew(context, menuRow(context, R.drawable.m3_feed, R.string.menu_feed, "feed", () -> showFeedOptions(context),
                 sectionCount(context, "feed", "hideSuggestionsInFeed", "hideThreadsSuggestions", "hideLikedPosts", "hideCommunityNotes", "hidePlusUpsells", "followingOnlyFeed", "hideStoriesTray", "disableDiscoverPeople", "expandCaptions", "exactTimestamps", "highResolutionImages", "enablePhotoZoom", "disableVideoAutoPlay", "confirmFeedRefresh", "hideSuggestionsInReels", "hidePaidPartnerships", "hideExploreGrid", "exploreNoPersonalization", "hideSearchSuggestions", "hideFeedFollowButton", "feedVideoSeekBar", "feedVideoHold2x", "feedVideoDoubleTapSkip")),
                 sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_FEED)));
@@ -3931,6 +3931,7 @@ public class DialogUtils {
         layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_tab_bar_section)));
         layout.addView(cardOf(context,
                 flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_tab_bar, "glassTabBar"),
+                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_liquid_glass, "liquidGlass"),
                 flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_edge_to_edge, "edgeToEdge")));
 
         // ---- Colors ----

@@ -162,6 +162,7 @@ public final class FeatureSupport {
             new Entry("hideProfileBanners", "HideProfileBanners", R.string.ig_feat_hide_profile_banners),
             new Entry("freeAppIcons", "FreeAppIcons", R.string.ig_free_app_icons),
             new Entry("glassTabBar", "GlassTabBar", R.string.ig_glass_tab_bar),
+            new Entry("liquidGlass", "GlassTabBar", R.string.ig_liquid_glass),
             new Entry("edgeToEdge", "EdgeToEdge", R.string.ig_edge_to_edge),
             new Entry("keepInstantHistory", "KeepInstantHistory", R.string.ig_instant_history_title),
             new Entry("startupTab", "StartupTab", R.string.ig_dialog_extras_startup_tab),

@@ -312,6 +312,7 @@ public class SettingsManager {
         editor.putBoolean("hideProfileBanners", FeatureFlags.hideProfileBanners);
         editor.putBoolean("freeAppIcons", FeatureFlags.freeAppIcons);
         editor.putBoolean("glassTabBar", FeatureFlags.glassTabBar);
+        editor.putBoolean("liquidGlass", FeatureFlags.liquidGlass);
         editor.putBoolean("edgeToEdge", FeatureFlags.edgeToEdge);
         editor.putBoolean("themeDynamicAccent", FeatureFlags.themeDynamicAccent);
         editor.putBoolean("themeOledSurfaces", FeatureFlags.themeOledSurfaces);
@@ -606,6 +607,7 @@ public class SettingsManager {
         FeatureFlags.hideProfileBanners = prefs.getBoolean("hideProfileBanners", false);
         FeatureFlags.freeAppIcons = prefs.getBoolean("freeAppIcons", false);
         FeatureFlags.glassTabBar = prefs.getBoolean("glassTabBar", false);
+        FeatureFlags.liquidGlass = prefs.getBoolean("liquidGlass", false);
         FeatureFlags.edgeToEdge = prefs.getBoolean("edgeToEdge", false);
         FeatureFlags.themeDynamicAccent = prefs.getBoolean("themeDynamicAccent", false);
         FeatureFlags.themeOledSurfaces = prefs.getBoolean("themeOledSurfaces", false);

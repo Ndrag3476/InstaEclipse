@@ -21,4 +21,5 @@
     <string name="ig_reels_limit_time_label">Tid</string>
     <string name="ig_minutes_unit">minuter</string>
     <string name="ig_edge_to_edge">Kant till kant</string>
+    <string name="ig_liquid_glass">Stil med flytande glas</string>
 </resources>

@@ -361,6 +361,7 @@ public class FeatureFlags {
     public static volatile boolean freeAppIcons = false; // long-press the logo: our free picker of Instagram's app icons
     public static volatile boolean edgeToEdge = false; // pages run behind the status and navigation bar
     public static volatile boolean glassTabBar = false; // floating, see-through, blurred bottom tab bar (#281)
+    public static volatile boolean liquidGlass = false; // glass bar: lens edges and a rim highlight (Android 13+ for the lens)
     // Advanced Theme Extras - layer on top of the custom-theme engine; all default off.
     public static volatile boolean themeDynamicAccent = false; // Material You: accent follows the Android system/wallpaper colors (API 31+)
     public static volatile boolean themeOledSurfaces = false;   // force the theme's backgrounds / sheets / menus to true black (OLED)
