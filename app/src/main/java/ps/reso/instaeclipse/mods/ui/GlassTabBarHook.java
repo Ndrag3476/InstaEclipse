@@ -72,6 +72,7 @@ public final class GlassTabBarHook {
     private static final String MAIN_ACTIVITY = "com.instagram.mainactivity.InstagramMainActivity";
     private static final String SESSION = "com.instagram.common.session.UserSession";
     private static final String CACHE_GATE = "GlassTabBarGate";
+    private static final String CACHE_APPLY = "GlassTabBarApply";
 
     private static int tabBarId = 0;
     private static int tabBarShadowId = 0;
@@ -101,6 +102,8 @@ public final class GlassTabBarHook {
         try {
             Method gate = DexKitCache.loadMethod(CACHE_GATE, cl);
             if (gate != null) hookGate(gate);
+            Method apply = DexKitCache.loadMethod(CACHE_APPLY, cl);
+            if (apply != null) hookApply(apply);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "early: " + t);
         }
@@ -150,22 +153,72 @@ public final class GlassTabBarHook {
             }
             if (!floating()) return;
             hookGate(gate);
+            Method apply = DexKitCache.loadMethod(CACHE_APPLY, cl);
+            if (apply == null) {
+                apply = findApply(bridge, cl);
+                if (apply != null) DexKitCache.saveMethod(CACHE_APPLY, apply);
+            }
+            if (apply != null) hookApply(apply);
             if (FeatureFlags.glassTabBar) FeatureStatusTracker.setHooked("GlassTabBar");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
         }
     }
 
-    private static Method findGate(DexKitBridge bridge, ClassLoader cl) throws Throwable {
-        // MainTabUtil.applyTabBarStyle(Activity, UserSession, Style)
-        Method apply = null;
+    /** MainTabUtil.applyTabBarStyle(Activity, UserSession, Style). */
+    private static Method findApply(DexKitBridge bridge, ClassLoader cl) {
         for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
                 .usingStrings("MainTabUtil.applyTabBarStyle")))) {
             Method m;
             try { m = md.getMethodInstance(cl); } catch (Throwable t) { continue; }
             Class<?>[] p = m.getParameterTypes();
-            if (p.length == 3 && Activity.class.isAssignableFrom(p[0]) && p[2].isEnum()) { apply = m; break; }
+            if (p.length == 3 && Activity.class.isAssignableFrom(p[0]) && p[2].isEnum()) return m;
         }
+        return null;
+    }
+
+    private static boolean applyHooked;
+
+    /**
+     * Reels (and other dark pages) ask for the FIXED style, which Instagram turns into a full-width
+     * bar with the page ending above it: the glass then sits on a black strip. With the glass bar
+     * on, those pages keep the floating style the rest of the app uses, so the reel runs behind the
+     * glass pill like every other tab.
+     */
+    private static synchronized void hookApply(Method apply) {
+        if (applyHooked) return;
+        Class<?> style = apply.getParameterTypes()[2];
+        Field current = null;
+        for (Field f : apply.getDeclaringClass().getDeclaredFields()) {
+            if (Modifier.isStatic(f.getModifiers()) && !Modifier.isFinal(f.getModifiers()) && f.getType() == style) {
+                current = f;
+                break;
+            }
+        }
+        if (current == null) {
+            ModuleLog.line(TAG + "⚠️ apply: style field not found");
+            return;
+        }
+        applyHooked = true;
+        current.setAccessible(true);
+        final Field styleField = current;
+        XposedBridge.hookMethod(apply, new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                JitGuard.tick(param.method);
+                if (!FeatureFlags.glassTabBar) return;
+                try {
+                    Object asked = param.args[2], app = styleField.get(null);
+                    if (asked instanceof Enum<?> a && app instanceof Enum<?> g
+                            && "FIXED".equals(a.name()) && "FLOATING".equals(g.name())) param.args[2] = app;
+                } catch (Throwable ignored) {}
+            }
+        });
+        ModuleLog.line(TAG + "✅ floating on Reels " + apply.getDeclaringClass().getName() + "." + apply.getName());
+    }
+
+    private static Method findGate(DexKitBridge bridge, ClassLoader cl) throws Throwable {
+        Method apply = findApply(bridge, cl);
         if (apply == null) {
             ModuleLog.line(TAG + "❌ MainTabUtil.applyTabBarStyle not found");
             return null;
@@ -251,9 +304,11 @@ public final class GlassTabBarHook {
             bar.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
                 hookPill(bar);
                 applyFixedGlass(bar);
+                liftReels(bar);
                 refresh(bar);
             });
             applyFixedGlass(bar);
+            liftReels(bar);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ watch: " + t);
         }
@@ -265,7 +320,95 @@ public final class GlassTabBarHook {
         String pkg = a.getPackageName();
         tabBarId = a.getResources().getIdentifier("tab_bar", "id", pkg);
         tabBarShadowId = a.getResources().getIdentifier("tab_bar_shadow", "id", pkg);
+        reelPagerId = a.getResources().getIdentifier("clips_viewer_view_pager", "id", pkg);
+        String[] names = {"clips_media_info_component", "clips_ufi_component", "clips_bottom_legibility_gradient_component"};
+        reelVideoId = a.getResources().getIdentifier("clips_viewer_video_layout", "id", pkg);
+        reelVideoBoxId = a.getResources().getIdentifier("clips_video_container", "id", pkg);
+        reelLiftIds = new int[names.length];
+        for (int i = 0; i < names.length; i++) reelLiftIds[i] = a.getResources().getIdentifier(names[i], "id", pkg);
         idsResolved = true;
+    }
+
+    private static int reelPagerId, reelVideoId, reelVideoBoxId;
+    /** Reel videos scaled to fill the page, with the scale given. */
+    private static final Map<View, Float> filled = new WeakHashMap<>();
+    private static int[] reelLiftIds = new int[0];
+    /** Reel parts moved up, with the shift given to each (Instagram may move them too). */
+    private static final Map<View, Float> lifted = new WeakHashMap<>();
+
+    /**
+     * With the floating bar on Reels the reel runs behind it, but Instagram still puts the caption,
+     * author row and buttons at the very bottom of the reel. Move those up so they sit above the
+     * bar, the way the other tabs leave room for it. Put back when the bar isn't floating there.
+     */
+    private static void liftReels(View bar) {
+        try {
+            boolean floating = FeatureFlags.glassTabBar && bar.isShown() && bar.getHeight() > 0
+                    && bar.getBackground() instanceof InsetDrawable;
+            View pager = reelPagerId == 0 ? null : bar.getRootView().findViewById(reelPagerId);
+            Set<View> seen = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            if (floating && pager instanceof ViewGroup vp && vp.isShown() && vp.getChildCount() > 0
+                    && vp.getChildAt(0) instanceof ViewGroup list) {
+                int[] at = new int[2];
+                bar.getLocationInWindow(at);
+                int barTop = at[1] - Math.round(bar.getTranslationY());
+                // Every reel fills the pager: the part of it behind the bar, whatever the swipe.
+                vp.getLocationInWindow(at);
+                int gap = at[1] + vp.getHeight() - barTop;
+                if (gap <= 0 || gap > bar.getHeight() * 2) gap = 0; // the reel ends above the bar
+                for (int i = 0; i < list.getChildCount(); i++) {
+                    View item = list.getChildAt(i);
+                    if (gap > 0) fill(item, seen);
+                    for (int id : reelLiftIds) {
+                        if (id == 0) continue;
+                        View v = item.findViewById(id);
+                        if (v == null) continue;
+                        seen.add(v);
+                        lift(v, -gap);
+                    }
+                }
+            }
+            for (View v : new ArrayList<>(lifted.keySet())) if (v != null && !seen.contains(v)) lift(v, 0);
+            for (View v : new ArrayList<>(filled.keySet())) if (v != null && !seen.contains(v)) scale(v, 1f);
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "⚠️ reels lift: " + t);
+        }
+    }
+
+    /**
+     * A tall phone gives the page more room than a 9:16 reel, so Instagram letterboxes it and the
+     * bar sits on black again. Like Instagram's own floating Reels, zoom such a reel just enough
+     * to fill the page. Square or wide videos keep their black bands.
+     */
+    private static void fill(View item, Set<View> seen) {
+        if (reelVideoId == 0 || reelVideoBoxId == 0) return;
+        View layout = item.findViewById(reelVideoId);
+        View box = layout == null ? null : layout.findViewById(reelVideoBoxId);
+        if (box == null || box.getHeight() <= 0 || layout.getHeight() <= 0) return;
+        if (box.getWidth() < layout.getWidth() - 2) return; // bands at the sides: leave it
+        float s = layout.getHeight() / (float) box.getHeight();
+        if (s <= 1.01f || s > 1.35f) return;
+        // The video sits in the middle of the page, so zooming the page around its centre fills it.
+        int mid = box.getTop() + box.getHeight() / 2;
+        if (Math.abs(mid - layout.getHeight() / 2) > 4) return;
+        seen.add(layout);
+        scale(layout, s);
+    }
+
+    private static void scale(View v, float to) {
+        Float ours = filled.get(v);
+        if (ours != null && ours == to) return;
+        v.setScaleX(to);
+        v.setScaleY(to);
+        if (to == 1f) filled.remove(v); else filled.put(v, to);
+    }
+
+    private static void lift(View v, float to) {
+        Float ours = lifted.get(v);
+        float base = v.getTranslationY() - (ours != null ? ours : 0f);
+        if (ours != null && ours == to) return;
+        v.setTranslationY(base + to);
+        if (to == 0f) lifted.remove(v); else lifted.put(v, to);
     }
 
     private static void refresh(View bar) {
