@@ -599,4 +599,12 @@ Restez sur cet écran jusqu\'à la fin.</string>
     <string name="mc_menu_people_fewer">Voir moins</string>
     <string name="an_head_followers">abonnés</string>
     <string name="an_head_following">abonnements</string>
+    <string name="an_log_today">Aujourd\'hui</string>
+    <string name="an_log_quick_today">Vérifications rapides aujourd\'hui</string>
+    <string name="an_log_per_day">%d par jour</string>
+    <string name="an_log_used">%1$d sur %2$d</string>
+    <string name="an_log_ready">Prête</string>
+    <string name="an_log_skipped">ignorée</string>
+    <string name="an_log_skipped_one">%s · limite quotidienne atteinte</string>
+    <string name="an_log_skipped_n">%1$s · limite quotidienne atteinte, %2$d essais</string>
 </resources>

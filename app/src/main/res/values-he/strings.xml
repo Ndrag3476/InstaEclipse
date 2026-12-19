@@ -595,4 +595,12 @@
     <string name="mc_menu_people_fewer">הצג פחות</string>
     <string name="an_head_followers">עוקבים</string>
     <string name="an_head_following">נעקבים</string>
+    <string name="an_log_today">היום</string>
+    <string name="an_log_quick_today">בדיקות מהירות היום</string>
+    <string name="an_log_per_day">%d ביום</string>
+    <string name="an_log_used">%1$d מתוך %2$d</string>
+    <string name="an_log_ready">מוכן</string>
+    <string name="an_log_skipped">דולג</string>
+    <string name="an_log_skipped_one">%s · הגעת למגבלה היומית</string>
+    <string name="an_log_skipped_n">%1$s · הגעת למגבלה היומית, %2$d ניסיונות</string>
 </resources>

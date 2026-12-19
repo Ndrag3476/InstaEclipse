@@ -576,4 +576,12 @@
     <string name="mc_menu_people_fewer">Ver menos</string>
     <string name="an_head_followers">seguidores</string>
     <string name="an_head_following">seguidos</string>
+    <string name="an_log_today">Hoy</string>
+    <string name="an_log_quick_today">Comprobaciones rápidas hoy</string>
+    <string name="an_log_per_day">%d al día</string>
+    <string name="an_log_used">%1$d de %2$d</string>
+    <string name="an_log_ready">Listo</string>
+    <string name="an_log_skipped">omitida</string>
+    <string name="an_log_skipped_one">%s · límite diario alcanzado</string>
+    <string name="an_log_skipped_n">%1$s · límite diario alcanzado, %2$d intentos</string>
 </resources>

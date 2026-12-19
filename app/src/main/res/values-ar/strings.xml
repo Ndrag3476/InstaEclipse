@@ -570,4 +570,12 @@
     <string name="mc_menu_people_fewer">عرض أقل</string>
     <string name="an_head_followers">متابِعون</string>
     <string name="an_head_following">يتابع</string>
+    <string name="an_log_today">اليوم</string>
+    <string name="an_log_quick_today">الفحوص السريعة اليوم</string>
+    <string name="an_log_per_day">%d في اليوم</string>
+    <string name="an_log_used">%1$d من %2$d</string>
+    <string name="an_log_ready">جاهز</string>
+    <string name="an_log_skipped">تم التخطي</string>
+    <string name="an_log_skipped_one">%s · تم بلوغ الحد اليومي</string>
+    <string name="an_log_skipped_n">%1$s · تم بلوغ الحد اليومي، %2$d محاولات</string>
 </resources>

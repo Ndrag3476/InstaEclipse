@@ -613,4 +613,12 @@ Pozostań na tym ekranie do zakończenia.</string>
     <string name="mc_menu_people_fewer">Pokaż mniej</string>
     <string name="an_head_followers">obserwujących</string>
     <string name="an_head_following">obserwowanych</string>
+    <string name="an_log_today">Dzisiaj</string>
+    <string name="an_log_quick_today">Szybkie sprawdzenia dzisiaj</string>
+    <string name="an_log_per_day">%d dziennie</string>
+    <string name="an_log_used">%1$d z %2$d</string>
+    <string name="an_log_ready">Gotowe</string>
+    <string name="an_log_skipped">pominięto</string>
+    <string name="an_log_skipped_one">%s · osiągnięto dzienny limit</string>
+    <string name="an_log_skipped_n">%1$s · osiągnięto dzienny limit, prób: %2$d</string>
 </resources>

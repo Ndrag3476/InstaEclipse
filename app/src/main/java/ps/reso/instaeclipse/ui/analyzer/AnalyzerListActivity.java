@@ -22,8 +22,10 @@ import android.widget.LinearLayout;
 
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.analyzer.AnalyzerLogic;
+import ps.reso.instaeclipse.analyzer.AnalyzerSettings;
 import ps.reso.instaeclipse.analyzer.AnalyzerStore;
 import ps.reso.instaeclipse.ui.kit.Row;
+import ps.reso.instaeclipse.ui.kit.StatTiles;
 import ps.reso.instaeclipse.ui.kit.RowGroup;
 import ps.reso.instaeclipse.ui.kit.SubScreenActivity;
 import ps.reso.instaeclipse.ui.kit.Ui;
@@ -42,6 +44,8 @@ public final class AnalyzerListActivity extends SubScreenActivity {
     private List<AnalyzerLogic.Event> events;
     private List<AnalyzerLogic.Person> people;
     private List<AnalyzerStore.LogEntry> log;
+    private long lastFull;
+    private int quickToday;
     private java.util.Map<String, String> keep;
     private java.util.Map<String, String> pictures;
     private ActivityResultLauncher<String> export;
@@ -61,6 +65,8 @@ public final class AnalyzerListActivity extends SubScreenActivity {
             java.util.Map<String, String> kp = store.keep(account);
             java.util.Map<String, String> pics = store.picturesByName();
             List<AnalyzerStore.LogEntry> lg = LOG.equals(kind) ? store.log(account) : null;
+            long lf = LOG.equals(kind) ? store.lastFullUpdate(account) : 0;
+            int qt = LOG.equals(kind) ? store.quickChecks(account, AnalyzerActivity.startOfToday()) : 0;
             if (KEEP.equals(kind)) {
                 pp = new ArrayList<>();
                 for (java.util.Map.Entry<String, String> e : kp.entrySet()) pp.add(new AnalyzerLogic.Person(e.getKey(), e.getValue(), null, null));
@@ -79,7 +85,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
             }
             List<AnalyzerLogic.Event> e2 = ev;
             List<AnalyzerLogic.Person> p2 = pp;
-            main.post(() -> { if (!isFinishing()) { events = e2; people = p2; log = lg; keep = kp; pictures = pics; rebuild(); } });
+            main.post(() -> { if (!isFinishing()) { events = e2; people = p2; log = lg; lastFull = lf; quickToday = qt; keep = kp; pictures = pics; rebuild(); } });
         });
     }
 
@@ -160,23 +166,50 @@ public final class AnalyzerListActivity extends SubScreenActivity {
 
     private void buildLog(LinearLayout screen) {
         if (log == null) return;
-        RowGroup g = Ui.section(screen, null);
-        if (log.isEmpty()) { Ui.note(g, getString(R.string.an_set_log_none)); return; }
-        for (AnalyzerStore.LogEntry e : log) {
+        // today: what is left, so a skipped update explains itself
+        long now = System.currentTimeMillis();
+        boolean fullReady = AnalyzerSettings.fullAvailable(lastFull, now);
+        StatTiles today = new StatTiles(this);
+        today.add(R.drawable.ic_ui_sparkle, getString(R.string.an_log_quick_today), getString(R.string.an_log_per_day, AnalyzerSettings.QUICK_PER_DAY),
+                getString(R.string.an_log_used, quickToday, AnalyzerSettings.QUICK_PER_DAY), quickToday >= AnalyzerSettings.QUICK_PER_DAY, null);
+        today.add(R.drawable.ic_ui_refresh, getString(R.string.an_log_full), getString(R.string.an_log_per_day, 1),
+                fullReady ? getString(R.string.an_log_ready) : String.valueOf(android.text.format.DateUtils.getRelativeTimeSpanString(
+                        lastFull + AnalyzerSettings.FULL_EVERY_MS, now, android.text.format.DateUtils.MINUTE_IN_MILLIS)),
+                !fullReady, null);
+        screen.addView(today, Ui.matchWrap());
+        if (log.isEmpty()) { Ui.note(Ui.section(screen, null), getString(R.string.an_set_log_none)); return; }
+
+        // newest first, one group per day; tries stopped by the daily limit in a row become one line
+        RowGroup g = null;
+        String day = null;
+        for (int i = 0; i < log.size(); i++) {
+            AnalyzerStore.LogEntry e = log.get(i);
+            String d = android.text.format.DateUtils.formatDateTime(this, e.ts, android.text.format.DateUtils.FORMAT_SHOW_DATE
+                    | android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY | android.text.format.DateUtils.FORMAT_ABBREV_ALL);
+            if (android.text.format.DateUtils.isToday(e.ts)) d = getString(R.string.an_log_today);
+            if (g == null || !d.equals(day)) { g = Ui.section(screen, d); day = d; }
             int what = "full".equals(e.kind) ? R.string.an_log_full : "quick".equals(e.kind) ? R.string.an_log_quick : R.string.an_full_update;
+            String time = android.text.format.DateUtils.formatDateTime(this, e.ts, android.text.format.DateUtils.FORMAT_SHOW_TIME);
+            if ("limit".equals(e.result)) {
+                int n = 1;
+                while (i + n < log.size() && "limit".equals(log.get(i + n).result) && java.util.Objects.equals(log.get(i + n).kind, e.kind)
+                        && android.text.format.DateUtils.formatDateTime(this, log.get(i + n).ts, android.text.format.DateUtils.FORMAT_SHOW_DATE)
+                        .equals(android.text.format.DateUtils.formatDateTime(this, e.ts, android.text.format.DateUtils.FORMAT_SHOW_DATE))) n++;
+                i += n - 1;
+                g.addView(new Row(this).icon(R.drawable.ic_ui_timer).title(getString(what) + " · " + getString(R.string.an_log_skipped))
+                        .support(n > 1 ? getString(R.string.an_log_skipped_n, time, n) : getString(R.string.an_log_skipped_one, time)), Ui.matchWrap());
+                continue;
+            }
             int result;
             switch (e.result) {
                 case "complete": result = R.string.an_log_complete; break;
                 case "partial": result = R.string.an_log_partial; break;
                 case "stopped": result = R.string.an_log_stopped; break;
-                case "limit": result = R.string.an_log_limit; break;
                 default: result = R.string.an_log_failed;
             }
-            String when = android.text.format.DateUtils.formatDateTime(this, e.ts, android.text.format.DateUtils.FORMAT_SHOW_DATE
-                    | android.text.format.DateUtils.FORMAT_SHOW_TIME | android.text.format.DateUtils.FORMAT_ABBREV_ALL);
             int icon = "complete".equals(e.result) ? R.drawable.m3_check : "stopped".equals(e.result) ? R.drawable.m3_warn : R.drawable.ic_ui_info;
             g.addView(new Row(this).icon(icon).title(getString(what) + " · " + getString(result))
-                    .support(getString(R.string.an_log_detail, when, e.people, e.pages)), Ui.matchWrap());
+                    .support(getString(R.string.an_log_detail, time, e.people, e.pages)), Ui.matchWrap());
         }
     }
 

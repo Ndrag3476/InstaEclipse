@@ -575,4 +575,12 @@ Bleibe auf diesem Bildschirm, bis es fertig ist.</string>
     <string name="mc_menu_people_fewer">Weniger anzeigen</string>
     <string name="an_head_followers">Follower</string>
     <string name="an_head_following">folge ich</string>
+    <string name="an_log_today">Heute</string>
+    <string name="an_log_quick_today">Schnellprüfungen heute</string>
+    <string name="an_log_per_day">%d pro Tag</string>
+    <string name="an_log_used">%1$d von %2$d</string>
+    <string name="an_log_ready">Bereit</string>
+    <string name="an_log_skipped">übersprungen</string>
+    <string name="an_log_skipped_one">%s · Tageslimit erreicht</string>
+    <string name="an_log_skipped_n">%1$s · Tageslimit erreicht, %2$d Versuche</string>
 </resources>

@@ -573,4 +573,12 @@ Stanna på den här skärmen tills det är klart.</string>
     <string name="mc_menu_people_fewer">Visa färre</string>
     <string name="an_head_followers">följare</string>
     <string name="an_head_following">följer</string>
+    <string name="an_log_today">Idag</string>
+    <string name="an_log_quick_today">Snabbkontroller idag</string>
+    <string name="an_log_per_day">%d per dag</string>
+    <string name="an_log_used">%1$d av %2$d</string>
+    <string name="an_log_ready">Klar</string>
+    <string name="an_log_skipped">hoppades över</string>
+    <string name="an_log_skipped_one">%s · dagsgränsen nådd</string>
+    <string name="an_log_skipped_n">%1$s · dagsgränsen nådd, %2$d försök</string>
 </resources>

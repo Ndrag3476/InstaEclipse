@@ -572,4 +572,12 @@
     <string name="mc_menu_people_fewer">收合</string>
     <string name="an_head_followers">粉絲</string>
     <string name="an_head_following">追蹤中</string>
+    <string name="an_log_today">今天</string>
+    <string name="an_log_quick_today">今天的快速檢查</string>
+    <string name="an_log_per_day">每天 %d 次</string>
+    <string name="an_log_used">%1$d / %2$d</string>
+    <string name="an_log_ready">可以執行</string>
+    <string name="an_log_skipped">已略過</string>
+    <string name="an_log_skipped_one">%s · 已達每日上限</string>
+    <string name="an_log_skipped_n">%1$s · 已達每日上限，嘗試 %2$d 次</string>
 </resources>

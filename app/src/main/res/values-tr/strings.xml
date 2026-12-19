@@ -611,4 +611,12 @@
     <string name="mc_menu_people_fewer">Daha az göster</string>
     <string name="an_head_followers">takipçi</string>
     <string name="an_head_following">takip</string>
+    <string name="an_log_today">Bugün</string>
+    <string name="an_log_quick_today">Bugünkü hızlı kontroller</string>
+    <string name="an_log_per_day">günde %d</string>
+    <string name="an_log_used">%1$d / %2$d</string>
+    <string name="an_log_ready">Hazır</string>
+    <string name="an_log_skipped">atlandı</string>
+    <string name="an_log_skipped_one">%s · günlük sınıra ulaşıldı</string>
+    <string name="an_log_skipped_n">%1$s · günlük sınıra ulaşıldı, %2$d deneme</string>
 </resources>

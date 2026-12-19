@@ -19,7 +19,7 @@ import ps.reso.instaeclipse.ui.glass.Appearance;
 
 /**
  * Numbers shown as tiles, two to a line: an icon in a tinted circle, the number large, what it
- * counts and a short note under it. A tile opens what it counts.
+ * counts and a short note under it. A tile opens what it counts (when it is given something to open).
  */
 public final class StatTiles extends LinearLayout {
 
@@ -37,7 +37,7 @@ public final class StatTiles extends LinearLayout {
      * Adds a tile. {@code warn}: a count of something lost, drawn in the theme's third colour.
      */
     public StatTiles add(@DrawableRes int icon, @NonNull CharSequence title, @NonNull CharSequence note,
-                         @NonNull CharSequence number, boolean warn, @NonNull Runnable open) {
+                         @NonNull CharSequence number, boolean warn, @androidx.annotation.Nullable Runnable open) {
         Context ctx = getContext();
         if (inLine == 2) { line = newLine(); inLine = 0; }
         LinearLayout tile = new LinearLayout(ctx);
@@ -67,11 +67,13 @@ public final class StatTiles extends LinearLayout {
         int bs = Ui.dp(ctx, 36);
         top.addView(badge, new LayoutParams(bs, bs));
         top.addView(new android.view.View(ctx), new LayoutParams(0, 1, 1f));
-        ImageView go = new ImageView(ctx);
-        go.setImageResource(R.drawable.m3_go);
-        go.setImageTintList(ColorStateList.valueOf(Appearance.color(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant)));
-        int gs = Ui.dp(ctx, 18);
-        top.addView(go, new LayoutParams(gs, gs));
+        if (open != null) {
+            ImageView go = new ImageView(ctx);
+            go.setImageResource(R.drawable.m3_go);
+            go.setImageTintList(ColorStateList.valueOf(Appearance.color(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant)));
+            int gs = Ui.dp(ctx, 18);
+            top.addView(go, new LayoutParams(gs, gs));
+        }
         tile.addView(top, Ui.matchWrap());
         TextView num = Ui.text(ctx, com.google.android.material.R.style.TextAppearance_Material3_HeadlineMedium, number);
         num.setSingleLine(true);
@@ -89,7 +91,7 @@ public final class StatTiles extends LinearLayout {
         tile.addView(n, Ui.matchWrap());
 
         tile.setContentDescription(title + ": " + number + ". " + note);
-        tile.setOnClickListener(v -> open.run());
+        if (open != null) tile.setOnClickListener(v -> open.run());
         LayoutParams lp = new LayoutParams(0, LayoutParams.MATCH_PARENT, 1f);
         if (inLine == 1) lp.setMarginStart(Ui.dp(ctx, GAP_DP));
         line.addView(tile, lp);

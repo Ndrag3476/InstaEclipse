@@ -596,4 +596,12 @@ Tetap di layar ini sampai selesai.</string>
     <string name="mc_menu_people_fewer">Tampilkan lebih sedikit</string>
     <string name="an_head_followers">pengikut</string>
     <string name="an_head_following">mengikuti</string>
+    <string name="an_log_today">Hari ini</string>
+    <string name="an_log_quick_today">Cek cepat hari ini</string>
+    <string name="an_log_per_day">%d per hari</string>
+    <string name="an_log_used">%1$d dari %2$d</string>
+    <string name="an_log_ready">Siap</string>
+    <string name="an_log_skipped">dilewati</string>
+    <string name="an_log_skipped_one">%s · batas harian tercapai</string>
+    <string name="an_log_skipped_n">%1$s · batas harian tercapai, %2$d percobaan</string>
 </resources>

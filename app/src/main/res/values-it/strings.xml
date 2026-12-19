@@ -507,4 +507,12 @@ Resta su questa schermata fino al termine.</string>
     <string name="mc_menu_people_fewer">Mostra meno</string>
     <string name="an_head_followers">follower</string>
     <string name="an_head_following">seguiti</string>
+    <string name="an_log_today">Oggi</string>
+    <string name="an_log_quick_today">Controlli rapidi oggi</string>
+    <string name="an_log_per_day">%d al giorno</string>
+    <string name="an_log_used">%1$d su %2$d</string>
+    <string name="an_log_ready">Pronto</string>
+    <string name="an_log_skipped">saltato</string>
+    <string name="an_log_skipped_one">%s · limite giornaliero raggiunto</string>
+    <string name="an_log_skipped_n">%1$s · limite giornaliero raggiunto, %2$d tentativi</string>
 </resources>

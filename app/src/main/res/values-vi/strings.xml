@@ -348,4 +348,12 @@
     <string name="mc_menu_people_fewer">Ẩn bớt</string>
     <string name="an_head_followers">người theo dõi</string>
     <string name="an_head_following">đang theo dõi</string>
+    <string name="an_log_today">Hôm nay</string>
+    <string name="an_log_quick_today">Kiểm tra nhanh hôm nay</string>
+    <string name="an_log_per_day">%d lần mỗi ngày</string>
+    <string name="an_log_used">%1$d / %2$d</string>
+    <string name="an_log_ready">Sẵn sàng</string>
+    <string name="an_log_skipped">đã bỏ qua</string>
+    <string name="an_log_skipped_one">%s · đã đạt giới hạn ngày</string>
+    <string name="an_log_skipped_n">%1$s · đã đạt giới hạn ngày, %2$d lần thử</string>
 </resources>

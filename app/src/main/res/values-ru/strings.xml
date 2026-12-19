@@ -573,4 +573,12 @@
     <string name="mc_menu_people_fewer">Свернуть</string>
     <string name="an_head_followers">подписчики</string>
     <string name="an_head_following">подписки</string>
+    <string name="an_log_today">Сегодня</string>
+    <string name="an_log_quick_today">Быстрые проверки сегодня</string>
+    <string name="an_log_per_day">%d в день</string>
+    <string name="an_log_used">%1$d из %2$d</string>
+    <string name="an_log_ready">Готово</string>
+    <string name="an_log_skipped">пропущено</string>
+    <string name="an_log_skipped_one">%s · дневной лимит исчерпан</string>
+    <string name="an_log_skipped_n">%1$s · дневной лимит исчерпан, попыток: %2$d</string>
 </resources>
