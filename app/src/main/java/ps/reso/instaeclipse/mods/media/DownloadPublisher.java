@@ -69,8 +69,6 @@ public final class DownloadPublisher {
         values.put(MediaStore.MediaColumns.RELATIVE_PATH,
                 mediaStorePath(customPath, Environment.getExternalStorageDirectory().getAbsolutePath(),
                         DownloadFiles.segment(owner, 64), usernameFolder) + typeSuffix(ctx, filename));
-        long posted = postDate(ctx, filename);
-        if (posted > 0) values.put(MediaStore.MediaColumns.DATE_TAKEN, posted);
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri uri = ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
         if (uri == null) throw new IOException("Cannot create gallery item");
@@ -81,11 +79,20 @@ public final class DownloadPublisher {
                 DownloadFiles.copy(source, out, cancellation);
             }
             DownloadFiles.check(cancellation);
+            long posted = postDate(ctx, filename);
+            stampPostDate(ctx, uri, posted); // the file's date, read by the scan on publish
             values.clear();
             values.put(MediaStore.MediaColumns.IS_PENDING, 0);
             if (ctx.getContentResolver().update(uri, values, null, null) != 1)
                 throw new IOException("Cannot publish gallery item");
             published = true;
+            if (posted > 0) {
+                try { // galleries sort by "date taken" first; the publish scan leaves it empty
+                    values.clear();
+                    values.put(MediaStore.MediaColumns.DATE_TAKEN, posted);
+                    ctx.getContentResolver().update(uri, values, null, null);
+                } catch (RuntimeException ignored) { }
+            }
             String shown = filename; // Android may have added " (1)" to a name that exists
             try (android.database.Cursor c = ctx.getContentResolver().query(uri,
                     new String[]{MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
