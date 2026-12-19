@@ -299,20 +299,70 @@ public class IgThemeHook {
         }
     }
 
+    /** The theme settings Instagram's screens were built with; null until its first screen. */
+    private static volatile String appliedTheme;
+    /** A theme change waits for Instagram to come back to the front. */
+    private static volatile boolean restartPending;
+
+    private static String themeSettings() {
+        return FeatureFlags.customThemeEnabled + "|" + FeatureFlags.themePresetId + "|"
+                + FeatureFlags.themeLightPresetId + "|" + FeatureFlags.themePaletteJson + "|"
+                + FeatureFlags.themeDynamicAccent + "|" + FeatureFlags.themeOledSurfaces + "|"
+                + FeatureFlags.themeAccentOnly + "|" + FeatureFlags.themeAccentColor;
+    }
+
+    /** Called on every resume of Instagram's main screen (UIHookManager). */
+    public static void onResume(Activity activity) {
+        if (appliedTheme == null) appliedTheme = themeSettings();
+        if (restartPending) {
+            restartPending = false;
+            restartFor(activity);
+        }
+    }
+
     /**
-     * Called after a settings sync so a theme change is visible immediately, rather than
-     * waiting for the user to navigate away and back (which is the only other time the
-     * Activity onResume/onCreate hooks would naturally re-run).
+     * Called after a theme change (from the menu, or synced from the app) so it shows right away.
+     * Screens that are already built keep their colors, so Instagram has to build them again.
+     * Recreating the screen is not enough: Instagram 459 brings Home and Search back empty after
+     * an Activity.recreate(). It is restarted instead, once, and only when a theme setting really
+     * changed (every synced setting lands here). With the InstaEclipse menu open, that waits for
+     * the menu to close; with Instagram in the background, for it to come back.
      */
     public static void refreshCurrentActivity() {
+        String now = themeSettings();
+        if (appliedTheme == null || now.equals(appliedTheme)) return;
         Activity activity = UIHookManager.getCurrentActivity();
+        // Without the hooks (theme was off at startup) the restart installs them.
+        if (activity == null || activity.isFinishing() || !inFront()) {
+            restartPending = true;
+            return;
+        }
+        if (ps.reso.instaeclipse.utils.dialog.DialogUtils.isMenuOpen()) {
+            ps.reso.instaeclipse.utils.dialog.DialogUtils.afterMenuClosed(() -> restartFor(activity));
+            return;
+        }
+        restartFor(activity);
+    }
+
+    /** Instagram is on screen (not paused behind the InstaEclipse app). */
+    private static boolean inFront() {
+        try {
+            android.app.ActivityManager.RunningAppProcessInfo info = new android.app.ActivityManager.RunningAppProcessInfo();
+            android.app.ActivityManager.getMyMemoryState(info);
+            return info.importance == android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
+        } catch (Throwable t) {
+            return true;
+        }
+    }
+
+    private static void restartFor(Activity activity) {
         if (activity == null || activity.isFinishing()) return;
-        IgThemeEngine.ensureInitialized(activity);
-        // Without the hooks (theme was off at startup) a recreate shows nothing new.
-        if ((!FeatureFlags.customThemeEnabled && !FeatureFlags.themeAccentOnly) || !installed) return;
-        IgColorRemapEngine.ensureBuilt(activity);
-        applyWindowColors(activity);
-        activity.getWindow().getDecorView().post(activity::recreate);
+        String now = themeSettings();
+        if (now.equals(appliedTheme)) return;
+        appliedTheme = now;
+        ModuleLog.line("(InstaEclipse | Theme): theme changed, restarting Instagram to apply it");
+        activity.getWindow().getDecorView().post(() ->
+                ps.reso.instaeclipse.utils.core.RestartActivity.restartHost(activity));
     }
 
     static void applyWindowColors(Activity activity) {

@@ -225,6 +225,7 @@ public class UIHookManager {
                         currentActivity = activity;
                         activity.runOnUiThread(() -> {
                             try {
+                                ps.reso.instaeclipse.mods.ui.theme.IgThemeHook.onResume(activity);
                                 setupHooks(activity);
                             } catch (Exception e) {
                                 ModuleLog.line("(InstaEclipse) UI Error: " + e);

@@ -4814,9 +4814,32 @@ public class DialogUtils {
      *  dialog (and the Instagram Activity it holds) is not kept alive by these fields. A page that
      *  is merely swapped for another is dismissed after currentDialog already points at the new
      *  one, so it does not match here and the section stack stays intact. */
+    private static final java.util.List<Runnable> AFTER_MENU = new java.util.ArrayList<>();
+
+    /** True while any page of the InstaEclipse menu is showing. */
+    public static boolean isMenuOpen() {
+        AlertDialog d = currentDialog;
+        return d != null && d.isShowing();
+    }
+
+    /** Runs once the whole menu has been closed (main thread). */
+    public static void afterMenuClosed(Runnable r) {
+        if (!isMenuOpen()) { r.run(); return; }
+        synchronized (AFTER_MENU) { AFTER_MENU.add(r); }
+    }
+
+    private static void runAfterMenu() {
+        java.util.List<Runnable> todo;
+        synchronized (AFTER_MENU) { todo = new java.util.ArrayList<>(AFTER_MENU); AFTER_MENU.clear(); }
+        for (Runnable r : todo) {
+            try { r.run(); } catch (Throwable t) { ModuleLog.line("(InstaEclipse) after menu: " + t); }
+        }
+    }
+
     private static void attachMenuDismissCleanup(AlertDialog dialog) {
         dialog.setOnDismissListener(d -> {
-            if (currentDialog != d) return;
+            if (currentDialog != d && currentDialog != null) return;
+            if (currentDialog == null) { runAfterMenu(); return; }
             currentDialog = null;
             currentSectionTitle = null;
             currentMenu = null;
@@ -4828,6 +4851,7 @@ public class DialogUtils {
             pendingHighlightSection = null;
             if (pendingSearchRun != null) { SEARCH_HANDLER.removeCallbacks(pendingSearchRun); pendingSearchRun = null; }
             clearSectionStack();
+            runAfterMenu();
         });
     }
 
