@@ -314,7 +314,10 @@ public final class GlassTabBarHook {
         private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
 
+        private final java.lang.ref.WeakReference<View> host;
+
         GlassDrawable(View host, int color, float density) {
+            this.host = new java.lang.ref.WeakReference<>(host);
             this.color = color;
             this.density = density;
             edge.setStyle(Paint.Style.STROKE);
@@ -335,7 +338,7 @@ public final class GlassTabBarHook {
                 boolean dark = luminance(opaqueColor) < 0.5f;
                 float side = density * 10f;          // inset so it floats like a pill, reel at the edges
                 float radius = density * 26f;
-                r.set(b.left + side, b.top, b.right - side, b.bottom);
+                r.set(b.left + side, b.top, b.right - side, contentBottom(b));
                 // See-through tint: the reel shows through, icons stay legible over it.
                 int a = Math.round(255 * 0.42f);
                 fill.setColor((opaqueColor & 0x00FFFFFF) | (a << 24));
@@ -346,6 +349,23 @@ public final class GlassTabBarHook {
                 r.inset(inset, inset);
                 canvas.drawRoundRect(r, radius - inset, radius - inset, edge);
             } catch (Throwable ignored) {}
+        }
+
+        /**
+         * Where the tabs end. On Android 15+ and with edge to edge the bar reaches down behind the
+         * navigation buttons (that room is padding, or simply below the tabs); the pill stops at
+         * the tabs instead of stretching over it.
+         */
+        private float contentBottom(Rect b) {
+            View v = host.get();
+            if (!(v instanceof ViewGroup g) || g.getChildCount() == 0) return b.bottom;
+            int end = 0;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if (c.getVisibility() == View.VISIBLE && c.getHeight() > 0) end = Math.max(end, c.getBottom());
+            }
+            end = Math.min(end, g.getHeight() - g.getPaddingBottom());
+            return end > b.top ? b.top + end : b.bottom;
         }
 
         private static float luminance(int c) {
