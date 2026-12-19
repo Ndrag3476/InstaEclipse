@@ -13,6 +13,7 @@ import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -36,11 +37,12 @@ import java.util.concurrent.Executors;
 
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.analyzer.AnalyzerLogic;
+import ps.reso.instaeclipse.analyzer.AnalyzerSettings;
 import ps.reso.instaeclipse.analyzer.AnalyzerStore;
 import ps.reso.instaeclipse.ui.glass.Appearance;
-import ps.reso.instaeclipse.ui.glass.GlassDialogs;
 import ps.reso.instaeclipse.ui.kit.Row;
 import ps.reso.instaeclipse.ui.kit.RowGroup;
+import ps.reso.instaeclipse.ui.kit.ScreenHeader;
 import ps.reso.instaeclipse.ui.kit.SubScreenActivity;
 import ps.reso.instaeclipse.ui.kit.Ui;
 import ps.reso.instaeclipse.utils.core.CommonUtils;
@@ -67,11 +69,19 @@ public final class AnalyzerActivity extends SubScreenActivity {
         AnalyzerLogic.ListState followers, following;
         List<AnalyzerLogic.Event> events;
         List<long[]> counts;
+        java.util.Set<String> keep;
+        long lastFull;
+        int quickToday;
     }
 
     @Override
     protected void onCreate(@Nullable Bundle state) {
         export = registerForActivityResult(new ActivityResultContracts.CreateDocument("text/csv"), this::writeCsv);
+        unlock = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> {
+            asking = false;
+            if (r.getResultCode() == RESULT_OK) { AnalyzerLock.unlocked(); load(); }
+            else finish();
+        });
         String from = getIntent().getStringExtra(EXTRA_ACCOUNT);
         if (from != null && from.matches("\\d{1,32}")) account = from;
         if (state != null) {
@@ -81,10 +91,41 @@ public final class AnalyzerActivity extends SubScreenActivity {
         super.onCreate(state);
     }
 
+    private ActivityResultLauncher<Intent> unlock;
+    private boolean asking;
+
     @Override
     protected void onResume() {
         super.onResume();
+        AnalyzerReminder.schedule(this);
+        if (AnalyzerLock.needed(this)) {
+            snap = null;
+            rebuild();
+            if (!asking) {
+                Intent ask = AnalyzerLock.ask(this);
+                if (ask == null) { AnalyzerLock.unlocked(); load(); return; }
+                asking = true;
+                unlock.launch(ask);
+            }
+            return;
+        }
+        AnalyzerLock.seen();
         load();
+    }
+
+    @Override
+    protected void onPause() {
+        AnalyzerLock.seen();
+        super.onPause();
+    }
+
+    @Override
+    protected void headerActions(@NonNull LinearLayout line) {
+        line.addView(ScreenHeader.iconButton(this, R.drawable.m3_log, R.string.an_set_log, () -> openList(AnalyzerListActivity.LOG)),
+                new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
+        line.addView(ScreenHeader.iconButton(this, R.drawable.m3_sliders, R.string.an_settings, () ->
+                        startActivity(new Intent(this, AnalyzerSettingsActivity.class).putExtra(EXTRA_ACCOUNT, account))),
+                new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
     }
 
     @Override
@@ -108,6 +149,9 @@ public final class AnalyzerActivity extends SubScreenActivity {
                 s.following = store.state(a, AnalyzerLogic.FOLLOWING);
                 s.events = store.events(a);
                 s.counts = store.counts(a);
+                s.keep = store.keep(a).keySet();
+                s.lastFull = store.lastFullUpdate(a);
+                s.quickToday = store.quickChecks(a, startOfToday());
             }
             String chosen = a;
             main.post(() -> {
@@ -121,49 +165,81 @@ public final class AnalyzerActivity extends SubScreenActivity {
 
     @Override
     protected void build(@NonNull LinearLayout screen, @Nullable Bundle state) {
-        if (snap == null) return;
+        if (snap == null) {
+            if (AnalyzerSettings.on(this, AnalyzerSettings.PROTECT) && !asking) {
+                RowGroup g = Ui.section(screen, null);
+                g.addView(new Row(this).icon(R.drawable.m3_lock).title(R.string.an_locked)
+                        .opens(() -> { asking = true; Intent i = AnalyzerLock.ask(this); if (i != null) unlock.launch(i); }), Ui.matchWrap());
+            }
+            return;
+        }
         boolean on = CommonUtils.companionCache(this).getBoolean("ownAnalyzer", false);
         if (account == null) {
             RowGroup g = Ui.section(screen, null);
             g.addView(new Row(this).icon(R.drawable.ic_ui_chart_analyzer).title(R.string.an_no_data_title)
                     .support(on ? R.string.an_no_data : R.string.an_off), Ui.matchWrap());
+            if (!on) turnOn(g);
+            else g.addView(new Row(this).icon(R.drawable.ic_ui_sparkle).title(R.string.an_quick_check)
+                    .support(R.string.an_update_how).opens(() -> update(null, OwnUpdateKinds.QUICK)), Ui.matchWrap());
             Ui.note(g, getString(R.string.an_note));
             return;
         }
         if (!on) {
             RowGroup g = Ui.section(screen, null);
             g.addView(new Row(this).icon(R.drawable.ic_ui_info).title(R.string.an_off), Ui.matchWrap());
+            turnOn(g);
         }
         if (snap.accounts.size() > 1) screen.addView(accountChips(), Ui.matchWrap());
 
         NumberFormat nf = NumberFormat.getIntegerInstance();
         String[] who = snap.accounts.get(account);
-        String name = who != null && who[0] != null ? "@" + who[0] : getString(R.string.an_account, account);
+        String username = who != null ? who[0] : null;
+        String name = username != null ? "@" + username : getString(R.string.an_account, account);
         RowGroup head = Ui.section(screen, null);
-        Row top = new Row(this).icon(R.drawable.m3_user).title(name);
+        Row top = new Row(this).title(name);
+        if (who != null && who[1] != null) top.picture(who[1]); else top.icon(R.drawable.m3_user);
         if (!snap.counts.isEmpty()) {
             long[] last = snap.counts.get(snap.counts.size() - 1);
             top.support(getString(R.string.an_counts, nf.format(last[1]), nf.format(last[2])) + "\n"
                     + getString(R.string.an_counts_from, ago(last[0])));
         } else top.support(R.string.an_no_data);
+        if (username != null) top.tap(() -> openProfile(this, username));
         head.addView(top, Ui.matchWrap());
 
-        screen.addView(rangeChips(), Ui.matchWrap());
-
+        // update: the full one (both lists to the end) and the quick check
         long now = System.currentTimeMillis();
-        List<AnalyzerLogic.Event> inRange = AnalyzerLogic.inRange(snap.events, AnalyzerLogic.rangeStart(now, days), now);
-        RowGroup changes = Ui.section(screen, null);
-        stat(changes, R.string.an_new, R.string.an_sub_noticed, AnalyzerLogic.count(inRange, AnalyzerLogic.NEW_FOLLOWER), AnalyzerLogic.NEW_FOLLOWER, nf);
-        stat(changes, R.string.an_lost, R.string.an_sub_whole, AnalyzerLogic.count(inRange, AnalyzerLogic.LOST_FOLLOWER), AnalyzerLogic.LOST_FOLLOWER, nf);
-        stat(changes, R.string.an_followed, R.string.an_sub_exact, AnalyzerLogic.count(inRange, AnalyzerLogic.YOU_FOLLOWED), AnalyzerLogic.YOU_FOLLOWED, nf);
-        stat(changes, R.string.an_unfollowed, R.string.an_sub_exact, AnalyzerLogic.count(inRange, AnalyzerLogic.YOU_UNFOLLOWED), AnalyzerLogic.YOU_UNFOLLOWED, nf);
-        stat(changes, R.string.an_changes, R.string.an_sub_changes, AnalyzerLogic.count(inRange, AnalyzerLogic.PROFILE_CHANGE), AnalyzerLogic.PROFILE_CHANGE, nf);
+        boolean fullOn = CommonUtils.companionCache(this).getBoolean("ownAnalyzerFullUpdate", false);
+        boolean fullReady = AnalyzerSettings.fullAvailable(snap.lastFull, now);
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setPadding(0, Ui.dp(this, 12), 0, 0);
+        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        View full = Ui.button(this, getString(R.string.an_update), true, () -> update(username, OwnUpdateKinds.FULL));
+        full.setEnabled(on && (!fullOn || fullReady));
+        buttons.addView(full, half);
+        if (AnalyzerSettings.on(this, AnalyzerSettings.QUICK)) {
+            LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            half2.setMarginStart(Ui.dp(this, 8));
+            View quick = Ui.button(this, getString(R.string.an_quick_check), false, () -> update(username, OwnUpdateKinds.QUICK));
+            quick.setEnabled(on && snap.quickToday < AnalyzerSettings.QUICK_PER_DAY);
+            buttons.addView(quick, half2);
+        }
+        screen.addView(buttons, Ui.matchWrap());
+        String status = snap.lastFull > 0 ? getString(R.string.an_update_status, ago(snap.lastFull)) : getString(R.string.an_update_status_never);
+        if (snap.lastFull > 0 && !fullReady)
+            status += " · " + getString(R.string.an_update_next, DateUtils.getRelativeTimeSpanString(snap.lastFull + AnalyzerSettings.FULL_EVERY_MS,
+                    now, DateUtils.MINUTE_IN_MILLIS));
+        TextView st = Ui.text(this, R.style.TextAppearance_IE_M3_Support, status + "\n" + getString(R.string.an_update_how));
+        st.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        st.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        st.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 4));
+        screen.addView(st, Ui.matchWrap());
 
-        RowGroup rel = Ui.section(screen, null);
-        stat(rel, R.string.an_not_back, R.string.an_sub_lists, AnalyzerLogic.notFollowingBack(snap.followers, snap.following).size(), AnalyzerListActivity.NOT_BACK, nf);
-        stat(rel, R.string.an_you_not_back, R.string.an_sub_lists, AnalyzerLogic.youDontFollowBack(snap.followers, snap.following).size(), AnalyzerListActivity.YOU_NOT_BACK, nf);
-        stat(rel, R.string.an_mutual, R.string.an_sub_lists, AnalyzerLogic.mutual(snap.followers, snap.following).size(), AnalyzerListActivity.MUTUAL, nf);
-        Ui.note(rel, getString(R.string.an_last_whole, whenText(snap.followers.lastFull), whenText(snap.following.lastFull)));
+        if (on && AnalyzerSettings.reminderDue(AnalyzerSettings.reminderDays(this), snap.lastFull, now) && fullReady) {
+            RowGroup rem = Ui.section(screen, null);
+            rem.addView(new Row(this).icon(R.drawable.ic_ui_refresh).title(R.string.an_reminder_title)
+                    .support(snap.lastFull > 0 ? getString(R.string.an_reminder_old, ago(snap.lastFull)) : getString(R.string.an_reminder_never))
+                    .opens(() -> update(username, OwnUpdateKinds.FULL)), Ui.matchWrap());
+        }
 
         RowGroup chart = Ui.section(screen, getString(R.string.an_chart_title));
         Calendar cal = Calendar.getInstance();
@@ -178,6 +254,21 @@ public final class AnalyzerActivity extends SubScreenActivity {
                 + ", " + l + " " + getString(R.string.an_chart_lost));
         chart.addView(padded(bars), Ui.matchWrap());
         Ui.note(chart, legend());
+
+        screen.addView(rangeChips(), Ui.matchWrap());
+        List<AnalyzerLogic.Event> inRange = AnalyzerLogic.inRange(snap.events, AnalyzerLogic.rangeStart(now, days), now);
+        RowGroup changes = Ui.section(screen, null);
+        stat(changes, R.string.an_new, R.string.an_sub_noticed, AnalyzerLogic.count(inRange, AnalyzerLogic.NEW_FOLLOWER), AnalyzerLogic.NEW_FOLLOWER, nf);
+        stat(changes, R.string.an_lost, R.string.an_sub_whole, AnalyzerLogic.count(inRange, AnalyzerLogic.LOST_FOLLOWER), AnalyzerLogic.LOST_FOLLOWER, nf);
+        stat(changes, R.string.an_followed, R.string.an_sub_exact, AnalyzerLogic.count(inRange, AnalyzerLogic.YOU_FOLLOWED), AnalyzerLogic.YOU_FOLLOWED, nf);
+        stat(changes, R.string.an_unfollowed, R.string.an_sub_exact, AnalyzerLogic.count(inRange, AnalyzerLogic.YOU_UNFOLLOWED), AnalyzerLogic.YOU_UNFOLLOWED, nf);
+        stat(changes, R.string.an_changes, R.string.an_sub_changes, AnalyzerLogic.count(inRange, AnalyzerLogic.PROFILE_CHANGE), AnalyzerLogic.PROFILE_CHANGE, nf);
+
+        RowGroup rel = Ui.section(screen, null);
+        stat(rel, R.string.an_not_back, R.string.an_sub_lists, AnalyzerLogic.notFollowingBack(snap.followers, snap.following, snap.keep).size(), AnalyzerListActivity.NOT_BACK, nf);
+        stat(rel, R.string.an_you_not_back, R.string.an_sub_lists, AnalyzerLogic.youDontFollowBack(snap.followers, snap.following).size(), AnalyzerListActivity.YOU_NOT_BACK, nf);
+        stat(rel, R.string.an_mutual, R.string.an_sub_lists, AnalyzerLogic.mutual(snap.followers, snap.following).size(), AnalyzerListActivity.MUTUAL, nf);
+        Ui.note(rel, getString(R.string.an_last_whole, whenText(snap.followers.lastFull), whenText(snap.following.lastFull)));
 
         if (snap.counts.size() > 1) {
             RowGroup line = Ui.section(screen, getString(R.string.an_chart_counts));
@@ -196,18 +287,44 @@ public final class AnalyzerActivity extends SubScreenActivity {
             line.addView(padded(lc), Ui.matchWrap());
         }
 
-        RowGroup recent = Ui.section(screen, getString(R.string.an_recent));
+        RowGroup recent = Ui.section(screen, getString(R.string.an_latest));
         if (snap.events.isEmpty()) Ui.note(recent, getString(R.string.an_no_changes));
-        for (int i = 0; i < Math.min(8, snap.events.size()); i++) recent.addView(eventRow(this, snap.events.get(i)), Ui.matchWrap());
-        if (snap.events.size() > 8)
+        for (int i = 0; i < Math.min(5, snap.events.size()); i++) recent.addView(eventRow(this, snap.events.get(i)), Ui.matchWrap());
+        if (snap.events.size() > 5)
             recent.addView(new Row(this).title(R.string.an_see_all).opens(() -> openList(AnalyzerListActivity.ALL_EVENTS)), Ui.matchWrap());
 
         RowGroup tools = Ui.section(screen, null);
         tools.addView(new Row(this).icon(R.drawable.ic_ui_download).title(R.string.an_export).opens(() ->
-                export.launch("instaeclipse-analyzer-" + (who != null && who[0] != null ? who[0] : account) + "-"
+                export.launch("instaeclipse-analyzer-" + (username != null ? username : account) + "-"
                         + new SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(new Date()) + ".csv")), Ui.matchWrap());
-        tools.addView(new Row(this).icon(R.drawable.ic_ui_delete).title(R.string.an_forget).opens(this::askForget), Ui.matchWrap());
         Ui.note(tools, getString(R.string.an_note));
+    }
+
+    private void turnOn(RowGroup g) {
+        g.addView(new Row(this).icon(R.drawable.m3_check).title(R.string.an_turn_on).opens(() -> {
+            ps.reso.instaeclipse.utils.core.CompanionPrefs.setFeature(this, "ownAnalyzer", true);
+            load();
+        }), Ui.matchWrap());
+    }
+
+    /** Kinds of update the Analyzer asks Instagram for (OwnUpdate's names). */
+    static final class OwnUpdateKinds {
+        static final String FULL = ps.reso.instaeclipse.mods.misc.OwnUpdate.FULL, QUICK = ps.reso.instaeclipse.mods.misc.OwnUpdate.QUICK;
+    }
+
+    static long startOfToday() {
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
+    }
+
+    /** Update: a full update needs its switch (with the warning first); a quick check runs as is. */
+    private void update(String username, String kind) {
+        if (OwnUpdateKinds.FULL.equals(kind) && !CommonUtils.companionCache(this).getBoolean("ownAnalyzerFullUpdate", false)) {
+            AnalyzerSettingsActivity.askFullUpdate(this, () -> AnalyzerUpdate.ask(this, username, kind));
+            return;
+        }
+        if (!AnalyzerUpdate.ask(this, username, kind)) Ui.toast(this, R.string.an_up_cant_open);
     }
 
     private View padded(View v) {
@@ -326,21 +443,6 @@ public final class AnalyzerActivity extends SubScreenActivity {
             } catch (Throwable ignored) { }
         }
         Ui.start(ctx, view);
-    }
-
-    private void askForget() {
-        String[] who = snap.accounts.get(account);
-        String name = who != null && who[0] != null ? who[0] : account;
-        String target = account;
-        GlassDialogs.builder(this)
-                .setTitle(R.string.an_forget)
-                .setMessage(getString(R.string.an_forget_text, name))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.mc_delete, (d, w) -> IO.execute(() -> {
-                    AnalyzerStore.get(this).clear(target);
-                    main.post(() -> { account = null; load(); });
-                }))
-                .show();
     }
 
     private void writeCsv(@Nullable Uri uri) {

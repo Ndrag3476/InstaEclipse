@@ -39,7 +39,9 @@ public abstract class SubScreenActivity extends AppCompatActivity {
 
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.addView(ScreenHeader.sub(this, title(), note(), this::finish), Ui.matchWrap());
+        LinearLayout header = ScreenHeader.sub(this, title(), note(), this::finish);
+        if (header.getChildCount() > 0 && header.getChildAt(0) instanceof LinearLayout line) headerActions(line);
+        column.addView(header, Ui.matchWrap());
         screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
         int side = Ui.dp(this, 16);
@@ -69,6 +71,9 @@ public abstract class SubScreenActivity extends AppCompatActivity {
     @NonNull protected abstract CharSequence title();
 
     @Nullable protected CharSequence note() { return null; }
+
+    /** Adds icon buttons to the end of the title line ({@link ScreenHeader#iconButton}); none by default. */
+    protected void headerActions(@NonNull LinearLayout line) { }
 
     /** Adds the sections. {@code state} is the saved state on the first call only. */
     protected abstract void build(@NonNull LinearLayout screen, @Nullable Bundle state);

@@ -32,7 +32,8 @@ import ps.reso.instaeclipse.ui.kit.Ui;
 public final class AnalyzerListActivity extends SubScreenActivity {
 
     static final String EXTRA_KIND = "kind", EXTRA_DAYS = "days";
-    static final String NOT_BACK = "not_back", YOU_NOT_BACK = "you_not_back", MUTUAL = "mutual", ALL_EVENTS = "all";
+    static final String NOT_BACK = "not_back", YOU_NOT_BACK = "you_not_back", MUTUAL = "mutual", ALL_EVENTS = "all",
+            LOG = "log", KEEP = "keep";
     private static final int SHOW = 500;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -40,6 +41,8 @@ public final class AnalyzerListActivity extends SubScreenActivity {
     private int days;
     private List<AnalyzerLogic.Event> events;
     private List<AnalyzerLogic.Person> people;
+    private List<AnalyzerStore.LogEntry> log;
+    private java.util.Map<String, String> keep;
     private ActivityResultLauncher<String> export;
 
     @Override
@@ -54,9 +57,16 @@ public final class AnalyzerListActivity extends SubScreenActivity {
             AnalyzerStore store = AnalyzerStore.get(this);
             List<AnalyzerLogic.Event> ev = null;
             List<AnalyzerLogic.Person> pp = null;
-            if (isPeople()) {
+            java.util.Map<String, String> kp = store.keep(account);
+            List<AnalyzerStore.LogEntry> lg = LOG.equals(kind) ? store.log(account) : null;
+            if (KEEP.equals(kind)) {
+                pp = new ArrayList<>();
+                for (java.util.Map.Entry<String, String> e : kp.entrySet()) pp.add(new AnalyzerLogic.Person(e.getKey(), e.getValue(), null, null));
+            } else if (LOG.equals(kind)) {
+                ev = null;
+            } else if (isPeople()) {
                 AnalyzerLogic.ListState f = store.state(account, AnalyzerLogic.FOLLOWERS), g = store.state(account, AnalyzerLogic.FOLLOWING);
-                pp = NOT_BACK.equals(kind) ? AnalyzerLogic.notFollowingBack(f, g)
+                pp = NOT_BACK.equals(kind) ? AnalyzerLogic.notFollowingBack(f, g, kp.keySet())
                         : YOU_NOT_BACK.equals(kind) ? AnalyzerLogic.youDontFollowBack(f, g) : AnalyzerLogic.mutual(f, g);
             } else {
                 long now = System.currentTimeMillis();
@@ -67,7 +77,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
             }
             List<AnalyzerLogic.Event> e2 = ev;
             List<AnalyzerLogic.Person> p2 = pp;
-            main.post(() -> { if (!isFinishing()) { events = e2; people = p2; rebuild(); } });
+            main.post(() -> { if (!isFinishing()) { events = e2; people = p2; log = lg; keep = kp; rebuild(); } });
         });
     }
 
@@ -83,6 +93,8 @@ public final class AnalyzerListActivity extends SubScreenActivity {
             case NOT_BACK: return getString(R.string.an_not_back);
             case YOU_NOT_BACK: return getString(R.string.an_you_not_back);
             case MUTUAL: return getString(R.string.an_mutual);
+            case LOG: return getString(R.string.an_set_log);
+            case KEEP: return getString(R.string.an_set_keep);
             case AnalyzerLogic.NEW_FOLLOWER: return getString(R.string.an_new);
             case AnalyzerLogic.LOST_FOLLOWER: return getString(R.string.an_lost);
             case AnalyzerLogic.YOU_FOLLOWED: return getString(R.string.an_followed);
@@ -94,24 +106,88 @@ public final class AnalyzerListActivity extends SubScreenActivity {
 
     @Override
     protected void build(@NonNull LinearLayout screen, @Nullable Bundle state) {
+        if (LOG.equals(kind)) { buildLog(screen); return; }
         if (events == null && people == null) return;
         int n = events != null ? events.size() : people.size();
         RowGroup g = Ui.section(screen, getString(R.string.an_people, n));
-        if (n == 0) { Ui.note(g, getString(R.string.an_list_empty)); return; }
+        if (n == 0) { Ui.note(g, getString(KEEP.equals(kind) ? R.string.an_keep_empty : R.string.an_list_empty)); return; }
         if (events != null) {
             for (int i = 0; i < Math.min(SHOW, n); i++) g.addView(AnalyzerActivity.eventRow(this, events.get(i)), Ui.matchWrap());
         } else {
             for (int i = 0; i < Math.min(SHOW, n); i++) {
                 AnalyzerLogic.Person p = people.get(i);
-                Row r = new Row(this).icon(R.drawable.m3_user).title(p.username != null ? "@" + p.username : p.id).support(p.fullName);
-                if (p.username != null) r.tap(() -> AnalyzerActivity.openProfile(this, p.username));
+                Row r = new Row(this).title(p.username != null ? "@" + p.username : p.id).support(p.fullName);
+                if (p.pic != null) r.picture(p.pic); else r.icon(KEEP.equals(kind) ? R.drawable.ic_ui_pin : R.drawable.m3_user);
+                r.tap(() -> personMenu(p));
                 g.addView(r, Ui.matchWrap());
             }
         }
+        if (KEEP.equals(kind)) return;
         RowGroup tools = Ui.section(screen, null);
         tools.addView(new Row(this).icon(R.drawable.ic_ui_download).title(R.string.an_export).opens(() ->
                 export.launch("instaeclipse-" + kind + "-" + new SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(new Date()) + ".csv")),
                 Ui.matchWrap());
+    }
+
+    /** A person: open in Instagram, or add to / remove from the keep list (people you follow on purpose). */
+    private void personMenu(AnalyzerLogic.Person p) {
+        boolean kept = keep != null && keep.containsKey(p.id);
+        boolean canKeep = kept || NOT_BACK.equals(kind) || MUTUAL.equals(kind);
+        java.util.List<String> labels = new ArrayList<>();
+        if (p.username != null) labels.add(getString(R.string.an_open_profile));
+        if (canKeep) labels.add(getString(kept ? R.string.an_keep_remove : R.string.an_keep_add));
+        if (labels.isEmpty()) return;
+        if (labels.size() == 1 && p.username != null) { AnalyzerActivity.openProfile(this, p.username); return; }
+        ps.reso.instaeclipse.ui.glass.GlassDialogs.builder(this)
+                .setTitle(p.username != null ? "@" + p.username : p.id)
+                .setItems(labels.toArray(new String[0]), (d, w) -> {
+                    if (p.username != null && w == 0) { AnalyzerActivity.openProfile(this, p.username); return; }
+                    AnalyzerActivity.IO.execute(() -> {
+                        AnalyzerStore.get(this).setKeep(account, p.id, p.username, !kept);
+                        main.post(() -> {
+                            if (!kept) ps.reso.instaeclipse.utils.toast.IeToast.makeText(this, getString(R.string.an_keep_added,
+                                    p.username != null ? p.username : p.id), android.widget.Toast.LENGTH_SHORT).show();
+                            if (!kept && NOT_BACK.equals(kind) || kept && KEEP.equals(kind)) people.remove(p);
+                            if (kept) keep.remove(p.id); else keep.put(p.id, p.username);
+                            rebuild();
+                        });
+                    });
+                }).show();
+    }
+
+    private void buildLog(LinearLayout screen) {
+        if (log == null) return;
+        RowGroup g = Ui.section(screen, null);
+        if (log.isEmpty()) { Ui.note(g, getString(R.string.an_set_log_none)); return; }
+        for (AnalyzerStore.LogEntry e : log) {
+            int what = "full".equals(e.kind) ? R.string.an_log_full : "quick".equals(e.kind) ? R.string.an_log_quick : R.string.an_full_update;
+            int result;
+            switch (e.result) {
+                case "complete": result = R.string.an_log_complete; break;
+                case "partial": result = R.string.an_log_partial; break;
+                case "stopped": result = R.string.an_log_stopped; break;
+                case "limit": result = R.string.an_log_limit; break;
+                default: result = R.string.an_log_failed;
+            }
+            String when = android.text.format.DateUtils.formatDateTime(this, e.ts, android.text.format.DateUtils.FORMAT_SHOW_DATE
+                    | android.text.format.DateUtils.FORMAT_SHOW_TIME | android.text.format.DateUtils.FORMAT_ABBREV_ALL);
+            int icon = "complete".equals(e.result) ? R.drawable.m3_check : "stopped".equals(e.result) ? R.drawable.m3_warn : R.drawable.ic_ui_info;
+            g.addView(new Row(this).icon(icon).title(getString(what) + " · " + getString(result))
+                    .support(getString(R.string.an_log_detail, when, e.people, e.pages)), Ui.matchWrap());
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (AnalyzerLock.needed(this)) { finish(); return; }
+        AnalyzerLock.seen();
+    }
+
+    @Override
+    protected void onPause() {
+        AnalyzerLock.seen();
+        super.onPause();
     }
 
     private void writeCsv(@Nullable Uri uri) {

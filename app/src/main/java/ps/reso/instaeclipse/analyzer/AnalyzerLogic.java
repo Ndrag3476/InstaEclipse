@@ -220,6 +220,13 @@ public final class AnalyzerLogic {
         return minus(following, followers.presentIds());
     }
 
+    /** {@link #notFollowingBack}, without the people on your keep list ({@code keep}: user ids). */
+    public static List<Person> notFollowingBack(ListState followers, ListState following, Collection<String> keep) {
+        List<Person> out = notFollowingBack(followers, following);
+        if (keep != null && !keep.isEmpty()) out.removeIf(p -> keep.contains(p.id));
+        return out;
+    }
+
     /** People who follow you whom you don't follow. */
     public static List<Person> youDontFollowBack(ListState followers, ListState following) {
         return minus(followers, following.presentIds());

@@ -1,7 +1,6 @@
 package ps.reso.instaeclipse.mods.misc;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -13,7 +12,6 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -33,7 +31,6 @@ import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.utils.toast.IeToast;
 import ps.reso.instaeclipse.utils.users.UserUtils;
 
 /**
@@ -385,50 +382,84 @@ public final class OwnAnalyzer {
 
     private static void askFullUpdate(Context ctx, View root, Object frag, String self, String list) {
         if (FollowListExportHook.isLoading()) { FollowListExportHook.stopLoading(); return; }
-        SharedPreferences prefs = ctx.getSharedPreferences("ie_own_analyzer", Context.MODE_PRIVATE);
-        long now = System.currentTimeMillis();
-        String pagesKey = "pages_" + self + "_" + (now / 86_400_000L);
-        int used = prefs.getInt(pagesKey, 0);
-        long lockedUntil = prefs.getLong("locked_" + self, 0);
-        if (now < lockedUntil) {
-            IeToast.makeText(ctx, I18n.t(ctx, R.string.an_full_update_locked), Toast.LENGTH_LONG).show();
-            return;
-        }
-        if (used >= PAGES_PER_DAY) {
-            IeToast.makeText(ctx, I18n.t(ctx, R.string.an_full_update_cap), Toast.LENGTH_LONG).show();
-            return;
-        }
+        if (OwnUpdate.running()) return;
         try {
             IeDialog dlg = new IeDialog(ctx).title(I18n.t(ctx, R.string.an_full_update))
                     .message(I18n.t(ctx, R.string.an_full_update_warning));
             dlg.secondary(ctx.getString(android.R.string.cancel), () -> { });
-            dlg.primary(I18n.t(ctx, R.string.an_full_update_start), () -> {
-                ModuleLog.line(TAG + "full update of " + list + " started");
-                FollowListExportHook.loadAllPaced(root, frag, I18n.t(ctx, R.string.an_full_update),
-                        PAGE_DELAY_MS, PAGE_JITTER_MS, Math.min(MAX_PAGES, PAGES_PER_DAY - used), complete -> {
-                            SharedPreferences.Editor e = prefs.edit()
-                                    .putInt(pagesKey, used + FollowListExportHook.lastPacedPages);
-                            if (FollowListExportHook.lastPacedSafetyStop) {
-                                // a page that didn't come or a check by Instagram: no more full updates for a day,
-                                // two days when it happened again within a week
-                                long last = prefs.getLong("stop_" + self, 0);
-                                long t = System.currentTimeMillis();
-                                long lock = t - last < 7 * 86_400_000L ? 2 * 86_400_000L : 86_400_000L;
-                                e.putLong("stop_" + self, t).putLong("locked_" + self, t + lock);
-                            }
-                            e.apply();
-                            Map<String, String[]> found = ownRows(root, list);
-                            Map<String, String[]> users = found != null ? found : new java.util.LinkedHashMap<>();
-                            boolean whole = found != null && complete && looksComplete(list, users.size());
-                            if (found != null) send(ctx, self, list, users, whole, "full update");
-                            IeToast.makeText(ctx, I18n.t(ctx, whole ? R.string.an_full_update_done
-                                    : R.string.an_full_update_partial, users.size()), Toast.LENGTH_LONG).show();
-                        });
-            });
+            dlg.primary(I18n.t(ctx, R.string.an_full_update_start), () -> OwnUpdate.startFromList(ctx));
             dlg.show();
         } catch (Throwable t) {
             ModuleLog.line(TAG + "dialog: " + t);
         }
+    }
+
+    // ---- the Analyzer button on your own profile ----
+
+    private static final String PROFILE_TAG = "ie_own_analyzer_button";
+
+    /** A fragment resumed (ProfileSpoofHook's Fragment.performResume hook): your profile gets its button. */
+    public static void resumed(Object frag) {
+        // your own profile tab is an obfuscated fragment (UserDetailFragment is other profiles):
+        // any fragment whose view holds the profile header's counts row
+        if (!FeatureFlags.ownAnalyzer || !FeatureFlags.ownAnalyzerProfileButton || frag == null) return;
+        try {
+            Object v = frag.getClass().getMethod("getView").invoke(frag);
+            if (!(v instanceof View root)) return;
+            // the header binds a moment after resume; look twice
+            H.postDelayed(() -> profileButton(root), 700);
+            H.postDelayed(() -> profileButton(root), 2500);
+        } catch (Throwable t) {
+            if (!loggedButton) { loggedButton = true; ModuleLog.line(TAG + "profile button: " + t.getClass().getSimpleName()); }
+        }
+    }
+
+    private static volatile boolean loggedButton;
+    private static int metricsId;
+
+    @android.annotation.SuppressLint("DiscouragedApi")
+    static void profileButton(View root) {
+        if (!root.isAttachedToWindow()) return;
+        // the top bar of your own profile (next to Threads and the menu): a row of icons, so
+        // nothing of Instagram's gets squeezed (the counts row loses its labels)
+        if (metricsId == 0) metricsId = root.getResources().getIdentifier("right_action_bar_buttons", "id", root.getContext().getPackageName());
+        View bar = metricsId != 0 ? root.getRootView().findViewById(metricsId) : null;
+        if (!(bar instanceof android.widget.LinearLayout row) || row.findViewWithTag(PROFILE_TAG) != null) return;
+        if (!row.isShown() || !ProfileSpoofHook.ownProfileOnScreen(row)) return;
+        Context ctx = row.getContext();
+        float d = ctx.getResources().getDisplayMetrics().density;
+        android.widget.ImageView b = new android.widget.ImageView(ctx);
+        b.setTag(PROFILE_TAG);
+        try {
+            b.setImageDrawable(ps.reso.instaeclipse.compat.XModuleResources
+                    .createInstance(ps.reso.instaeclipse.Xposed.Module.moduleSourceDir, null)
+                    .getDrawable(R.drawable.ic_ui_chart_analyzer, null)); // the module's own picture, not Instagram's
+        } catch (Throwable t) {
+            return;
+        }
+        boolean dark = (ctx.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        b.setImageTintList(android.content.res.ColorStateList.valueOf(dark ? Color.WHITE : Color.BLACK));
+        int p = Math.round(7 * d);
+        b.setPadding(p, p, p, p);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(dark ? 0x33FFFFFF : 0x14000000);
+        b.setBackground(bg);
+        b.setContentDescription(I18n.t(ctx, R.string.an_profile_button));
+        b.setOnClickListener(v -> {
+            Bundle extras = new Bundle();
+            String self = ProfileSpoofHook.selfId();
+            if (self != null && self.matches("\\d{1,32}")) extras.putString("account", self);
+            ps.reso.instaeclipse.utils.core.ModuleActivityLauncher.launch(v.getContext(),
+                    ps.reso.instaeclipse.utils.ipc.BrokerPayload.ANALYZER, extras);
+        });
+        int size = Math.round(36 * d);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(size, size);
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        lp.setMarginEnd(Math.round(6 * d));
+        row.addView(b, 0, lp);
+        ModuleLog.line(TAG + "profile button added");
     }
 
     /** Followers history checked your whole Followers list: the Analyzer gets it too. */

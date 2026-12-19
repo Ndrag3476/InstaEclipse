@@ -137,6 +137,7 @@ public class AnalyzerLogicTest {
         AnalyzerLogic.observe(g, G, people("2", "3", "4"), true, 10);
         assertEquals(1, AnalyzerLogic.notFollowingBack(f, g).size());
         assertEquals("4", AnalyzerLogic.notFollowingBack(f, g).get(0).id);
+        assertEquals(0, AnalyzerLogic.notFollowingBack(f, g, java.util.Collections.singleton("4")).size());
         assertEquals("1", AnalyzerLogic.youDontFollowBack(f, g).get(0).id);
         assertEquals(2, AnalyzerLogic.mutual(f, g).size());
     }

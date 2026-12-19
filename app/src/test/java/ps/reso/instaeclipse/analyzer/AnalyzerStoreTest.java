@@ -136,4 +136,77 @@ public class AnalyzerStoreTest {
         assertTrue(store.state(ME, "followers").people.isEmpty());
         assertTrue(store.events(ME).isEmpty());
     }
+
+    @Test public void keepListAddsAndRemoves() {
+        store.setKeep(ME, "5", "five", true);
+        store.setKeep(ME, "6", "six", true);
+        store.setKeep(ME, "x", "bad", true); // not a user id
+        assertEquals(2, store.keep(ME).size());
+        store.setKeep(ME, "5", null, false);
+        assertEquals(1, store.keep(ME).size());
+        assertTrue(store.keep(ME).containsKey("6"));
+    }
+
+    @Test public void updateLogRecordsAndCountsQuickChecks() {
+        Bundle b = new Bundle();
+        b.putString("account", ME);
+        b.putString("kind", "full");
+        b.putString("list", "both");
+        b.putInt("pages", 12);
+        b.putInt("people", 300);
+        b.putString("result", "complete");
+        store.receive("an_log", b);
+        Bundle q = new Bundle();
+        q.putString("account", ME);
+        q.putString("kind", "quick");
+        q.putString("result", "complete");
+        store.receive("an_log", q);
+        Bundle bad = new Bundle();
+        bad.putString("account", ME);
+        bad.putString("kind", "rm -rf");
+        bad.putString("result", "complete");
+        store.receive("an_log", bad);
+        List<AnalyzerStore.LogEntry> log = store.log(ME);
+        assertEquals(2, log.size());
+        assertTrue(store.lastFullUpdate(ME) > 0);
+        assertEquals(1, store.quickChecks(ME, 0));
+    }
+
+    @Test public void captureSwitchesDropWhatIsOff() {
+        AnalyzerSettings.Capture none = new AnalyzerSettings.Capture(false, false, true, 0);
+        Bundle b = new Bundle();
+        b.putString("account", ME);
+        b.putString("list", "followers");
+        b.putString("session", "s9");
+        b.putStringArray("ids", new String[]{"1"});
+        b.putBoolean("last", true);
+        b.putBoolean("complete", true);
+        store.receive("an_list", b, none);
+        assertEquals(0, store.state(ME, "followers").people.size());
+        Bundle a = new Bundle();
+        a.putString("account", ME);
+        a.putString("uid", "9");
+        a.putBoolean("follow", true);
+        store.receive("an_action", a, none);
+        assertEquals(0, store.events(ME).size());
+    }
+
+    @Test public void pruneDropsOldChangesOnly() {
+        long now = System.currentTimeMillis();
+        store.action(ME, true, new AnalyzerLogic.Person("1", "one", null, null), now - 400 * AnalyzerLogic.DAY);
+        store.action(ME, true, new AnalyzerLogic.Person("2", "two", null, null), now);
+        assertEquals(0, store.prune(ME, 0));
+        assertEquals(1, store.prune(ME, now - 365 * AnalyzerLogic.DAY));
+        assertEquals(1, store.events(ME).size());
+    }
+
+    @Test public void reminderAndFullAvailability() {
+        long now = 100 * AnalyzerLogic.DAY;
+        assertFalse(AnalyzerSettings.reminderDue(0, 0, now));
+        assertTrue(AnalyzerSettings.reminderDue(7, 0, now));
+        assertFalse(AnalyzerSettings.reminderDue(7, now - 2 * AnalyzerLogic.DAY, now));
+        assertTrue(AnalyzerSettings.reminderDue(7, now - 8 * AnalyzerLogic.DAY, now));
+        assertTrue(AnalyzerSettings.fullAvailable(0, now));
+        assertFalse(AnalyzerSettings.fullAvailable(now - 3_600_000L, now));
+    }
 }

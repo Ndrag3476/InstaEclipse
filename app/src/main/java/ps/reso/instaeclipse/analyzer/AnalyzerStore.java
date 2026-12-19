@@ -22,7 +22,7 @@ import java.util.Map;
 public final class AnalyzerStore extends SQLiteOpenHelper {
 
     public static final String NAME = "analyzer.db";
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
     private static final int MAX_EVENTS = 20_000;
     private static final int MAX_CHUNK = 600;
     private static volatile AnalyzerStore instance;
@@ -61,17 +61,33 @@ public final class AnalyzerStore extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE counts (account TEXT NOT NULL, ts INTEGER NOT NULL, followers INTEGER NOT NULL,"
                 + " following INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE accounts (account TEXT PRIMARY KEY, username TEXT, pic TEXT, updated INTEGER NOT NULL DEFAULT 0)");
+        createV3(db);
+    }
+
+    /** Keep list (never flagged as not following back) and the update log. */
+    private static void createV3(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE keep (account TEXT NOT NULL, uid TEXT NOT NULL, username TEXT, added INTEGER NOT NULL,"
+                + " PRIMARY KEY (account, uid))");
+        db.execSQL("CREATE TABLE log (id INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT NOT NULL, ts INTEGER NOT NULL,"
+                + " kind TEXT NOT NULL, list TEXT, pages INTEGER NOT NULL DEFAULT 0, people INTEGER NOT NULL DEFAULT 0,"
+                + " result TEXT NOT NULL)");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         if (oldVersion < 2) db.execSQL("ALTER TABLE people ADD COLUMN pending INTEGER NOT NULL DEFAULT 0");
+        if (oldVersion < 3) createV3(db);
     }
 
     // ---- from Instagram ----
 
     /** An "an_" call from MediaIndexProvider (values already from a trusted caller; still bounded here). */
     public synchronized void receive(String method, Bundle b) {
+        receive(method, b, AnalyzerSettings.Capture.ALL);
+    }
+
+    /** {@link #receive(String, Bundle)} with the capture switches of the Analyzer's settings. */
+    public synchronized void receive(String method, Bundle b, AnalyzerSettings.Capture capture) {
         String account = text(b, "account", 32, "\\d+");
         if (account == null) return;
         long now = System.currentTimeMillis();
@@ -83,6 +99,7 @@ public final class AnalyzerStore extends SQLiteOpenHelper {
                 return;
             }
             case "an_list": {
+                if (!capture.lists) return;
                 String list = text(b, "list", 16, "followers|following");
                 String session = text(b, "session", 64, "[A-Za-z0-9_-]+");
                 if (list == null || session == null) return;
@@ -98,10 +115,12 @@ public final class AnalyzerStore extends SQLiteOpenHelper {
                 }
                 if (!b.getBoolean("last", false)) return;
                 partial.remove(session);
-                observe(account, list, got, b.getBoolean("complete", false), now);
+                observe(account, list, got, b.getBoolean("complete", false), now, capture.profileChanges);
+                if (capture.keepMs > 0) prune(account, now - capture.keepMs);
                 return;
             }
             case "an_action": {
+                if (!capture.follows) return;
                 String uid = text(b, "uid", 32, "\\d+");
                 if (uid == null) return;
                 long ts = b.getLong("ts", now);
@@ -110,14 +129,29 @@ public final class AnalyzerStore extends SQLiteOpenHelper {
                         new AnalyzerLogic.Person(uid, text(b, "username", 64, "[A-Za-z0-9._]+"), text(b, "fullName", 128, null), null), ts);
                 return;
             }
+            case "an_log": {
+                String kind = text(b, "kind", 16, "full|quick|look");
+                String result = text(b, "result", 16, "complete|partial|stopped|limit|failed");
+                if (kind == null || result == null) return;
+                log(account, now, kind, text(b, "list", 16, "followers|following|both"),
+                        Math.max(0, Math.min(b.getInt("pages", 0), 10_000)), Math.max(0, Math.min(b.getInt("people", 0), 1_000_000)), result);
+                return;
+            }
             default:
         }
     }
 
     public synchronized List<AnalyzerLogic.Event> observe(String account, String list, List<AnalyzerLogic.Person> seen,
                                                           boolean complete, long now) {
+        return observe(account, list, seen, complete, now, true);
+    }
+
+    /** {@code profileChanges}: false leaves new usernames, names and photos unreported (still updated). */
+    public synchronized List<AnalyzerLogic.Event> observe(String account, String list, List<AnalyzerLogic.Person> seen,
+                                                          boolean complete, long now, boolean profileChanges) {
         AnalyzerLogic.ListState state = state(account, list);
         List<AnalyzerLogic.Event> events = AnalyzerLogic.observe(state, list, seen, complete, now);
+        if (!profileChanges) events.removeIf(e -> AnalyzerLogic.PROFILE_CHANGE.equals(e.type));
         save(account, list, state);
         addEvents(account, events);
         settle(account, state);
@@ -223,8 +257,103 @@ public final class AnalyzerStore extends SQLiteOpenHelper {
     /** Forgets everything about an account. */
     public synchronized void clear(String account) {
         SQLiteDatabase db = getWritableDatabase();
-        for (String t : new String[]{"people", "lists", "events", "counts", "accounts"})
+        for (String t : new String[]{"people", "lists", "events", "counts", "accounts", "keep", "log"})
             db.delete(t, "account=?", new String[]{account});
+    }
+
+    // ---- keep list ----
+
+    /** People you follow on purpose: never shown as not following you back. user id -> username. */
+    public synchronized Map<String, String> keep(String account) {
+        Map<String, String> out = new LinkedHashMap<>();
+        Cursor c = getReadableDatabase().query("keep", new String[]{"uid", "username"}, "account=?", new String[]{account},
+                null, null, "added DESC");
+        try { while (c.moveToNext()) out.put(c.getString(0), c.getString(1)); } finally { c.close(); }
+        return out;
+    }
+
+    public synchronized void setKeep(String account, String uid, String username, boolean on) {
+        if (uid == null || !uid.matches("\\d{1,32}")) return;
+        SQLiteDatabase db = getWritableDatabase();
+        if (!on) { db.delete("keep", "account=? AND uid=?", new String[]{account, uid}); return; }
+        ContentValues v = new ContentValues();
+        v.put("account", account);
+        v.put("uid", uid);
+        v.put("username", username);
+        v.put("added", System.currentTimeMillis());
+        db.insertWithOnConflict("keep", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    // ---- update log ----
+
+    /** One update: a full update, a quick check, or a list you scrolled yourself. */
+    public static final class LogEntry {
+        public final long ts;
+        public final String kind, list, result;
+        public final int pages, people;
+
+        public LogEntry(long ts, String kind, String list, int pages, int people, String result) {
+            this.ts = ts;
+            this.kind = kind;
+            this.list = list;
+            this.pages = pages;
+            this.people = people;
+            this.result = result;
+        }
+    }
+
+    public synchronized void log(String account, long ts, String kind, String list, int pages, int people, String result) {
+        SQLiteDatabase db = getWritableDatabase();
+        ContentValues v = new ContentValues();
+        v.put("account", account);
+        v.put("ts", ts);
+        v.put("kind", kind);
+        v.put("list", list);
+        v.put("pages", pages);
+        v.put("people", people);
+        v.put("result", result);
+        db.insert("log", null, v);
+        db.execSQL("DELETE FROM log WHERE account=? AND id NOT IN (SELECT id FROM log WHERE account=? ORDER BY ts DESC LIMIT 500)",
+                new Object[]{account, account});
+    }
+
+    /** The update log, newest first. */
+    public synchronized List<LogEntry> log(String account) {
+        List<LogEntry> out = new ArrayList<>();
+        Cursor c = getReadableDatabase().query("log", new String[]{"ts", "kind", "list", "pages", "people", "result"},
+                "account=?", new String[]{account}, null, null, "ts DESC, id DESC");
+        try {
+            while (c.moveToNext())
+                out.add(new LogEntry(c.getLong(0), c.getString(1), c.getString(2), c.getInt(3), c.getInt(4), c.getString(5)));
+        } finally { c.close(); }
+        return out;
+    }
+
+    /** When the last full update of both lists ended complete (0 = never). */
+    public synchronized long lastFullUpdate(String account) {
+        Cursor c = getReadableDatabase().query("log", new String[]{"ts"}, "account=? AND kind='full' AND result='complete'",
+                new String[]{account}, null, null, "ts DESC", "1");
+        try { return c.moveToFirst() ? c.getLong(0) : 0; } finally { c.close(); }
+    }
+
+    /** Quick checks of an account since {@code from}. */
+    public synchronized int quickChecks(String account, long from) {
+        Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM log WHERE account=? AND kind='quick' AND ts>=?",
+                new String[]{account, String.valueOf(from)});
+        try { return c.moveToFirst() ? c.getInt(0) : 0; } finally { c.close(); }
+    }
+
+    // ---- how long changes are kept ----
+
+    /** Drops changes and count samples older than {@code before} (0 or less: keeps all). */
+    public synchronized int prune(String account, long before) {
+        if (before <= 0) return 0;
+        SQLiteDatabase db = getWritableDatabase();
+        String[] a = {account, String.valueOf(before)};
+        int n = db.delete("events", "account=? AND ts<?", a);
+        db.delete("counts", "account=? AND ts<?", a);
+        db.delete("log", "account=? AND ts<?", a);
+        return n;
     }
 
     // ---- writes ----

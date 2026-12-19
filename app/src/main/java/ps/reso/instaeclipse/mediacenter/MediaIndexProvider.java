@@ -47,7 +47,7 @@ public class MediaIndexProvider extends ContentProvider {
     /** {@code local}: from the companion's own save service (may carry retry data). */
     static void handle(Context ctx, String method, Bundle b, boolean local) {
         if (method.startsWith("an_")) {
-            if (!local) AnalyzerStore.get(ctx).receive(method, b);
+            if (!local) AnalyzerStore.get(ctx).receive(method, b, ps.reso.instaeclipse.analyzer.AnalyzerSettings.capture(ctx));
             return;
         }
         if (!ps.reso.instaeclipse.utils.core.CommonUtils.companionCache(ctx).getBoolean("mediaCenter", true)) return;

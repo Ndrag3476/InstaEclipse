@@ -220,6 +220,7 @@ public class SettingsManager {
         editor.putBoolean("mediaCenter", FeatureFlags.mediaCenter);
         editor.putBoolean("ownAnalyzer", FeatureFlags.ownAnalyzer);
         editor.putBoolean("ownAnalyzerFullUpdate", FeatureFlags.ownAnalyzerFullUpdate);
+        editor.putBoolean("ownAnalyzerProfileButton", FeatureFlags.ownAnalyzerProfileButton);
         editor.putBoolean("showFollowerToast", FeatureFlags.showFollowerToast);
         editor.putBoolean("showFeatureToasts", FeatureFlags.showFeatureToasts);
         editor.putBoolean("enableStoryMentions", FeatureFlags.enableStoryMentions);
@@ -656,6 +657,7 @@ public class SettingsManager {
         FeatureFlags.mediaCenter = prefs.getBoolean("mediaCenter", true);
         FeatureFlags.ownAnalyzer = prefs.getBoolean("ownAnalyzer", false);
         FeatureFlags.ownAnalyzerFullUpdate = prefs.getBoolean("ownAnalyzerFullUpdate", false);
+        FeatureFlags.ownAnalyzerProfileButton = prefs.getBoolean("ownAnalyzerProfileButton", true);
         FeatureFlags.showFollowerToast = prefs.getBoolean("showFollowerToast", false);
         FeatureFlags.showFeatureToasts = prefs.getBoolean("showFeatureToasts", false);
         FeatureFlags.enableStoryMentions = prefs.getBoolean("enableStoryMentions", false);

@@ -305,7 +305,7 @@ public final class ProfileAnalyzer {
 
     /** Taps the profile header's followers count (Instagram opens the follow list screen). */
     @SuppressLint("DiscouragedApi")
-    private static boolean openFollowers(Activity a) {
+    static boolean openFollowers(Activity a) {
         try {
             android.content.res.Resources res = a.getResources();
             String pkg = a.getPackageName();

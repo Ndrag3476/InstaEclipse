@@ -1639,6 +1639,10 @@ public class Module {
                 } else if (ps.reso.instaeclipse.utils.ipc.HostCommands.ACTION_FLUSH_CRASHES.equals(action)) {
                     ps.reso.instaeclipse.utils.ipc.HostCommands.onFlushCrashes(ctx, intent);
 
+                } else if (ps.reso.instaeclipse.mods.misc.OwnUpdate.ACTION.equals(action)) {
+                    // the Analyzer screen's Update / Quick check: run on screen in Instagram
+                    ps.reso.instaeclipse.mods.misc.OwnUpdate.onCommand(ctx, intent);
+
                 } else if (CommonUtils.ACTION_REQUEST_DIAGNOSTICS.equals(action)) {
                     FeatureManager.refreshFeatureStatus();
                     Intent reply = new Intent(CommonUtils.ACTION_DIAGNOSTICS_REPLY);
@@ -1744,6 +1748,7 @@ public class Module {
         filter.addAction("ps.reso.instaeclipse.ACTION_BACKUP_SETTINGS");
         filter.addAction(ps.reso.instaeclipse.utils.ipc.HostCommands.ACTION_RESTART);
         filter.addAction(ps.reso.instaeclipse.utils.ipc.HostCommands.ACTION_FLUSH_CRASHES);
+        filter.addAction(ps.reso.instaeclipse.mods.misc.OwnUpdate.ACTION);
 
         // Only the companion (holding the signature permission) can reach this receiver.
         ps.reso.instaeclipse.utils.core.IpcSecurity.registerCompanionOnlyReceiver(context, receiver, filter);

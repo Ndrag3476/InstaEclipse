@@ -566,6 +566,7 @@ public final class ProfileSpoofHook {
             XposedBridge.hookMethod(resume, new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                     // Always kept (cheap, only on resume), so turning the feature on applies at once.
+                    try { ps.reso.instaeclipse.mods.misc.OwnAnalyzer.resumed(param.thisObject); } catch (Throwable ignored) {}
                     try {
                         Object b = args.invoke(param.thisObject);
                         if (!(b instanceof android.os.Bundle bundle) || !(bundle.get(TOKEN) instanceof String t)) return;

@@ -73,6 +73,8 @@
             android:label="@string/an_title" android:theme="@style/Theme.InstaEclipse" />
         <activity android:name=".ui.analyzer.AnalyzerListActivity" android:exported="false"
             android:label="@string/an_title" android:theme="@style/Theme.InstaEclipse" />
+        <activity android:name=".ui.analyzer.AnalyzerSettingsActivity" android:exported="false"
+            android:label="@string/an_title" android:theme="@style/Theme.InstaEclipse" />
         <activity android:name=".ui.screens.SupportersActivity" android:exported="false"
             android:label="@string/supporters_title" android:theme="@style/Theme.InstaEclipse" />
         <activity android:name=".ui.screens.DefaultLinksActivity" android:exported="false"
@@ -84,6 +86,8 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:label="@string/get_title" android:theme="@style/Theme.InstaEclipse" />
         <receiver android:name=".utils.patcher.SessionInstaller$StatusReceiver" android:exported="false" />
+        <!-- The Analyzer's own loose alarm: update reminder and "full update available". -->
+        <receiver android:name=".ui.analyzer.AnalyzerReminder" android:exported="false" />
 
         <!-- Started by Instagram for "Restart app": opens Instagram again once it has closed. -->
         <activity

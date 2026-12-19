@@ -142,6 +142,7 @@ public class FeatureFlags {
     public static volatile boolean mediaCenter = true; // keep a list of downloads for the Media Center (on the phone only)
     public static volatile boolean ownAnalyzer = false; // Analyzer: remember what your own lists, counts and follows showed
     public static volatile boolean ownAnalyzerFullUpdate = false; // Analyzer: offer a slow, human-paced full load of your own lists
+    public static volatile boolean ownAnalyzerProfileButton = true; // Analyzer: a small button by your own follower count
     public static volatile boolean followersHistory = false; // who unfollowed / followed you, checked on your Followers tab
     /** Safe pacing (default ON): random 0.7–1.6 s between bulk items, 3–6 s every 8 (SafePacer). */
     public static volatile boolean safePacing = true;
