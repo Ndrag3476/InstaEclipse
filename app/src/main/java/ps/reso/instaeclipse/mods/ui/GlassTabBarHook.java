@@ -320,7 +320,8 @@ public final class GlassTabBarHook {
         tabBarId = a.getResources().getIdentifier("tab_bar", "id", pkg);
         tabBarShadowId = a.getResources().getIdentifier("tab_bar_shadow", "id", pkg);
         reelPagerId = a.getResources().getIdentifier("clips_viewer_view_pager", "id", pkg);
-        String[] names = {"clips_media_info_component", "clips_ufi_component", "clips_bottom_legibility_gradient_component"};
+        String[] names = {"clips_media_info_component", "clips_ufi_component"};
+        reelShadeId = a.getResources().getIdentifier("clips_bottom_legibility_gradient_component", "id", pkg);
         reelVideoId = a.getResources().getIdentifier("clips_viewer_video_layout", "id", pkg);
         reelVideoBoxId = a.getResources().getIdentifier("clips_video_container", "id", pkg);
         reelLiftIds = new int[names.length];
@@ -328,7 +329,9 @@ public final class GlassTabBarHook {
         idsResolved = true;
     }
 
-    private static int reelPagerId, reelVideoId, reelVideoBoxId;
+    private static int reelPagerId, reelVideoId, reelVideoBoxId, reelShadeId;
+    /** The dark shade under the caption, stretched up (not moved: its edge would show as a line). */
+    private static final Map<View, Float> stretched = new WeakHashMap<>();
     /** Reel videos scaled to fill the page, with the scale given. */
     private static final Map<View, Float> filled = new WeakHashMap<>();
     private static int[] reelLiftIds = new int[0];
@@ -358,6 +361,11 @@ public final class GlassTabBarHook {
                 for (int i = 0; i < list.getChildCount(); i++) {
                     View item = list.getChildAt(i);
                     if (gap > 0) fill(item, seen);
+                    View shade = reelShadeId == 0 ? null : item.findViewById(reelShadeId);
+                    if (shade != null && shade.getHeight() > 0) {
+                        seen.add(shade);
+                        stretch(shade, (shade.getHeight() + gap) / (float) shade.getHeight());
+                    }
                     for (int id : reelLiftIds) {
                         if (id == 0) continue;
                         View v = item.findViewById(id);
@@ -369,6 +377,7 @@ public final class GlassTabBarHook {
             }
             for (View v : new ArrayList<>(lifted.keySet())) if (v != null && !seen.contains(v)) lift(v, 0);
             for (View v : new ArrayList<>(filled.keySet())) if (v != null && !seen.contains(v)) scale(v, 1f);
+            for (View v : new ArrayList<>(stretched.keySet())) if (v != null && !seen.contains(v)) stretch(v, 1f);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ reels lift: " + t);
         }
@@ -400,6 +409,15 @@ public final class GlassTabBarHook {
         v.setScaleX(to);
         v.setScaleY(to);
         if (to == 1f) filled.remove(v); else filled.put(v, to);
+    }
+
+    /** Grows the view upwards from its bottom edge, which stays at the bottom of the reel. */
+    private static void stretch(View v, float to) {
+        Float ours = stretched.get(v);
+        if (ours != null && ours == to && v.getPivotY() == v.getHeight()) return;
+        v.setPivotY(v.getHeight());
+        v.setScaleY(to);
+        if (to == 1f) stretched.remove(v); else stretched.put(v, to);
     }
 
     private static void lift(View v, float to) {
