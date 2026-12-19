@@ -84,7 +84,16 @@ public final class I18n {
                 Resources res = moduleResources(hostContext);
                 Configuration c = new Configuration(res.getConfiguration());
                 c.setLocale(java.util.Locale.ENGLISH);
-                en = new Resources(res.getAssets(), res.getDisplayMetrics(), c);
+                // Needs its own AssetManager: a Resources made on the shared one switches its
+                // locale, and the whole menu turns English after the first search.
+                String apk = ps.reso.instaeclipse.Xposed.Module.moduleSourceDir;
+                if (res == apkResources && apk != null) {
+                    en = new Resources(ps.reso.instaeclipse.compat.XModuleResources.createInstance(apk, null)
+                            .getAssets(), res.getDisplayMetrics(), c);
+                } else {
+                    en = hostContext.createPackageContext(CommonUtils.MY_PACKAGE_NAME,
+                            Context.CONTEXT_IGNORE_SECURITY).createConfigurationContext(c).getResources();
+                }
                 englishResources = en;
             }
             int id = nameMode ? byName(en, resId) : resId;
