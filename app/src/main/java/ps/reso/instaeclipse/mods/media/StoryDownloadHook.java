@@ -1155,8 +1155,14 @@ public class StoryDownloadHook {
      */
     /** {url, area} of the largest image candidate reachable from {@code media}, or null. */
     static Object[] largestImage(Object media) {
+        return largestImage(media, true);
+    }
+
+    /** @param probeMethods false reads fields only and never calls into Instagram's objects. Calling
+     *  their methods while saving a DM photo aborted Instagram on Android 17. */
+    static Object[] largestImage(Object media, boolean probeMethods) {
         List<CandidateInfo> candidates = new ArrayList<>();
-        collectImageCandidates(media, candidates, Collections.newSetFromMap(new IdentityHashMap<>()), 0, true);
+        collectImageCandidates(media, candidates, Collections.newSetFromMap(new IdentityHashMap<>()), 0, probeMethods);
         CandidateInfo best = null;
         for (CandidateInfo c : candidates) if (best == null || c.area > best.area) best = c;
         return best == null ? null : new Object[]{best.url, best.area};

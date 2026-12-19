@@ -804,9 +804,10 @@ public class VoiceMessageDownloadHook {
         final List<String> urls;
         try {
             urls = FeedVideoDownloadHook.extractAllUrlsFromMedia(ctx, media);
+            ModuleLog.line(TAG + "DM media: " + urls.size() + " URL(s) read");
             // a single photo: IG's own URL is sized for the screen; take the largest version
             if (urls.size() == 1 && !FeedVideoDownloadHook.isVideoUrl(urls.get(0))) {
-                Object[] big = StoryDownloadHook.largestImage(media);
+                Object[] big = StoryDownloadHook.largestImage(media, false);
                 long igArea = urlArea(urls.get(0));
                 ModuleLog.line(TAG + "DM photo: largest=" + (big != null ? big[1] : null) + " ig=" + igArea);
                 if (big != null && igArea > 0 && (int) big[1] > igArea) urls.set(0, (String) big[0]);

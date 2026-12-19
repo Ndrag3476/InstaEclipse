@@ -2789,6 +2789,7 @@ public class FeedVideoDownloadHook {
         }
 
         // Step C: single photo
+        ModuleLog.line("(InstaEclipse | Post | DEBUG) single photo: asking Instagram for its URL");
         String imageUrl = imageUrlFromMedia(ctx, media);
         if (imageUrl != null) return new ArrayList<>(List.of(imageUrl));
 
