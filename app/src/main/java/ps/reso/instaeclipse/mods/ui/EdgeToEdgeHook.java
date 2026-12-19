@@ -534,7 +534,11 @@ public final class EdgeToEdgeHook {
         return c | 0xFF000000;
     }
 
-    /** The strip behind the clock: solid while the top bar is there, a soft shade while it isn't. */
+    /**
+     * The strip behind the clock. Home and Search: always solid in the page colour, with a short
+     * fade under it while the top bar is away, so posts never run under the clock and icons.
+     * Reels: a soft shade only.
+     */
     static final class Scrim extends Drawable {
         private final Paint fill = new Paint(), fade = new Paint();
         private int color, strip;
@@ -550,10 +554,16 @@ public final class EdgeToEdgeHook {
             this.strip = strip;
             light = shadeOnly;
             if (shadeOnly) solid = 0f;
-            int h = Math.round(strip * 1.4f);
-            setBounds(0, 0, width, h);
             int rgb = color & 0x00FFFFFF;
-            fade.setShader(new LinearGradient(0, 0, 0, h, (shadeOnly ? 0x66000000 : 0xB3000000) | rgb, rgb, Shader.TileMode.CLAMP));
+            if (shadeOnly) {
+                int h = Math.round(strip * 1.4f);
+                setBounds(0, 0, width, h);
+                fade.setShader(new LinearGradient(0, 0, 0, h, 0x66000000 | rgb, rgb, Shader.TileMode.CLAMP));
+            } else {
+                int h = strip + Math.round(strip * 0.5f);
+                setBounds(0, 0, width, h);
+                fade.setShader(new LinearGradient(0, strip, 0, h, 0x99000000 | rgb, rgb, Shader.TileMode.CLAMP));
+            }
             invalidateSelf();
         }
 
@@ -602,6 +612,15 @@ public final class EdgeToEdgeHook {
         @Override public void draw(@NonNull Canvas c) {
             Rect b = getBounds();
             if (b.isEmpty()) return;
+            if (!light) {
+                fill.setColor(color | 0xFF000000);
+                c.drawRect(b.left, b.top, b.right, b.top + strip, fill);
+                if (solid < 1f) {
+                    fade.setAlpha(Math.round(255 * (1f - solid)));
+                    c.drawRect(b.left, b.top + strip, b.right, b.bottom, fade);
+                }
+                return;
+            }
             if (solid < 1f) {
                 fade.setAlpha(Math.round(255 * (1f - solid) * (1f - joined)));
                 c.drawRect(b, fade);
