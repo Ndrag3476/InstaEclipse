@@ -9,7 +9,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import ps.reso.instaeclipse.compat.XC_MethodHook;
 import ps.reso.instaeclipse.compat.XposedBridge;
@@ -32,6 +35,12 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  *       controller and the story viewer),</li>
  *   <li>the plain tray list () -> ArrayList that the main read refreshes.</li>
  * </ul>
+ *
+ * <p>Each reel is grouped by whether it was seen when it first showed up in the tray in this run
+ * of Instagram, not by its live state. Instagram reloads the tray when the story viewer closes,
+ * and grouping by the live state moved the story you just watched to the back, so the tray jumped
+ * and its order changed under you. Watched stories now stay where they were and go with the seen
+ * ones the next time Instagram starts.
  */
 public final class StoryTrayOrderHook {
 
@@ -44,6 +53,9 @@ public final class StoryTrayOrderHook {
     private static Method isSeen;
     private static volatile Field[] reelStringFields;
     private static volatile Field storeSessionField;
+    /** Seen state of each reel when it first showed up in the tray in this run. */
+    private static final Map<Object, Boolean> SEEN_AT_FIRST =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     private StoryTrayOrderHook() {}
 
@@ -84,7 +96,11 @@ public final class StoryTrayOrderHook {
 
     private static List<Object> sort(Object result, Object session) {
         if (session == null) return null;
-        return order(result, session, isSeen, userId(session));
+        return order(result, session, isSeen, userId(session), SEEN_AT_FIRST);
+    }
+
+    static List<Object> order(Object result, Object session, Method seenCheck, String me) {
+        return order(result, session, seenCheck, me, null);
     }
 
     /**
@@ -92,7 +108,8 @@ public final class StoryTrayOrderHook {
      * needs to move or anything is off (Instagram's order is then left alone). Always a new
      * ArrayList, never the input.
      */
-    static List<Object> order(Object result, Object session, Method seenCheck, String me) {
+    static List<Object> order(Object result, Object session, Method seenCheck, String me,
+                              Map<Object, Boolean> seenAtFirst) {
         if (!(result instanceof List<?> list) || list.size() < 2) return null;
         ArrayList<Object> own = new ArrayList<>(1);
         ArrayList<Object> unseen = new ArrayList<>(list.size());
@@ -104,7 +121,7 @@ public final class StoryTrayOrderHook {
                     unseen.add(reel);
                 } else if (isOwn(reel, reelClass, me)) {
                     own.add(reel);
-                } else if (Boolean.TRUE.equals(seenCheck.invoke(reel, session))) {
+                } else if (seen(reel, session, seenCheck, seenAtFirst)) {
                     seen.add(reel);
                 } else {
                     unseen.add(reel);
@@ -119,6 +136,18 @@ public final class StoryTrayOrderHook {
         out.addAll(seen);
         if (out.equals(list)) return null;
         return out;
+    }
+
+    /** The reel's seen state, kept from its first check (when a map is given). */
+    private static boolean seen(Object reel, Object session, Method seenCheck,
+                                Map<Object, Boolean> seenAtFirst) throws Exception {
+        if (seenAtFirst != null) {
+            Boolean known = seenAtFirst.get(reel);
+            if (known != null) return known;
+        }
+        boolean seen = Boolean.TRUE.equals(seenCheck.invoke(reel, session));
+        if (seenAtFirst != null) seenAtFirst.put(reel, seen);
+        return seen;
     }
 
     /** The reel's id is your user id for your own story, or the "add to story" placeholder. */

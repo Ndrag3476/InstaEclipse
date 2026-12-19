@@ -8,6 +8,7 @@ import org.junit.Test;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 
 public class StoryTrayOrderTest {
@@ -15,7 +16,7 @@ public class StoryTrayOrderTest {
     /** Stands in for Instagram's reel: an id and a seen check taking the session. */
     public static final class Reel {
         final String id;
-        final boolean seen;
+        boolean seen;
 
         Reel(String id, boolean seen) {
             this.id = id;
@@ -82,5 +83,20 @@ public class StoryTrayOrderTest {
         List<Object> tray = Arrays.asList(new Reel("a", true), "live", new Reel("b", false));
         List<Object> out = StoryTrayOrderHook.order(tray, SESSION, seenCheck(), ME);
         assertEquals(Arrays.asList("live", "b", "a"), ids(out));
+    }
+
+    @Test
+    public void storyWatchedInThisRunStaysInPlace() throws Exception {
+        Reel a = new Reel("a", false), b = new Reel("b", false), c = new Reel("c", true);
+        List<Object> tray = Arrays.asList(a, b, c);
+        java.util.Map<Object, Boolean> atLoad = new HashMap<>();
+        assertNull(StoryTrayOrderHook.order(tray, SESSION, seenCheck(), ME, atLoad));
+        // "a" is watched and the viewer closes: the tray is read or reloaded, nothing moves.
+        a.seen = true;
+        assertNull(StoryTrayOrderHook.order(tray, SESSION, seenCheck(), ME, atLoad));
+        // Next start of Instagram: now it goes with the seen ones.
+        atLoad.clear();
+        List<Object> out = StoryTrayOrderHook.order(tray, SESSION, seenCheck(), ME, atLoad);
+        assertEquals(Arrays.asList("b", "a", "c"), ids(out));
     }
 }
