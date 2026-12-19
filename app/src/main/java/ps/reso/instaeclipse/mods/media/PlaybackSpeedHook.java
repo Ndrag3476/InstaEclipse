@@ -123,6 +123,7 @@ public class PlaybackSpeedHook {
         installFeed(bridge, cl);
         installHero(bridge, cl);
         installReelScrubber(bridge, cl);
+        installShortReelGate(bridge, cl);
         installHoldSide();
     }
 
@@ -781,6 +782,57 @@ public class PlaybackSpeedHook {
             installBaseInputs(bridge, cl, gate);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ reel scrubber: " + t);
+        }
+    }
+
+    static final String SCRUBBER_TRANSITION_KEY = "TRANS_KEY_CLIPS_ATTACHED_SCRUBBER";
+
+    /**
+     * 459+: reels shorter than a server-set length (15 s on 459.0.0.39.68) get a "lazy" scrubber
+     * that is left out of the Reels tab entirely, so only longer reels showed the bar. The check is
+     * one static (UserSession, long seconds, boolean) boolean helper (X.04px.A0N on 459) called by
+     * both attached scrubber components (the Reels tab one and the feed one, the only classes with
+     * the scrubber's transition key). Answering "not short" makes every reel get the normal bar.
+     */
+    private static void installShortReelGate(DexKitBridge bridge, ClassLoader cl) {
+        try {
+            Method gate = DexKitCache.isCacheValid() ? DexKitCache.loadMethod("PlaybackSpeed_shortReelGate", cl) : null;
+            if (gate == null) {
+                if (bridge == null) return;
+                String found = null;
+                for (ClassData c : DexKitQueryCache.findClass(bridge, FindClass.create().matcher(ClassMatcher.create()
+                        .usingStrings(SCRUBBER_TRANSITION_KEY)))) {
+                    for (MethodData m : c.getMethods()) {
+                        for (MethodData inv : m.getInvokes()) {
+                            if (!inv.isMethod() || !Modifier.isStatic(inv.getModifiers())
+                                    || !"boolean".equals(inv.getReturnTypeName())) continue;
+                            var pt = inv.getParamTypeNames();
+                            if (pt.size() != 3 || !"com.instagram.common.session.UserSession".equals(pt.get(0))
+                                    || !"long".equals(pt.get(1)) || !"boolean".equals(pt.get(2))) continue;
+                            if (found != null && !found.equals(inv.getDescriptor())) {
+                                ModuleLog.line(TAG + "⚠️ short reel gate: more than one candidate");
+                                return;
+                            }
+                            found = inv.getDescriptor();
+                            gate = inv.getMethodInstance(cl);
+                        }
+                    }
+                }
+                if (gate == null) {
+                    ModuleLog.line(TAG + "⚠️ short reel gate not found");
+                    return;
+                }
+                DexKitCache.saveMethod("PlaybackSpeed_shortReelGate", gate);
+            }
+            XposedBridge.hookMethod(gate, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                    if (FeatureFlags.forceReelScrubber) param.setResult(false);
+                }
+            });
+            ModuleLog.line(TAG + "✅ short reel gate " + gate.getDeclaringClass().getName() + "." + gate.getName());
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "⚠️ short reel gate: " + t);
         }
     }
 
