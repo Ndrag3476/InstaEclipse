@@ -2150,10 +2150,7 @@ public class FeaturesFragment extends Fragment {
         List<Object> clones = new ArrayList<>();
         for (String pkg : ps.reso.instaeclipse.utils.ipc.CloneTrust.installedClones(requireContext())) {
             FeatureItem clone = createNav(appLabel(pkg), () -> showCloneTrustDialog(pkg));
-            clone.subtitle = getString(ps.reso.instaeclipse.utils.ipc.CloneTrust.isTrusted(requireContext(), pkg)
-                    ? R.string.clone_trusted
-                    : ps.reso.instaeclipse.utils.ipc.CloneTrust.hasSharedKey(requireContext(), pkg)
-                    ? R.string.clone_shared_key : R.string.clone_untrusted);
+            clone.subtitle = getString(cloneStatus(requireContext(), pkg));
             clones.add(clone);
         }
         if (!clones.isEmpty()) {
@@ -2210,35 +2207,100 @@ public class FeaturesFragment extends Fragment {
         } catch (Exception e) { return pkg; }
     }
 
+    private static int cloneStatus(Context ctx, String pkg) {
+        if (ps.reso.instaeclipse.utils.ipc.CloneTrust.hasOwnKey(ctx, pkg)) return R.string.clone_own_key;
+        if (ps.reso.instaeclipse.utils.ipc.CloneTrust.sharedAllowed(ctx, pkg)) return R.string.clone_shared_allowed;
+        if (ps.reso.instaeclipse.utils.ipc.CloneTrust.isTrusted(ctx, pkg)) return R.string.clone_trusted;
+        return ps.reso.instaeclipse.utils.ipc.CloneTrust.hasSharedKey(ctx, pkg)
+                ? R.string.clone_shared_key : R.string.clone_untrusted;
+    }
+
+    private void refreshAppMenu() {
+        if ("app".equals(currentMenu)) loadAppMenu();
+    }
+
     private void showCloneTrustDialog(String pkg) {
         Context ctx = requireContext();
-        boolean trusted = ps.reso.instaeclipse.utils.ipc.CloneTrust.isTrusted(ctx, pkg);
-        if (!trusted && ps.reso.instaeclipse.utils.ipc.CloneTrust.hasSharedKey(ctx, pkg)) {
-            // Its key is public, so there is nothing to trust until it is patched again.
-            startActivity(new Intent(ctx, ps.reso.instaeclipse.utils.patcher.PatcherActivity.class)
-                    .putExtra(ps.reso.instaeclipse.utils.patcher.PatcherActivity.EXTRA_USE_INSTALLED, true));
+        if (ps.reso.instaeclipse.utils.ipc.CloneTrust.hasSharedKey(ctx, pkg)) {
+            showSharedKeyDialog(pkg);
             return;
         }
+        boolean trusted = ps.reso.instaeclipse.utils.ipc.CloneTrust.isTrusted(ctx, pkg);
+        boolean ownKey = ps.reso.instaeclipse.utils.ipc.CloneTrust.hasOwnKey(ctx, pkg);
         String sha = ps.reso.instaeclipse.utils.ipc.CloneTrust.signerSha256(ctx, pkg);
+        String message = getString(R.string.ie_clone_dialog, pkg, ps.reso.instaeclipse.utils.ipc.CloneTrust.pretty(sha));
+        if (ownKey) message = getString(R.string.clone_own_key_dialog) + "\n\n" + message;
         MaterialAlertDialogBuilder b = GlassDialogs.builder(ctx)
                 .setTitle(appLabel(pkg))
-                .setMessage(getString(R.string.ie_clone_dialog, pkg,
-                        ps.reso.instaeclipse.utils.ipc.CloneTrust.pretty(sha)))
-                .setNegativeButton(android.R.string.cancel, null);
-        if (trusted) {
+                .setMessage(message)
+                .setNegativeButton(ownKey ? android.R.string.ok : android.R.string.cancel, null);
+        if (ownKey) {
+            // Nothing to approve: this phone's own key made it.
+        } else if (trusted) {
             b.setPositiveButton(R.string.ie_clone_untrust, (d, w) -> {
                 ps.reso.instaeclipse.utils.ipc.CloneTrust.untrust(ctx, pkg);
-                if ("app".equals(currentMenu)) loadAppMenu();
+                refreshAppMenu();
             });
         } else if (sha != null) {
             b.setPositiveButton(R.string.ie_clone_trust, (d, w) -> {
                 boolean ok = ps.reso.instaeclipse.utils.ipc.CloneTrust.trust(ctx, pkg);
                 ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
                         getString(ok ? R.string.ie_clone_trusted_toast : R.string.ie_clone_trust_failed), Toast.LENGTH_LONG).show();
-                if ("app".equals(currentMenu)) loadAppMenu();
+                refreshAppMenu();
             });
         }
         b.show();
+    }
+
+    /**
+     * A copy patched with LSPatch's public key. Patching it again here gives it this phone's own
+     * key (trusted automatically). Allowing it anyway is opt-in and explained first.
+     */
+    private void showSharedKeyDialog(String pkg) {
+        Context ctx = requireContext();
+        boolean allowed = ps.reso.instaeclipse.utils.ipc.CloneTrust.sharedAllowed(ctx, pkg);
+        MaterialAlertDialogBuilder b = GlassDialogs.builder(ctx)
+                .setTitle(appLabel(pkg))
+                .setMessage(allowed ? R.string.clone_shared_allowed_dialog : R.string.clone_shared_key_dialog)
+                .setPositiveButton(R.string.clone_patch_again, (d, w) -> confirmRepatch(pkg))
+                .setNegativeButton(android.R.string.cancel, null);
+        if (allowed) {
+            b.setNeutralButton(R.string.clone_stop_allowing, (d, w) -> {
+                ps.reso.instaeclipse.utils.ipc.CloneTrust.untrust(ctx, pkg);
+                refreshAppMenu();
+            });
+        } else {
+            b.setNeutralButton(R.string.clone_allow_anyway, (d, w) -> confirmAllowShared(pkg));
+        }
+        b.show();
+    }
+
+    private void confirmRepatch(String pkg) {
+        Context ctx = requireContext();
+        GlassDialogs.builder(ctx)
+                .setTitle(R.string.clone_patch_again)
+                .setMessage(R.string.clone_repatch_warning)
+                .setPositiveButton(R.string.clone_patch_again, (d, w) -> startActivity(
+                        new Intent(ctx, ps.reso.instaeclipse.utils.patcher.PatcherActivity.class)
+                                .putExtra(ps.reso.instaeclipse.utils.patcher.PatcherActivity.EXTRA_USE_INSTALLED, true)
+                                .putExtra(ps.reso.instaeclipse.utils.patcher.PatcherActivity.EXTRA_PACKAGE, pkg)))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void confirmAllowShared(String pkg) {
+        Context ctx = requireContext();
+        GlassDialogs.builder(ctx)
+                .setTitle(R.string.clone_allow_anyway)
+                .setMessage(R.string.clone_allow_anyway_warning)
+                .setPositiveButton(R.string.clone_allow_anyway_ok, (d, w) -> {
+                    boolean ok = ps.reso.instaeclipse.utils.ipc.CloneTrust.allowShared(ctx, pkg);
+                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
+                            getString(ok ? R.string.ie_clone_trusted_toast : R.string.ie_clone_trust_failed), Toast.LENGTH_LONG).show();
+                    refreshAppMenu();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void resetCrashFolder() {

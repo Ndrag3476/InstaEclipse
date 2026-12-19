@@ -48,8 +48,13 @@ public final class CloneTrust {
 
     public static boolean isTrusted(Context context, String pkg) {
         if (!isPinnable(context, pkg) || !inCompanion(context)) return false;
+        String installed = signerSha256(context, pkg);
+        // Opt-in only ("Allow anyway"): the public key proves nothing about who made the app.
+        if (PatchKey.SHARED_SHA256.equals(installed)) return sharedAllowed(context, pkg);
+        // Patched here with this phone's own key: trusted without a separate step.
+        if (installed != null && installed.equals(ownKeySha256(context))) return true;
         String pinned = prefs(context).getString(pkg, null);
-        if (!acceptable(pinned, signerSha256(context, pkg), PatchKey.REQUIRE_OWN_KEY)) return false;
+        if (!acceptable(pinned, installed, PatchKey.REQUIRE_OWN_KEY)) return false;
         try {
             return context.getPackageManager().hasSigningCertificate(pkg, hex(pinned), PackageManager.CERT_INPUT_SHA256);
         } catch (RuntimeException e) { return false; }
@@ -75,7 +80,53 @@ public final class CloneTrust {
     }
 
     public static void untrust(Context context, String pkg) {
-        if (inCompanion(context)) prefs(context).edit().remove(pkg).commit();
+        if (inCompanion(context)) prefs(context).edit().remove(pkg).remove(SHARED_OK + pkg).commit();
+    }
+
+    /**
+     * "Allow anyway (less safe)": the user accepts a copy that still has the public key, knowing
+     * that any app signed with that key could replace it and keep the access. Off by default.
+     */
+    public static boolean allowShared(Context context, String pkg) {
+        if (!isPinnable(context, pkg) || !inCompanion(context) || !hasSharedKey(context, pkg)) return false;
+        return prefs(context).edit().putBoolean(SHARED_OK + pkg, true).commit();
+    }
+
+    /** True while the user allowed this copy anyway and it still has the public key. */
+    public static boolean sharedAllowed(Context context, String pkg) {
+        if (!isPinnable(context, pkg) || !inCompanion(context)) return false;
+        if (!prefs(context).getBoolean(SHARED_OK + pkg, false)) return false;
+        try {
+            return PatchKey.SHARED_SHA256.equals(signerSha256(context, pkg)) && context.getPackageManager()
+                    .hasSigningCertificate(pkg, hex(PatchKey.SHARED_SHA256), PackageManager.CERT_INPUT_SHA256);
+        } catch (RuntimeException e) { return false; }
+    }
+
+    /** Signed with this phone's own patch key, so it is trusted automatically. */
+    public static boolean hasOwnKey(Context context, String pkg) {
+        String installed = signerSha256(context, pkg);
+        return installed != null && !PatchKey.SHARED_SHA256.equals(installed) && installed.equals(ownKeySha256(context));
+    }
+
+    private static final String SHARED_OK = "shared_ok:";
+    private static long ownKeyStamp = Long.MIN_VALUE;
+    private static String ownKeySha;
+
+    /** SHA-256 of this phone's own patch key (never the public one), or null before the first patch. */
+    static synchronized String ownKeySha256(Context context) {
+        if (!inCompanion(context)) return null;
+        java.io.File dir = ps.reso.instaeclipse.utils.patcher.InstalledInstagram.keyDir(context);
+        java.io.File file = new java.io.File(dir, "patch-key.p12");
+        long stamp = file.isFile() ? file.lastModified() ^ (file.length() << 32) : -1;
+        if (stamp == ownKeyStamp) return ownKeySha;
+        String sha = null;
+        try {
+            PatchKey key = PatchKey.load(dir);
+            if (key != null && !PatchKey.SHARED_SHA256.equals(key.sha256())) sha = key.sha256();
+        } catch (Exception ignored) { }
+        ownKeyStamp = stamp;
+        ownKeySha = sha;
+        return sha;
     }
 
     /** Lower-case hex SHA-256 of the single current signing certificate, or null. */

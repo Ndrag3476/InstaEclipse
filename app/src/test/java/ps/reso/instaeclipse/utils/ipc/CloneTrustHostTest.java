@@ -48,4 +48,22 @@ public class CloneTrustHostTest {
         Context ctx = ApplicationProvider.getApplicationContext();
         assertFalse(CompanionBridge.isTrustedHost(ctx, "com.instagram.android"));
     }
+
+    @Test
+    public void theSameAppInAnotherProfileMatchesOnlyItsOwnAppId() {
+        // u0_a209 and u10_a209 (clone profile / Dual Messenger): same install, other user.
+        assertTrue(CompanionBridge.sameApp(10209, 1010209));
+        assertTrue(CompanionBridge.sameApp(10209, 9510209));
+        assertFalse(CompanionBridge.sameApp(10209, 1010210));
+        assertFalse(CompanionBridge.sameApp(10209, 10210));
+    }
+
+    @Test
+    public void allowingAnywayNeedsTheCompanionAndAnInstalledSharedKeyCopy() {
+        Context ctx = ApplicationProvider.getApplicationContext();
+        // Not installed here: nothing to allow, and nothing counts as allowed.
+        assertFalse(CloneTrust.allowShared(ctx, "com.instafel.android"));
+        assertFalse(CloneTrust.sharedAllowed(ctx, "com.instafel.android"));
+        assertFalse(CloneTrust.hasOwnKey(ctx, "com.instafel.android"));
+    }
 }

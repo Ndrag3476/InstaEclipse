@@ -56,6 +56,8 @@ public final class PatcherActivity extends SubScreenActivity implements SessionI
     private static final String STATE_FROM_PHONE = "patcher_from_phone";
     /** Starts with the Instagram on this phone picked. */
     public static final String EXTRA_USE_INSTALLED = "use_installed";
+    /** With {@link #EXTRA_USE_INSTALLED}: the copy to patch again, when it isn't the one that opens links. */
+    public static final String EXTRA_PACKAGE = "package";
     private static final String PREFS = "instaeclipse_patcher";
     private static final String KEY_BACKED_UP = "keyBackedUp";
 
@@ -315,8 +317,10 @@ public final class PatcherActivity extends SubScreenActivity implements SessionI
     private void readPhone(@Nullable Runnable then) {
         android.content.Context app = getApplicationContext();
         String patched = patchedPackage;
+        String asked = getIntent().getStringExtra(EXTRA_PACKAGE);
+        String requested = asked != null && ps.reso.instaeclipse.utils.core.CommonUtils.SUPPORTED_PACKAGES.contains(asked) ? asked : null;
         new Thread(() -> {
-            String pkg = patched != null ? patched : AppLinks.instagram(app);
+            String pkg = patched != null ? patched : requested != null ? requested : AppLinks.instagram(app);
             InstalledInstagram ig = InstalledInstagram.read(app, pkg == null ? InstagramSignature.PACKAGE : pkg);
             boolean usable = InstalledInstagram.usable(app, ig);
             String sha = null;

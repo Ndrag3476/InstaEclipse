@@ -84,9 +84,31 @@ public final class CompanionBridge {
             if (packages == null || packages.length != 1) return null;
             String pkg = packages[0];
             return ps.reso.instaeclipse.utils.core.CommonUtils.SUPPORTED_PACKAGES.contains(pkg)
-                    && pm.getApplicationInfo(pkg, 0).uid == uid
+                    && sameApp(pm.getApplicationInfo(pkg, 0).uid, uid)
                     && isTrustedHost(context, pkg) ? pkg : null;
         } catch (Exception ignored) { return null; }
+    }
+
+    /**
+     * The same install in another user or profile (Samsung Dual Messenger, App Clone, work
+     * profile) has a different uid but the same app id, package and signer. Comparing app ids lets
+     * that copy in; the package and signer checks still decide whether it is trusted.
+     */
+    private static final int PER_USER_RANGE = 100_000;
+
+    static boolean sameApp(int installedUid, int callerUid) {
+        // UserHandle.getAppId() isn't in the public SDK; Android keeps 100000 uids per user.
+        return installedUid % PER_USER_RANGE == callerUid % PER_USER_RANGE;
+    }
+
+    /** Why a caller was refused: "shared_key", "untrusted" or "unsupported". Companion side only. */
+    public static String denialReason(Context context, int uid) {
+        try {
+            String[] packages = context.getPackageManager().getPackagesForUid(uid);
+            if (packages == null || packages.length != 1
+                    || !ps.reso.instaeclipse.utils.core.CommonUtils.SUPPORTED_PACKAGES.contains(packages[0])) return "unsupported";
+            return CloneTrust.hasSharedKey(context, packages[0]) ? "shared_key" : "untrusted";
+        } catch (RuntimeException e) { return "unsupported"; }
     }
 
     public static void download(Context context, DownloadRequest request, Callback callback) {

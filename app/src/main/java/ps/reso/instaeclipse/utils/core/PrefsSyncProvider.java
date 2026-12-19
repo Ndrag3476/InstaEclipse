@@ -46,9 +46,7 @@ public class PrefsSyncProvider extends ContentProvider {
         if (!METHOD_PUSH.equals(method) || extras == null) return null;
         Context ctx = getContext();
         String caller = IpcSecurity.supportedCallerPackage(ctx, Binder.getCallingUid());
-        if (caller == null) {
-            throw new SecurityException("caller is not a supported Instagram package");
-        }
+        if (caller == null) throw IpcSecurity.denied(ctx, Binder.getCallingUid());
         if (extras.size() > MAX_ENTRIES) return null;
         SupportMemory.remember(ctx, caller, extras);
 
@@ -66,9 +64,7 @@ public class PrefsSyncProvider extends ContentProvider {
     private Bundle pull() {
         Context ctx = getContext();
         String caller = IpcSecurity.supportedCallerPackage(ctx, Binder.getCallingUid());
-        if (caller == null) {
-            throw new SecurityException("caller is not a supported Instagram package");
-        }
+        if (caller == null) throw IpcSecurity.denied(ctx, Binder.getCallingUid());
         Map<String, Object> export = InstagramCopies.exportFor(ctx, caller);
         Bundle out = new Bundle();
         for (Map.Entry<String, Object> e : export.entrySet()) {

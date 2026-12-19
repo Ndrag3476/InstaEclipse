@@ -56,6 +56,15 @@ public final class IpcSecurity {
         return ps.reso.instaeclipse.utils.ipc.CompanionBridge.trustedCallerPackage(context, callingUid);
     }
 
+    /** Marker in the SecurityException text so Instagram can explain a refusal in plain words. */
+    public static final String DENIAL_MARK = "ie-denied:";
+
+    /** The exception a provider throws for a refused caller; the reason crosses the process boundary. */
+    public static SecurityException denied(Context context, int callingUid) {
+        return new SecurityException("caller is not a supported Instagram package ("
+                + DENIAL_MARK + ps.reso.instaeclipse.utils.ipc.CompanionBridge.denialReason(context, callingUid) + ")");
+    }
+
     public static String newNonce() {
         byte[] b = new byte[16];
         RNG.nextBytes(b);
