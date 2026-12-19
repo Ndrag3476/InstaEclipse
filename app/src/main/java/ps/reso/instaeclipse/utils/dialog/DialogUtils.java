@@ -423,6 +423,7 @@ public class DialogUtils {
     /** Cached localized search labels/rows, rebuilt only when the locale changes. */
     private static java.util.Locale searchCacheLocale;
     private static java.util.List<String> searchCacheLabels;
+    private static java.util.List<String> searchCacheEnglish;
     private static java.util.List<String> searchCacheSecTitles;
     private static java.util.List<Object[]> searchCacheRows;
     /** Paused-work state the cache was built with: the reset screen appears and disappears with it. */
@@ -527,6 +528,8 @@ public class DialogUtils {
             if (MenuSearch.sectionVisible((String) sec[0], pausedWork)) sections.put((String) sec[0], sec);
         }
         java.util.List<String> labels = new java.util.ArrayList<>(), secTitles = new java.util.ArrayList<>();
+        // English names too, so "edge" finds "De ponta a ponta"
+        java.util.List<String> english = new java.util.ArrayList<>();
         java.util.List<Object[]> rows = new java.util.ArrayList<>();
         for (Object[] r : MenuSearchIndex.ROWS) {
             Object[] sec = sections.get((String) r[2]);
@@ -537,6 +540,8 @@ public class DialogUtils {
                 label = labelRes != 0 ? I18n.t(context, labelRes) : I18n.t(context, ExtrasFeatures.entry((String) r[1]).label);
             } catch (Throwable t) { continue; }
             labels.add(stripEdgeEmoji(label));
+            english.add(stripEdgeEmoji(I18n.english(context,
+                    labelRes != 0 ? labelRes : ExtrasFeatures.entry((String) r[1]).label)));
             secTitles.add(I18n.t(context, (Integer) sec[2]));
             rows.add(new Object[]{r[1], r[2], sec[1]});
         }
@@ -547,6 +552,7 @@ public class DialogUtils {
             Object[] sec = screen == null ? null : sections.get(screen);
             if (sec == null) continue;
             labels.add(I18n.t(context, e.label));
+            english.add(I18n.english(context, e.label));
             secTitles.add(I18n.t(context, (Integer) sec[2]));
             rows.add(new Object[]{e.key, screen, sec[1]});
         }
@@ -554,12 +560,14 @@ public class DialogUtils {
         for (Object[] sec : MenuSearchIndex.SECTIONS) {
             if (!MenuSearch.sectionVisible((String) sec[0], pausedWork)) continue;
             labels.add(I18n.t(context, (Integer) sec[2]));
+            english.add(I18n.english(context, (Integer) sec[2]));
             secTitles.add("");
             rows.add(new Object[]{null, sec[0], sec[1]});
         }
         searchCacheLocale = locale;
         searchCachePausedWork = pausedWork;
         searchCacheLabels = labels;
+        searchCacheEnglish = english;
         searchCacheSecTitles = secTitles;
         searchCacheRows = rows;
     }
@@ -634,7 +642,7 @@ public class DialogUtils {
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(dp(context, 16), 0, dp(context, 16), dp(context, 16));
         LinearLayout card = card(context);
-        java.util.List<Integer> hits = MenuSearch.search(query, labels, secTitles);
+        java.util.List<Integer> hits = MenuSearch.search(query, labels, secTitles, searchCacheEnglish);
         for (int i : hits) {
             Object[] r = rows.get(i);
             String flag = (String) r[0];

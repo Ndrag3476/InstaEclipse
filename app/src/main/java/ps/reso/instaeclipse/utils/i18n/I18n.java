@@ -74,6 +74,26 @@ public final class I18n {
         }
     }
 
+    private static volatile Resources englishResources;
+
+    /** The English text of a string, or "" when it can't be read (menu search matches English too). */
+    public static String english(Context hostContext, @StringRes int resId) {
+        try {
+            Resources en = englishResources;
+            if (en == null) {
+                Resources res = moduleResources(hostContext);
+                Configuration c = new Configuration(res.getConfiguration());
+                c.setLocale(java.util.Locale.ENGLISH);
+                en = new Resources(res.getAssets(), res.getDisplayMetrics(), c);
+                englishResources = en;
+            }
+            int id = nameMode ? byName(en, resId) : resId;
+            return id == 0 ? "" : en.getString(id);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     /** English labels for the rows that must never render blank. */
     private static String fallbackLabel(@StringRes int resId) {
         if (resId == ps.reso.instaeclipse.R.string.ig_dl_title) return "Download";

@@ -50,10 +50,27 @@ public final class MenuSearch {
 
     /** Indices of matching items, best first; ties keep input order. */
     public static List<Integer> search(String query, List<String> labels, List<String> sections) {
+        return search(query, labels, sections, null);
+    }
+
+    /** Same, but a row also matches by its English name ({@code english}, may be null or hold ""). */
+    public static List<Integer> search(String query, List<String> labels, List<String> sections,
+                                       List<String> english) {
         List<Integer> out = new ArrayList<>();
         for (int i = 0; i < labels.size(); i++)
-            if (matches(query, labels.get(i), sections.get(i))) out.add(i);
-        out.sort((a, b) -> Integer.compare(score(query, labels.get(b)), score(query, labels.get(a))));
+            if (matches(query, labels.get(i), sections.get(i)) || matches(query, englishOf(english, i), ""))
+                out.add(i);
+        out.sort((a, b) -> Integer.compare(best(query, labels.get(b), englishOf(english, b)),
+                best(query, labels.get(a), englishOf(english, a))));
         return out;
+    }
+
+    private static String englishOf(List<String> english, int i) {
+        return english == null || i >= english.size() || english.get(i) == null ? "" : english.get(i);
+    }
+
+    private static int best(String query, String label, String english) {
+        int s = score(query, label);
+        return english.isEmpty() ? s : Math.max(s, score(query, english));
     }
 }

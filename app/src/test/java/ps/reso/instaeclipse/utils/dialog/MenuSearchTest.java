@@ -34,6 +34,15 @@ public class MenuSearchTest {
         assertEquals(List.of(1, 0, 2), MenuSearch.search("messages", labels, sections));
     }
 
+    @Test public void englishNamesAlsoMatch() {
+        List<String> labels = List.of("Barra de navegação de vidro", "De ponta a ponta");
+        List<String> sections = List.of("Tema", "Tema");
+        List<String> english = List.of("Glass navigation bar", "Edge to edge");
+        assertEquals(List.of(1), MenuSearch.search("edge", labels, sections, english));
+        assertEquals(List.of(1), MenuSearch.search("ponta", labels, sections, english));
+        assertEquals(List.of(), MenuSearch.search("edge", labels, sections));
+    }
+
     @Test public void pausedOnlySectionsFollowThePausedState() {
         assertFalse(MenuSearch.sectionVisible("showSafetyPauseSection", false));
         assertTrue(MenuSearch.sectionVisible("showSafetyPauseSection", true));
