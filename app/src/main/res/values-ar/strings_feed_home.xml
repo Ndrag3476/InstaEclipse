@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">فتح الرئيسية على المتابَعين</string>
+    <string name="feed_open_following_sub">عند فتح Instagram تبدأ الرئيسية بخلاصة المتابَعين بدلًا من «لك». الروابط والإشعارات تفتح كما هي.</string>
+    <string name="feed_full_screen_home">الرئيسية بملء الشاشة</string>
+    <string name="feed_full_screen_home_sub">إخفاء شريط الحالة وشريط التنقل في الرئيسية. اسحب من الحافة لإظهارهما لحظة.</string>
+    <string name="feed_like_anim">حركة الإعجاب</string>
+    <string name="feed_like_anim_sub">اختر حركة القلب التي تظهر عند النقر مرتين على منشور</string>
+    <string name="feed_like_anim_default">الافتراضي في Instagram</string>
+    <string name="feed_like_anim_random">عشوائي</string>
+    <string name="ig_dialog_feed_video_tap_pause">اضغط على فيديو في الصفحة الرئيسية لإيقافه مؤقتاً</string>
+</resources>

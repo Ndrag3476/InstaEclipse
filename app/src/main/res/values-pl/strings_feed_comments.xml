@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_comments_no_keyboard">Otwieraj komentarze bez klawiatury</string>
+    <string name="feed_comments_no_keyboard_sub">Otwarcie komentarzy nie wysuwa już klawiatury. Stuknij pole komentarza, aby pisać.</string>
+    <string name="feed_comment_gif_name">Pokazuj nazwy GIF-ów w komentarzach</string>
+    <string name="feed_comment_gif_name_sub">Przytrzymaj komentarz z GIF-em lub naklejką, aby zobaczyć jego nazwę. Stuknij nazwę, aby ją skopiować.</string>
+    <string name="feed_comment_gif_name_row">Nazwa GIF-a: %1$s</string>
+    <string name="feed_select_text">Zaznacz tekst</string>
+    <string name="feed_select_text_sub">Dodaje Zaznacz tekst do menu komentarzy, postów, rolek i profili, aby skopiować część tekstu.</string>
+    <string name="feed_select_bio">Zaznacz tekst w bio</string>
+</resources>

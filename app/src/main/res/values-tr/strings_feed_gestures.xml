@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Çekerek yenilemeyi kapat</string>
+    <string name="feed_no_pull_refresh_sub">Ana Sayfa, Keşfet veya Reels\'in en üstünde aşağı çekmek artık onları yenilemez. Kaydırma her zamanki gibi çalışır.</string>
+    <string name="feed_no_tab_swipe">Sekmeler arası kaydırmayı kapat</string>
+    <string name="feed_no_tab_swipe_sub">Yana kaydırmak artık sekme değiştirmez veya mesajlarını açmaz. Sekme düğmeleri çalışmaya devam eder.</string>
+    <string name="feed_no_double_tap_comments">Yorumlarda çift dokunarak beğenmeyi kapat</string>
+    <string name="feed_no_double_tap_comments_sub">Bir yoruma çift dokunmak artık onu beğenmez. Yanındaki kalp çalışmaya devam eder.</string>
+    <string name="feed_no_pinch_zoom">İki parmakla yakınlaştırmayı kapat</string>
+    <string name="feed_no_pinch_zoom_sub">İki parmak artık Ana Sayfa, profiller ve gönderilerdeki fotoğraf ve videoları yakınlaştırmaz. Reels yakınlaştırmayı korur.</string>
+    <string name="feed_no_hold_preview">Basılı tutarak önizlemeyi kapat</string>
+    <string name="feed_no_hold_preview_sub">Izgaradaki bir gönderiyi basılı tutmak artık önizleme açmaz. Dokunmak gönderiyi yine açar.</string>
+    <string name="feed_keep_home_retap">Tekrar dokununca Ana Sayfa yerinde kalsın</string>
+    <string name="feed_keep_home_retap_sub">Ana Sayfa\'dayken Ana Sayfa\'ya dokunmak artık en üste atlamaz veya yenilemez.</string>
+</resources>

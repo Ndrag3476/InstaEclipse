@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Wyłącz przeciąganie, aby odświeżyć</string>
+    <string name="feed_no_pull_refresh_sub">Przeciągnięcie w dół na górze Strony głównej, Eksploruj lub Reels już ich nie przeładowuje. Przewijanie działa normalnie.</string>
+    <string name="feed_no_tab_swipe">Wyłącz przesuwanie między kartami</string>
+    <string name="feed_no_tab_swipe_sub">Przesunięcie w bok już nie zmienia kart ani nie otwiera wiadomości. Przyciski kart nadal działają.</string>
+    <string name="feed_no_double_tap_comments">Wyłącz podwójne stuknięcie, aby polubić komentarze</string>
+    <string name="feed_no_double_tap_comments_sub">Podwójne stuknięcie komentarza już go nie polubi. Serce obok nadal działa.</string>
+    <string name="feed_no_pinch_zoom">Wyłącz powiększanie dwoma palcami</string>
+    <string name="feed_no_pinch_zoom_sub">Dwa palce już nie powiększają zdjęć i filmów na Stronie głównej, w profilach i postach. Reels zachowują powiększanie.</string>
+    <string name="feed_no_hold_preview">Wyłącz podgląd po przytrzymaniu</string>
+    <string name="feed_no_hold_preview_sub">Przytrzymanie posta w siatce już nie otwiera podglądu. Stuknięcie nadal otwiera post.</string>
+    <string name="feed_keep_home_retap">Zostaw Stronę główną na miejscu po ponownym stuknięciu</string>
+    <string name="feed_keep_home_retap_sub">Stuknięcie Strony głównej, gdy już na niej jesteś, nie przewija już na górę ani nie odświeża.</string>
+</resources>

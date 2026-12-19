@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Mở Trang chủ ở Đang theo dõi</string>
+    <string name="feed_open_following_sub">Khi mở Instagram, Trang chủ bắt đầu ở bảng tin Đang theo dõi thay vì Dành cho bạn. Liên kết và thông báo vẫn mở đúng nơi.</string>
+    <string name="feed_full_screen_home">Trang chủ toàn màn hình</string>
+    <string name="feed_full_screen_home_sub">Ẩn thanh trạng thái và thanh điều hướng ở Trang chủ. Vuốt từ cạnh để xem chúng trong giây lát.</string>
+    <string name="feed_like_anim">Hiệu ứng thích</string>
+    <string name="feed_like_anim_sub">Chọn hiệu ứng trái tim khi nhấn đúp vào bài viết</string>
+    <string name="feed_like_anim_default">Mặc định của Instagram</string>
+    <string name="feed_like_anim_random">Ngẫu nhiên</string>
+    <string name="ig_dialog_feed_video_tap_pause">Chạm vào video trên bảng tin để tạm dừng</string>
+</resources>

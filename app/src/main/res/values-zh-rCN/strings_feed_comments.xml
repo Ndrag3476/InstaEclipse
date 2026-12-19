@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_comments_no_keyboard">打开评论时不弹出键盘</string>
+    <string name="feed_comments_no_keyboard_sub">打开评论时不再弹出键盘。点按评论框即可输入。</string>
+    <string name="feed_comment_gif_name">显示评论中的 GIF 名称</string>
+    <string name="feed_comment_gif_name_sub">长按带有 GIF 或贴纸的评论可查看其名称。点按名称即可复制。</string>
+    <string name="feed_comment_gif_name_row">GIF 名称：%1$s</string>
+    <string name="feed_select_text">选择文本</string>
+    <string name="feed_select_text_sub">在评论、帖子、Reels 和主页菜单中添加“选择文本”，可复制部分文字。</string>
+    <string name="feed_select_bio">选择简介中的文本</string>
+</resources>

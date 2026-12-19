@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">פתיחת הבית במעקבים</string>
+    <string name="feed_open_following_sub">כשפותחים את Instagram, הבית מתחיל בפיד המעקבים במקום ״בשבילך״. קישורים והתראות עדיין נפתחים ביעד שלהם.</string>
+    <string name="feed_full_screen_home">בית במסך מלא</string>
+    <string name="feed_full_screen_home_sub">הסתרת שורת המצב וסרגל הניווט בבית. החלקה מהקצה מציגה אותם לרגע.</string>
+    <string name="feed_like_anim">אנימציית לייק</string>
+    <string name="feed_like_anim_sub">בחירת אנימציית הלב שמופיעה בהקשה כפולה על פוסט</string>
+    <string name="feed_like_anim_default">ברירת המחדל של Instagram</string>
+    <string name="feed_like_anim_random">אקראי</string>
+    <string name="ig_dialog_feed_video_tap_pause">הקשה על סרטון בפיד להשהיה</string>
+</resources>

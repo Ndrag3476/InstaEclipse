@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Ana səhifəni İzlənilənlərdə aç</string>
+    <string name="feed_open_following_sub">Instagram açılanda Ana səhifə Sizin üçün yerinə İzlənilənlər lenti ilə başlayır. Keçidlər və bildirişlər öz yerində açılır.</string>
+    <string name="feed_full_screen_home">Tam ekran Ana səhifə</string>
+    <string name="feed_full_screen_home_sub">Ana səhifədə status və naviqasiya panellərini gizlədir. Bir anlıq görmək üçün kənardan sürüşdürün.</string>
+    <string name="feed_like_anim">Bəyənmə animasiyası</string>
+    <string name="feed_like_anim_sub">Paylaşıma iki dəfə toxunanda oynayan ürək animasiyasını seçin</string>
+    <string name="feed_like_anim_default">Instagram standartı</string>
+    <string name="feed_like_anim_random">Təsadüfi</string>
+    <string name="ig_dialog_feed_video_tap_pause">Lent videosuna toxunaraq dayandır</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_comments_no_keyboard">Открывать комментарии без клавиатуры</string>
+    <string name="feed_comments_no_keyboard_sub">При открытии комментариев клавиатура больше не появляется. Нажмите на поле комментария, чтобы писать.</string>
+    <string name="feed_comment_gif_name">Показывать названия GIF в комментариях</string>
+    <string name="feed_comment_gif_name_sub">Удерживайте комментарий с GIF или стикером, чтобы увидеть его название. Нажмите на название, чтобы скопировать.</string>
+    <string name="feed_comment_gif_name_row">Название GIF: %1$s</string>
+    <string name="feed_select_text">Выделить текст</string>
+    <string name="feed_select_text_sub">Добавляет «Выделить текст» в меню комментариев, публикаций, Reels и профилей, чтобы копировать часть текста.</string>
+    <string name="feed_select_bio">Выделить текст в био</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Apri la Home su Seguiti</string>
+    <string name="feed_open_following_sub">All’apertura di Instagram la Home parte dal feed Seguiti invece di Per te. Link e notifiche aprono sempre la loro destinazione.</string>
+    <string name="feed_full_screen_home">Home a schermo intero</string>
+    <string name="feed_full_screen_home_sub">Nasconde la barra di stato e quella di navigazione nella Home. Scorri dal bordo per vederle per un attimo.</string>
+    <string name="feed_like_anim">Animazione Mi piace</string>
+    <string name="feed_like_anim_sub">Scegli l’animazione del cuore che parte quando tocchi due volte un post</string>
+    <string name="feed_like_anim_default">Predefinita di Instagram</string>
+    <string name="feed_like_anim_random">Casuale</string>
+    <string name="ig_dialog_feed_video_tap_pause">Tocca un video del feed per metterlo in pausa</string>
+</resources>

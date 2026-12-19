@@ -1797,11 +1797,14 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.ig_dialog_feed_video_controls));
         defs.add(Arrays.asList(
+                createSwitch(R.drawable.ic_movie, "#64D2FF", getString(R.string.ig_dialog_feed_video_tap_pause), "feedVideoTapPause"),
                 createSwitch(R.drawable.ic_movie, "#64D2FF", getString(R.string.ig_dialog_feed_video_seek_bar), "feedVideoSeekBar"),
                 createSwitch(R.drawable.ic_movie, "#64D2FF", getString(R.string.ig_dialog_feed_video_hold_2x), "feedVideoHold2x"),
                 createSwitch(R.drawable.ic_movie, "#64D2FF", getString(R.string.ig_dialog_feed_video_double_tap_skip), "feedVideoDoubleTapSkip"),
                 createClickable(R.drawable.ic_timer, "#64D2FF", feedSkipText(), this::chooseFeedSkip)
         ));
+
+        addCatalog(defs, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_FEED, "#64D2FF");
 
         return defs;
     }

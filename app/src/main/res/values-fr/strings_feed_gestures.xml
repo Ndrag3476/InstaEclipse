@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Désactiver tirer pour actualiser</string>
+    <string name="feed_no_pull_refresh_sub">Tirer vers le bas en haut de l\'Accueil, d\'Explorer ou des Reels ne les recharge plus. Le défilement fonctionne normalement.</string>
+    <string name="feed_no_tab_swipe">Désactiver le balayage entre onglets</string>
+    <string name="feed_no_tab_swipe_sub">Balayer sur le côté ne change plus d\'onglet et n\'ouvre plus vos messages. Les boutons des onglets fonctionnent toujours.</string>
+    <string name="feed_no_double_tap_comments">Désactiver le double appui pour aimer les commentaires</string>
+    <string name="feed_no_double_tap_comments_sub">Appuyer deux fois sur un commentaire ne l\'aime plus. Le cœur à côté fonctionne toujours.</string>
+    <string name="feed_no_pinch_zoom">Désactiver le zoom à deux doigts</string>
+    <string name="feed_no_pinch_zoom_sub">Deux doigts ne zooment plus les photos et vidéos dans l\'Accueil, les profils et les publications. Les Reels gardent le zoom.</string>
+    <string name="feed_no_hold_preview">Désactiver l\'aperçu par appui long</string>
+    <string name="feed_no_hold_preview_sub">Un appui long sur une publication dans une grille n\'ouvre plus d\'aperçu. Un appui ouvre toujours la publication.</string>
+    <string name="feed_keep_home_retap">Garder l\'Accueil en place au nouvel appui</string>
+    <string name="feed_keep_home_retap_sub">Appuyer sur Accueil quand vous y êtes déjà ne remonte plus en haut et n\'actualise plus.</string>
+</resources>

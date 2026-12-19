@@ -98,6 +98,7 @@ final class MenuSearchIndex {
         {R.string.ig_feat_hide_feed_follow, "hideFeedFollowButton", "showFeedOptions"},
         {R.string.ig_dialog_feed_video_seek_bar, "feedVideoSeekBar", "showFeedOptions"},
         {R.string.ig_dialog_feed_video_hold_2x, "feedVideoHold2x", "showFeedOptions"},
+        {R.string.ig_dialog_feed_video_tap_pause, "feedVideoTapPause", "showFeedOptions"},
         {R.string.ig_dialog_feed_video_double_tap_skip, "feedVideoDoubleTapSkip", "showFeedOptions"},
         {R.string.ig_dialog_max_upload_quality, "maxUploadQuality", "showQualityOptions"},
         {R.string.ig_dialog_quality_force_reels, "forceReelQuality", "showQualityOptions"},

@@ -107,7 +107,7 @@ public final class BackLeavesHomeHook {
     }
 
     /** The front-most shown view under (x, y): later children draw on top. */
-    private static View topViewAt(ViewGroup group, int x, int y) {
+    static View topViewAt(ViewGroup group, int x, int y) {
         Rect r = new Rect();
         for (int i = group.getChildCount() - 1; i >= 0; i--) {
             View child = group.getChildAt(i);

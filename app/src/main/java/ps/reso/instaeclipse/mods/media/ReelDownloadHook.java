@@ -965,6 +965,8 @@ public class ReelDownloadHook {
     private static void addExtraReelRows(Method add, Object holder, Activity act, Object media, Object controller) {
         if (FeatureFlags.enableCaptionCopy) tryRow(add, holder, act, R.string.ig_caption_copy_menu_item, "COPY_LINK",
                 v -> ps.reso.instaeclipse.mods.misc.CaptionCopyContextMenuHook.copyCaptionFor(act, media));
+        if (ps.reso.instaeclipse.utils.feature.FeatureCatalog.on("select_text")) tryRow(add, holder, act, R.string.feed_select_text, "USE_TEXT",
+                v -> ps.reso.instaeclipse.mods.misc.CaptionCopyContextMenuHook.selectCaptionFor(act, media));
         if (FeatureFlags.offerMediaInfo) tryRow(add, holder, act, R.string.ig_media_info_title, "WHY_AM_I_SEEING_THIS",
                 v -> MediaInfo.show(act, media, controller));
         if (FeatureFlags.copyMediaLink) tryRow(add, holder, act, R.string.ig_copy_link_title, "COPY_LINK",

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Çəkib yeniləməni söndür</string>
+    <string name="feed_no_pull_refresh_sub">Əsas səhifə, Kəşf et və ya Reels-in yuxarısında aşağı çəkmək artıq onları yeniləmir. Sürüşdürmə adi qaydada işləyir.</string>
+    <string name="feed_no_tab_swipe">Tablar arasında sürüşdürməni söndür</string>
+    <string name="feed_no_tab_swipe_sub">Yana sürüşdürmək artıq tabları dəyişmir və mesajlarınızı açmır. Tab düymələri işləməyə davam edir.</string>
+    <string name="feed_no_double_tap_comments">Şərhlərdə iki toxunuşla bəyənməni söndür</string>
+    <string name="feed_no_double_tap_comments_sub">Şərhə iki dəfə toxunmaq artıq onu bəyənmir. Yanındakı ürək işləməyə davam edir.</string>
+    <string name="feed_no_pinch_zoom">İki barmaqla yaxınlaşdırmanı söndür</string>
+    <string name="feed_no_pinch_zoom_sub">İki barmaq artıq Əsas səhifə, profillər və paylaşımlarda foto və videoları böyütmür. Reels-də yaxınlaşdırma qalır.</string>
+    <string name="feed_no_hold_preview">Basıb saxlayaraq önizləməni söndür</string>
+    <string name="feed_no_hold_preview_sub">Şəbəkədəki paylaşımı basıb saxlamaq artıq önizləmə açmır. Toxunuş paylaşımı yenə açır.</string>
+    <string name="feed_keep_home_retap">Təkrar toxunuşda Əsas səhifəni yerində saxla</string>
+    <string name="feed_keep_home_retap_sub">Əsas səhifədə olarkən Əsas səhifəyə toxunmaq artıq yuxarı qalxmır və yeniləmir.</string>
+</resources>

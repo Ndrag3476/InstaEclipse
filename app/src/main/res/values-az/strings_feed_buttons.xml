@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_hide_repost_home">Ana səhifədə Yenidən paylaşı gizlət</string>
+    <string name="feed_hide_repost_home_sub">Ana səhifə, İzlənilənlər və Seçilmişlərdəki paylaşımlardan Yenidən paylaş düyməsini silir.</string>
+    <string name="feed_hide_repost_other">Digər paylaşımlarda Yenidən paylaşı gizlət</string>
+    <string name="feed_hide_repost_other_sub">Ana səhifədən kənar paylaşımlardan, məsələn profillərdə və Kəşfetdə, Yenidən paylaş düyməsini silir.</string>
+    <string name="feed_hide_save_home">Ana səhifədə Yadda saxlanı gizlət</string>
+    <string name="feed_hide_save_home_sub">Ana səhifə, İzlənilənlər və Seçilmişlərdəki paylaşımlardan Yadda saxla düyməsini silir.</string>
+    <string name="feed_hide_save_other">Digər paylaşımlarda Yadda saxlanı gizlət</string>
+    <string name="feed_hide_save_other_sub">Ana səhifədən kənar paylaşımlardan, məsələn profillərdə və Kəşfetdə, Yadda saxla düyməsini silir.</string>
+</resources>

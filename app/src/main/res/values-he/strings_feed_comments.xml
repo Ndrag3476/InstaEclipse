@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_comments_no_keyboard">פתיחת תגובות בלי מקלדת</string>
+    <string name="feed_comments_no_keyboard_sub">פתיחת התגובות כבר לא מקפיצה את המקלדת. הקש על תיבת התגובה כדי לכתוב.</string>
+    <string name="feed_comment_gif_name">הצגת שמות GIF בתגובות</string>
+    <string name="feed_comment_gif_name_sub">לחיצה ארוכה על תגובה עם GIF או מדבקה מציגה את השם שלה. הקש על השם כדי להעתיק אותו.</string>
+    <string name="feed_comment_gif_name_row">שם ה-GIF: %1$s</string>
+    <string name="feed_select_text">בחירת טקסט</string>
+    <string name="feed_select_text_sub">מוסיף בחירת טקסט לתפריטי תגובות, פוסטים, Reels ופרופילים, כדי להעתיק חלק מטקסט.</string>
+    <string name="feed_select_bio">בחירת טקסט בביוגרפיה</string>
+</resources>

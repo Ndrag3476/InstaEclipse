@@ -878,7 +878,7 @@ public class DialogUtils {
         appearance.addView(menuRow(context, R.drawable.m3_paint, R.string.ig_dialog_menu_theme, "theme", () -> showThemeOptions(context),
                 sectionCount(context, "theme", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PERSONAL), "customThemeEnabled", "customFontEnabled", "customEmojiEnabled", "freeAppIcons", "glassTabBar", "liquidGlass", "edgeToEdge", "themeDynamicAccent", "themeOledSurfaces", "themeAccentOnly")));
         appearance.addView(withNew(context, menuRow(context, R.drawable.m3_feed, R.string.menu_feed, "feed", () -> showFeedOptions(context),
-                sectionCount(context, "feed", "hideSuggestionsInFeed", "hideThreadsSuggestions", "hideLikedPosts", "hideCommunityNotes", "hidePlusUpsells", "followingOnlyFeed", "hideStoriesTray", "disableDiscoverPeople", "expandCaptions", "exactTimestamps", "highResolutionImages", "enablePhotoZoom", "disableVideoAutoPlay", "confirmFeedRefresh", "hideSuggestionsInReels", "hidePaidPartnerships", "hideExploreGrid", "exploreNoPersonalization", "hideSearchSuggestions", "hideFeedFollowButton", "feedVideoSeekBar", "feedVideoHold2x", "feedVideoDoubleTapSkip")),
+                sectionCount(context, "feed", "hideSuggestionsInFeed", "hideThreadsSuggestions", "hideLikedPosts", "hideCommunityNotes", "hidePlusUpsells", "followingOnlyFeed", "hideStoriesTray", "disableDiscoverPeople", "expandCaptions", "exactTimestamps", "highResolutionImages", "enablePhotoZoom", "disableVideoAutoPlay", "confirmFeedRefresh", "hideSuggestionsInReels", "hidePaidPartnerships", "hideExploreGrid", "exploreNoPersonalization", "hideSearchSuggestions", "hideFeedFollowButton", "feedVideoSeekBar", "feedVideoHold2x", "feedVideoDoubleTapSkip", "feedVideoTapPause", "open_home_following", "full_screen_home", "comments_without_keyboard", "comment_gif_name", "select_text", "hide_repost_home", "hide_repost_other", "hide_save_home", "hide_save_other", "disable_home_retap_refresh", "disable_pull_to_refresh", "disable_swipe_to_navigate", "disable_double_tap_comments", "disable_pinch_zoom", "disable_long_press_preview")),
                 sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_FEED)));
         appearance.addView(menuRow(context, R.drawable.m3_home, R.string.menu_navigation, "navigation", () -> showNavigationOptions(context),
                 navCount(context)));
@@ -1070,6 +1070,11 @@ public class DialogUtils {
             try {
                 java.lang.reflect.Field f = FeatureFlags.class.getField(name);
                 if (f.getType() == boolean.class && f.getBoolean(null) && FeatureSupport.isSupported(name)) on++;
+            } catch (NoSuchFieldException e) {
+                // Catalog features (snake_case keys) live in FeatureCatalog, not on FeatureFlags.
+                ps.reso.instaeclipse.utils.feature.FeatureCatalog.Entry c = ps.reso.instaeclipse.utils.feature.FeatureCatalog.entry(name);
+                if (c != null && c.type == ps.reso.instaeclipse.utils.feature.FeatureCatalog.Type.BOOL
+                        && ps.reso.instaeclipse.utils.feature.FeatureCatalog.on(name)) on++;
             } catch (Throwable ignored) {}
         }
         return on > 0 ? I18n.t(context, R.string.feat_count_on, on) : I18n.t(context, R.string.feat_count_off);
@@ -2762,6 +2767,9 @@ public class DialogUtils {
     private static void showFeedOptions(Context context) {
         LinearLayout layout = createSwitchLayout(context);
 
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_nav_name_home)));
+        layout.addView(cardOf(context, feedCatalogRows(context, "open_home_following", "full_screen_home", "disable_home_retap_refresh")));
+
         layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_dialog_menu_clean_feed)));
         layout.addView(cardOf(context,
                 flagSwitch(context, R.drawable.ic_sparkle, A_FEED, R.string.ig_dialog_clean_feed_hide_suggested, "hideSuggestionsInFeed"),
@@ -2800,18 +2808,34 @@ public class DialogUtils {
                 createActionRow(context, R.drawable.ic_ui_corner_radius, feedCornerLabel(context), A_FEED,
                         v -> showFeedCornerDialog(context, (TextView) findFirstText(v)))));
 
-        // Only Hide Follow has a row: the other feed elements (save/like/caption/audio/…)
-        // are Litho-drawn and can't be hidden by view id, so their settings have no row.
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_post_counts_likes)));
+        View likeAnim = createActionRow(context, R.drawable.ic_heart, likeAnimLabel(context), A_FEED, null);
+        likeAnim.setOnClickListener(v -> LikeAnimationPicker.show(context, () -> {
+            TextView t = (TextView) findFirstText(likeAnim);
+            if (t != null) t.setText(likeAnimLabel(context));
+        }));
+        layout.addView(cardOf(context, likeAnim));
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_post_counts_comments)));
+        layout.addView(cardOf(context, feedCatalogRows(context, "comments_without_keyboard", "comment_gif_name", "select_text")));
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.cat_section_gestures)));
+        layout.addView(cardOf(context, feedCatalogRows(context, "disable_pull_to_refresh", "disable_swipe_to_navigate",
+                "disable_double_tap_comments", "disable_pinch_zoom", "disable_long_press_preview")));
+
+        // Hide Follow is a real view; Repost and Save are removed from the Litho action bar (FeedUfiButtonsHook).
         layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_dialog_feed_declutter)));
-        layout.addView(cardOf(context,
-                flagSwitch(context, R.drawable.ic_eye_off, A_FEED, R.string.ig_feat_hide_feed_follow, "hideFeedFollowButton")));
+        java.util.List<View> declutter = new java.util.ArrayList<>();
+        declutter.add(flagSwitch(context, R.drawable.ic_eye_off, A_FEED, R.string.ig_feat_hide_feed_follow, "hideFeedFollowButton"));
+        java.util.Collections.addAll(declutter, feedCatalogRows(context, "hide_repost_home", "hide_repost_other", "hide_save_home", "hide_save_other"));
+        layout.addView(cardOf(context, declutter.toArray(new View[0])));
 
         layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_dialog_feed_video_controls)));
         View skipRow = createActionRow(context, R.drawable.ic_timer, feedSkipLabel(context), A_FEED,
                 v -> showFeedSkipDialog(context, (TextView) findFirstText(v)));
         setRowEnabled(skipRow, FeatureFlags.feedVideoDoubleTapSkip);
-        // No tap-to-pause row: Instagram 452+ has no play method it can call.
         layout.addView(cardOf(context,
+                flagSwitch(context, R.drawable.ic_movie, A_FEED, R.string.ig_dialog_feed_video_tap_pause, "feedVideoTapPause"),
                 flagSwitch(context, R.drawable.ic_movie, A_FEED, R.string.ig_dialog_feed_video_seek_bar, "feedVideoSeekBar"),
                 flagSwitch(context, R.drawable.ic_movie, A_FEED, R.string.ig_dialog_feed_video_hold_2x, "feedVideoHold2x"),
                 flagSwitch(context, R.drawable.ic_movie, A_FEED, R.string.ig_dialog_feed_video_double_tap_skip, "feedVideoDoubleTapSkip",
@@ -2819,6 +2843,20 @@ public class DialogUtils {
                 skipRow));
         registerSectionToggleRows("feed", layout);
         showSectionDialog(context, I18n.t(context, R.string.menu_feed), layout, () -> {});
+    }
+
+    private static String likeAnimLabel(Context context) {
+        return I18n.t(context, R.string.feed_like_anim) + "  ·  " + LikeAnimationPicker.label(context);
+    }
+
+    /** Rows for the given Feed catalog keys, in this order; unknown keys are skipped. */
+    private static View[] feedCatalogRows(Context context, String... keys) {
+        java.util.List<View> rows = new java.util.ArrayList<>();
+        for (String k : keys) {
+            ps.reso.instaeclipse.utils.feature.FeatureCatalog.Entry e = ps.reso.instaeclipse.utils.feature.FeatureCatalog.entry(k);
+            if (e != null) rows.add(catalogRow(context, e, A_FEED, () -> {}));
+        }
+        return rows.toArray(new View[0]);
     }
 
     public static final int[] FEED_SKIP_SECONDS = {5, 10, 15, 30};

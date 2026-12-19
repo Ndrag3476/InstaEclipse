@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_hide_repost_home">Скрыть репост на главной</string>
+    <string name="feed_hide_repost_home_sub">Убирает кнопку репоста у публикаций на главной, в подписках и в избранном.</string>
+    <string name="feed_hide_repost_other">Скрыть репост в других публикациях</string>
+    <string name="feed_hide_repost_other_sub">Убирает кнопку репоста у публикаций вне главной, например в профилях и в разделе «Интересное».</string>
+    <string name="feed_hide_save_home">Скрыть «Сохранить» на главной</string>
+    <string name="feed_hide_save_home_sub">Убирает кнопку «Сохранить» у публикаций на главной, в подписках и в избранном.</string>
+    <string name="feed_hide_save_other">Скрыть «Сохранить» в других публикациях</string>
+    <string name="feed_hide_save_other_sub">Убирает кнопку «Сохранить» у публикаций вне главной, например в профилях и в разделе «Интересное».</string>
+</resources>

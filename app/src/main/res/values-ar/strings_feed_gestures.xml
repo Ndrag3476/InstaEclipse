@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">تعطيل السحب للتحديث</string>
+    <string name="feed_no_pull_refresh_sub">السحب للأسفل في أعلى الرئيسية أو استكشاف أو ريلز لم يعد يعيد تحميلها. التمرير يعمل كالمعتاد.</string>
+    <string name="feed_no_tab_swipe">تعطيل السحب بين التبويبات</string>
+    <string name="feed_no_tab_swipe_sub">السحب جانبيًا لم يعد يبدّل التبويبات أو يفتح رسائلك. أزرار التبويبات تعمل كالمعتاد.</string>
+    <string name="feed_no_double_tap_comments">تعطيل النقر المزدوج للإعجاب بالتعليقات</string>
+    <string name="feed_no_double_tap_comments_sub">النقر المزدوج على تعليق لم يعد يسجّل إعجابًا. القلب بجانبه ما زال يعمل.</string>
+    <string name="feed_no_pinch_zoom">تعطيل التكبير بإصبعين</string>
+    <string name="feed_no_pinch_zoom_sub">الإصبعان لم يعودا يكبّران الصور والفيديوهات في الرئيسية والملفات الشخصية والمنشورات. ريلز تبقى قابلة للتكبير.</string>
+    <string name="feed_no_hold_preview">تعطيل المعاينة بالضغط المطوّل</string>
+    <string name="feed_no_hold_preview_sub">الضغط المطوّل على منشور في الشبكة لم يعد يفتح معاينة. النقر ما زال يفتح المنشور.</string>
+    <string name="feed_keep_home_retap">إبقاء الرئيسية في مكانها عند إعادة النقر</string>
+    <string name="feed_keep_home_retap_sub">النقر على الرئيسية وأنت فيها لم يعد يقفز إلى الأعلى أو يحدّثها.</string>
+</resources>

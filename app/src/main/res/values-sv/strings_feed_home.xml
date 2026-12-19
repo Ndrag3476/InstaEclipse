@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Öppna Hem på Följer</string>
+    <string name="feed_open_following_sub">När du öppnar Instagram startar Hem i flödet Följer i stället för För dig. Länkar och aviseringar öppnas som vanligt.</string>
+    <string name="feed_full_screen_home">Hem i helskärm</string>
+    <string name="feed_full_screen_home_sub">Döljer statusfältet och navigeringsfältet på Hem. Svep från kanten för att se dem en stund.</string>
+    <string name="feed_like_anim">Gilla-animation</string>
+    <string name="feed_like_anim_sub">Välj hjärtanimationen som spelas när du dubbeltrycker på ett inlägg</string>
+    <string name="feed_like_anim_default">Instagrams standard</string>
+    <string name="feed_like_anim_random">Slumpvis</string>
+    <string name="ig_dialog_feed_video_tap_pause">Tryck på en flödesvideo för att pausa</string>
+</resources>

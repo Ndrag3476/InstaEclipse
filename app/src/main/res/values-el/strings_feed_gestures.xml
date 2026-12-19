@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Απενεργοποίηση έλξης για ανανέωση</string>
+    <string name="feed_no_pull_refresh_sub">Το τράβηγμα προς τα κάτω στην κορυφή της Αρχικής, της Εξερεύνησης ή των Reels δεν τα φορτώνει ξανά. Η κύλιση λειτουργεί κανονικά.</string>
+    <string name="feed_no_tab_swipe">Απενεργοποίηση σάρωσης μεταξύ καρτελών</string>
+    <string name="feed_no_tab_swipe_sub">Η πλάγια σάρωση δεν αλλάζει πια καρτέλες ούτε ανοίγει τα μηνύματά σας. Τα κουμπιά καρτελών λειτουργούν κανονικά.</string>
+    <string name="feed_no_double_tap_comments">Απενεργοποίηση διπλού πατήματος για like σε σχόλια</string>
+    <string name="feed_no_double_tap_comments_sub">Το διπλό πάτημα σε σχόλιο δεν κάνει πια like. Η καρδιά δίπλα του λειτουργεί κανονικά.</string>
+    <string name="feed_no_pinch_zoom">Απενεργοποίηση ζουμ με δύο δάχτυλα</string>
+    <string name="feed_no_pinch_zoom_sub">Τα δύο δάχτυλα δεν μεγεθύνουν πια φωτογραφίες και βίντεο στην Αρχική, στα προφίλ και στις αναρτήσεις. Τα Reels κρατούν το ζουμ.</string>
+    <string name="feed_no_hold_preview">Απενεργοποίηση προεπισκόπησης με παρατεταμένο πάτημα</string>
+    <string name="feed_no_hold_preview_sub">Το παρατεταμένο πάτημα σε ανάρτηση σε πλέγμα δεν ανοίγει πια προεπισκόπηση. Ένα πάτημα ανοίγει ακόμα την ανάρτηση.</string>
+    <string name="feed_keep_home_retap">Η Αρχική μένει στη θέση της σε νέο πάτημα</string>
+    <string name="feed_keep_home_retap_sub">Το πάτημα της Αρχικής ενώ είστε ήδη εκεί δεν πηγαίνει πια στην κορυφή ούτε ανανεώνει.</string>
+</resources>

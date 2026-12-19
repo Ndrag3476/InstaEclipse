@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Открывать главную на «Подписках»</string>
+    <string name="feed_open_following_sub">При запуске Instagram главная открывается на ленте «Подписки», а не «Для вас». Ссылки и уведомления открываются как обычно.</string>
+    <string name="feed_full_screen_home">Главная на весь экран</string>
+    <string name="feed_full_screen_home_sub">Скрывать строку состояния и панель навигации на главной. Проведите от края, чтобы ненадолго их показать.</string>
+    <string name="feed_like_anim">Анимация лайка</string>
+    <string name="feed_like_anim_sub">Выберите анимацию сердца при двойном нажатии на публикацию</string>
+    <string name="feed_like_anim_default">Как в Instagram</string>
+    <string name="feed_like_anim_random">Случайная</string>
+    <string name="ig_dialog_feed_video_tap_pause">Нажатие на видео в ленте ставит паузу</string>
+</resources>

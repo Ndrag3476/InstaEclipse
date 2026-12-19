@@ -9,7 +9,6 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.Toast;
 
 import org.luckypray.dexkit.DexKitBridge;
@@ -35,6 +34,8 @@ import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.dialog.IeDialog;
+import ps.reso.instaeclipse.utils.dialog.TextSelectDialog;
+import ps.reso.instaeclipse.utils.feature.FeatureCatalog;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.core.IgModels;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
@@ -62,6 +63,15 @@ public class CaptionCopyContextMenuHook {
     private static Class<?> mediaOptionEnumClass;
     private static Object   copyCaptionOptionValue; // repurposed employee-only-gated option
     private static Object   translateCaptionOptionValue; // second carrier: "Translate caption" row
+    private static Object   selectTextOptionValue; // third carrier: "Select text" row (select_text)
+
+    /** Catalog key: a "Select text" row in the post and Reel menus that opens the caption selectable. */
+    private static final String SELECT_TEXT = "select_text";
+
+    /** Caption rows are wanted at all: Copy caption or Select text is on. */
+    private static boolean rowsWanted() {
+        return FeatureFlags.enableCaptionCopy || FeatureCatalog.on(SELECT_TEXT);
+    }
 
     private static Class<?> menuCreatorClass;
     private static Method   addButtonMethod;
@@ -106,6 +116,11 @@ public class CaptionCopyContextMenuHook {
     // filters it out) and not the downloader's carriers (copy image / media info / speed).
     private static final String[] TRANSLATE_CARRIER_CANDIDATES = {
             "DEBUG_BASEL_MEDIA_INFO", "DEBUG_MEDIA_ON_DEVICE_CBR"
+    };
+    // Carrier for "Select text": other internal-only debug options nobody else repurposes
+    // (PostDownloadContextMenuHook uses DEBUG_SHOPS_AD, PROMOTE_DEBUG, DEBUG_STICKER_TRANSLATION).
+    private static final String[] SELECT_CARRIER_CANDIDATES = {
+            "SHOP_LANE_DEBUG", "EXPLORE_INTERNAL_DEBUG_LOGS", "DEBUG_AD", "DEBUG_MEDIA_ON_DEVICE_CBR"
     };
 
     // ── Entry point ──────────────────────────────────────────────────────────
@@ -174,6 +189,21 @@ public class CaptionCopyContextMenuHook {
             }
             if (translateCaptionOptionValue != null)
                 EXTRA_REEL_LABELS.put(translateCaptionOptionValue.toString(), R.string.ig_caption_translate_menu_item);
+            for (String candidate : SELECT_CARRIER_CANDIDATES) {
+                for (Object v : values) {
+                    if (v != copyCaptionOptionValue && v != translateCaptionOptionValue && enumName(v).equals(candidate)) {
+                        selectTextOptionValue = v;
+                        break;
+                    }
+                }
+                if (selectTextOptionValue != null) break;
+            }
+            if (selectTextOptionValue != null) {
+                EXTRA_REEL_LABELS.put(selectTextOptionValue.toString(), R.string.feed_select_text);
+                ModuleLog.line("(InstaEclipse | SelectText) ✅ caption carrier " + enumName(selectTextOptionValue));
+            } else {
+                ModuleLog.line("(InstaEclipse | SelectText) ❌ no free MediaOption carrier, no Select text row in post menus");
+            }
             for (Object v : values) if (enumName(v).equals("COPY_LINK")) copyLinkOptionForLabels = v;
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | Caption) ❌ loadMediaOptionEnum: " + t);
@@ -487,10 +517,11 @@ public class CaptionCopyContextMenuHook {
 
             @Override
             protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                if (!FeatureFlags.enableCaptionCopy) return;
+                if (!rowsWanted()) return;
                 if (Boolean.TRUE.equals(sAddingCaptionRow.get())) return;
                 if (param.args[idxOption] == copyCaptionOptionValue) return;
                 if (translateCaptionOptionValue != null && param.args[idxOption] == translateCaptionOptionValue) return;
+                if (selectTextOptionValue != null && param.args[idxOption] == selectTextOptionValue) return;
 
                 Object self = param.args[idxSelf];
                 boolean alreadyProcessed;
@@ -508,8 +539,14 @@ public class CaptionCopyContextMenuHook {
 
                 sAddingCaptionRow.set(true);
                 try {
-                    addButtonMethod.invoke(null, callArgs);
-                    if (translateCaptionOptionValue != null) {
+                    if (FeatureFlags.enableCaptionCopy) addButtonMethod.invoke(null, callArgs);
+                    if (selectTextOptionValue != null && FeatureCatalog.on(SELECT_TEXT)) {
+                        Object[] selectArgs = callArgs.clone();
+                        selectArgs[idxOption] = selectTextOptionValue;
+                        selectArgs[idxText] = I18n.t(AndroidAppHelper.currentApplication(), R.string.feed_select_text);
+                        addButtonMethod.invoke(null, selectArgs);
+                    }
+                    if (FeatureFlags.enableCaptionCopy && translateCaptionOptionValue != null) {
                         Object[] translateArgs = callArgs.clone();
                         translateArgs[idxOption] = translateCaptionOptionValue;
                         translateArgs[idxText] = I18n.t(AndroidAppHelper.currentApplication(), R.string.ig_caption_translate_menu_item);
@@ -534,7 +571,7 @@ public class CaptionCopyContextMenuHook {
         XC_MethodHook clickHook = new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                if (!FeatureFlags.enableCaptionCopy) return;
+                if (!rowsWanted()) return;
                 onOptionClicked(param);
             }
         };
@@ -603,10 +640,12 @@ public class CaptionCopyContextMenuHook {
                     if (!(result instanceof List<?> original)) return;
                     boolean needCopy = !original.contains(copyCaptionOptionValue);
                     boolean needTranslate = translateCaptionOptionValue != null && !original.contains(translateCaptionOptionValue);
-                    if (!needCopy && !needTranslate) return;
+                    boolean needSelect = selectTextOptionValue != null && !original.contains(selectTextOptionValue);
+                    if (!needCopy && !needTranslate && !needSelect) return;
                     List<Object> patched = new ArrayList<>(original);
                     if (needCopy) patched.add(copyCaptionOptionValue);
                     if (needTranslate) patched.add(translateCaptionOptionValue);
+                    if (needSelect) patched.add(selectTextOptionValue);
                     param.setResult(patched);
                 } catch (Throwable t) {
                     ModuleLog.line("(InstaEclipse | Caption) ❌ allowlist patch failed: " + t);
@@ -659,15 +698,22 @@ public class CaptionCopyContextMenuHook {
         XC_MethodHook hook = new XC_MethodHook() {
             @Override
             protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                if (!FeatureFlags.enableCaptionCopy) return;
+                if (!rowsWanted()) return;
                 try {
                     Object result = param.getResult();
                     if (result instanceof List<?> list) {
                         @SuppressWarnings("unchecked")
                         List<Object> mutable = (List<Object>) list;
-                        if (!mutable.contains(copyCaptionOptionValue)) mutable.add(copyCaptionOptionValue);
-                        if (translateCaptionOptionValue != null && !mutable.contains(translateCaptionOptionValue))
-                            mutable.add(translateCaptionOptionValue);
+                        if (FeatureFlags.enableCaptionCopy) {
+                            if (!mutable.contains(copyCaptionOptionValue)) mutable.add(copyCaptionOptionValue);
+                            if (translateCaptionOptionValue != null && !mutable.contains(translateCaptionOptionValue))
+                                mutable.add(translateCaptionOptionValue);
+                        }
+                        if (selectTextOptionValue != null && FeatureCatalog.on(SELECT_TEXT)
+                                && !mutable.contains(selectTextOptionValue)) {
+                            mutable.add(selectTextOptionValue);
+                            ModuleLog.line("(InstaEclipse | SelectText) reel menu row added");
+                        }
                     }
                 } catch (Throwable t) {
                     ModuleLog.line("(InstaEclipse | Caption) ❌ reel options-list patch failed: " + t);
@@ -931,7 +977,8 @@ public class CaptionCopyContextMenuHook {
             }
             if (clicked == null || copyCaptionOptionValue == null) return;
             boolean translate = translateCaptionOptionValue != null && clicked == translateCaptionOptionValue;
-            if (clicked != copyCaptionOptionValue && !translate) return;
+            boolean select = selectTextOptionValue != null && clicked == selectTextOptionValue;
+            if (clicked != copyCaptionOptionValue && !translate && !select) return;
 
             param.setResult(null); // consume the event
 
@@ -956,7 +1003,10 @@ public class CaptionCopyContextMenuHook {
                 return;
             }
 
-            if (translate) translateCaption(ctx, caption.trim());
+            if (select) {
+                ModuleLog.line("(InstaEclipse | SelectText) caption select opened, " + caption.trim().length() + " chars");
+                TextSelectDialog.show(currentActivity != null ? currentActivity : ctx, caption.trim());
+            } else if (translate) translateCaption(ctx, caption.trim());
             else showCopyPopup(ctx, caption.trim());
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | Caption) ❌ onOptionClicked: " + t);
@@ -1106,6 +1156,17 @@ public class CaptionCopyContextMenuHook {
         showCopyPopup(ctx, caption.trim());
     }
 
+    /** Select-text action for rows we add ourselves (457+ reels-tab sheet). */
+    public static void selectCaptionFor(Context ctx, Object media) {
+        String caption = media == null ? null : extractCaptionText(media);
+        if (caption == null || caption.trim().isEmpty()) {
+            ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_caption_copy_none), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ModuleLog.line("(InstaEclipse | SelectText) reel select opened, " + caption.trim().length() + " chars");
+        TextSelectDialog.show(ctx, caption.trim());
+    }
+
     private static void showCopyPopup(final Context ctx, final String text) {
         MAIN.post(() -> {
             try {
@@ -1122,29 +1183,11 @@ public class CaptionCopyContextMenuHook {
                     actions.add(() -> copyToClipboard(ctx, noTags));
                 }
                 labels.add(I18n.t(ctx, R.string.ig_comment_select_part));
-                actions.add(() -> showSelectDialog(ctx, text));
+                actions.add(() -> TextSelectDialog.show(ctx, text));
                 dlg.choices(labels.toArray(new CharSequence[0]), -1, which -> actions.get(which).run());
                 dlg.show();
             } catch (Throwable t) {
                 ModuleLog.line("(InstaEclipse | Caption) ❌ Popup: " + t);
-            }
-        });
-    }
-
-    private static void showSelectDialog(final Context ctx, final String text) {
-        MAIN.post(() -> {
-            try {
-                IeDialog dlg = new IeDialog(ctx).title(I18n.t(ctx, R.string.ig_comment_select_title));
-                final EditText et = dlg.selectableText(text, 8);
-                dlg.secondary(I18n.t(ctx, R.string.ig_mention_copy_all), () -> copyToClipboard(ctx, text));
-                dlg.primary(I18n.t(ctx, R.string.ig_comment_copy_selected), () -> {
-                    int s = et.getSelectionStart(), e = et.getSelectionEnd();
-                    copyToClipboard(ctx, (s >= 0 && e > s) ? text.substring(s, e) : text);
-                });
-                dlg.show();
-                et.requestFocus();
-            } catch (Throwable t) {
-                ModuleLog.line("(InstaEclipse | Caption) ❌ SelectDialog: " + t);
             }
         });
     }

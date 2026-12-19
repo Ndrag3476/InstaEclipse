@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">首頁開啟「追蹤中」</string>
+    <string name="feed_open_following_sub">開啟 Instagram 時，首頁從「追蹤中」動態開始，而不是「為你推薦」。連結和通知仍會開啟對應內容。</string>
+    <string name="feed_full_screen_home">首頁全螢幕</string>
+    <string name="feed_full_screen_home_sub">在首頁隱藏狀態列和導覽列。從邊緣滑動可短暫顯示。</string>
+    <string name="feed_like_anim">按讚動畫</string>
+    <string name="feed_like_anim_sub">選擇點兩下貼文時播放的愛心動畫</string>
+    <string name="feed_like_anim_default">Instagram 預設</string>
+    <string name="feed_like_anim_random">隨機</string>
+    <string name="ig_dialog_feed_video_tap_pause">點按動態影片即可暫停</string>
+</resources>

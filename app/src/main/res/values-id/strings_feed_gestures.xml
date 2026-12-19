@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Nonaktifkan tarik untuk segarkan</string>
+    <string name="feed_no_pull_refresh_sub">Menarik ke bawah di atas Beranda, Jelajahi, atau Reels tidak lagi memuat ulang. Gulir tetap berfungsi seperti biasa.</string>
+    <string name="feed_no_tab_swipe">Nonaktifkan geser antar tab</string>
+    <string name="feed_no_tab_swipe_sub">Menggeser ke samping tidak lagi berpindah tab atau membuka pesan Anda. Tombol tab tetap berfungsi.</string>
+    <string name="feed_no_double_tap_comments">Nonaktifkan ketuk dua kali untuk menyukai komentar</string>
+    <string name="feed_no_double_tap_comments_sub">Mengetuk dua kali komentar tidak lagi menyukainya. Ikon hati di sebelahnya tetap berfungsi.</string>
+    <string name="feed_no_pinch_zoom">Nonaktifkan zoom dua jari</string>
+    <string name="feed_no_pinch_zoom_sub">Dua jari tidak lagi memperbesar foto dan video di Beranda, profil, dan postingan. Reels tetap bisa di-zoom.</string>
+    <string name="feed_no_hold_preview">Nonaktifkan pratinjau tahan</string>
+    <string name="feed_no_hold_preview_sub">Menahan postingan di kisi tidak lagi membuka pratinjau. Ketukan tetap membuka postingan.</string>
+    <string name="feed_keep_home_retap">Biarkan Beranda tetap di tempat saat diketuk lagi</string>
+    <string name="feed_keep_home_retap_sub">Mengetuk Beranda saat Anda sudah di Beranda tidak lagi melompat ke atas atau menyegarkan.</string>
+</resources>

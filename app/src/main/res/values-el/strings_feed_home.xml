@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Άνοιγμα Αρχικής στα Ακολουθείτε</string>
+    <string name="feed_open_following_sub">Όταν ανοίγετε το Instagram, η Αρχική ξεκινά με τη ροή Ακολουθείτε αντί για Για εσάς. Σύνδεσμοι και ειδοποιήσεις ανοίγουν κανονικά.</string>
+    <string name="feed_full_screen_home">Αρχική σε πλήρη οθόνη</string>
+    <string name="feed_full_screen_home_sub">Απόκρυψη γραμμής κατάστασης και πλοήγησης στην Αρχική. Σύρετε από την άκρη για να τις δείτε για λίγο.</string>
+    <string name="feed_like_anim">Κίνηση μου αρέσει</string>
+    <string name="feed_like_anim_sub">Επιλέξτε την κίνηση καρδιάς που παίζει όταν πατάτε δύο φορές μια ανάρτηση</string>
+    <string name="feed_like_anim_default">Προεπιλογή Instagram</string>
+    <string name="feed_like_anim_random">Τυχαία</string>
+    <string name="ig_dialog_feed_video_tap_pause">Πάτημα σε βίντεο ροής για παύση</string>
+</resources>

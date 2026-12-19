@@ -21,7 +21,8 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * comments and DMs.
  * <ul>
  *   <li>Comments: the comment rows' {@code onDoubleTap} listeners log "fb_comment_double_tap";
- *   they are made to consume the gesture without liking.</li>
+ *   they are made to consume the gesture without liking. "Disable double tap to like comments"
+ *   (disable_double_tap_comments) turns this on by itself.</li>
  *   <li>DMs: every path that sends the double-tap reaction reads the configured double-tap emoji
  *   through one {@code String (UserSession, int)} getter (it falls back to "❤"). Its void callers
  *   are skipped when they run under an {@code onDoubleTap} frame, so reactions picked from the
@@ -36,10 +37,12 @@ public class DoubleTapExtrasHook {
 
     private static final String TAG = "(InstaEclipse | DoubleTapLike): ";
 
-    private static final XC_MethodHook CONSUME = new XC_MethodHook() {
+    /** Comments: the main switch, or "Disable double tap to like comments" on its own. */
+    private static final XC_MethodHook CONSUME_COMMENT = new XC_MethodHook() {
         @Override
         protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-            if (FeatureFlags.disableDoubleTapLike) param.setResult(true);
+            if (FeatureFlags.disableDoubleTapLike
+                    || ps.reso.instaeclipse.utils.feature.FeatureCatalog.on("disable_double_tap_comments")) param.setResult(true);
         }
     };
 
@@ -72,7 +75,14 @@ public class DoubleTapExtrasHook {
             }
             return out;
         });
-        for (Method m : comments) XposedBridge.hookMethod(m, CONSUME);
+        for (Method m : comments) XposedBridge.hookMethod(m, CONSUME_COMMENT);
+        if (comments.isEmpty()) {
+            ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setMissing("DoubleTapComments");
+            ModuleLog.line(TAG + "❌ comment double tap not found");
+        } else {
+            ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("DoubleTapComments");
+            ModuleLog.line(TAG + "✅ comment double tap: " + comments.size());
+        }
 
         List<Method> direct = cached("Extras_DoubleTapDirect", cl, () -> {
             List<Method> out = new ArrayList<>();

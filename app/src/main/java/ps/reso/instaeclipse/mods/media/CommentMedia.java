@@ -76,6 +76,54 @@ public final class CommentMedia {
         return out;
     }
 
+    /**
+     * Name of the GIF or sticker attached to a comment, or null. GIF and sticker comments carry a
+     * CommentGiphyMediaInfo schema (real name, also on IG 459) whose getTitle() is the Giphy title.
+     * Walked the same way as {@link #urls}: fields, plus getters returning Comment/Giphy schemas.
+     */
+    public static String gifTitle(Object comment) {
+        if (comment == null) return null;
+        try {
+            Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            ArrayDeque<Object[]> queue = new ArrayDeque<>();
+            queue.add(new Object[]{comment, 0});
+            while (!queue.isEmpty() && seen.size() < 400) {
+                Object[] e = queue.poll();
+                Object o = e[0];
+                int depth = (int) e[1];
+                if (o == null || !seen.add(o)) continue;
+                Class<?> c = o.getClass();
+                if (IgModels.isMedia(o)) continue; // a photo comment, nothing named
+                if (c.getName().toLowerCase(java.util.Locale.ROOT).contains("giphy")) {
+                    try {
+                        Object t = c.getMethod("getTitle").invoke(o);
+                        if (t instanceof String s && !s.trim().isEmpty()) return s.trim();
+                    } catch (NoSuchMethodException ignored) {
+                    } catch (Throwable ignored) {}
+                }
+                if (depth >= 5) continue;
+                String n = c.getName();
+                if (!n.startsWith("X.") && !n.startsWith("com.instagram.")) continue;
+                for (Class<?> k = c; k != null && k != Object.class; k = k.getSuperclass()) {
+                    for (Field f : k.getDeclaredFields()) {
+                        if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || f.getType() == String.class) continue;
+                        try { f.setAccessible(true); queue.add(new Object[]{f.get(o), depth + 1}); } catch (Throwable ignored) {}
+                    }
+                }
+                for (Method m : c.getMethods()) {
+                    if (m.getParameterCount() != 0 || Modifier.isStatic(m.getModifiers())) continue;
+                    String rt = m.getReturnType().getName();
+                    if (rt.startsWith("com.instagram.api.schemas.") && (rt.contains("Comment") || rt.contains("Giphy"))) {
+                        try { queue.add(new Object[]{m.invoke(o), depth + 1}); } catch (Throwable ignored) {}
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | CommentGifName) ⚠️ " + t);
+        }
+        return null;
+    }
+
     /** First http URL reachable through getUrl()-style getters of a Giphy schema object. */
     private static String giphyUrl(Object o) {
         try {

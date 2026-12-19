@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_comments_no_keyboard">Άνοιγμα σχολίων χωρίς πληκτρολόγιο</string>
+    <string name="feed_comments_no_keyboard_sub">Το άνοιγμα των σχολίων δεν εμφανίζει πλέον το πληκτρολόγιο. Πάτησε το πλαίσιο σχολίου για να γράψεις.</string>
+    <string name="feed_comment_gif_name">Εμφάνιση ονομάτων GIF στα σχόλια</string>
+    <string name="feed_comment_gif_name_sub">Πάτησε παρατεταμένα ένα σχόλιο με GIF ή αυτοκόλλητο για να δεις το όνομά του. Πάτησε το όνομα για αντιγραφή.</string>
+    <string name="feed_comment_gif_name_row">Όνομα GIF: %1$s</string>
+    <string name="feed_select_text">Επιλογή κειμένου</string>
+    <string name="feed_select_text_sub">Προσθέτει Επιλογή κειμένου στα μενού σχολίων, αναρτήσεων, Reels και προφίλ, για να αντιγράφεις μέρος ενός κειμένου.</string>
+    <string name="feed_select_bio">Επιλογή κειμένου στο βιογραφικό</string>
+</resources>

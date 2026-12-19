@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Disable pull to refresh</string>
+    <string name="feed_no_pull_refresh_sub">Pulling down at the top of Home, Explore or Reels no longer reloads them. Scrolling works as usual.</string>
+    <string name="feed_no_tab_swipe">Disable swipes between tabs</string>
+    <string name="feed_no_tab_swipe_sub">Swiping sideways no longer switches tabs or opens your messages. The tab buttons still work.</string>
+    <string name="feed_no_double_tap_comments">Disable double tap to like comments</string>
+    <string name="feed_no_double_tap_comments_sub">Double tapping a comment no longer likes it. The heart next to it still works.</string>
+    <string name="feed_no_pinch_zoom">Disable pinch to zoom</string>
+    <string name="feed_no_pinch_zoom_sub">Two fingers no longer zoom photos and videos on Home, profiles and posts. Reels keep zoom.</string>
+    <string name="feed_no_hold_preview">Disable hold to preview</string>
+    <string name="feed_no_hold_preview_sub">Holding a post in a grid no longer opens a preview. A tap still opens the post.</string>
+    <string name="feed_keep_home_retap">Keep Home in place on re-tap</string>
+    <string name="feed_keep_home_retap_sub">Tapping Home while you are on Home no longer jumps to the top or refreshes.</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_comments_no_keyboard">Mở bình luận không bật bàn phím</string>
+    <string name="feed_comments_no_keyboard_sub">Mở phần bình luận không còn bật bàn phím. Chạm vào ô bình luận để viết.</string>
+    <string name="feed_comment_gif_name">Hiện tên GIF trong bình luận</string>
+    <string name="feed_comment_gif_name_sub">Nhấn giữ bình luận có GIF hoặc nhãn dán để xem tên. Chạm vào tên để sao chép.</string>
+    <string name="feed_comment_gif_name_row">Tên GIF: %1$s</string>
+    <string name="feed_select_text">Chọn văn bản</string>
+    <string name="feed_select_text_sub">Thêm Chọn văn bản vào menu bình luận, bài viết, Reels và trang cá nhân, để bạn sao chép một phần văn bản.</string>
+    <string name="feed_select_bio">Chọn văn bản trong tiểu sử</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_hide_repost_home">הסתרת פרסום מחדש בדף הבית</string>
+    <string name="feed_hide_repost_home_sub">מסיר את כפתור הפרסום מחדש מפוסטים בדף הבית, במעקב ובמועדפים.</string>
+    <string name="feed_hide_repost_other">הסתרת פרסום מחדש בפוסטים אחרים</string>
+    <string name="feed_hide_repost_other_sub">מסיר את כפתור הפרסום מחדש מפוסטים מחוץ לדף הבית, למשל בפרופילים ובגלו.</string>
+    <string name="feed_hide_save_home">הסתרת שמירה בדף הבית</string>
+    <string name="feed_hide_save_home_sub">מסיר את כפתור השמירה מפוסטים בדף הבית, במעקב ובמועדפים.</string>
+    <string name="feed_hide_save_other">הסתרת שמירה בפוסטים אחרים</string>
+    <string name="feed_hide_save_other_sub">מסיר את כפתור השמירה מפוסטים מחוץ לדף הבית, למשל בפרופילים ובגלו.</string>
+</resources>

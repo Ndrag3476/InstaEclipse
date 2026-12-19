@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Open Home on Following</string>
+    <string name="feed_open_following_sub">When you open Instagram, Home starts on the Following feed instead of For You. Links and notifications still open where they lead.</string>
+    <string name="feed_full_screen_home">Full screen Home</string>
+    <string name="feed_full_screen_home_sub">Hide the status and navigation bars on Home. Swipe from the edge to see them for a moment.</string>
+    <string name="feed_like_anim">Like animation</string>
+    <string name="feed_like_anim_sub">Choose the heart animation that plays when you double-tap a post</string>
+    <string name="feed_like_anim_default">Instagram default</string>
+    <string name="feed_like_anim_random">Random</string>
+    <string name="ig_dialog_feed_video_tap_pause">Tap a feed video to pause</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">השבתת משיכה לרענון</string>
+    <string name="feed_no_pull_refresh_sub">משיכה למטה בראש הבית, גלה או Reels כבר לא טוענת אותם מחדש. הגלילה עובדת כרגיל.</string>
+    <string name="feed_no_tab_swipe">השבתת החלקה בין לשוניות</string>
+    <string name="feed_no_tab_swipe_sub">החלקה הצידה כבר לא מחליפה לשוניות ולא פותחת את ההודעות שלך. כפתורי הלשוניות ממשיכים לעבוד.</string>
+    <string name="feed_no_double_tap_comments">השבתת הקשה כפולה לסימון לייק לתגובות</string>
+    <string name="feed_no_double_tap_comments_sub">הקשה כפולה על תגובה כבר לא מסמנת לה לייק. הלב שלידה ממשיך לעבוד.</string>
+    <string name="feed_no_pinch_zoom">השבתת זום בשתי אצבעות</string>
+    <string name="feed_no_pinch_zoom_sub">שתי אצבעות כבר לא מגדילות תמונות וסרטונים בבית, בפרופילים ובפוסטים. ב-Reels הזום נשאר.</string>
+    <string name="feed_no_hold_preview">השבתת תצוגה מקדימה בלחיצה ארוכה</string>
+    <string name="feed_no_hold_preview_sub">לחיצה ארוכה על פוסט ברשת כבר לא פותחת תצוגה מקדימה. הקשה עדיין פותחת את הפוסט.</string>
+    <string name="feed_keep_home_retap">השארת הבית במקום בהקשה חוזרת</string>
+    <string name="feed_keep_home_retap_sub">הקשה על הבית כשכבר נמצאים בו כבר לא קופצת למעלה ולא מרעננת.</string>
+</resources>

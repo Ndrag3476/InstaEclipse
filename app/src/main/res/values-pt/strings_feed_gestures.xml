@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Desativar puxar para atualizar</string>
+    <string name="feed_no_pull_refresh_sub">Puxar para baixo no topo do Início, Explorar ou Reels não os recarrega mais. A rolagem funciona normalmente.</string>
+    <string name="feed_no_tab_swipe">Desativar deslizar entre abas</string>
+    <string name="feed_no_tab_swipe_sub">Deslizar para o lado não troca mais de aba nem abre suas mensagens. Os botões das abas continuam funcionando.</string>
+    <string name="feed_no_double_tap_comments">Desativar toque duplo para curtir comentários</string>
+    <string name="feed_no_double_tap_comments_sub">Tocar duas vezes em um comentário não o curte mais. O coração ao lado continua funcionando.</string>
+    <string name="feed_no_pinch_zoom">Desativar zoom com dois dedos</string>
+    <string name="feed_no_pinch_zoom_sub">Dois dedos não ampliam mais fotos e vídeos no Início, perfis e publicações. Os Reels mantêm o zoom.</string>
+    <string name="feed_no_hold_preview">Desativar prévia ao segurar</string>
+    <string name="feed_no_hold_preview_sub">Segurar uma publicação em uma grade não abre mais uma prévia. Um toque ainda abre a publicação.</string>
+    <string name="feed_keep_home_retap">Manter o Início no lugar ao tocar de novo</string>
+    <string name="feed_keep_home_retap_sub">Tocar em Início quando você já está no Início não volta mais ao topo nem atualiza.</string>
+</resources>

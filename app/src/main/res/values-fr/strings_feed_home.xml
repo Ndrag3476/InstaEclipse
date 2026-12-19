@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Ouvrir l’accueil sur Abonnements</string>
+    <string name="feed_open_following_sub">À l’ouverture d’Instagram, l’accueil démarre sur le fil Abonnements au lieu de Pour vous. Les liens et notifications ouvrent toujours leur destination.</string>
+    <string name="feed_full_screen_home">Accueil en plein écran</string>
+    <string name="feed_full_screen_home_sub">Masque la barre d’état et la barre de navigation sur l’accueil. Balayez depuis le bord pour les voir un instant.</string>
+    <string name="feed_like_anim">Animation J’aime</string>
+    <string name="feed_like_anim_sub">Choisissez l’animation de cœur jouée quand vous touchez deux fois une publication</string>
+    <string name="feed_like_anim_default">Par défaut d’Instagram</string>
+    <string name="feed_like_anim_random">Aléatoire</string>
+    <string name="ig_dialog_feed_video_tap_pause">Toucher une vidéo du fil pour la mettre en pause</string>
+</resources>

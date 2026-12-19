@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_comments_no_keyboard">Öppna kommentarer utan tangentbord</string>
+    <string name="feed_comments_no_keyboard_sub">När du öppnar kommentarerna visas inte längre tangentbordet. Tryck på kommentarsfältet för att skriva.</string>
+    <string name="feed_comment_gif_name">Visa GIF-namn i kommentarer</string>
+    <string name="feed_comment_gif_name_sub">Tryck länge på en kommentar med en GIF eller ett klistermärke för att se namnet. Tryck på namnet för att kopiera det.</string>
+    <string name="feed_comment_gif_name_row">GIF-namn: %1$s</string>
+    <string name="feed_select_text">Markera text</string>
+    <string name="feed_select_text_sub">Lägger till Markera text i menyerna för kommentarer, inlägg, Reels och profiler, så att du kan kopiera en del av en text.</string>
+    <string name="feed_select_bio">Markera text i bion</string>
+</resources>

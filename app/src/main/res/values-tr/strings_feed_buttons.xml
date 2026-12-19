@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_hide_repost_home">Ana sayfada Yeniden paylaş\'ı gizle</string>
+    <string name="feed_hide_repost_home_sub">Ana sayfa, Takip edilenler ve Favoriler\'deki gönderilerden Yeniden paylaş düğmesini kaldırır.</string>
+    <string name="feed_hide_repost_other">Diğer gönderilerde Yeniden paylaş\'ı gizle</string>
+    <string name="feed_hide_repost_other_sub">Ana sayfa dışındaki gönderilerden, örneğin profillerde ve Keşfet\'te, Yeniden paylaş düğmesini kaldırır.</string>
+    <string name="feed_hide_save_home">Ana sayfada Kaydet\'i gizle</string>
+    <string name="feed_hide_save_home_sub">Ana sayfa, Takip edilenler ve Favoriler\'deki gönderilerden Kaydet düğmesini kaldırır.</string>
+    <string name="feed_hide_save_other">Diğer gönderilerde Kaydet\'i gizle</string>
+    <string name="feed_hide_save_other_sub">Ana sayfa dışındaki gönderilerden, örneğin profillerde ve Keşfet\'te, Kaydet düğmesini kaldırır.</string>
+</resources>

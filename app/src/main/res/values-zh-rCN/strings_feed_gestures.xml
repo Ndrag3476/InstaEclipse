@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">停用下拉刷新</string>
+    <string name="feed_no_pull_refresh_sub">在首页、探索或 Reels 顶部下拉不再重新加载。滚动照常工作。</string>
+    <string name="feed_no_tab_swipe">停用标签页间滑动</string>
+    <string name="feed_no_tab_swipe_sub">左右滑动不再切换标签页或打开你的消息。标签按钮仍然可用。</string>
+    <string name="feed_no_double_tap_comments">停用双击点赞评论</string>
+    <string name="feed_no_double_tap_comments_sub">双击评论不再为其点赞。旁边的爱心仍然可用。</string>
+    <string name="feed_no_pinch_zoom">停用双指缩放</string>
+    <string name="feed_no_pinch_zoom_sub">双指不再放大首页、个人主页和帖子中的照片和视频。Reels 保留缩放。</string>
+    <string name="feed_no_hold_preview">停用长按预览</string>
+    <string name="feed_no_hold_preview_sub">在网格中长按帖子不再打开预览。点按仍会打开帖子。</string>
+    <string name="feed_keep_home_retap">再次点按时首页保持原位</string>
+    <string name="feed_keep_home_retap_sub">在首页时点按首页不再跳到顶部或刷新。</string>
+</resources>

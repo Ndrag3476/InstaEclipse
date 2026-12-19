@@ -141,6 +141,8 @@ public final class FeatureSupport {
             new Entry("hideSearchSuggestions", "HideSearchSuggestions", R.string.ig_explore_hide_search_suggestions),
             new Entry("feedVideoSeekBar", "feedVideoSeekBar", R.string.ig_dialog_feed_video_seek_bar),
             new Entry("feedVideoHold2x", "feedVideoHold2x", R.string.ig_dialog_feed_video_hold_2x),
+            new Entry("feedVideoTapPause", "feedVideoTapPause", R.string.ig_dialog_feed_video_tap_pause),
+            new Entry("customLikeAnimation", "LikeAnimation", R.string.feed_like_anim),
             new Entry("feedVideoDoubleTapSkip", "feedVideoDoubleTapSkip", R.string.ig_dialog_feed_video_double_tap_skip),
             new Entry("hideFeedFollowButton", "HideFeedFollowButton", R.string.ig_feat_hide_feed_follow),
             new Entry("hideFeedLikeButton", "HideFeedLikeButton", R.string.ig_feat_hide_feed_like),

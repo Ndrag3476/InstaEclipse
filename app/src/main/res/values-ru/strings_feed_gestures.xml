@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Отключить обновление свайпом вниз</string>
+    <string name="feed_no_pull_refresh_sub">Свайп вниз в начале Главной, Интересного или Reels больше не обновляет их. Прокрутка работает как обычно.</string>
+    <string name="feed_no_tab_swipe">Отключить свайпы между вкладками</string>
+    <string name="feed_no_tab_swipe_sub">Свайп в сторону больше не переключает вкладки и не открывает сообщения. Кнопки вкладок работают как обычно.</string>
+    <string name="feed_no_double_tap_comments">Отключить двойное нажатие для лайка комментариев</string>
+    <string name="feed_no_double_tap_comments_sub">Двойное нажатие на комментарий больше не ставит лайк. Сердечко рядом работает как обычно.</string>
+    <string name="feed_no_pinch_zoom">Отключить масштабирование двумя пальцами</string>
+    <string name="feed_no_pinch_zoom_sub">Два пальца больше не увеличивают фото и видео на Главной, в профилях и публикациях. В Reels масштаб остаётся.</string>
+    <string name="feed_no_hold_preview">Отключить предпросмотр удержанием</string>
+    <string name="feed_no_hold_preview_sub">Удержание публикации в сетке больше не открывает предпросмотр. Нажатие по-прежнему открывает публикацию.</string>
+    <string name="feed_keep_home_retap">Оставлять Главную на месте при повторном нажатии</string>
+    <string name="feed_keep_home_retap_sub">Нажатие на Главную, когда вы уже на ней, больше не прокручивает наверх и не обновляет.</string>
+</resources>

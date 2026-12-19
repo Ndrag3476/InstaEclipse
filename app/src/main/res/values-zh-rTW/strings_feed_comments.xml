@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_comments_no_keyboard">開啟留言時不跳出鍵盤</string>
+    <string name="feed_comments_no_keyboard_sub">開啟留言時不再跳出鍵盤。輕觸留言框即可輸入。</string>
+    <string name="feed_comment_gif_name">顯示留言中的 GIF 名稱</string>
+    <string name="feed_comment_gif_name_sub">長按含有 GIF 或貼圖的留言即可查看名稱。輕觸名稱即可複製。</string>
+    <string name="feed_comment_gif_name_row">GIF 名稱：%1$s</string>
+    <string name="feed_select_text">選取文字</string>
+    <string name="feed_select_text_sub">在留言、貼文、Reels 和個人檔案選單中加入「選取文字」，可複製部分文字。</string>
+    <string name="feed_select_bio">選取個人簡介中的文字</string>
+</resources>

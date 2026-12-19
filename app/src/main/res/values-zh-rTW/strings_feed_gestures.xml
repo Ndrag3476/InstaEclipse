@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">停用下拉重新整理</string>
+    <string name="feed_no_pull_refresh_sub">在首頁、探索或 Reels 頂端下拉不再重新載入。捲動照常運作。</string>
+    <string name="feed_no_tab_swipe">停用分頁間滑動</string>
+    <string name="feed_no_tab_swipe_sub">左右滑動不再切換分頁或開啟你的訊息。分頁按鈕仍可使用。</string>
+    <string name="feed_no_double_tap_comments">停用點兩下對留言按讚</string>
+    <string name="feed_no_double_tap_comments_sub">在留言上點兩下不再按讚。旁邊的愛心仍可使用。</string>
+    <string name="feed_no_pinch_zoom">停用雙指縮放</string>
+    <string name="feed_no_pinch_zoom_sub">雙指不再放大首頁、個人檔案和貼文中的相片和影片。Reels 保留縮放。</string>
+    <string name="feed_no_hold_preview">停用長按預覽</string>
+    <string name="feed_no_hold_preview_sub">在格狀畫面中長按貼文不再開啟預覽。點一下仍會開啟貼文。</string>
+    <string name="feed_keep_home_retap">再次點按時首頁保持原位</string>
+    <string name="feed_keep_home_retap_sub">在首頁時點按首頁不再跳到頂端或重新整理。</string>
+</resources>

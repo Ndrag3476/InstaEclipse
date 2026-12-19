@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_hide_repost_home">Ocultar Republicar no Início</string>
+    <string name="feed_hide_repost_home_sub">Remove o botão Republicar das publicações no Início, em Seguindo e em Favoritos.</string>
+    <string name="feed_hide_repost_other">Ocultar Republicar em outras publicações</string>
+    <string name="feed_hide_repost_other_sub">Remove o botão Republicar das publicações fora do Início, como em perfis e no Explorar.</string>
+    <string name="feed_hide_save_home">Ocultar Salvar no Início</string>
+    <string name="feed_hide_save_home_sub">Remove o botão Salvar das publicações no Início, em Seguindo e em Favoritos.</string>
+    <string name="feed_hide_save_other">Ocultar Salvar em outras publicações</string>
+    <string name="feed_hide_save_other_sub">Remove o botão Salvar das publicações fora do Início, como em perfis e no Explorar.</string>
+</resources>

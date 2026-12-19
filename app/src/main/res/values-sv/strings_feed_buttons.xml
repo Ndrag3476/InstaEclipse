@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_hide_repost_home">Dölj Publicera igen på Hem</string>
+    <string name="feed_hide_repost_home_sub">Tar bort knappen Publicera igen från inlägg på Hem, Följer och Favoriter.</string>
+    <string name="feed_hide_repost_other">Dölj Publicera igen på andra inlägg</string>
+    <string name="feed_hide_repost_other_sub">Tar bort knappen Publicera igen från inlägg utanför Hem, till exempel på profiler och i Utforska.</string>
+    <string name="feed_hide_save_home">Dölj Spara på Hem</string>
+    <string name="feed_hide_save_home_sub">Tar bort knappen Spara från inlägg på Hem, Följer och Favoriter.</string>
+    <string name="feed_hide_save_other">Dölj Spara på andra inlägg</string>
+    <string name="feed_hide_save_other_sub">Tar bort knappen Spara från inlägg utanför Hem, till exempel på profiler och i Utforska.</string>
+</resources>

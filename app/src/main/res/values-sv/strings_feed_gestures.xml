@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Inaktivera dra för att uppdatera</string>
+    <string name="feed_no_pull_refresh_sub">Att dra nedåt överst i Hem, Utforska eller Reels laddar inte längre om dem. Scrollning fungerar som vanligt.</string>
+    <string name="feed_no_tab_swipe">Inaktivera svep mellan flikar</string>
+    <string name="feed_no_tab_swipe_sub">Att svepa åt sidan byter inte längre flik eller öppnar dina meddelanden. Flikknapparna fungerar fortfarande.</string>
+    <string name="feed_no_double_tap_comments">Inaktivera dubbeltryck för att gilla kommentarer</string>
+    <string name="feed_no_double_tap_comments_sub">Att dubbeltrycka på en kommentar gillar den inte längre. Hjärtat bredvid fungerar fortfarande.</string>
+    <string name="feed_no_pinch_zoom">Inaktivera zoom med två fingrar</string>
+    <string name="feed_no_pinch_zoom_sub">Två fingrar zoomar inte längre foton och videor i Hem, profiler och inlägg. Reels behåller zoom.</string>
+    <string name="feed_no_hold_preview">Inaktivera förhandsvisning vid nedhållning</string>
+    <string name="feed_no_hold_preview_sub">Att hålla ned ett inlägg i ett rutnät öppnar inte längre en förhandsvisning. Ett tryck öppnar fortfarande inlägget.</string>
+    <string name="feed_keep_home_retap">Behåll Hem på plats vid nytt tryck</string>
+    <string name="feed_keep_home_retap_sub">Att trycka på Hem när du redan är där hoppar inte längre till toppen eller uppdaterar.</string>
+</resources>

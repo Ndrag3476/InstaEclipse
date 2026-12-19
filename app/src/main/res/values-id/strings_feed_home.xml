@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Buka Beranda di Mengikuti</string>
+    <string name="feed_open_following_sub">Saat Instagram dibuka, Beranda dimulai di feed Mengikuti, bukan Untuk Anda. Tautan dan notifikasi tetap membuka tujuannya.</string>
+    <string name="feed_full_screen_home">Beranda layar penuh</string>
+    <string name="feed_full_screen_home_sub">Sembunyikan bilah status dan navigasi di Beranda. Geser dari tepi untuk melihatnya sebentar.</string>
+    <string name="feed_like_anim">Animasi suka</string>
+    <string name="feed_like_anim_sub">Pilih animasi hati yang muncul saat mengetuk dua kali sebuah postingan</string>
+    <string name="feed_like_anim_default">Bawaan Instagram</string>
+    <string name="feed_like_anim_random">Acak</string>
+    <string name="ig_dialog_feed_video_tap_pause">Ketuk video feed untuk menjeda</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Tắt kéo để làm mới</string>
+    <string name="feed_no_pull_refresh_sub">Kéo xuống ở đầu Trang chủ, Khám phá hoặc Reels không còn tải lại chúng. Cuộn vẫn hoạt động như bình thường.</string>
+    <string name="feed_no_tab_swipe">Tắt vuốt giữa các tab</string>
+    <string name="feed_no_tab_swipe_sub">Vuốt sang ngang không còn chuyển tab hay mở tin nhắn của bạn. Các nút tab vẫn hoạt động.</string>
+    <string name="feed_no_double_tap_comments">Tắt nhấn đúp để thích bình luận</string>
+    <string name="feed_no_double_tap_comments_sub">Nhấn đúp vào bình luận không còn thích bình luận đó. Biểu tượng trái tim bên cạnh vẫn hoạt động.</string>
+    <string name="feed_no_pinch_zoom">Tắt thu phóng bằng hai ngón</string>
+    <string name="feed_no_pinch_zoom_sub">Hai ngón tay không còn phóng to ảnh và video ở Trang chủ, trang cá nhân và bài viết. Reels vẫn giữ thu phóng.</string>
+    <string name="feed_no_hold_preview">Tắt xem trước khi nhấn giữ</string>
+    <string name="feed_no_hold_preview_sub">Nhấn giữ bài viết trong lưới không còn mở bản xem trước. Chạm vẫn mở bài viết.</string>
+    <string name="feed_keep_home_retap">Giữ nguyên Trang chủ khi chạm lại</string>
+    <string name="feed_keep_home_retap_sub">Chạm Trang chủ khi bạn đang ở Trang chủ không còn nhảy lên đầu hay làm mới.</string>
+</resources>

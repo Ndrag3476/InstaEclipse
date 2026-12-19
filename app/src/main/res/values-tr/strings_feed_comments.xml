@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_comments_no_keyboard">Yorumları klavyesiz aç</string>
+    <string name="feed_comments_no_keyboard_sub">Yorumları açınca klavye artık açılmaz. Yazmak için yorum kutusuna dokun.</string>
+    <string name="feed_comment_gif_name">Yorumlarda GIF adlarını göster</string>
+    <string name="feed_comment_gif_name_sub">GIF veya çıkartma olan bir yoruma basılı tutarak adını gör. Kopyalamak için ada dokun.</string>
+    <string name="feed_comment_gif_name_row">GIF adı: %1$s</string>
+    <string name="feed_select_text">Metni seç</string>
+    <string name="feed_select_text_sub">Yorum, gönderi, Reels ve profil menülerine Metni seç ekler, böylece bir metnin bir kısmını kopyalayabilirsin.</string>
+    <string name="feed_select_bio">Biyografide metni seç</string>
+</resources>

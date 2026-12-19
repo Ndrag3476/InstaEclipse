@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_hide_repost_home">Hide Repost on Home</string>
+    <string name="feed_hide_repost_home_sub">Removes the Repost button from posts on Home, Following and Favorites.</string>
+    <string name="feed_hide_repost_other">Hide Repost on other posts</string>
+    <string name="feed_hide_repost_other_sub">Removes the Repost button from posts outside Home, like on profiles and in Explore.</string>
+    <string name="feed_hide_save_home">Hide Save on Home</string>
+    <string name="feed_hide_save_home_sub">Removes the Save button from posts on Home, Following and Favorites.</string>
+    <string name="feed_hide_save_other">Hide Save on other posts</string>
+    <string name="feed_hide_save_other_sub">Removes the Save button from posts outside Home, like on profiles and in Explore.</string>
+</resources>

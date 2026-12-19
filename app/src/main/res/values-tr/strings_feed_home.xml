@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Ana sayfayı Takip edilenler\'de aç</string>
+    <string name="feed_open_following_sub">Instagram açıldığında Ana sayfa, Senin için yerine Takip edilenler akışıyla başlar. Bağlantılar ve bildirimler yine kendi yerinde açılır.</string>
+    <string name="feed_full_screen_home">Tam ekran Ana sayfa</string>
+    <string name="feed_full_screen_home_sub">Ana sayfada durum ve gezinme çubuklarını gizler. Kısa süre görmek için kenardan kaydırın.</string>
+    <string name="feed_like_anim">Beğeni animasyonu</string>
+    <string name="feed_like_anim_sub">Bir gönderiye iki kez dokunduğunda oynayan kalp animasyonunu seç</string>
+    <string name="feed_like_anim_default">Instagram varsayılanı</string>
+    <string name="feed_like_anim_random">Rastgele</string>
+    <string name="ig_dialog_feed_video_tap_pause">Akış videosuna dokunarak duraklat</string>
+</resources>

@@ -49,6 +49,7 @@ public final class MenuIcons {
         m.put(I18n.t(c, R.string.ig_download_choice_copy_image), "instagram_photo_pano_outline_24");
         m.put(I18n.t(c, R.string.ig_caption_copy_menu_item), "instagram_copy_pano_outline_24");
         m.put(I18n.t(c, R.string.ig_caption_translate_menu_item), "instagram_translate_pano_outline_24");
+        m.put(I18n.t(c, R.string.feed_select_text), "instagram_text_post_pano_outline_24");
         m.put(I18n.t(c, R.string.ig_dl_title), "instagram_download_pano_outline_24");
         m.put(I18n.t(c, R.string.ig_copy_link_title), "instagram_link_pano_outline_24");
         m.put(I18n.t(c, R.string.ig_post_counts_title), "instagram_edit_pano_outline_24");

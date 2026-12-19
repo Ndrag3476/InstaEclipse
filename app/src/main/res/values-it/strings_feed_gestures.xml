@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Disattiva trascina per aggiornare</string>
+    <string name="feed_no_pull_refresh_sub">Trascinare verso il basso in cima a Home, Esplora o Reels non li ricarica più. Lo scorrimento funziona come sempre.</string>
+    <string name="feed_no_tab_swipe">Disattiva lo scorrimento tra le schede</string>
+    <string name="feed_no_tab_swipe_sub">Scorrere di lato non cambia più scheda e non apre i tuoi messaggi. I pulsanti delle schede funzionano ancora.</string>
+    <string name="feed_no_double_tap_comments">Disattiva il doppio tocco per mettere Mi piace ai commenti</string>
+    <string name="feed_no_double_tap_comments_sub">Toccare due volte un commento non mette più Mi piace. Il cuore accanto funziona ancora.</string>
+    <string name="feed_no_pinch_zoom">Disattiva lo zoom con due dita</string>
+    <string name="feed_no_pinch_zoom_sub">Due dita non ingrandiscono più foto e video nella Home, nei profili e nei post. I Reels mantengono lo zoom.</string>
+    <string name="feed_no_hold_preview">Disattiva l\'anteprima tenendo premuto</string>
+    <string name="feed_no_hold_preview_sub">Tenere premuto un post in una griglia non apre più un\'anteprima. Un tocco apre ancora il post.</string>
+    <string name="feed_keep_home_retap">Mantieni la Home al suo posto toccando di nuovo</string>
+    <string name="feed_keep_home_retap_sub">Toccare Home quando sei già nella Home non torna più in cima e non aggiorna.</string>
+</resources>

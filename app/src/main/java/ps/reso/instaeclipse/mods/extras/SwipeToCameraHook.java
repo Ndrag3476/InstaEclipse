@@ -16,6 +16,11 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * settles every swipe through {@code setInternalPosition(PositionConfig)}; a swipe-sourced config
  * ("swipe") with a negative target position means "go to the camera panel". Its target is reset
  * to 0 so the container springs back to the feed. The camera button still works.
+ *
+ * <p>"Disable swipes between tabs" uses the same spot for the other side: a swipe toward Direct
+ * (a positive target) is held at the feed, and while Direct is open a swipe keeps it where it is.
+ * Taps (other sources, e.g. the Direct button) still move the container. The main tab pager is
+ * handled in {@link FeedGesturesHook}.
  */
 public class SwipeToCameraHook {
 
@@ -57,6 +62,7 @@ public class SwipeToCameraHook {
         XposedHelpers.findAndHookMethod(container, "setInternalPosition", config, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) throws Throwable { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                if (ps.reso.instaeclipse.utils.feature.FeatureCatalog.on(FeedGesturesHook.K_TABS)) holdDirect(param, target, current, strings);
                 if (!FeatureFlags.disableSwipeToCamera) return;
                 Object cfg = param.args[0];
                 if (cfg == null || target.getFloat(cfg) >= 0f || !fromSwipe(cfg, strings)) return;
@@ -66,7 +72,25 @@ public class SwipeToCameraHook {
             }
         });
         FeatureStatusTracker.setHooked("disableSwipeToCamera");
+        FeatureStatusTracker.setHooked("SwipeNavigate");
         ModuleLog.line(TAG + "✅ hooked");
+    }
+
+    /** Swipes don't open Direct, and don't leave it once open (back and the buttons still do). */
+    private static void holdDirect(XC_MethodHook.MethodHookParam param, Field target, Method current, List<Field> strings) throws Throwable {
+        Object cfg = param.args[0];
+        if (cfg == null || !fromSwipe(cfg, strings)) return;
+        float now = current != null ? (float) current.invoke(param.thisObject) : 0f;
+        float to = target.getFloat(cfg);
+        if (now > 0f) {
+            float stay = Math.round(now);
+            if (to != stay) target.setFloat(cfg, stay);
+        } else if (to > 0f) {
+            target.setFloat(cfg, 0f);
+        } else {
+            return;
+        }
+        FeedGesturesHook.logOnce("swipe to Direct held");
     }
 
     private static boolean fromSwipe(Object cfg, List<Field> strings) throws IllegalAccessException {

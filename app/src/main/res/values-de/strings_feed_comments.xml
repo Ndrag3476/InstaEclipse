@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_comments_no_keyboard">Kommentare ohne Tastatur öffnen</string>
+    <string name="feed_comments_no_keyboard_sub">Beim Öffnen der Kommentare erscheint die Tastatur nicht mehr. Tippe auf das Kommentarfeld, um zu schreiben.</string>
+    <string name="feed_comment_gif_name">GIF-Namen in Kommentaren zeigen</string>
+    <string name="feed_comment_gif_name_sub">Halte einen Kommentar mit GIF oder Sticker gedrückt, um seinen Namen zu sehen. Tippe auf den Namen, um ihn zu kopieren.</string>
+    <string name="feed_comment_gif_name_row">GIF-Name: %1$s</string>
+    <string name="feed_select_text">Text auswählen</string>
+    <string name="feed_select_text_sub">Fügt Text auswählen zu den Menüs von Kommentaren, Beiträgen, Reels und Profilen hinzu, damit du einen Teil eines Textes kopieren kannst.</string>
+    <string name="feed_select_bio">Text in der Bio auswählen</string>
+</resources>

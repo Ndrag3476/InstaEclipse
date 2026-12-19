@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Startseite mit „Folge ich“ öffnen</string>
+    <string name="feed_open_following_sub">Beim Öffnen von Instagram startet die Startseite mit dem Feed „Folge ich“ statt „Für dich“. Links und Mitteilungen öffnen weiter ihr Ziel.</string>
+    <string name="feed_full_screen_home">Startseite im Vollbild</string>
+    <string name="feed_full_screen_home_sub">Status- und Navigationsleiste auf der Startseite ausblenden. Vom Rand wischen, um sie kurz zu sehen.</string>
+    <string name="feed_like_anim">Like-Animation</string>
+    <string name="feed_like_anim_sub">Wähle die Herz-Animation, die beim Doppeltippen auf einen Beitrag abgespielt wird</string>
+    <string name="feed_like_anim_default">Instagram-Standard</string>
+    <string name="feed_like_anim_random">Zufällig</string>
+    <string name="ig_dialog_feed_video_tap_pause">Feed-Video antippen zum Pausieren</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_hide_repost_home">在首页隐藏转发</string>
+    <string name="feed_hide_repost_home_sub">移除首页、关注和收藏夹中帖子的转发按钮。</string>
+    <string name="feed_hide_repost_other">在其他帖子中隐藏转发</string>
+    <string name="feed_hide_repost_other_sub">移除首页以外帖子的转发按钮，例如主页和探索中的帖子。</string>
+    <string name="feed_hide_save_home">在首页隐藏收藏</string>
+    <string name="feed_hide_save_home_sub">移除首页、关注和收藏夹中帖子的收藏按钮。</string>
+    <string name="feed_hide_save_other">在其他帖子中隐藏收藏</string>
+    <string name="feed_hide_save_other_sub">移除首页以外帖子的收藏按钮，例如主页和探索中的帖子。</string>
+</resources>

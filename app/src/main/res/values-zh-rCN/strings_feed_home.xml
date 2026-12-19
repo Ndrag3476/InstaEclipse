@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">首页打开“关注”</string>
+    <string name="feed_open_following_sub">打开 Instagram 时，首页从“关注”动态开始，而不是“为你推荐”。链接和通知仍会打开对应内容。</string>
+    <string name="feed_full_screen_home">首页全屏</string>
+    <string name="feed_full_screen_home_sub">在首页隐藏状态栏和导航栏。从边缘滑动可短暂显示。</string>
+    <string name="feed_like_anim">点赞动画</string>
+    <string name="feed_like_anim_sub">选择双击帖子时播放的爱心动画</string>
+    <string name="feed_like_anim_default">Instagram 默认</string>
+    <string name="feed_like_anim_random">随机</string>
+    <string name="ig_dialog_feed_video_tap_pause">点按动态视频即可暂停</string>
+</resources>

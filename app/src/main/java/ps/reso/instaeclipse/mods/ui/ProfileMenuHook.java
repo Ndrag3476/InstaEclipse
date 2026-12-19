@@ -609,6 +609,10 @@ public final class ProfileMenuHook {
                     final String bioText = bio;
                     labels.add(I18n.t(a, R.string.ig_profile_copy_bio));
                     actions.add(() -> copy(a, bioText));
+                    if (ps.reso.instaeclipse.utils.feature.FeatureCatalog.on("select_text")) {
+                        labels.add(I18n.t(a, R.string.feed_select_bio));
+                        actions.add(() -> ps.reso.instaeclipse.utils.dialog.TextSelectDialog.show(a, bioText));
+                    }
                 }
                 if (username != null && !username.isEmpty()) {
                     labels.add(I18n.t(a, R.string.ig_profile_download_all));

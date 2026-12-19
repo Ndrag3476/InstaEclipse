@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Otwieraj stronę główną na Obserwowanych</string>
+    <string name="feed_open_following_sub">Po otwarciu Instagrama strona główna startuje od kanału Obserwowani zamiast Dla Ciebie. Linki i powiadomienia nadal otwierają swój cel.</string>
+    <string name="feed_full_screen_home">Strona główna na pełnym ekranie</string>
+    <string name="feed_full_screen_home_sub">Ukrywa pasek stanu i pasek nawigacji na stronie głównej. Przesuń od krawędzi, aby na chwilę je zobaczyć.</string>
+    <string name="feed_like_anim">Animacja polubienia</string>
+    <string name="feed_like_anim_sub">Wybierz animację serca odtwarzaną po dwukrotnym stuknięciu posta</string>
+    <string name="feed_like_anim_default">Domyślna Instagrama</string>
+    <string name="feed_like_anim_random">Losowa</string>
+    <string name="ig_dialog_feed_video_tap_pause">Dotknij wideo w feedzie, aby wstrzymać</string>
+</resources>

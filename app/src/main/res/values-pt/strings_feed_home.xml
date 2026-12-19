@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_open_following">Abrir o Início em Seguindo</string>
+    <string name="feed_open_following_sub">Ao abrir o Instagram, o Início começa no feed Seguindo em vez de Para você. Links e notificações continuam abrindo o destino.</string>
+    <string name="feed_full_screen_home">Início em tela cheia</string>
+    <string name="feed_full_screen_home_sub">Oculta a barra de status e a de navegação no Início. Deslize da borda para vê-las por um momento.</string>
+    <string name="feed_like_anim">Animação de curtida</string>
+    <string name="feed_like_anim_sub">Escolha a animação de coração que aparece ao tocar duas vezes em uma publicação</string>
+    <string name="feed_like_anim_default">Padrão do Instagram</string>
+    <string name="feed_like_anim_random">Aleatória</string>
+    <string name="ig_dialog_feed_video_tap_pause">Tocar num vídeo do feed para pausar</string>
+</resources>

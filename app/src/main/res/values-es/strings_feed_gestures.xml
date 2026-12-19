@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Desactivar deslizar para actualizar</string>
+    <string name="feed_no_pull_refresh_sub">Deslizar hacia abajo arriba en Inicio, Explorar o Reels ya no los recarga. El desplazamiento funciona como siempre.</string>
+    <string name="feed_no_tab_swipe">Desactivar deslizar entre pestañas</string>
+    <string name="feed_no_tab_swipe_sub">Deslizar de lado ya no cambia de pestaña ni abre tus mensajes. Los botones de las pestañas siguen funcionando.</string>
+    <string name="feed_no_double_tap_comments">Desactivar doble toque para dar me gusta a comentarios</string>
+    <string name="feed_no_double_tap_comments_sub">Tocar dos veces un comentario ya no le da me gusta. El corazón de al lado sigue funcionando.</string>
+    <string name="feed_no_pinch_zoom">Desactivar zoom con dos dedos</string>
+    <string name="feed_no_pinch_zoom_sub">Dos dedos ya no amplían fotos y videos en Inicio, perfiles y publicaciones. Los Reels mantienen el zoom.</string>
+    <string name="feed_no_hold_preview">Desactivar vista previa al mantener pulsado</string>
+    <string name="feed_no_hold_preview_sub">Mantener pulsada una publicación en una cuadrícula ya no abre una vista previa. Un toque sigue abriendo la publicación.</string>
+    <string name="feed_keep_home_retap">Mantener Inicio en su sitio al volver a tocar</string>
+    <string name="feed_keep_home_retap_sub">Tocar Inicio cuando ya estás en Inicio ya no sube al principio ni actualiza.</string>
+</resources>

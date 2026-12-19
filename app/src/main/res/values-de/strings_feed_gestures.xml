@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_no_pull_refresh">Ziehen zum Aktualisieren deaktivieren</string>
+    <string name="feed_no_pull_refresh_sub">Nach unten ziehen oben auf der Startseite, in Entdecken oder Reels lädt sie nicht mehr neu. Scrollen funktioniert wie gewohnt.</string>
+    <string name="feed_no_tab_swipe">Wischen zwischen Tabs deaktivieren</string>
+    <string name="feed_no_tab_swipe_sub">Seitliches Wischen wechselt keine Tabs mehr und öffnet nicht deine Nachrichten. Die Tab-Buttons funktionieren weiter.</string>
+    <string name="feed_no_double_tap_comments">Doppeltippen zum Liken von Kommentaren deaktivieren</string>
+    <string name="feed_no_double_tap_comments_sub">Doppeltippen auf einen Kommentar liked ihn nicht mehr. Das Herz daneben funktioniert weiter.</string>
+    <string name="feed_no_pinch_zoom">Zoomen mit zwei Fingern deaktivieren</string>
+    <string name="feed_no_pinch_zoom_sub">Zwei Finger zoomen Fotos und Videos auf der Startseite, in Profilen und Beiträgen nicht mehr. Reels behalten den Zoom.</string>
+    <string name="feed_no_hold_preview">Vorschau durch Gedrückthalten deaktivieren</string>
+    <string name="feed_no_hold_preview_sub">Gedrückthalten eines Beitrags im Raster öffnet keine Vorschau mehr. Antippen öffnet den Beitrag weiterhin.</string>
+    <string name="feed_keep_home_retap">Startseite beim erneuten Tippen behalten</string>
+    <string name="feed_keep_home_retap_sub">Tippen auf Startseite, während du auf der Startseite bist, springt nicht mehr nach oben und aktualisiert nicht.</string>
+</resources>

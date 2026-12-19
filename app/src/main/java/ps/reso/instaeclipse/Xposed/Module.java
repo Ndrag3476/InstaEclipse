@@ -713,6 +713,13 @@ public class Module {
                         ModuleLog.line("(InstaEclipse | DisableRepost): ❌ Failed to hook");
                     }
 
+                    // Hide Repost / Save on posts (Home and elsewhere): the Litho action bar
+                    try {
+                        if (!skip("FeedUfiButtonsHook")) new ps.reso.instaeclipse.mods.feed.FeedUfiButtonsHook().install(dexKitBridge, lpparam.classLoader, context);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | FeedButtons): ❌ Failed to hook: " + t);
+                    }
+
                     try {
                         if (!skip("LockDirectMessagesHook")) new ps.reso.instaeclipse.mods.ui.LockDirectMessagesHook().install(lpparam.classLoader); // Lock DMs (#182)
                     } catch (Throwable ignored) {
@@ -866,6 +873,27 @@ public class Module {
                         if (!skip("FollowingOnlyFeedHook")) new ps.reso.instaeclipse.mods.feed.FollowingOnlyFeedHook().install(dexKitBridge, hostClassLoader);
                     } catch (Throwable ignored) {
                         ModuleLog.line("(InstaEclipse | FollowingOnlyFeed): ❌ Failed to hook");
+                    }
+
+                    // Home opens on Instagram's Following feed
+                    try {
+                        if (!skip("FollowingHomeHook")) new ps.reso.instaeclipse.mods.feed.FollowingHomeHook().install(dexKitBridge, hostClassLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | FollowingHome): ❌ Failed to hook: " + t);
+                    }
+
+                    // Full screen Home: system bars hidden while Home is in front
+                    try {
+                        if (!skip("FullScreenHomeHook")) new ps.reso.instaeclipse.mods.ui.FullScreenHomeHook().install();
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | FullScreenHome): ❌ Failed to hook: " + t);
+                    }
+
+                    // Double-tap like animation picked from Instagram's own set
+                    try {
+                        if (!skip("LikeAnimationHook")) new ps.reso.instaeclipse.mods.feed.LikeAnimationHook().install(hostClassLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | LikeAnimation): ❌ Failed to hook: " + t);
                     }
 
                     // "Follows you" label on profiles (#239)
@@ -1063,6 +1091,13 @@ public class Module {
                         ModuleLog.line("(InstaEclipse | Caption): ❌ Failed to hook");
                     }
 
+                    // Open comments without the keyboard (Android framework methods only)
+                    try {
+                        if (!skip("CommentNoKeyboardHook")) new ps.reso.instaeclipse.mods.extras.CommentNoKeyboardHook().install();
+                    } catch (Throwable ignored) {
+                        ModuleLog.line("(InstaEclipse | CommentNoKeyboard): ❌ Failed to hook");
+                    }
+
                     // Disable Double Tap to Like
                     try {
                         if (!skip("DisableDoubleTapLikeHook")) new DisableDoubleTapLikeHook().install(dexKitBridge, lpparam.classLoader);
@@ -1074,6 +1109,13 @@ public class Module {
                         if (!skip("DoubleTapExtrasHook")) new ps.reso.instaeclipse.mods.misc.DoubleTapExtrasHook().install(dexKitBridge, lpparam.classLoader);
                     } catch (Throwable t) {
                         ModuleLog.line("(InstaEclipse | DoubleTapLike): ❌ comments/DMs: " + t);
+                    }
+
+                    // Feed gestures: pull to refresh, tab swipes, pinch zoom, hold to preview, Home re-tap
+                    try {
+                        if (!skip("FeedGesturesHook")) new ps.reso.instaeclipse.mods.extras.FeedGesturesHook().install(dexKitBridge, lpparam.classLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | FeedGestures): ❌ Failed to hook: " + t);
                     }
 
                     // Photo Zoom (long-press)

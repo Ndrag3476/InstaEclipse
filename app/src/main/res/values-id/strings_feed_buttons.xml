@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_hide_repost_home">Sembunyikan Posting ulang di Beranda</string>
+    <string name="feed_hide_repost_home_sub">Menghapus tombol Posting ulang dari postingan di Beranda, Mengikuti, dan Favorit.</string>
+    <string name="feed_hide_repost_other">Sembunyikan Posting ulang di postingan lain</string>
+    <string name="feed_hide_repost_other_sub">Menghapus tombol Posting ulang dari postingan di luar Beranda, seperti di profil dan Jelajahi.</string>
+    <string name="feed_hide_save_home">Sembunyikan Simpan di Beranda</string>
+    <string name="feed_hide_save_home_sub">Menghapus tombol Simpan dari postingan di Beranda, Mengikuti, dan Favorit.</string>
+    <string name="feed_hide_save_other">Sembunyikan Simpan di postingan lain</string>
+    <string name="feed_hide_save_other_sub">Menghapus tombol Simpan dari postingan di luar Beranda, seperti di profil dan Jelajahi.</string>
+</resources>

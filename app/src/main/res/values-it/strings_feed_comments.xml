@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_comments_no_keyboard">Apri i commenti senza tastiera</string>
+    <string name="feed_comments_no_keyboard_sub">Aprendo i commenti la tastiera non compare più. Tocca la casella del commento per scrivere.</string>
+    <string name="feed_comment_gif_name">Mostra i nomi delle GIF nei commenti</string>
+    <string name="feed_comment_gif_name_sub">Tieni premuto un commento con una GIF o uno sticker per vederne il nome. Tocca il nome per copiarlo.</string>
+    <string name="feed_comment_gif_name_row">Nome GIF: %1$s</string>
+    <string name="feed_select_text">Seleziona testo</string>
+    <string name="feed_select_text_sub">Aggiunge Seleziona testo ai menu di commenti, post, Reel e profili, per copiare una parte di un testo.</string>
+    <string name="feed_select_bio">Seleziona testo nella bio</string>
+</resources>

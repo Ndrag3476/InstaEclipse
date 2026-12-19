@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="feed_hide_repost_home">Nascondi Ripubblica nella Home</string>
+    <string name="feed_hide_repost_home_sub">Rimuove il pulsante Ripubblica dai post nella Home, in Persone che segui e nei Preferiti.</string>
+    <string name="feed_hide_repost_other">Nascondi Ripubblica negli altri post</string>
+    <string name="feed_hide_repost_other_sub">Rimuove il pulsante Ripubblica dai post fuori dalla Home, come nei profili e in Esplora.</string>
+    <string name="feed_hide_save_home">Nascondi Salva nella Home</string>
+    <string name="feed_hide_save_home_sub">Rimuove il pulsante Salva dai post nella Home, in Persone che segui e nei Preferiti.</string>
+    <string name="feed_hide_save_other">Nascondi Salva negli altri post</string>
+    <string name="feed_hide_save_other_sub">Rimuove il pulsante Salva dai post fuori dalla Home, come nei profili e in Esplora.</string>
+</resources>
