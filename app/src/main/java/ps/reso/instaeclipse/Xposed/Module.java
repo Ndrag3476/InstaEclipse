@@ -506,6 +506,8 @@ public class Module {
                     // ...and the other way: bring the companion's copy up to date with changes
                     // made in this menu (newer side wins per key, see PrefsMerge).
                     ps.reso.instaeclipse.utils.core.CompanionSync.pushAsync(context);
+                    // Leave the diagnostics report with the app, for when Instagram can't answer.
+                    ps.reso.instaeclipse.utils.core.DiagnosticsMemory.sendAfterStart(context, () -> diagnosticReport(context));
                     // ...and while it sat frozen in the background: check again on every resume.
                     if (param.thisObject instanceof android.app.Application) {
                         ps.reso.instaeclipse.utils.ghost.CurrentConversation.registerApplication((android.app.Application) param.thisObject);
@@ -513,6 +515,7 @@ public class Module {
                                 new android.app.Application.ActivityLifecycleCallbacks() {
                                     @Override public void onActivityResumed(android.app.Activity a) {
                                         ps.reso.instaeclipse.utils.core.CompanionSync.pullAsync(a);
+                                        ps.reso.instaeclipse.utils.core.DiagnosticsMemory.sendSoon(a, () -> diagnosticReport(a));
                                     }
                                     @Override public void onActivityCreated(android.app.Activity a, Bundle b) {}
                                     @Override public void onActivityStarted(android.app.Activity a) {}
@@ -1491,7 +1494,7 @@ public class Module {
                 .append("\n\nNOT IN THIS INSTAGRAM VERSION\n")
                 .append(ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.isInstallFinished()
                         ? String.join(", ", ps.reso.instaeclipse.utils.feature.FeatureSupport.unsupported())
-                        : "(hooks are still being installed)")
+                        : ps.reso.instaeclipse.utils.core.DiagnosticsMemory.STILL_INSTALLING)
                 .append("\n\nHOOK INSTALL ATTEMPTS\n")
                 .append(ps.reso.instaeclipse.utils.feature.DiagnosticTracker.format());
         out.append("\nSTARTUP GUARD\n");

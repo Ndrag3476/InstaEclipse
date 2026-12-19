@@ -27,6 +27,16 @@
     <string name="patch_diagnostics_share">Share</string>
     <string name="patch_diagnostics_running">Testing patches inside Instagram…</string>
     <string name="patch_diagnostics_no_instagram">Install or start Instagram first, then run diagnostics again.</string>
-    <string name="patch_diagnostics_no_reply">Instagram did not reply. Force-stop and restart Instagram with InstaEclipse enabled, then try again.</string>
+    <string name="patch_diagnostics_no_reply">Instagram didn\'t answer. It may be closed, or Android paused it in the background.</string>
+    <string name="patch_diagnostics_never_heard">Instagram didn\'t answer, and InstaEclipse has never heard from it. If it is open, InstaEclipse may not be active in it: turn it on for Instagram in LSPosed (root), or patch Instagram in InstaEclipse (no root).</string>
+    <string name="patch_diagnostics_last_report">It last sent a report on %1$s.</string>
+    <string name="patch_diagnostics_other_copy">%1$s sent a report more recently than %2$s. If that is the one you use, pick it on Home.</string>
+    <string name="patch_diagnostics_untrusted">InstaEclipse doesn\'t talk to this Instagram copy until you approve it in Instagram copies.</string>
+    <string name="patch_diagnostics_shared_key">This Instagram copy was patched with LSPatch\'s default key, so InstaEclipse doesn\'t talk to it. In Instagram copies you can patch it again with this phone\'s key, or allow it anyway.</string>
+    <string name="patch_diagnostics_show_last">Last report</string>
+    <string name="patch_diagnostics_last_header">Instagram didn\'t answer just now. This is the last report it sent, on %1$s.</string>
+    <string name="patch_diagnostics_restarting">Restarting Instagram, then testing again…</string>
+    <string name="patch_diagnostics_no_reply_after_restart">Instagram restarted but still didn\'t answer. Open Instagram, wait a few seconds, then run diagnostics again. If it still doesn\'t answer, InstaEclipse isn\'t active in this Instagram.</string>
+    <string name="patch_diagnostics_cant_restart">InstaEclipse can\'t open this Instagram. Close Instagram from your recent apps, open it yourself, wait a few seconds, then run diagnostics again.</string>
     <string name="patch_diagnostics_copied">Diagnostic report copied</string>
 </resources>

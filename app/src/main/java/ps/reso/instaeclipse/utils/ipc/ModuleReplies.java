@@ -39,6 +39,9 @@ public final class ModuleReplies {
         Pending pending = new Pending(callback);
         try {
             Intent addressed = new Intent(request);
+            // A foreground broadcast is delivered at once: Android 14+ otherwise holds broadcasts
+            // for an Instagram cached in the background for minutes, so it "did not reply".
+            addressed.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
             pending.attachTo(addressed);
             context.sendBroadcast(addressed);
             return pending;

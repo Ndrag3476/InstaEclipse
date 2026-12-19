@@ -927,55 +927,157 @@ public class FeaturesFragment extends Fragment {
         return item;
     }
 
+    /** Asks Instagram for its report; explains plainly when it can't answer and why. */
     private void runPatchDiagnostics() {
         if (!isAdded()) return;
-        if (diagnosticReply != null) {
+        if (diagnosticReply != null || diagnosticBusy) {
             IeToast.makeText(requireContext(), R.string.patch_diagnostics_running, Toast.LENGTH_SHORT).show();
             return;
         }
-        String target = HomeFragment.chosenInstagram(requireContext());
+        Context ctx = requireContext();
+        String target = HomeFragment.chosenInstagram(ctx);
         if (target == null) {
-            GlassDialogs.builder(requireContext()).setTitle(R.string.patch_diagnostics_title)
+            GlassDialogs.builder(ctx).setTitle(R.string.patch_diagnostics_title)
                     .setMessage(R.string.patch_diagnostics_no_instagram)
                     .setPositiveButton(android.R.string.ok, null).show();
             return;
         }
+        // The app doesn't talk to a copy that isn't trusted: no request would ever reach it.
+        if (!ps.reso.instaeclipse.utils.ipc.CompanionBridge.isTrustedHost(ctx, target)) {
+            GlassDialogs.builder(ctx).setTitle(R.string.patch_diagnostics_title)
+                    .setMessage(ps.reso.instaeclipse.utils.ipc.CloneTrust.hasSharedKey(ctx, target)
+                            ? R.string.patch_diagnostics_shared_key : R.string.patch_diagnostics_untrusted)
+                    .setNeutralButton(R.string.clone_section, (d, w) -> openSection("app"))
+                    .setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        IeToast.makeText(ctx, R.string.patch_diagnostics_running, Toast.LENGTH_SHORT).show();
+        diagnosticBusy = true;
+        askDiagnostics(target, 10_000L, report -> {
+            diagnosticBusy = false;
+            showDiagnosticReport(report);
+        }, () -> {
+            diagnosticBusy = false;
+            showNoReply(target);
+        });
+    }
+
+    private boolean diagnosticBusy;
+
+    /** One request; exactly one of the callbacks runs, on the main thread. */
+    private void askDiagnostics(String target, long waitMs, java.util.function.Consumer<String> onReport, Runnable onSilence) {
+        if (!isAdded()) return;
         if (diagnosticReply != null) diagnosticReply.cancel();
-        diagnosticNonce = ps.reso.instaeclipse.utils.core.IpcSecurity.newNonce();
+        final String nonce = ps.reso.instaeclipse.utils.core.IpcSecurity.newNonce();
+        diagnosticNonce = nonce;
         Intent request = new Intent(ps.reso.instaeclipse.utils.core.CommonUtils.ACTION_REQUEST_DIAGNOSTICS)
                 .setPackage(target)
-                .putExtra(ps.reso.instaeclipse.utils.core.IpcSecurity.EXTRA_NONCE, diagnosticNonce);
-        IeToast.makeText(requireContext(), R.string.patch_diagnostics_running, Toast.LENGTH_SHORT).show();
-        final ps.reso.instaeclipse.utils.ipc.ModuleReplies.Pending[] pendingHolder =
-                new ps.reso.instaeclipse.utils.ipc.ModuleReplies.Pending[1];
-        BroadcastReceiver diagnosticReceiver = new BroadcastReceiver() {
+                .putExtra(ps.reso.instaeclipse.utils.core.IpcSecurity.EXTRA_NONCE, nonce);
+        final boolean[] over = {false};
+        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        Runnable silence = () -> {
+            if (over[0]) return;
+            over[0] = true;
+            if (diagnosticReply != null) diagnosticReply.cancel();
+            diagnosticReply = null;
+            if (isAdded()) onSilence.run();
+        };
+        BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override public void onReceive(Context context, Intent intent) {
-                if (!ps.reso.instaeclipse.utils.core.IpcSecurity.nonceMatches(diagnosticNonce, intent)) return;
-                diagnosticReply = null;
+                if (over[0] || !ps.reso.instaeclipse.utils.core.IpcSecurity.nonceMatches(nonce, intent)) return;
                 String report = intent.getStringExtra(ps.reso.instaeclipse.utils.core.CommonUtils.EXTRA_DIAGNOSTICS_REPORT);
-                showDiagnosticReport(report == null || report.trim().isEmpty() ? getString(R.string.patch_diagnostics_no_reply) : report);
+                if (report == null || report.trim().isEmpty()) { silence.run(); return; }
+                over[0] = true;
+                main.removeCallbacks(silence);
+                diagnosticReply = null;
+                if (isAdded()) onReport.accept(report);
             }
         };
         diagnosticReply = ps.reso.instaeclipse.utils.core.IpcSecurity.requestReply(requireContext(), request,
-                ps.reso.instaeclipse.utils.core.CommonUtils.ACTION_DIAGNOSTICS_REPLY, diagnosticReceiver);
-        pendingHolder[0] = diagnosticReply;
-        if (diagnosticReply == null) {
-            GlassDialogs.builder(requireContext()).setTitle(R.string.patch_diagnostics_title)
-                    .setMessage(R.string.patch_diagnostics_no_reply)
-                    .setPositiveButton(android.R.string.ok, null).show();
+                ps.reso.instaeclipse.utils.core.CommonUtils.ACTION_DIAGNOSTICS_REPLY, receiver);
+        if (diagnosticReply == null) silence.run();
+        else main.postDelayed(silence, waitMs);
+    }
+
+    /**
+     * Instagram didn't answer: says whether it ever ran InstaEclipse (it leaves a report with the
+     * app when it starts), offers that last report, and a restart that tries again by itself.
+     */
+    private void showNoReply(String target) {
+        if (!isAdded()) return;
+        Context ctx = requireContext();
+        String last = ps.reso.instaeclipse.utils.core.DiagnosticsMemory.report(ctx, target);
+        long at = ps.reso.instaeclipse.utils.core.DiagnosticsMemory.sentAt(ctx, target);
+        String other = ps.reso.instaeclipse.utils.core.DiagnosticsMemory.newerCopy(ctx, target);
+        StringBuilder message = new StringBuilder();
+        if (last != null) {
+            message.append(getString(R.string.patch_diagnostics_no_reply)).append("\n\n")
+                    .append(getString(R.string.patch_diagnostics_last_report, when(at)));
         } else {
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                if (diagnosticReply == pendingHolder[0]) {
-                    diagnosticReply.cancel();
-                    diagnosticReply = null;
-                    if (isAdded()) {
-                        GlassDialogs.builder(requireContext()).setTitle(R.string.patch_diagnostics_title)
-                                .setMessage(R.string.patch_diagnostics_no_reply)
-                                .setPositiveButton(android.R.string.ok, null).show();
-                    }
-                }
-            }, 10_000L);
+            message.append(getString(R.string.patch_diagnostics_never_heard));
         }
+        if (other != null) {
+            message.append("\n\n").append(getString(R.string.patch_diagnostics_other_copy,
+                    appLabel(other), appLabel(target)));
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder b = GlassDialogs.builder(ctx)
+                .setTitle(R.string.patch_diagnostics_title)
+                .setMessage(message)
+                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.home_restart_instagram, (d, w) -> restartAndRetry(target));
+        if (last != null) {
+            b.setNegativeButton(R.string.patch_diagnostics_show_last, (d, w) -> showDiagnosticReport(
+                    getString(R.string.patch_diagnostics_last_header, when(at)) + "\n\n" + last));
+        }
+        b.show();
+    }
+
+    private String when(long at) {
+        return android.text.format.DateUtils.formatDateTime(requireContext(), at,
+                android.text.format.DateUtils.FORMAT_SHOW_TIME | android.text.format.DateUtils.FORMAT_SHOW_DATE
+                        | android.text.format.DateUtils.FORMAT_ABBREV_MONTH);
+    }
+
+    /** Restarts the chosen Instagram, waits until it answers again, then shows its report. */
+    private void restartAndRetry(String target) {
+        if (!isAdded()) return;
+        Context ctx = requireContext();
+        if (ctx.getPackageManager().getLaunchIntentForPackage(target) == null) {
+            GlassDialogs.builder(ctx).setTitle(R.string.patch_diagnostics_title)
+                    .setMessage(R.string.patch_diagnostics_cant_restart)
+                    .setPositiveButton(android.R.string.ok, null).show();
+            return;
+        }
+        diagnosticBusy = true;
+        IeToast.makeText(ctx, R.string.patch_diagnostics_restarting, Toast.LENGTH_LONG).show();
+        long deadline = android.os.SystemClock.elapsedRealtime() + 45_000L;
+        InstagramTools.restart(ctx, target, () -> new android.os.Handler(android.os.Looper.getMainLooper())
+                .postDelayed(() -> retryAfterRestart(target, deadline), 2_000L));
+    }
+
+    private void retryAfterRestart(String target, long deadline) {
+        if (!isAdded()) { diagnosticBusy = false; return; }
+        askDiagnostics(target, 3_000L, report -> {
+            // Just started: wait until its hooks are all installed, so the report is complete.
+            if (report.contains(ps.reso.instaeclipse.utils.core.DiagnosticsMemory.STILL_INSTALLING)
+                    && android.os.SystemClock.elapsedRealtime() < deadline) {
+                new android.os.Handler(android.os.Looper.getMainLooper())
+                        .postDelayed(() -> retryAfterRestart(target, deadline), 2_000L);
+                return;
+            }
+            diagnosticBusy = false;
+            showDiagnosticReport(report);
+        }, () -> {
+            if (android.os.SystemClock.elapsedRealtime() < deadline) {
+                new android.os.Handler(android.os.Looper.getMainLooper())
+                        .postDelayed(() -> retryAfterRestart(target, deadline), 1_000L);
+                return;
+            }
+            diagnosticBusy = false;
+            GlassDialogs.builder(requireContext()).setTitle(R.string.patch_diagnostics_title)
+                    .setMessage(R.string.patch_diagnostics_no_reply_after_restart)
+                    .setPositiveButton(android.R.string.ok, null).show();
+        });
     }
 
     private void showDiagnosticReport(String report) {
@@ -2262,7 +2364,7 @@ public class FeaturesFragment extends Fragment {
         MaterialAlertDialogBuilder b = GlassDialogs.builder(ctx)
                 .setTitle(appLabel(pkg))
                 .setMessage(allowed ? R.string.clone_shared_allowed_dialog : R.string.clone_shared_key_dialog)
-                .setPositiveButton(R.string.clone_patch_again, (d, w) -> confirmRepatch(pkg))
+                .setPositiveButton(R.string.clone_patch_again_recommended, (d, w) -> confirmRepatch(pkg))
                 .setNegativeButton(android.R.string.cancel, null);
         if (allowed) {
             b.setNeutralButton(R.string.clone_stop_allowing, (d, w) -> {
@@ -2272,7 +2374,13 @@ public class FeaturesFragment extends Fragment {
         } else {
             b.setNeutralButton(R.string.clone_allow_anyway, (d, w) -> confirmAllowShared(pkg));
         }
-        b.show();
+        androidx.appcompat.app.AlertDialog shown = b.show();
+        // "Patch again with this phone's key (recommended)" is long: let it wrap, not cut off.
+        android.widget.Button patch = shown.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+        if (patch != null) {
+            patch.setSingleLine(false);
+            patch.setMaxLines(3);
+        }
     }
 
     private void confirmRepatch(String pkg) {

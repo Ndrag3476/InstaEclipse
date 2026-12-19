@@ -355,10 +355,9 @@ public class HomeFragment extends Fragment {
             boolean sharedKey = ps.reso.instaeclipse.utils.ipc.CloneTrust.hasSharedKey(ctx, pkg);
             trust.title(sharedKey ? R.string.setup_new_key : R.string.clone_home)
                     .support(sharedKey ? R.string.clone_shared_key : R.string.clone_untrusted)
+                    // Instagram copies: patch it again, or allow it anyway (shared key), or approve it.
                     .tap(() -> {
-                        if (sharedKey) {
-                            startActivity(new Intent(ctx, ps.reso.instaeclipse.ui.screens.SetupActivity.class));
-                        } else if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).openFeatureSection("app");
+                        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).openFeatureSection("app");
                     });
             trust.setVisibility(View.VISIBLE);
             return;
