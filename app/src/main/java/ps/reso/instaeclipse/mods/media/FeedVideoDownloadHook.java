@@ -1028,16 +1028,27 @@ public class FeedVideoDownloadHook {
      */
     private static final int MAX_SCAN_DEPTH = 6;
     private static final int MAX_SCAN_URLS  = 20;
+    /** A media object's own graph is a few hundred objects; past this the walk has left the media
+     *  (into the session and stores) and touches Instagram's native objects, which aborted on Android 17. */
+    static final int MAX_SCAN_OBJECTS = 600;
+
+    /** Native glue (HybridData, NativeRunnable...) holds no URLs and must not be called into. */
+    static boolean isScannable(String className) {
+        return !(className.startsWith("android.") || className.startsWith("java.lang.")
+                || className.startsWith("java.util.concurrent.") || className.startsWith("kotlin.")
+                || className.startsWith("com.facebook.jni.") || className.startsWith("com.facebook.pando.")
+                || className.startsWith("com.facebook.tigon.") || className.startsWith("com.facebook.common.")
+                || className.startsWith("com.instagram.common.session."));
+    }
 
     private static void scanForCdnUrls(Object obj, List<String> out,
                                         int depth, Set<Object> visited) {
         if (obj == null || depth > MAX_SCAN_DEPTH || out.size() >= MAX_SCAN_URLS) return;
-        if (!visited.add(obj)) return;
+        if (visited.size() >= MAX_SCAN_OBJECTS || !visited.add(obj)) return;
 
         Class<?> cls = obj.getClass();
         String cn = cls.getName();
-        if (cn.startsWith("android.") || cn.startsWith("java.lang.")  ||
-            cn.startsWith("java.util.concurrent.") || cn.startsWith("kotlin.")) return;
+        if (!isScannable(cn)) return;
 
         // Also try getUrl() for Pando tree nodes that expose it via method (not field)
         String directUrl = tryGetUrl(obj);
