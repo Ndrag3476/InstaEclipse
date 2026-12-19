@@ -47,7 +47,88 @@ public final class MediaQuery {
         public long bytes;
     }
 
+    /**
+     * What to show: a filter plus the side menu's choices (a type, a person, a collection, the
+     * locked folder) and the order (by save day, or by the day it was posted).
+     */
+    public static final class Options {
+        public Filter filter = Filter.ALL;
+        public String search;
+        /** The downloading account (user id); null = every account. */
+        public String account;
+        /** One person's downloads (their username); null = everyone. */
+        public String author;
+        /** One type (posts, stories, instants...); null = every type. */
+        public MediaName.Source source;
+        /** One collection's files; null = not limited to a collection. */
+        public Long collection;
+        /** The locked folder: only locked files. Locked files show nowhere else. */
+        public boolean locked;
+        /** Order and group by the day it was posted (when known) instead of the day it was saved. */
+        public boolean byPosted;
+
+        public Options copy() {
+            Options o = new Options();
+            o.filter = filter; o.search = search; o.account = account; o.author = author; o.source = source;
+            o.collection = collection; o.locked = locked; o.byPosted = byPosted;
+            return o;
+        }
+    }
+
+    /** One person in the side menu: how many of their files there are and their size. */
+    public static final class Person {
+        public final String author;
+        public int count;
+        public long bytes;
+
+        Person(String author) { this.author = author; }
+    }
+
     private MediaQuery() {}
+
+    public static boolean matches(MediaItem it, Options o) {
+        if (it.locked != o.locked) return false;
+        if (!matches(it, o.filter)) return false;
+        if (o.source != null && it.source() != o.source) return false;
+        if (o.author != null && !o.author.equalsIgnoreCase(it.author == null ? "" : it.author)) return false;
+        if (o.collection != null && !it.collections.contains(o.collection)) return false;
+        return matchesAccount(it, o.account);
+    }
+
+    /** How many files {@code o} shows (search ignored). */
+    public static int count(List<MediaItem> all, Options o) {
+        int n = 0;
+        for (MediaItem it : all) if (matches(it, o)) n++;
+        return n;
+    }
+
+    /**
+     * Everyone whose files {@code o} would show without its person choice, most files first
+     * (then by name). Files with no known author are left out.
+     */
+    public static List<Person> people(List<MediaItem> all, Options o) {
+        Options any = o.copy();
+        any.author = null;
+        Map<String, Person> by = new LinkedHashMap<>();
+        for (MediaItem it : all) {
+            if (it.author == null || !matches(it, any)) continue;
+            String key = it.author.toLowerCase(Locale.ROOT);
+            Person p = by.get(key);
+            if (p == null) by.put(key, p = new Person(it.author));
+            p.count++;
+            p.bytes += Math.max(0, it.size);
+        }
+        List<Person> out = new ArrayList<>(by.values());
+        out.sort(Comparator.comparingInt((Person p) -> -p.count).thenComparing(p -> p.author.toLowerCase(Locale.ROOT)));
+        return out;
+    }
+
+    /** The time a file is ordered and grouped by. */
+    static long when(MediaItem it, boolean byPosted, long now) {
+        if (!byPosted) return it.savedAt;
+        long p = it.postedAt(now);
+        return p > 0 ? p : it.savedAt;
+    }
 
     public static boolean matches(MediaItem it, Filter filter) {
         if (filter == Filter.FAILED) return it.failed();
@@ -87,11 +168,24 @@ public final class MediaQuery {
 
     public static Result run(List<MediaItem> all, Filter filter, String search, String account,
                              Map<MediaName.Source, String> typeWords, TimeZone zone) {
+        Options o = new Options();
+        o.filter = filter;
+        o.search = search;
+        o.account = account;
+        return run(all, o, typeWords, zone, System.currentTimeMillis());
+    }
+
+    public static Result run(List<MediaItem> all, Options o, Map<MediaName.Source, String> typeWords,
+                             TimeZone zone, long now) {
         List<MediaItem> list = new ArrayList<>();
+        Map<MediaItem, Long> at = new java.util.IdentityHashMap<>();
         for (MediaItem it : all)
-            if (matches(it, filter) && matchesAccount(it, account) && matchesSearch(it, search, typeWords)) list.add(it);
+            if (matches(it, o) && matchesSearch(it, o.search, typeWords)) {
+                list.add(it);
+                at.put(it, when(it, o.byPosted, now));
+            }
         // newest first; the slides of an album in their own order
-        list.sort(Comparator.comparingLong((MediaItem m) -> m.savedAt).reversed()
+        list.sort(Comparator.comparingLong((MediaItem m) -> at.get(m)).reversed()
                 .thenComparing(m -> m.albumKey() == null ? "" : m.albumKey())
                 .thenComparingInt(m -> m.slide)
                 .thenComparing(m -> m.name == null ? "" : m.name));
@@ -99,7 +193,7 @@ public final class MediaQuery {
         Map<String, Tile> albums = new LinkedHashMap<>();
         Day day = null;
         for (MediaItem it : list) {
-            long d = dayOf(it.savedAt, zone);
+            long d = dayOf(at.get(it), zone);
             if (day == null || day.day != d) {
                 day = new Day(d);
                 r.days.add(day);

@@ -75,11 +75,14 @@ import ps.reso.instaeclipse.utils.core.CommonUtils;
  * search, favourites, failed downloads with Try again, select to share or delete, and a viewer.
  * Reads the companion's own index (MediaIndexDb) and the folders it may open (MediaFolders).
  */
-public final class MediaCenterActivity extends AppCompatActivity {
+public final class MediaCenterActivity extends AppCompatActivity implements MediaMenu.Host {
 
     /** From Instagram: the account the Media Center was opened from (a user id). */
     public static final String EXTRA_ACCOUNT = "account";
     private static final String KEY_FILTER = "filter";
+    static final String PREF_BY_POSTED = "mcSortByPosted";
+    /** Where older downloads usually are: the folder picker opens in Pictures. */
+    private static final Uri OLD_FOLDER = Uri.parse("content://com.android.externalstorage.documents/document/primary%3APictures");
 
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -96,9 +99,13 @@ public final class MediaCenterActivity extends AppCompatActivity {
     /** Handed to the viewer: the files it swipes through. */
     static List<MediaItem> viewerItems = new ArrayList<>();
 
-    private MediaQuery.Filter filter = MediaQuery.Filter.ALL;
-    private String search = "";
-    private String account; // null = every account
+    /** What the grid shows: the chip filter, the search, the account and the side menu's place. */
+    private final MediaQuery.Options opts = new MediaQuery.Options();
+    private List<MediaIndexDb.Collection> collections = new ArrayList<>();
+    private androidx.drawerlayout.widget.DrawerLayout drawer;
+    private LinearLayout menu, placeBar;
+    private Chip placeChip;
+    private final Map<MediaQuery.Filter, Chip> filterChips = new EnumMap<>(MediaQuery.Filter.class);
     private List<MediaItem> all = new ArrayList<>();
     private MediaQuery.Result result;
     private final Set<Long> selected = new LinkedHashSet<>();
@@ -116,6 +123,9 @@ public final class MediaCenterActivity extends AppCompatActivity {
     private final Runnable refreshTiles = () -> { if (adapter != null) adapter.notifyDataSetChanged(); };
     private ActivityResultLauncher<Uri> pickFolder;
     private ActivityResultLauncher<IntentSenderRequest> askDelete;
+    private ActivityResultLauncher<Intent> askLock;
+    private ActivityResultLauncher<Uri> pickOld;
+    private Runnable afterLock;
     private List<MediaItem> pendingGalleryDelete = new ArrayList<>();
 
     @Override
@@ -131,11 +141,12 @@ public final class MediaCenterActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         for (MediaName.Source s : MediaName.Source.values()) typeWords.put(s, getString(typeLabel(s)));
         if (state != null) {
-            try { filter = MediaQuery.Filter.valueOf(state.getString(KEY_FILTER, "ALL")); } catch (Exception ignored) { }
+            try { opts.filter = MediaQuery.Filter.valueOf(state.getString(KEY_FILTER, "ALL")); } catch (Exception ignored) { }
         }
         String from = getIntent().getStringExtra(EXTRA_ACCOUNT);
         if (from != null && from.matches("\\d{1,32}")
-                && CommonUtils.companionCache(this).getBoolean("mediaCenterByAccount", false)) account = from;
+                && CommonUtils.companionCache(this).getBoolean("mediaCenterByAccount", false)) opts.account = from;
+        opts.byPosted = CommonUtils.companionCache(this).getBoolean(PREF_BY_POSTED, false);
 
         pickFolder = registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), uri -> {
             if (uri == null) return;
@@ -155,6 +166,31 @@ public final class MediaCenterActivity extends AppCompatActivity {
             pendingGalleryDelete = new ArrayList<>();
         });
 
+        pickOld = registerForActivityResult(new ActivityResultContracts.OpenDocumentTree(), uri -> {
+            if (uri == null) return;
+            Ui.toast(this, R.string.mc_move_old_busy);
+            IO.execute(() -> {
+                int[] r = MediaFolders.moveFrom(this, uri);
+                MediaFolders.scan(this);
+                MediaGallery.keepHidden(this);
+                main.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (r == null) { Ui.toast(this, R.string.mc_unlocked_no_folder); pickFolder.launch(MediaFolders.DEFAULT_FOLDER); return; }
+                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(this, r[1] > 0 ? getString(R.string.mc_move_old_some, r[0], r[1])
+                            : getString(R.string.mc_move_old_done, r[0]), android.widget.Toast.LENGTH_LONG).show();
+                    reload();
+                });
+            });
+        });
+        askLock = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), r -> {
+            Runnable next = afterLock;
+            afterLock = null;
+            if (r.getResultCode() == RESULT_OK) {
+                MediaLock.opened();
+                if (next != null) next.run();
+            }
+        });
+
         setContentView(build());
         reload();
         rescan(false);
@@ -170,7 +206,15 @@ public final class MediaCenterActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (opts.locked && !MediaLock.isOpen()) place(new MediaQuery.Options()); // left too long: the folder closed
+        if (opts.locked) MediaLock.showing(true);
         if (scanned) reload();
+    }
+
+    @Override
+    protected void onPause() {
+        if (opts.locked) MediaLock.showing(false);
+        super.onPause();
     }
 
     @Override
@@ -183,14 +227,16 @@ public final class MediaCenterActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(@NonNull Bundle out) {
         super.onSaveInstanceState(out);
-        out.putString(KEY_FILTER, filter.name());
+        out.putString(KEY_FILTER, opts.filter.name());
     }
 
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
+        if (drawer.isDrawerOpen(Gravity.START)) { drawer.closeDrawer(Gravity.START); return; }
         if (!selected.isEmpty()) { clearSelection(); return; }
         if (searchBox.getVisibility() == View.VISIBLE) { closeSearch(); return; }
+        if (placeName() != null) { place(new MediaQuery.Options()); return; }
         super.onBackPressed();
     }
 
@@ -202,6 +248,8 @@ public final class MediaCenterActivity extends AppCompatActivity {
 
         header = ScreenHeader.sub(this, getString(R.string.mc_title), " ", this::finish);
         LinearLayout line = (LinearLayout) header.getChildAt(0);
+        line.addView(ScreenHeader.iconButton(this, R.drawable.m3_menu, R.string.mc_menu, () -> drawer.openDrawer(Gravity.START)),
+                new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
         line.addView(ScreenHeader.iconButton(this, R.drawable.m3_search, R.string.mc_search, this::openSearch),
                 new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
         line.addView(ScreenHeader.iconButton(this, R.drawable.ic_ui_refresh, R.string.mc_rescan, () -> rescan(true)),
@@ -219,8 +267,9 @@ public final class MediaCenterActivity extends AppCompatActivity {
         sl.setMarginStart(Ui.dp(this, 12));
         selectionBar.addView(selectedLabel, sl);
         int[][] actions = {{R.drawable.m3_check, R.string.mc_select_all}, {R.drawable.m3_share, R.string.mc_share},
-                {R.drawable.ic_ui_star, R.string.mc_favourite}, {R.drawable.ic_ui_delete, R.string.mc_delete}};
-        Runnable[] runs = {this::selectAll, this::shareSelected, this::favouriteSelected, this::deleteSelected};
+                {R.drawable.ic_ui_star, R.string.mc_favourite}, {R.drawable.ic_ui_delete, R.string.mc_delete},
+                {R.drawable.ic_ui_folder, R.string.mc_more}};
+        Runnable[] runs = {this::selectAll, this::shareSelected, this::favouriteSelected, this::deleteSelected, this::moreForSelected};
         for (int i = 0; i < actions.length; i++)
             selectionBar.addView(ScreenHeader.iconButton(this, actions[i][0], actions[i][1], runs[i]),
                     new LinearLayout.LayoutParams(Ui.dp(this, 48), Ui.dp(this, 48)));
@@ -239,7 +288,7 @@ public final class MediaCenterActivity extends AppCompatActivity {
         searchBox.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
-            @Override public void afterTextChanged(Editable s) { search = s.toString(); show(); }
+            @Override public void afterTextChanged(Editable s) { opts.search = s.toString(); show(); }
         });
         searchBox.setVisibility(View.GONE);
         LinearLayout.LayoutParams slp = Ui.matchWrap();
@@ -247,6 +296,17 @@ public final class MediaCenterActivity extends AppCompatActivity {
         column.addView(searchBox, slp);
 
         column.addView(chips(), Ui.matchWrap());
+
+        placeBar = new LinearLayout(this);
+        placeBar.setPaddingRelative(Ui.dp(this, 16), 0, Ui.dp(this, 16), Ui.dp(this, 4));
+        placeChip = new Chip(this, null, com.google.android.material.R.attr.chipStyle);
+        placeChip.setCloseIconVisible(true);
+        placeChip.setCloseIconContentDescription(getString(R.string.mc_menu_all));
+        placeChip.setOnCloseIconClickListener(v -> place(new MediaQuery.Options()));
+        placeChip.setOnClickListener(v -> drawer.openDrawer(Gravity.START));
+        placeBar.addView(placeChip);
+        placeBar.setVisibility(View.GONE);
+        column.addView(placeBar, Ui.matchWrap());
 
         accountsScroll = new HorizontalScrollView(this);
         accountsScroll.setHorizontalScrollBarEnabled(false);
@@ -300,15 +360,30 @@ public final class MediaCenterActivity extends AppCompatActivity {
 
         FrameLayout root = new FrameLayout(this);
         root.addView(column);
-        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+
+        drawer = new androidx.drawerlayout.widget.DrawerLayout(this);
+        drawer.addView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        android.widget.ScrollView panel = new android.widget.ScrollView(this);
+        panel.setBackgroundColor(Appearance.color(this, com.google.android.material.R.attr.colorSurface));
+        panel.setClipToPadding(false);
+        menu = new LinearLayout(this);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        menu.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 24));
+        panel.addView(menu);
+        androidx.drawerlayout.widget.DrawerLayout.LayoutParams plp = new androidx.drawerlayout.widget.DrawerLayout.LayoutParams(
+                Math.min(Ui.dp(this, 320), (int) (getResources().getDisplayMetrics().widthPixels * 0.86f)),
+                ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START);
+        drawer.addView(panel, plp);
+        ViewCompat.setOnApplyWindowInsetsListener(drawer, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
-            v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+            root.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+            panel.setPadding(bars.left, bars.top, 0, bars.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
         Appearance.applySystemBars(this);
         Appearance.applyStatusBarVisibility(this);
-        return root;
+        return drawer;
     }
 
     private View chips() {
@@ -329,8 +404,9 @@ public final class MediaCenterActivity extends AppCompatActivity {
             c.setCheckedIconVisible(false);
             c.setId(View.generateViewId());
             MediaQuery.Filter f = values[i];
-            c.setChecked(f == filter);
-            c.setOnCheckedChangeListener((b, on) -> { if (on) { filter = f; clearSelection(); show(); } });
+            c.setChecked(f == opts.filter);
+            c.setOnCheckedChangeListener((b, on) -> { if (on && opts.filter != f) { opts.filter = f; clearSelection(); show(); } });
+            filterChips.put(f, c);
             group.addView(c);
         }
         scroll.addView(group);
@@ -340,7 +416,7 @@ public final class MediaCenterActivity extends AppCompatActivity {
     private void accountChips() {
         Map<String, String> accounts = new java.util.LinkedHashMap<>();
         for (MediaItem it : all) if (it.account != null && accounts.get(it.account) == null) accounts.put(it.account, it.accountName);
-        boolean fromInstagram = getIntent().getStringExtra(EXTRA_ACCOUNT) != null && account != null;
+        boolean fromInstagram = getIntent().getStringExtra(EXTRA_ACCOUNT) != null && opts.account != null;
         if (accounts.size() < 2 || fromInstagram) { accountsScroll.setVisibility(View.GONE); return; }
         accountsRow.removeAllViews();
         ChipGroup group = new ChipGroup(this);
@@ -360,8 +436,8 @@ public final class MediaCenterActivity extends AppCompatActivity {
         c.setCheckable(true);
         c.setCheckedIconVisible(false);
         c.setId(View.generateViewId());
-        c.setChecked(id == null ? account == null : id.equals(account));
-        c.setOnCheckedChangeListener((b, on) -> { if (on) { account = id; show(); } });
+        c.setChecked(id == null ? opts.account == null : id.equals(opts.account));
+        c.setOnCheckedChangeListener((b, on) -> { if (on) { opts.account = id; show(); refreshMenu(); } });
         group.addView(c);
     }
 
@@ -370,14 +446,17 @@ public final class MediaCenterActivity extends AppCompatActivity {
     private void reload() {
         IO.execute(() -> {
             List<MediaItem> items = MediaIndexDb.get(this).all();
+            List<MediaIndexDb.Collection> colls = MediaIndexDb.get(this).collections();
             boolean access = MediaFolders.needsAccess(this, items);
             folderHeld = MediaFolders.holdsDefault(this);
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 all = items;
-                accessCard.setVisibility(access ? View.VISIBLE : View.GONE);
+                collections = colls;
+                accessCard.setVisibility(access && !opts.locked ? View.VISIBLE : View.GONE);
                 accountChips();
                 show();
+                refreshMenu();
             });
         });
     }
@@ -386,6 +465,7 @@ public final class MediaCenterActivity extends AppCompatActivity {
         if (tell) Ui.toast(this, R.string.mc_scanning);
         IO.execute(() -> {
             int n = MediaFolders.scan(this);
+            MediaGallery.keepHidden(this);
             main.post(() -> {
                 scanned = true;
                 if (isFinishing() || isDestroyed()) return;
@@ -397,12 +477,258 @@ public final class MediaCenterActivity extends AppCompatActivity {
     }
 
     private void show() {
-        result = MediaQuery.run(all, filter, search, account, typeWords, TimeZone.getDefault());
+        result = MediaQuery.run(all, opts, typeWords, TimeZone.getDefault(), System.currentTimeMillis());
+        String place = placeName();
+        placeChip.setText(place != null ? place : "");
+        placeBar.setVisibility(place != null ? View.VISIBLE : View.GONE);
         summary.setText(getResources().getQuantityString(R.plurals.mc_files, result.items.size(), result.items.size(), MediaQuery.size(result.bytes)));
         adapter.set(result);
         boolean none = result.items.isEmpty();
-        empty.setText(all.isEmpty() ? R.string.mc_empty : R.string.mc_empty_filter);
+        empty.setText(all.isEmpty() ? R.string.mc_empty : opts.locked ? R.string.mc_locked_empty : R.string.mc_empty_filter);
         empty.setVisibility(none ? View.VISIBLE : View.GONE);
+    }
+
+    // ---- side menu ----
+
+    private String placeName() {
+        return MediaMenu.placeName(this, opts, collections);
+    }
+
+    @Override
+    public void choose(@NonNull MediaQuery.Options place) {
+        if (place.locked && !MediaLock.isOpen()) {
+            withLock(() -> place(place));
+            return;
+        }
+        place(place);
+    }
+
+    /** Runs {@code then} once the screen lock check passed (at once while the folder is open). */
+    private void withLock(Runnable then) {
+        if (MediaLock.isOpen()) { then.run(); return; }
+        Intent ask = MediaLock.ask(this);
+        if (ask == null) {
+            GlassDialogs.builder(this)
+                    .setTitle(R.string.mc_locked)
+                    .setMessage(R.string.mc_locked_needs_lock)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return;
+        }
+        afterLock = then;
+        try { askLock.launch(ask); } catch (Throwable t) { afterLock = null; }
+    }
+
+    private void place(@NonNull MediaQuery.Options place) {
+        if (opts.locked && !place.locked) { MediaLock.showing(false); MediaLock.close(); }
+        if (place.locked) MediaLock.showing(true);
+        if (place.locked) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        opts.locked = place.locked;
+        opts.source = place.source;
+        opts.author = place.author;
+        opts.collection = place.collection;
+        opts.filter = place.filter;
+        Chip c = filterChips.get(opts.filter);
+        if (c != null) c.setChecked(true);
+        drawer.closeDrawer(Gravity.START);
+        clearSelection();
+        show();
+        refreshMenu();
+        grid.scrollToPosition(0);
+    }
+
+    private void refreshMenu() {
+        MediaMenu.fill(menu, this, all, opts, collections);
+    }
+
+    @Override
+    public void options(@NonNull LinearLayout m) {
+        RowGroup g = Ui.section(m, getString(R.string.mc_menu_options));
+        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).icon(R.drawable.ic_ui_timer).title(R.string.mc_sort_posted)
+                .support(R.string.mc_sort_posted_sub).toggle(opts.byPosted, on -> {
+                    opts.byPosted = on;
+                    CommonUtils.companionCache(this).edit().putBoolean(PREF_BY_POSTED, on).apply();
+                    show();
+                }), Ui.matchWrap());
+        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).icon(R.drawable.ic_ui_gallery).title(R.string.mc_gallery)
+                .support(R.string.mc_gallery_sub).toggle(MediaGallery.shown(this), on -> IO.execute(() -> {
+                    boolean ok = MediaGallery.apply(this, on);
+                    main.post(() -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (!ok) { Ui.toast(this, R.string.mc_unlocked_no_folder); pickFolder.launch(MediaFolders.DEFAULT_FOLDER); }
+                        else Ui.toast(this, on ? R.string.mc_gallery_on : R.string.mc_gallery_off);
+                    });
+                })), Ui.matchWrap());
+        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).icon(R.drawable.ic_ui_movie).title(R.string.mc_mini)
+                .support(R.string.mc_mini_sub).toggle(CommonUtils.companionCache(this).getBoolean(MediaViewerActivity.PREF_MINI, true),
+                        on -> CommonUtils.companionCache(this).edit().putBoolean(MediaViewerActivity.PREF_MINI, on).apply()), Ui.matchWrap());
+        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).icon(R.drawable.ic_ui_search).title(R.string.mc_find)
+                .support(R.string.mc_find_sub).tap(() -> {
+                    drawer.closeDrawer(Gravity.START);
+                    if (MediaFolders.trees(this).isEmpty()) pickFolder.launch(MediaFolders.DEFAULT_FOLDER);
+                    else rescan(true);
+                }), Ui.matchWrap());
+        g.addView(new ps.reso.instaeclipse.ui.kit.Row(this).icon(R.drawable.ic_ui_folder).title(R.string.mc_move_old)
+                .support(R.string.mc_move_old_sub).tap(() -> {
+                    drawer.closeDrawer(Gravity.START);
+                    GlassDialogs.builder(this)
+                            .setTitle(R.string.mc_move_old)
+                            .setMessage(R.string.mc_move_old_text)
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(R.string.mc_move_old_pick, (d, w) -> pickOld.launch(OLD_FOLDER))
+                            .show();
+                }), Ui.matchWrap());
+    }
+
+    @Override
+    public void newCollection() {
+        askName(getString(R.string.mc_collection_new), "", name -> IO.execute(() -> {
+            MediaIndexDb.get(this).newCollection(name);
+            main.post(this::reload);
+        }));
+    }
+
+    @Override
+    public void editCollection(@NonNull MediaIndexDb.Collection c) {
+        GlassDialogs.builder(this)
+                .setTitle(c.name)
+                .setItems(new CharSequence[]{getString(R.string.mc_collection_rename), getString(R.string.mc_collection_delete)}, (d, w) -> {
+                    if (w == 0) askName(getString(R.string.mc_collection_rename), c.name, name -> IO.execute(() -> {
+                        MediaIndexDb.get(this).renameCollection(c.id, name);
+                        main.post(this::reload);
+                    }));
+                    else GlassDialogs.builder(this)
+                            .setTitle(getString(R.string.mc_collection_delete_title, c.name))
+                            .setMessage(R.string.mc_collection_delete_text)
+                            .setNegativeButton(android.R.string.cancel, null)
+                            .setPositiveButton(R.string.mc_delete, (d2, w2) -> IO.execute(() -> {
+                                MediaIndexDb.get(this).deleteCollection(c.id);
+                                main.post(() -> {
+                                    if (opts.collection != null && opts.collection == c.id) opts.collection = null;
+                                    reload();
+                                });
+                            }))
+                            .show();
+                })
+                .show();
+    }
+
+    private void askName(String title, String now, java.util.function.Consumer<String> done) {
+        EditText field = new EditText(this);
+        field.setSingleLine(true);
+        field.setHint(R.string.mc_collection_name);
+        field.setText(now);
+        field.setSelection(field.getText().length());
+        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(60)});
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(Ui.dp(this, 24), Ui.dp(this, 8), Ui.dp(this, 24), 0);
+        box.addView(field);
+        GlassDialogs.builder(this)
+                .setTitle(title)
+                .setView(box)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String name = field.getText().toString().trim();
+                    if (!name.isEmpty()) done.accept(name);
+                })
+                .show();
+    }
+
+    /** Collections (and the locked folder) for the selected files. */
+    private void moreForSelected() {
+        List<MediaItem> items = selectedItems();
+        if (items.isEmpty()) return;
+        List<CharSequence> labels = new ArrayList<>();
+        List<Runnable> runs = new ArrayList<>();
+        labels.add(getString(R.string.mc_collection_add));
+        runs.add(() -> addToCollection(items));
+        if (opts.collection != null) {
+            long coll = opts.collection;
+            labels.add(getString(R.string.mc_collection_remove, placeName()));
+            runs.add(() -> {
+                List<Long> ids = new ArrayList<>(selected);
+                IO.execute(() -> { MediaIndexDb.get(this).removeFromCollection(coll, ids); main.post(() -> { clearSelection(); reload(); }); });
+            });
+        }
+        if (opts.locked) {
+            labels.add(getString(R.string.mc_locked_move_out));
+            runs.add(() -> moveOut(items));
+        } else {
+            labels.add(getString(R.string.mc_locked_move_in));
+            runs.add(() -> moveIn(items));
+        }
+        GlassDialogs.builder(this)
+                .setTitle(getString(R.string.mc_selected, items.size()))
+                .setItems(labels.toArray(new CharSequence[0]), (d, w) -> runs.get(w).run())
+                .show();
+    }
+
+    private void moveIn(List<MediaItem> items) {
+        if (!MediaLock.available(this)) { withLock(() -> { }); return; }
+        GlassDialogs.builder(this)
+                .setTitle(getString(R.string.mc_locked_warn_title, items.size()))
+                .setMessage(R.string.mc_locked_warn)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.mc_locked_move_in, (d, w) -> withLock(() -> IO.execute(() -> {
+                    int n = MediaLocker.lock(this, items);
+                    main.post(() -> {
+                        clearSelection();
+                        reload();
+                        String msg = n == items.size() ? getString(R.string.mc_locked_moved, n)
+                                : getString(R.string.mc_locked_some, n, items.size() - n);
+                        ps.reso.instaeclipse.utils.toast.IeToast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show();
+                    });
+                })))
+                .show();
+    }
+
+    private void moveOut(List<MediaItem> items) {
+        withLock(() -> IO.execute(() -> {
+            int n = MediaLocker.unlock(this, items);
+            main.post(() -> {
+                clearSelection();
+                reload();
+                if (n < 0) {
+                    Ui.toast(this, R.string.mc_unlocked_no_folder);
+                    pickFolder.launch(MediaFolders.DEFAULT_FOLDER);
+                } else ps.reso.instaeclipse.utils.toast.IeToast.makeText(this, getString(R.string.mc_unlocked_moved, n),
+                        android.widget.Toast.LENGTH_SHORT).show();
+            });
+        }));
+    }
+
+    private void addToCollection(List<MediaItem> items) {
+        List<Long> ids = new ArrayList<>();
+        for (MediaItem it : items) ids.add(it.id);
+        CharSequence[] names = new CharSequence[collections.size() + 1];
+        for (int i = 0; i < collections.size(); i++) names[i] = collections.get(i).name;
+        names[collections.size()] = getString(R.string.mc_collection_new);
+        GlassDialogs.builder(this)
+                .setTitle(R.string.mc_collection_add)
+                .setItems(names, (d, w) -> {
+                    if (w < collections.size()) {
+                        MediaIndexDb.Collection c = collections.get(w);
+                        put(c.id, c.name, ids);
+                    } else askName(getString(R.string.mc_collection_new), "", name -> IO.execute(() -> {
+                        long id = MediaIndexDb.get(this).newCollection(name);
+                        main.post(() -> put(id, name, ids));
+                    }));
+                })
+                .show();
+    }
+
+    private void put(long coll, String name, List<Long> ids) {
+        if (coll < 0) return;
+        IO.execute(() -> {
+            MediaIndexDb.get(this).addToCollection(coll, ids);
+            main.post(() -> {
+                clearSelection();
+                reload();
+                ps.reso.instaeclipse.utils.toast.IeToast.makeText(this, getString(R.string.mc_collection_added, name),
+                        android.widget.Toast.LENGTH_SHORT).show();
+            });
+        });
     }
 
     // ---- search ----
@@ -523,11 +849,13 @@ public final class MediaCenterActivity extends AppCompatActivity {
 
     static void share(Context ctx, List<MediaItem> items) {
         ArrayList<Uri> uris = new ArrayList<>();
+        boolean locked = false;
         for (MediaItem it : items) {
+            if (it.locked) { locked = true; continue; } // private files never leave the companion
             Uri u = MediaThumbs.readable(it);
             if (u != null && !it.failed()) uris.add(u);
         }
-        if (uris.isEmpty()) { Ui.toast(ctx, R.string.mc_cant_open); return; }
+        if (uris.isEmpty()) { Ui.toast(ctx, locked ? R.string.mc_locked_no_share : R.string.mc_cant_open); return; }
         Intent send;
         if (uris.size() == 1) {
             send = new Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris.get(0));
@@ -602,6 +930,7 @@ public final class MediaCenterActivity extends AppCompatActivity {
             case REEL: return R.string.mc_type_reel;
             case STORY: return R.string.mc_type_story;
             case HIGHLIGHT: return R.string.mc_type_highlight;
+            case INSTANT: return R.string.mc_type_instant;
             case COMMENT: return R.string.mc_type_comment;
             case DM: return R.string.mc_type_dm;
             case PROFILE: return R.string.mc_type_profile;

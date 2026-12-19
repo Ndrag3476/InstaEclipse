@@ -68,6 +68,7 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
         <activity android:name=".ui.mediacenter.MediaViewerActivity" android:exported="false"
             android:label="@string/mc_title" android:theme="@style/Theme.InstaEclipse"
+            android:supportsPictureInPicture="true" android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
         <activity android:name=".ui.analyzer.AnalyzerActivity" android:exported="false"
             android:label="@string/an_title" android:theme="@style/Theme.InstaEclipse" />

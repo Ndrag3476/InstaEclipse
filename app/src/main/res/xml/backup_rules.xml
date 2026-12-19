@@ -9,6 +9,7 @@
     <!-- Media Center and Analyzer data stay on this phone (people's names, what was downloaded). -->
     <exclude domain="database" path="media_center.db" />
     <exclude domain="database" path="analyzer.db" />
+    <exclude domain="file" path="locked/" />
     <!-- The key that signs a patched Instagram: only the password-protected backup leaves the phone. -->
     <exclude domain="file" path="signing/" />
     <exclude domain="file" path="instaeclipse_companion.log" />

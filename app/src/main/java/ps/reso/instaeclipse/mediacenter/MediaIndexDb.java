@@ -7,7 +7,6 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +21,7 @@ import java.util.Map;
 public final class MediaIndexDb extends SQLiteOpenHelper {
 
     public static final String NAME = "media_center.db";
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private static volatile MediaIndexDb instance;
 
     public static MediaIndexDb get(Context ctx) {
@@ -52,15 +51,42 @@ public final class MediaIndexDb extends SQLiteOpenHelper {
                 + " taken_at INTEGER NOT NULL DEFAULT 0, account TEXT, account_name TEXT,"
                 + " slide INTEGER NOT NULL DEFAULT 0, slides INTEGER NOT NULL DEFAULT 0,"
                 + " favourite INTEGER NOT NULL DEFAULT 0, retry TEXT, retry_until INTEGER NOT NULL DEFAULT 0,"
-                + " folder TEXT)");
+                + " folder TEXT, locked INTEGER NOT NULL DEFAULT 0, locked_path TEXT)");
         db.execSQL("CREATE INDEX items_pk ON items(pk)");
+        createV2Tables(db);
         db.execSQL("CREATE TABLE meta (pk TEXT PRIMARY KEY, code TEXT, caption TEXT,"
                 + " taken_at INTEGER NOT NULL DEFAULT 0, author TEXT, account TEXT, account_name TEXT,"
                 + " noted_at INTEGER NOT NULL)");
     }
 
+    private static void createV2Tables(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS collections (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                + " name TEXT NOT NULL, created INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS collection_items (coll INTEGER NOT NULL, item INTEGER NOT NULL,"
+                + " added INTEGER NOT NULL, PRIMARY KEY (coll, item))");
+    }
+
     @Override
-    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) { }
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE items ADD COLUMN locked INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE items ADD COLUMN locked_path TEXT");
+            createV2Tables(db);
+        }
+    }
+
+    /** A collection: a named set of files the user puts together. */
+    public static final class Collection {
+        public final long id;
+        public final String name;
+        public final int count;
+
+        Collection(long id, String name, int count) {
+            this.id = id;
+            this.name = name;
+            this.count = count;
+        }
+    }
 
     // ---- writes ----
 
@@ -132,16 +158,84 @@ public final class MediaIndexDb extends SQLiteOpenHelper {
         getWritableDatabase().insertWithOnConflict("meta", null, v, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
-    public synchronized void setFavourite(Collection<Long> ids, boolean on) {
+    public synchronized void setFavourite(java.util.Collection<Long> ids, boolean on) {
         SQLiteDatabase db = getWritableDatabase();
         ContentValues v = new ContentValues();
         v.put("favourite", on ? 1 : 0);
         for (long id : ids) db.update("items", v, "id=?", new String[]{String.valueOf(id)});
     }
 
-    public synchronized void delete(Collection<Long> ids) {
+    public synchronized void delete(java.util.Collection<Long> ids) {
         SQLiteDatabase db = getWritableDatabase();
-        for (long id : ids) db.delete("items", "id=?", new String[]{String.valueOf(id)});
+        for (long id : ids) {
+            db.delete("items", "id=?", new String[]{String.valueOf(id)});
+            db.delete("collection_items", "item=?", new String[]{String.valueOf(id)});
+        }
+    }
+
+    // ---- locked folder ----
+
+    /** The file now lives in the companion's own storage at {@code path} (or back outside: null). */
+    public synchronized void setLocked(long id, String path, String uri) {
+        ContentValues v = new ContentValues();
+        v.put("locked", path != null ? 1 : 0);
+        v.put("locked_path", path);
+        if (path != null) { v.putNull("uri"); v.putNull("saved_uri"); v.putNull("folder"); }
+        else if (uri != null) v.put("uri", uri);
+        getWritableDatabase().update("items", v, "id=?", new String[]{String.valueOf(id)});
+    }
+
+    // ---- collections ----
+
+    /** A new collection; returns its id, or -1 for an empty name. */
+    public synchronized long newCollection(String name) {
+        if (name == null || name.trim().isEmpty()) return -1;
+        ContentValues v = new ContentValues();
+        v.put("name", name.trim().length() > 60 ? name.trim().substring(0, 60) : name.trim());
+        v.put("created", System.currentTimeMillis());
+        return getWritableDatabase().insert("collections", null, v);
+    }
+
+    public synchronized void renameCollection(long id, String name) {
+        if (name == null || name.trim().isEmpty()) return;
+        ContentValues v = new ContentValues();
+        v.put("name", name.trim().length() > 60 ? name.trim().substring(0, 60) : name.trim());
+        getWritableDatabase().update("collections", v, "id=?", new String[]{String.valueOf(id)});
+    }
+
+    /** Deletes the collection only; its files stay. */
+    public synchronized void deleteCollection(long id) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.delete("collection_items", "coll=?", new String[]{String.valueOf(id)});
+        db.delete("collections", "id=?", new String[]{String.valueOf(id)});
+    }
+
+    public synchronized void addToCollection(long coll, java.util.Collection<Long> items) {
+        SQLiteDatabase db = getWritableDatabase();
+        long now = System.currentTimeMillis();
+        for (long id : items) {
+            ContentValues v = new ContentValues();
+            v.put("coll", coll);
+            v.put("item", id);
+            v.put("added", now);
+            db.insertWithOnConflict("collection_items", null, v, SQLiteDatabase.CONFLICT_IGNORE);
+        }
+    }
+
+    public synchronized void removeFromCollection(long coll, java.util.Collection<Long> items) {
+        SQLiteDatabase db = getWritableDatabase();
+        for (long id : items)
+            db.delete("collection_items", "coll=? AND item=?", new String[]{String.valueOf(coll), String.valueOf(id)});
+    }
+
+    /** Every collection with how many files it holds, newest first. */
+    public synchronized List<Collection> collections() {
+        List<Collection> out = new ArrayList<>();
+        Cursor c = getReadableDatabase().rawQuery("SELECT c.id, c.name, COUNT(i.item) FROM collections c"
+                + " LEFT JOIN collection_items i ON i.coll = c.id GROUP BY c.id ORDER BY c.created DESC", null);
+        try { while (c.moveToNext()) out.add(new Collection(c.getLong(0), c.getString(1), c.getInt(2))); }
+        finally { c.close(); }
+        return out;
     }
 
     /** A file the folder scan found: adds it, or gives a known one the address the companion can read. */
@@ -152,9 +246,12 @@ public final class MediaIndexDb extends SQLiteOpenHelper {
         it.mime = mime;
         it.size = size;
         SQLiteDatabase db = getWritableDatabase();
-        Cursor c = db.query("items", new String[]{"id"}, "name=?", new String[]{name}, null, null, null);
+        Cursor c = db.query("items", new String[]{"id", "locked"}, "name=?", new String[]{name}, null, null, null);
         boolean known;
-        try { known = c.moveToFirst(); } finally { c.close(); }
+        try {
+            known = c.moveToFirst();
+            if (known && c.getInt(1) != 0) return; // a copy of a locked file: the locked one stays as it is
+        } finally { c.close(); }
         if (!known) it.savedAt = modified > 0 ? modified : System.currentTimeMillis();
         put(it);
         ContentValues v = new ContentValues();
@@ -166,10 +263,10 @@ public final class MediaIndexDb extends SQLiteOpenHelper {
      * After a full scan of {@code folder}: saved files that were found there before and are gone now
      * (deleted in a file manager) leave the index.
      */
-    public synchronized int forgetMissing(String folder, Collection<String> present) {
+    public synchronized int forgetMissing(String folder, java.util.Collection<String> present) {
         SQLiteDatabase db = getWritableDatabase();
         List<Long> gone = new ArrayList<>();
-        Cursor c = db.query("items", new String[]{"id", "name"}, "folder=? AND status=0", new String[]{folder}, null, null, null);
+        Cursor c = db.query("items", new String[]{"id", "name"}, "folder=? AND status=0 AND locked=0", new String[]{folder}, null, null, null);
         try {
             java.util.Set<String> names = new java.util.HashSet<>(present);
             while (c.moveToNext()) if (!names.contains(c.getString(1))) gone.add(c.getLong(0));
@@ -202,6 +299,15 @@ public final class MediaIndexDb extends SQLiteOpenHelper {
                 taken.put(m.getString(0), m.getLong(3));
             }
         } finally { m.close(); }
+        Map<Long, java.util.Set<Long>> inColl = new HashMap<>();
+        Cursor ci = db.query("collection_items", new String[]{"item", "coll"}, null, null, null, null, null);
+        try {
+            while (ci.moveToNext()) {
+                java.util.Set<Long> set = inColl.get(ci.getLong(0));
+                if (set == null) inColl.put(ci.getLong(0), set = new java.util.HashSet<>());
+                set.add(ci.getLong(1));
+            }
+        } finally { ci.close(); }
         List<MediaItem> out = new ArrayList<>();
         Cursor c = db.query("items", null, null, null, null, null, "saved_at DESC");
         try {
@@ -227,6 +333,10 @@ public final class MediaIndexDb extends SQLiteOpenHelper {
                 it.slide = c.getInt(c.getColumnIndexOrThrow("slide"));
                 it.slides = c.getInt(c.getColumnIndexOrThrow("slides"));
                 it.favourite = c.getInt(c.getColumnIndexOrThrow("favourite")) != 0;
+                it.locked = c.getInt(c.getColumnIndexOrThrow("locked")) != 0;
+                it.lockedPath = str(c, "locked_path");
+                java.util.Set<Long> colls = inColl.get(it.id);
+                if (colls != null) it.collections = colls;
                 it.retry = str(c, "retry");
                 it.retryUntil = c.getLong(c.getColumnIndexOrThrow("retry_until"));
                 String pk = str(c, "pk");

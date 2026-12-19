@@ -5,6 +5,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -58,6 +59,10 @@ public final class MediaViewerActivity extends AppCompatActivity {
     private TextView who, when, caption, counter;
     private ImageButton favourite, openPost;
     private VideoView playing;
+    /** Showing locked files: no screenshots, and it closes with the locked folder. */
+    private boolean locked;
+    static final String PREF_MINI = "mcMiniPlayer";
+    private View topBar, bottomBar;
     private androidx.activity.result.ActivityResultLauncher<Uri> pickFolder;
 
     @Override
@@ -71,6 +76,8 @@ public final class MediaViewerActivity extends AppCompatActivity {
         super.onCreate(state);
         items = new ArrayList<>(MediaCenterActivity.viewerItems);
         if (items.isEmpty()) { finish(); return; }
+        for (MediaItem m : items) if (m.locked) { locked = true; break; }
+        if (locked) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         pickFolder = registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree(), uri -> {
             if (uri == null) return;
             try {
@@ -107,7 +114,51 @@ public final class MediaViewerActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        // in the mini player the video keeps going; it stops when the small window is closed (onStop)
+        if (playing != null && !inMiniPlayer()) playing.pause();
+        if (locked) MediaLock.showing(false);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
         if (playing != null) playing.pause();
+    }
+
+    private boolean inMiniPlayer() {
+        return Build.VERSION.SDK_INT >= 26 && isInPictureInPictureMode();
+    }
+
+    /** Leaving while a video plays: it goes on in a small window (unless switched off, or locked). */
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (Build.VERSION.SDK_INT < 26 || locked || playing == null || !playing.isPlaying()) return;
+        if (current().kind() != MediaName.Kind.VIDEO) return;
+        if (!ps.reso.instaeclipse.utils.core.CommonUtils.companionCache(this).getBoolean(PREF_MINI, true)) return;
+        if (!getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)) return;
+        try {
+            int w = Math.max(1, playing.getWidth()), h = Math.max(1, playing.getHeight());
+            float r = Math.max(1 / 2.3f, Math.min(2.3f, w / (float) h));
+            android.app.PictureInPictureParams params = new android.app.PictureInPictureParams.Builder()
+                    .setAspectRatio(new android.util.Rational(Math.round(r * 1000), 1000)).build();
+            enterPictureInPictureMode(params);
+        } catch (Throwable ignored) { }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean inMini, @NonNull android.content.res.Configuration config) {
+        super.onPictureInPictureModeChanged(inMini, config);
+        if (topBar != null) topBar.setVisibility(inMini ? View.GONE : View.VISIBLE);
+        if (bottomBar != null) bottomBar.setVisibility(inMini ? View.GONE : View.VISIBLE);
+        if (pager != null) pager.setUserInputEnabled(!inMini);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (locked && !MediaLock.isOpen()) { finish(); return; } // the locked folder closed while away
+        if (locked) MediaLock.showing(true);
     }
 
     private View build() {
@@ -137,6 +188,7 @@ public final class MediaViewerActivity extends AppCompatActivity {
         top.addView(favourite);
         top.addView(button(R.drawable.ic_ui_delete, R.string.mc_delete, this::askDelete));
         root.addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        topBar = top;
 
         LinearLayout bottom = new LinearLayout(this);
         bottom.setOrientation(LinearLayout.VERTICAL);
@@ -153,6 +205,7 @@ public final class MediaViewerActivity extends AppCompatActivity {
         bottom.addView(when);
         bottom.addView(caption);
         root.addView(bottom, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        bottomBar = bottom;
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());

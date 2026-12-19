@@ -105,4 +105,62 @@ public class MediaQueryTest {
         assertEquals("1.5 MB", MediaQuery.size(1536 * 1024));
         assertEquals("1.5 GB", MediaQuery.size(1536L * 1024 * 1024));
     }
+
+    @Test public void sideMenuChoicesNarrowTheGrid() {
+        List<MediaItem> l = sample();
+        l.add(item("dan_instant_500_4.jpg", "image/jpeg", T0 + 2000, 7));
+        MediaItem locked = item("eve_post_600_5.jpg", "image/jpeg", T0 + 3000, 9);
+        locked.locked = true;
+        l.add(locked);
+        l.get(3).collections.add(7L); // bob's reel
+
+        MediaQuery.Options o = new MediaQuery.Options();
+        o.source = MediaName.Source.INSTANT;
+        assertEquals(1, MediaQuery.count(l, o));
+        o.source = null;
+        o.author = "BOB";
+        assertEquals(2, MediaQuery.count(l, o));
+        o.author = null;
+        o.collection = 7L;
+        assertEquals(1, MediaQuery.count(l, o));
+        o.collection = null;
+        // locked files show only in the locked folder
+        assertEquals(6, MediaQuery.count(l, o));
+        o.locked = true;
+        assertEquals(1, MediaQuery.count(l, o));
+
+        List<MediaQuery.Person> people = MediaQuery.people(l, new MediaQuery.Options());
+        assertEquals("anna", people.get(0).author);
+        assertEquals(3, people.get(0).count);
+        assertEquals(60, people.get(0).bytes);
+        assertEquals(3, people.size()); // anna, bob, dan (the failed and the locked are not shown)
+    }
+
+    @Test public void sortsByPostDateWhenAsked() {
+        long now = T0 + DAY;
+        List<MediaItem> l = new ArrayList<>();
+        MediaItem older = item("a_post_1_1.jpg", "image/jpeg", T0 + 9000, 1); // saved last, posted long ago
+        older.takenAt = T0 - 30 * DAY;
+        MediaItem newer = item("b_post_2_1.jpg", "image/jpeg", T0 + 1000, 1);
+        newer.takenAt = T0 - DAY;
+        l.add(older);
+        l.add(newer);
+        MediaQuery.Options o = new MediaQuery.Options();
+        assertEquals("a_post_1_1.jpg", MediaQuery.run(l, o, null, UTC, now).items.get(0).name);
+        o.byPosted = true;
+        MediaQuery.Result r = MediaQuery.run(l, o, null, UTC, now);
+        assertEquals("b_post_2_1.jpg", r.items.get(0).name);
+        assertEquals(2, r.days.size());
+        assertEquals(T0 - 30 * DAY, r.days.get(1).day);
+    }
+
+    @Test public void postTimeFromTheMediaNumber() {
+        long now = 1_797_000_000_000L;
+        long pk = 3_500_000_000_000_000_000L;
+        assertEquals((pk >> 23) + 1314220021721L, MediaName.postedAt(pk + "_123", now));
+        assertEquals(0, MediaName.postedAt("12345", now));
+        assertEquals(0, MediaName.postedAt(null, now));
+        assertEquals(0, MediaName.postedAt("9223372036854775807", now)); // in the future
+        assertEquals(MediaName.Source.INSTANT, MediaName.parse("dan_instant_500_4.jpg").source);
+    }
 }

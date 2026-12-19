@@ -57,6 +57,7 @@ final class MediaThumbs {
 
     /** The address the companion may read the item from, or null. */
     static Uri readable(MediaItem it) {
+        if (it.locked) return it.lockedPath != null ? Uri.fromFile(new java.io.File(it.lockedPath)) : null;
         String u = it.uri != null ? it.uri : it.savedUri;
         return u != null ? Uri.parse(u) : null;
     }
@@ -68,6 +69,10 @@ final class MediaThumbs {
      */
     static List<Uri> addresses(MediaItem it) {
         List<Uri> out = new ArrayList<>(2);
+        if (it.locked) {
+            if (it.lockedPath != null) out.add(Uri.fromFile(new java.io.File(it.lockedPath)));
+            return out;
+        }
         if (it.uri != null) out.add(Uri.parse(it.uri));
         if (it.savedUri != null && !it.savedUri.equals(it.uri)) out.add(Uri.parse(it.savedUri));
         return out;

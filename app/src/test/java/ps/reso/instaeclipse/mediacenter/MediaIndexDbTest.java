@@ -130,4 +130,39 @@ public class MediaIndexDbTest {
         db.delete(Collections.singletonList(a));
         assertEquals("b_post_3_4.jpg", only().name);
     }
+
+    @Test public void collectionsHoldFilesAndOutliveNothing() {
+        long a = db.put(saved("a_post_1_2.jpg"));
+        long b = db.put(saved("b_post_3_4.jpg"));
+        long trip = db.newCollection("  Trip  ");
+        assertEquals(-1, db.newCollection(" "));
+        db.addToCollection(trip, Arrays.asList(a, b));
+        db.addToCollection(trip, Collections.singletonList(a)); // twice is once
+        assertEquals("Trip", db.collections().get(0).name);
+        assertEquals(2, db.collections().get(0).count);
+        db.removeFromCollection(trip, Collections.singletonList(b));
+        for (MediaItem it : db.all()) assertEquals(it.id == a, it.collections.contains(trip));
+        db.delete(Collections.singletonList(a));
+        assertEquals(0, db.collections().get(0).count);
+        db.renameCollection(trip, "Summer");
+        assertEquals("Summer", db.collections().get(0).name);
+        db.deleteCollection(trip);
+        assertTrue(db.collections().isEmpty());
+        assertEquals(1, db.all().size()); // the files stay
+    }
+
+    @Test public void lockedFilesStayWhenTheFolderNoLongerHasThem() {
+        db.found("a_post_1_2.jpg", "content://x/a", "image/jpeg", 10, 1, "T");
+        long id = only().id;
+        db.setLocked(id, "/data/locked/a", null);
+        MediaItem it = only();
+        assertTrue(it.locked);
+        assertNull(it.uri);
+        assertEquals(0, db.forgetMissing("T", Collections.emptyList()));
+        db.found("a_post_1_2.jpg", "content://x/a2", "image/jpeg", 10, 1, "T"); // a leftover copy
+        assertNull(only().uri);
+        db.setLocked(id, null, "content://x/back");
+        assertEquals("content://x/back", only().uri);
+        assertTrue(!only().locked);
+    }
 }

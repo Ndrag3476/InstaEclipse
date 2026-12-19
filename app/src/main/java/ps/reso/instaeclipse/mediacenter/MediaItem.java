@@ -26,6 +26,11 @@ public final class MediaItem {
     public String account, accountName;
     public int slide, slides;
     public boolean favourite;
+    /** In the locked folder: the file was moved into the companion's own storage ({@code lockedPath}). */
+    public boolean locked;
+    public String lockedPath;
+    /** The collections it is in (their ids); empty when none. */
+    public java.util.Set<Long> collections = new java.util.HashSet<>();
     /** What a Retry sends again (JSON, companion-only), and until when it may (ms). */
     public String retry;
     public long retryUntil;
@@ -39,6 +44,12 @@ public final class MediaItem {
         if (k == MediaName.Kind.OTHER || (type != null && (type.endsWith("_audio") || type.endsWith("_music"))))
             k = MediaName.kindOf(name == null ? "" : name, type);
         return k;
+    }
+
+    /** When the original was posted: what Instagram said, else what its media number says, else 0. */
+    public long postedAt(long now) {
+        if (takenAt > 0) return takenAt;
+        return MediaName.postedAt(mediaId, now);
     }
 
     public boolean failed() {
