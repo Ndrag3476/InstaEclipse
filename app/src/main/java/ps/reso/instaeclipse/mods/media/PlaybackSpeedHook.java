@@ -862,9 +862,81 @@ public class PlaybackSpeedHook {
             });
             ModuleLog.line(TAG + "✅ reel scrubber config " + config.getName() + "{" + names + "} via "
                     + factory.getDeclaringClass().getName() + "." + factory.getName());
+            installConfigReader(bridge, cl, gate, config, names, flags, limits);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ reel scrubber config: " + t);
         }
+    }
+
+    /**
+     * The factory is lazy and often runs for the home feed before our hooks are in, so that config
+     * is never forced. The reel's own check (X.0Amy.A1U on 459) reads the same fields: force them on
+     * the config it holds right before it reads them. Found as the only one-argument boolean
+     * instance method outside the gate class that reads every one of those fields.
+     */
+    private static void installConfigReader(DexKitBridge bridge, ClassLoader cl, Method gate, Class<?> config,
+                                            String names, List<Field> flags, List<Field> limits) {
+        try {
+            Method reader = DexKitCache.isCacheValid() ? DexKitCache.loadMethod("PlaybackSpeed_scrubberReader", cl) : null;
+            if (reader == null) {
+                if (bridge == null) return;
+                var cd = bridge.getClassData(config.getName());
+                if (cd == null) return;
+                java.util.Set<String> wanted = new java.util.HashSet<>(java.util.Arrays.asList(names.split(",")));
+                java.util.Map<String, MethodData> common = null;
+                for (var f : cd.getFields()) {
+                    if (!wanted.contains(f.getName())) continue;
+                    java.util.Map<String, MethodData> r = new java.util.HashMap<>();
+                    for (MethodData md : f.getReaders()) r.put(md.getDescriptor(), md);
+                    if (common == null) common = r;
+                    else common.keySet().retainAll(r.keySet());
+                }
+                if (common == null) return;
+                for (MethodData md : common.values()) {
+                    if (!md.isMethod() || Modifier.isStatic(md.getModifiers())
+                            || !"boolean".equals(md.getReturnTypeName()) || md.getParamTypeNames().size() != 1) continue;
+                    Method m = md.getMethodInstance(cl);
+                    if (m.getDeclaringClass() == gate.getDeclaringClass() || configFields(m.getDeclaringClass(), config).isEmpty())
+                        continue;
+                    if (reader != null) return; // more than one: not sure which, leave it
+                    reader = m;
+                }
+                if (reader == null) return;
+                DexKitCache.saveMethod("PlaybackSpeed_scrubberReader", reader);
+            }
+            List<Field> holders = configFields(reader.getDeclaringClass(), config);
+            if (holders.isEmpty()) return;
+            XposedBridge.hookMethod(reader, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                    if (!FeatureFlags.forceReelScrubber || param.thisObject == null) return;
+                    try {
+                        for (Field h : holders) {
+                            Object c = h.get(param.thisObject);
+                            if (c == null) continue;
+                            for (Field f : flags) f.setBoolean(c, true);
+                            for (Field f : limits) f.setLong(c, 0L);
+                        }
+                    } catch (IllegalAccessException e) {
+                        ModuleLog.line(TAG + "⚠️ scrubber reader: " + e);
+                    }
+                }
+            });
+            ModuleLog.line(TAG + "✅ reel scrubber reader " + reader.getDeclaringClass().getName() + "." + reader.getName());
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "⚠️ reel scrubber reader: " + t);
+        }
+    }
+
+    /** Instance fields of {@code owner} holding a {@code config}. */
+    private static List<Field> configFields(Class<?> owner, Class<?> config) {
+        List<Field> out = new ArrayList<>();
+        for (Field f : owner.getDeclaredFields()) {
+            if (Modifier.isStatic(f.getModifiers()) || f.getType() != config) continue;
+            f.setAccessible(true);
+            out.add(f);
+        }
+        return out;
     }
 
     /** Dex descriptor of {@code m}, e.g. {@code LX/0Hmi;->A01(LX/0AJG;JZ)Z}. */
