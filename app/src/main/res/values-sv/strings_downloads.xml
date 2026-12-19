@@ -6,4 +6,6 @@
     <string name="dl_post_date_sub">Sparade filer får datumet då inlägget delades, så galleriet sorterar dem efter det</string>
     <string name="dl_quick_carousel">Snabb karusellnedladdning</string>
     <string name="dl_quick_carousel_sub">Spara objektet på skärmen direkt, utan att fråga aktuell eller alla</string>
+    <string name="dl_hdr">Normal ljusstyrka för HDR</string>
+    <string name="dl_hdr_sub">Visa HDR-foton och videor med normal ljusstyrka i stället för att skärmen ljusnar för dem</string>
 </resources>

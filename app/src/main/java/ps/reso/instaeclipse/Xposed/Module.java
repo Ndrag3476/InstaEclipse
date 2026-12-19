@@ -1090,6 +1090,13 @@ public class Module {
                         ModuleLog.line("(InstaEclipse | ForceReelQuality): ❌ Failed to hook");
                     }
 
+                    // Normal brightness for HDR (Android's own window API)
+                    try {
+                        if (!skip("HdrBrightnessHook")) new ps.reso.instaeclipse.mods.media.HdrBrightnessHook().install();
+                    } catch (Throwable ignored) {
+                        ModuleLog.line("(InstaEclipse | HdrBrightness): ❌ Failed to hook");
+                    }
+
                     // Force "Upload at highest quality" always on
                     try {
                         if (!skip("MaxUploadQualityHook")) new ps.reso.instaeclipse.mods.media.MaxUploadQualityHook().install(dexKitBridge, lpparam.classLoader);

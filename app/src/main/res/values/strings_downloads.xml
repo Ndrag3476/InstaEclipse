@@ -6,4 +6,6 @@
     <string name="dl_post_date_sub">Saved files get the date the post was shared, so your gallery sorts them by that date</string>
     <string name="dl_quick_carousel">Quick carousel download</string>
     <string name="dl_quick_carousel_sub">Save the item on screen right away, without asking current or all</string>
+    <string name="dl_hdr">Normal brightness for HDR</string>
+    <string name="dl_hdr_sub">Show HDR photos and videos at normal brightness instead of letting the screen brighten for them</string>
 </resources>

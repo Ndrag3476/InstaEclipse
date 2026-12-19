@@ -6,4 +6,6 @@
     <string name="dl_post_date_sub">I file salvati prendono la data in cui il post è stato condiviso, così la galleria li ordina per quella data</string>
     <string name="dl_quick_carousel">Download rapido del carosello</string>
     <string name="dl_quick_carousel_sub">Salva subito l’elemento sullo schermo, senza chiedere attuale o tutti</string>
+    <string name="dl_hdr">Luminosità normale per HDR</string>
+    <string name="dl_hdr_sub">Mostra foto e video HDR con luminosità normale invece di far schiarire lo schermo</string>
 </resources>

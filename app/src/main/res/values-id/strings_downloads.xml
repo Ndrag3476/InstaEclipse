@@ -6,4 +6,6 @@
     <string name="dl_post_date_sub">File yang disimpan mendapat tanggal postingan dibagikan, jadi galeri mengurutkannya menurut tanggal itu</string>
     <string name="dl_quick_carousel">Unduh carousel cepat</string>
     <string name="dl_quick_carousel_sub">Simpan item di layar langsung, tanpa bertanya saat ini atau semua</string>
+    <string name="dl_hdr">Kecerahan normal untuk HDR</string>
+    <string name="dl_hdr_sub">Tampilkan foto dan video HDR dengan kecerahan normal, layar tidak dibuat lebih terang</string>
 </resources>

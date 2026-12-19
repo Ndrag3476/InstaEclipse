@@ -6,4 +6,6 @@
     <string name="dl_post_date_sub">Tệp đã lưu mang ngày bài viết được chia sẻ, nên thư viện sắp xếp theo ngày đó</string>
     <string name="dl_quick_carousel">Tải nhanh bài nhiều ảnh</string>
     <string name="dl_quick_carousel_sub">Lưu ngay mục đang hiện trên màn hình, không hỏi mục hiện tại hay tất cả</string>
+    <string name="dl_hdr">Độ sáng thường cho HDR</string>
+    <string name="dl_hdr_sub">Hiển thị ảnh và video HDR với độ sáng thường thay vì làm màn hình sáng hơn</string>
 </resources>

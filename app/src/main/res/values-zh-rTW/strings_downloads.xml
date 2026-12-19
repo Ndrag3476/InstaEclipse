@@ -6,4 +6,6 @@
     <string name="dl_post_date_sub">儲存的檔案使用貼文的發布日期，相簿會依該日期排序</string>
     <string name="dl_quick_carousel">快速下載輪播</string>
     <string name="dl_quick_carousel_sub">直接儲存螢幕上的這一項，不再詢問目前還是全部</string>
+    <string name="dl_hdr">HDR 正常亮度</string>
+    <string name="dl_hdr_sub">以正常亮度顯示 HDR 相片和影片，不讓螢幕為其調亮</string>
 </resources>

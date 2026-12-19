@@ -6,4 +6,6 @@
     <string name="dl_post_date_sub">Zapisane pliki dostają datę udostępnienia posta, więc galeria sortuje je według tej daty</string>
     <string name="dl_quick_carousel">Szybkie pobieranie karuzeli</string>
     <string name="dl_quick_carousel_sub">Od razu zapisz element widoczny na ekranie, bez pytania o bieżący lub wszystkie</string>
+    <string name="dl_hdr">Normalna jasność dla HDR</string>
+    <string name="dl_hdr_sub">Pokazuj zdjęcia i filmy HDR z normalną jasnością, zamiast rozjaśniać dla nich ekran</string>
 </resources>

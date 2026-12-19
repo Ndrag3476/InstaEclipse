@@ -6,4 +6,6 @@
     <string name="dl_post_date_sub">Les fichiers enregistrés prennent la date de partage de la publication, la galerie les trie donc selon cette date</string>
     <string name="dl_quick_carousel">Téléchargement rapide de carrousel</string>
     <string name="dl_quick_carousel_sub">Enregistrer tout de suite l’élément affiché, sans demander actuel ou tout</string>
+    <string name="dl_hdr">Luminosité normale pour le HDR</string>
+    <string name="dl_hdr_sub">Afficher les photos et vidéos HDR avec une luminosité normale au lieu de laisser l’écran s’éclaircir</string>
 </resources>
