@@ -151,7 +151,9 @@ public final class AnalyzerActivity extends SubScreenActivity {
                 s.followers = store.state(a, AnalyzerLogic.FOLLOWERS);
                 s.following = store.state(a, AnalyzerLogic.FOLLOWING);
                 s.events = store.events(a);
-                s.pictures = store.picturesByName();
+                s.pictures = new java.util.HashMap<>();
+                try { s.pictures.putAll(ps.reso.instaeclipse.mediacenter.MediaIndexDb.get(this).pictures()); } catch (Throwable ignored) { }
+                s.pictures.putAll(store.picturesByName());
                 s.counts = store.counts(a);
                 s.keep = store.keep(a).keySet();
                 s.lastFull = store.lastFullUpdate(a);
@@ -199,7 +201,8 @@ public final class AnalyzerActivity extends SubScreenActivity {
         String[] who = snap.accounts.get(account);
         String username = who != null ? who[0] : null;
         String name = username != null ? "@" + username : getString(R.string.an_account, account);
-        screen.addView(header(name, username, who != null ? who[1] : null, nf), Ui.matchWrap());
+        String pic = who != null && who[1] != null ? who[1] : pictureOf(snap.pictures, username); // else as another account's lists saw it
+        screen.addView(header(name, username, pic, nf), Ui.matchWrap());
 
         // update: the full one (both lists to the end) and the quick check
         long now = System.currentTimeMillis();

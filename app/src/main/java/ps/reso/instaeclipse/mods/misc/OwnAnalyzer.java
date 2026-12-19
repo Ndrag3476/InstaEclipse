@@ -94,18 +94,20 @@ public final class OwnAnalyzer {
         }
         if (ownPic == null) {
             try { ownPic = IgModels.readString(user, "profile_pic_url"); } catch (Throwable ignored) {}
+            if (ownPic == null && !loggedNoPic) { loggedNoPic = true; ModuleLog.line(TAG + "own picture not on the profile model yet"); }
+            else if (ownPic != null) ModuleLog.line(TAG + "own picture found");
         }
         if (!loggedGetter) { loggedGetter = true; ModuleLog.line(TAG + "counts from the profile model"); }
         sendCounts();
     }
 
-    private static volatile boolean loggedGetter, loggedTabs;
+    private static volatile boolean loggedGetter, loggedTabs, loggedNoPic;
 
     /** Sends both counts once they are known: on a change, or every 30 minutes. */
     private static void sendCounts() {
         int f = followers, g = following;
         if (f < 0 || g < 0) return;
-        String key = f + "/" + g + "/" + (ownName != null);
+        String key = f + "/" + g + "/" + (ownName != null) + "/" + (ownPic != null); // a picture found later is sent at once
         long now = System.currentTimeMillis();
         if (key.equals(sentCounts) && now - lastCountsSent < 30 * 60_000L) return;
         sentCounts = key;
@@ -457,7 +459,8 @@ public final class OwnAnalyzer {
         int size = Math.round(36 * d);
         android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(size, size);
         lp.gravity = Gravity.CENTER_VERTICAL;
-        lp.setMarginEnd(Math.round(6 * d));
+        lp.setMarginStart(Math.round(10 * d)); // room from the account name beside it
+        lp.setMarginEnd(Math.round(8 * d));
         row.addView(b, 0, lp);
         ModuleLog.line(TAG + "profile button added");
     }
