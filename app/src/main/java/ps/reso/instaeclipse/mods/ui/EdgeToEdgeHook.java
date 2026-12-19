@@ -219,6 +219,11 @@ public final class EdgeToEdgeHook {
                 // A reel or post opened without the tab bar has its comment box at the very bottom.
                 for (View v : holders) {
                     if (v == null || !v.isShown() || !v.isLaidOut() || bottom == 0) continue;
+                    // Stories size themselves to the whole screen: a shorter container letterboxes them.
+                    if (story(a, v)) {
+                        drop(v);
+                        continue;
+                    }
                     v.getLocationInWindow(at);
                     if (at[1] + v.getHeight() == window.getDecorView().getHeight() && lift(v, bottom)) alone.add(v);
                 }
@@ -280,6 +285,12 @@ public final class EdgeToEdgeHook {
             move(v);
         }
 
+        /** True while the story viewer is open in this container. */
+        boolean story(Activity a, View v) {
+            return v.findViewById(id(a, "reel_viewer_root")) != null
+                    || v.findViewById(id(a, "reel_viewer_media_container")) != null;
+        }
+
         /**
          * Reels is dark in light mode too: white clock and buttons there. Instagram sets them for its
          * other pages; only what was changed for Reels is put back.
@@ -332,7 +343,7 @@ public final class EdgeToEdgeHook {
         final ViewGroup view;
         java.lang.ref.WeakReference<View> content = new java.lang.ref.WeakReference<>(null);
         View bar, title, list, profile;
-        boolean reels, ownGap, profileLogged;
+        boolean reels, story, ownGap, profileLogged;
         /** Layouts left in which {@link #ownGap} may turn out wrong; -1: it did, don't try again. */
         int ownGapChecks;
         /** The space set above each list. The same list comes back when a page over it is closed. */
@@ -353,8 +364,14 @@ public final class EdgeToEdgeHook {
             content = new java.lang.ref.WeakReference<>(first);
             bar = title = list = null;
             profile = view.findViewById(id(a, "profile_action_bar"));
-            reels = false;
+            reels = story = false;
             if (first == null) return;
+            if (first.findViewById(id(a, "reel_viewer_root")) != null
+                    || first.findViewById(id(a, "reel_viewer_media_container")) != null) {
+                // Stories run full screen by themselves and keep clear of the clock.
+                story = true;
+                return;
+            }
             if (view.findViewById(id(a, "root_clips_layout")) != null) {
                 bar = view.findViewById(id(a, "clips_viewer_action_bar"));
                 reels = bar != null;
@@ -411,7 +428,7 @@ public final class EdgeToEdgeHook {
 
         boolean layout(int top, int color) {
             boolean full = bar != null;
-            boolean moved = setTop(view, full || ownGap(top) ? 0 : top);
+            boolean moved = setTop(view, full || story || ownGap(top) ? 0 : top);
             if (full != scrimOn) {
                 if (full) view.getOverlay().add(scrim); else view.getOverlay().remove(scrim);
                 scrimOn = full;
