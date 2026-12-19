@@ -52,6 +52,7 @@ public final class DownloadPublisher {
     static void save(Context ctx, File source, String filename, String mime, String owner,
             String customPath, boolean usernameFolder, DownloadEngine.Cancellation cancellation) throws Exception {
         DownloadFiles.check(cancellation);
+        stampSource(ctx, source, filename, mime);
         if (!customPath.isEmpty() && !customPath.startsWith("content://")) {
             try {
                 saveRaw(ctx, source, new File(customPath), filename, mime, owner, usernameFolder, cancellation);
@@ -79,20 +80,11 @@ public final class DownloadPublisher {
                 DownloadFiles.copy(source, out, cancellation);
             }
             DownloadFiles.check(cancellation);
-            long posted = postDate(ctx, filename);
-            stampPostDate(ctx, uri, posted); // the file's date, read by the scan on publish
             values.clear();
             values.put(MediaStore.MediaColumns.IS_PENDING, 0);
             if (ctx.getContentResolver().update(uri, values, null, null) != 1)
                 throw new IOException("Cannot publish gallery item");
             published = true;
-            if (posted > 0) {
-                try { // galleries sort by "date taken" first; the publish scan leaves it empty
-                    values.clear();
-                    values.put(MediaStore.MediaColumns.DATE_TAKEN, posted);
-                    ctx.getContentResolver().update(uri, values, null, null);
-                } catch (RuntimeException ignored) { }
-            }
             String shown = filename; // Android may have added " (1)" to a name that exists
             try (android.database.Cursor c = ctx.getContentResolver().query(uri,
                     new String[]{MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
@@ -171,6 +163,7 @@ public final class DownloadPublisher {
     static Uri saveToSaf(Context ctx, File source, String filename, String mime, String saveUri,
             String owner, boolean usernameFolder, DownloadEngine.Cancellation cancellation) throws Exception {
         DownloadFiles.check(cancellation);
+        stampSource(ctx, source, filename, mime);
         DocumentFile dir = DocumentFile.fromTreeUri(ctx, Uri.parse(saveUri));
         if (dir == null || !dir.canWrite())
             throw new IOException("SAF folder not writable: was the permission revoked?");
@@ -200,7 +193,6 @@ public final class DownloadPublisher {
             long size = file.length();
             if (size > 0 && size != source.length()) throw new IOException("Incomplete SAF copy");
             complete = true;
-            stampPostDate(ctx, file.getUri(), postDate(ctx, filename));
             String name = file.getName();
             ps.reso.instaeclipse.mediacenter.MediaIndex.saved(ctx, name != null ? name : filename, file.getUri(), mime,
                     source.length(), owner, ps.reso.instaeclipse.mediacenter.MediaIndex.inCompanion(ctx));
@@ -245,19 +237,12 @@ public final class DownloadPublisher {
         }
     }
 
-    /**
-     * Sets a saved SAF file's date. Android has no SAF call for it; the open file's own path
-     * works where the storage allows it, and the file simply keeps today's date where it doesn't.
-     */
-    private static void stampPostDate(Context ctx, Uri uri, long posted) {
+    /** Writes the post date into the file before it is copied out (see {@link PostDateStamp}). */
+    private static void stampSource(Context ctx, File source, String filename, String mime) {
+        long posted = postDate(ctx, filename);
         if (posted <= 0) return;
-        try (android.os.ParcelFileDescriptor pfd = ctx.getContentResolver().openFileDescriptor(uri, "rw")) {
-            if (pfd == null) return;
-            boolean ok = new File("/proc/self/fd/" + pfd.getFd()).setLastModified(posted);
-            ps.reso.instaeclipse.utils.log.ModuleLog.line("(InstaEclipse | DL) post date " + (ok ? "set" : "not set") + " on the saved file");
-        } catch (Throwable t) {
-            ps.reso.instaeclipse.utils.log.ModuleLog.line("(InstaEclipse | DL) post date not set: " + t.getClass().getSimpleName());
-        }
+        boolean ok = PostDateStamp.stamp(source, mime, posted);
+        ps.reso.instaeclipse.utils.log.ModuleLog.line("(InstaEclipse | DL) post date " + (ok ? "written" : "not written") + " into the file");
     }
 
     /**
