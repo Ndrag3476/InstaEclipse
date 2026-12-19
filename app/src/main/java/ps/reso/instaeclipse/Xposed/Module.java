@@ -162,6 +162,9 @@ public class Module {
             // The LSPatch embedding makes a few IG classes fail runtime verification on some
             // launches; those linkage errors are contained instead of killing the process.
             ps.reso.instaeclipse.utils.crash.LinkageShield.install();
+            // No root: keep the in-app browser off Helium, whose isolated sandbox processes
+            // cannot load Instagram's classes from a patched apk.
+            ps.reso.instaeclipse.mods.core.NoRootBrowserHook.install(lpparam.classLoader);
             ps.reso.instaeclipse.mods.core.CloneResources.install(lpparam.packageName);
             try {
                 // DexKit is created lazily inside the background sweep (see
