@@ -6,6 +6,11 @@
     <string name="dl_post_date_sub">File yang disimpan mendapat tanggal postingan dibagikan, jadi galeri mengurutkannya menurut tanggal itu</string>
     <string name="dl_quick_carousel">Unduh carousel cepat</string>
     <string name="dl_quick_carousel_sub">Simpan item di layar langsung, tanpa bertanya saat ini atau semua</string>
+    <string name="dl_data_saver">Hemat data di data seluler</string>
+    <string name="dl_data_saver_sub">Di data seluler dan jaringan terbatas lain, video diputar di kualitas terendah. Wi-Fi tetap memakai pilihanmu</string>
+    <string name="dl_hold_reels">Tahan Reels untuk kualitas</string>
+    <string name="dl_hold_reels_sub">Tekan lama tab Reels untuk memilih kualitas video</string>
     <string name="dl_hdr">Kecerahan normal untuk HDR</string>
     <string name="dl_hdr_sub">Tampilkan foto dan video HDR dengan kecerahan normal, layar tidak dibuat lebih terang</string>
+    <string name="dl_hold_reels_next">Berlaku untuk video berikutnya yang mulai</string>
 </resources>

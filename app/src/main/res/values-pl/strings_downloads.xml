@@ -6,6 +6,11 @@
     <string name="dl_post_date_sub">Zapisane pliki dostają datę udostępnienia posta, więc galeria sortuje je według tej daty</string>
     <string name="dl_quick_carousel">Szybkie pobieranie karuzeli</string>
     <string name="dl_quick_carousel_sub">Od razu zapisz element widoczny na ekranie, bez pytania o bieżący lub wszystkie</string>
+    <string name="dl_data_saver">Oszczędzanie danych komórkowych</string>
+    <string name="dl_data_saver_sub">Na danych komórkowych i innych sieciach z limitem filmy grają w najniższej jakości. Na Wi-Fi zostaje twój wybór</string>
+    <string name="dl_hold_reels">Przytrzymaj rolki, by wybrać jakość</string>
+    <string name="dl_hold_reels_sub">Przytrzymaj kartę Rolki, aby wybrać jakość wideo</string>
     <string name="dl_hdr">Normalna jasność dla HDR</string>
     <string name="dl_hdr_sub">Pokazuj zdjęcia i filmy HDR z normalną jasnością, zamiast rozjaśniać dla nich ekran</string>
+    <string name="dl_hold_reels_next">Dotyczy następnego filmu, który się zacznie</string>
 </resources>

@@ -2854,6 +2854,29 @@ public class DialogUtils {
         showSectionDialog(context, I18n.t(context, R.string.menu_quality), layout, () -> {});
     }
 
+    /** The Reels quality choice on its own (Hold Reels for quality). */
+    public static void showReelQualityPicker(Context context) {
+        String[] labels = {
+                I18n.t(context, R.string.ig_dialog_quality_auto),
+                I18n.t(context, R.string.ig_dialog_quality_360),
+                I18n.t(context, R.string.ig_dialog_quality_480),
+                I18n.t(context, R.string.ig_dialog_quality_720),
+                I18n.t(context, R.string.ig_dialog_quality_1080),
+                I18n.t(context, R.string.ig_dialog_quality_max)
+        };
+        int[] values = {0, 360, 480, 720, 1080, Integer.MAX_VALUE};
+        int selected = 0;
+        for (int i = 0; i < values.length; i++) if (values[i] == FeatureFlags.forceReelQuality) selected = i;
+        new IeDialog(context)
+                .title(I18n.t(context, R.string.ig_dialog_quality_force_reels))
+                .message(I18n.t(context, R.string.dl_hold_reels_next))
+                .choices(labels, selected, which -> {
+                    FeatureFlags.forceReelQuality = values[which];
+                    SettingsManager.saveAllFlags();
+                })
+                .show();
+    }
+
     private static void addReelQuality(Context context, LinearLayout layout) {
         // Force Reels Quality - inline single choice (FeatureFlags.forceReelQuality, 0 = auto).
         layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_dialog_quality_force_reels)));

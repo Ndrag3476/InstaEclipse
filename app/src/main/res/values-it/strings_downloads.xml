@@ -6,6 +6,11 @@
     <string name="dl_post_date_sub">I file salvati prendono la data in cui il post è stato condiviso, così la galleria li ordina per quella data</string>
     <string name="dl_quick_carousel">Download rapido del carosello</string>
     <string name="dl_quick_carousel_sub">Salva subito l’elemento sullo schermo, senza chiedere attuale o tutti</string>
+    <string name="dl_data_saver">Risparmio dati su rete mobile</string>
+    <string name="dl_data_saver_sub">Su rete mobile e altre reti a consumo, i video vanno alla qualità più bassa. Con il Wi-Fi resta la tua scelta</string>
+    <string name="dl_hold_reels">Tieni premuto Reels per la qualità</string>
+    <string name="dl_hold_reels_sub">Tieni premuta la scheda Reels per scegliere la qualità video</string>
     <string name="dl_hdr">Luminosità normale per HDR</string>
     <string name="dl_hdr_sub">Mostra foto e video HDR con luminosità normale invece di far schiarire lo schermo</string>
+    <string name="dl_hold_reels_next">Vale per il prossimo video che parte</string>
 </resources>

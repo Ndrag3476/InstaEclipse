@@ -6,6 +6,11 @@
     <string name="dl_post_date_sub">تحمل الملفات المحفوظة تاريخ نشر المنشور، فيرتبها المعرض حسب هذا التاريخ</string>
     <string name="dl_quick_carousel">تنزيل سريع للمنشورات المتعددة</string>
     <string name="dl_quick_carousel_sub">حفظ العنصر الظاهر على الشاشة فورًا، دون السؤال عن الحالي أو الكل</string>
+    <string name="dl_data_saver">توفير البيانات على بيانات الجوال</string>
+    <string name="dl_data_saver_sub">على بيانات الجوال والشبكات المحدودة، تعمل الفيديوهات بأقل جودة. شبكة Wi-Fi تحتفظ باختيارك</string>
+    <string name="dl_hold_reels">اضغط مطولًا على الريلز للجودة</string>
+    <string name="dl_hold_reels_sub">اضغط مطولًا على تبويب الريلز لاختيار جودة الفيديو</string>
     <string name="dl_hdr">سطوع عادي لمحتوى HDR</string>
     <string name="dl_hdr_sub">عرض صور وفيديوهات HDR بسطوع عادي بدل أن تزيد الشاشة سطوعها من أجلها</string>
+    <string name="dl_hold_reels_next">يُطبَّق على الفيديو التالي الذي يبدأ</string>
 </resources>

@@ -6,6 +6,11 @@
     <string name="dl_post_date_sub">Tệp đã lưu mang ngày bài viết được chia sẻ, nên thư viện sắp xếp theo ngày đó</string>
     <string name="dl_quick_carousel">Tải nhanh bài nhiều ảnh</string>
     <string name="dl_quick_carousel_sub">Lưu ngay mục đang hiện trên màn hình, không hỏi mục hiện tại hay tất cả</string>
+    <string name="dl_data_saver">Tiết kiệm dữ liệu di động</string>
+    <string name="dl_data_saver_sub">Khi dùng dữ liệu di động và mạng tính phí, video phát ở chất lượng thấp nhất. Wi-Fi giữ lựa chọn của bạn</string>
+    <string name="dl_hold_reels">Giữ Reels để chọn chất lượng</string>
+    <string name="dl_hold_reels_sub">Nhấn giữ tab Reels để chọn chất lượng video</string>
     <string name="dl_hdr">Độ sáng thường cho HDR</string>
     <string name="dl_hdr_sub">Hiển thị ảnh và video HDR với độ sáng thường thay vì làm màn hình sáng hơn</string>
+    <string name="dl_hold_reels_next">Áp dụng cho video tiếp theo bắt đầu phát</string>
 </resources>

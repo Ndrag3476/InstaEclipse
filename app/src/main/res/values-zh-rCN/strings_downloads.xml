@@ -6,6 +6,11 @@
     <string name="dl_post_date_sub">保存的文件使用帖子的发布日期，相册会按该日期排序</string>
     <string name="dl_quick_carousel">快速下载轮播</string>
     <string name="dl_quick_carousel_sub">直接保存屏幕上的这一项，不再询问当前还是全部</string>
+    <string name="dl_data_saver">移动数据省流量</string>
+    <string name="dl_data_saver_sub">使用移动数据和其他按流量计费的网络时，视频以最低画质播放。Wi-Fi 下保持你的选择</string>
+    <string name="dl_hold_reels">长按 Reels 选择画质</string>
+    <string name="dl_hold_reels_sub">长按 Reels 标签选择视频画质</string>
     <string name="dl_hdr">HDR 正常亮度</string>
     <string name="dl_hdr_sub">以正常亮度显示 HDR 照片和视频，不让屏幕为其调亮</string>
+    <string name="dl_hold_reels_next">对下一个开始播放的视频生效</string>
 </resources>

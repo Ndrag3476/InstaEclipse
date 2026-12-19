@@ -3134,6 +3134,8 @@ public class FeaturesFragment extends Fragment {
                         "downloaderAllowFallback", R.string.dl_lower, R.string.dl_lower_sub,
                         "offerAudioDownload", R.string.dl_audio, R.string.dl_audio_sub,
                         "quick_carousel_download", R.string.dl_quick_carousel, R.string.dl_quick_carousel_sub,
+                        "hold_reels_quality", R.string.dl_hold_reels, R.string.dl_hold_reels_sub,
+                        "data_saver_mobile", R.string.dl_data_saver, R.string.dl_data_saver_sub,
                         "normal_hdr_brightness", R.string.dl_hdr, R.string.dl_hdr_sub},
                 {R.string.dl_files, "downloaderUsernameFolder", R.string.dl_folder_each, 0,
                         "split_media_by_type", R.string.dl_split_type, R.string.dl_split_type_sub,

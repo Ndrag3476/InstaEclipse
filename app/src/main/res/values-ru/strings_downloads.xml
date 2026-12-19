@@ -6,6 +6,11 @@
     <string name="dl_post_date_sub">Файлы получают дату публикации, и галерея сортирует их по ней</string>
     <string name="dl_quick_carousel">Быстрое скачивание карусели</string>
     <string name="dl_quick_carousel_sub">Сразу сохранять элемент на экране, не спрашивая «текущий или все»</string>
+    <string name="dl_data_saver">Экономия мобильного трафика</string>
+    <string name="dl_data_saver_sub">В мобильной сети и других лимитных сетях видео идут в самом низком качестве. По Wi-Fi остаётся ваш выбор</string>
+    <string name="dl_hold_reels">Удержание Reels для качества</string>
+    <string name="dl_hold_reels_sub">Нажмите и удерживайте вкладку Reels, чтобы выбрать качество видео</string>
     <string name="dl_hdr">Обычная яркость для HDR</string>
     <string name="dl_hdr_sub">Показывать HDR-фото и видео с обычной яркостью, не повышая яркость экрана</string>
+    <string name="dl_hold_reels_next">Применится к следующему видео</string>
 </resources>

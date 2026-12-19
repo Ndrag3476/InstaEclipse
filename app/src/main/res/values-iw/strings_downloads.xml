@@ -6,6 +6,11 @@
     <string name="dl_post_date_sub">הקבצים השמורים מקבלים את התאריך שבו הפוסט שותף, כך שהגלריה ממיינת אותם לפיו</string>
     <string name="dl_quick_carousel">הורדת קרוסלה מהירה</string>
     <string name="dl_quick_carousel_sub">שמירת הפריט שעל המסך מיד, בלי לשאול נוכחי או הכול</string>
+    <string name="dl_data_saver">חיסכון בנתונים בחבילת גלישה</string>
+    <string name="dl_data_saver_sub">בחבילת גלישה וברשתות מוגבלות, סרטונים מתנגנים באיכות הנמוכה ביותר. ב־Wi-Fi הבחירה שלך נשמרת</string>
+    <string name="dl_hold_reels">לחיצה ארוכה על ריילס לאיכות</string>
+    <string name="dl_hold_reels_sub">לחצו לחיצה ארוכה על לשונית הריילס כדי לבחור את איכות הווידאו</string>
     <string name="dl_hdr">בהירות רגילה ל־HDR</string>
     <string name="dl_hdr_sub">הצגת תמונות וסרטוני HDR בבהירות רגילה במקום שהמסך יתבהר בשבילם</string>
+    <string name="dl_hold_reels_next">חל על הסרטון הבא שמתחיל</string>
 </resources>

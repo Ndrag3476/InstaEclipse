@@ -6,6 +6,11 @@
     <string name="dl_post_date_sub">Les fichiers enregistrés prennent la date de partage de la publication, la galerie les trie donc selon cette date</string>
     <string name="dl_quick_carousel">Téléchargement rapide de carrousel</string>
     <string name="dl_quick_carousel_sub">Enregistrer tout de suite l’élément affiché, sans demander actuel ou tout</string>
+    <string name="dl_data_saver">Économiseur de données mobiles</string>
+    <string name="dl_data_saver_sub">Sur les données mobiles et autres réseaux limités, les vidéos sont lues dans la plus basse qualité. Le Wi-Fi garde votre choix</string>
+    <string name="dl_hold_reels">Maintenir Reels pour la qualité</string>
+    <string name="dl_hold_reels_sub">Maintenez l’onglet Reels pour choisir la qualité vidéo</string>
     <string name="dl_hdr">Luminosité normale pour le HDR</string>
     <string name="dl_hdr_sub">Afficher les photos et vidéos HDR avec une luminosité normale au lieu de laisser l’écran s’éclaircir</string>
+    <string name="dl_hold_reels_next">S’applique à la prochaine vidéo qui démarre</string>
 </resources>

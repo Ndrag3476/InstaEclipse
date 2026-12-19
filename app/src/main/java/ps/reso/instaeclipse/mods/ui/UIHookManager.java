@@ -125,6 +125,9 @@ public class UIHookManager {
         ps.reso.instaeclipse.mods.ui.FancyBioFontHook.watchActivity(activity);
         ps.reso.instaeclipse.mods.extras.ReelsLimiter.watchActivity(activity);
 
+        // Hold Reels for quality: the Reels tab's hold opens the playback quality choice.
+        ps.reso.instaeclipse.mods.media.ReelsQualityHold.watchActivity(activity);
+
         // Story tray size: re-apply scaling on every resume (was never wired - dead path).
         ps.reso.instaeclipse.mods.ui.StoryTrayHook.watchActivity(activity);
 
