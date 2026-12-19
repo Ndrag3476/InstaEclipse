@@ -240,6 +240,7 @@ public final class ProfileSpoofHook {
     }
 
     private static volatile boolean accessorHooked;
+    private static final int PIC_KEY = "profile_pic_url".hashCode();
 
     /**
      * 458+: the User model has no typed per-field getters, only the generic {@code Object x(int)}
@@ -267,6 +268,8 @@ public final class ProfileSpoofHook {
                             ps.reso.instaeclipse.mods.misc.OwnAnalyzer.count(param.thisObject, 0, param.getResult());
                         else if (key == "following_count".hashCode())
                             ps.reso.instaeclipse.mods.misc.OwnAnalyzer.count(param.thisObject, 1, param.getResult());
+                        else if (key == PIC_KEY)
+                            ps.reso.instaeclipse.mods.misc.OwnAnalyzer.picture(param.thisObject, param.getResult());
                     }
                     if (!FeatureFlags.profileSpoofer) return;
                     int which = -1;

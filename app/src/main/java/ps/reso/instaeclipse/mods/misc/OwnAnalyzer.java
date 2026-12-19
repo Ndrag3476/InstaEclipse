@@ -103,6 +103,20 @@ public final class OwnAnalyzer {
 
     private static volatile boolean loggedGetter, loggedTabs, loggedNoPic;
 
+    /** Instagram read a User's picture link: yours is kept for the Analyzer header (sent once). */
+    public static void picture(Object user, Object value) {
+        if (ownPic != null || !FeatureFlags.ownAnalyzer || !(value instanceof String url)
+                || !url.startsWith("https://") || url.length() >= 2048 || !ProfileSpoofHook.isOwn(user)) return;
+        ownPic = url;
+        ModuleLog.line(TAG + "own picture found");
+        if (followers >= 0 && following >= 0) { sendCounts(); return; }
+        Context ctx = ps.reso.instaeclipse.compat.AndroidAppHelper.currentApplication();
+        if (ctx == null) return;
+        Bundle b = new Bundle(); // counts not known yet: the picture alone (the store keeps counts only when given)
+        b.putString("pic", url);
+        MediaIndex.report(ctx, "an_counts", b);
+    }
+
     /** Sends both counts once they are known: on a change, or every 30 minutes. */
     private static void sendCounts() {
         int f = followers, g = following;
