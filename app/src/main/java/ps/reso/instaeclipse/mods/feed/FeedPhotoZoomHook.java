@@ -103,6 +103,11 @@ public class FeedPhotoZoomHook {
     private static Runnable sPendingPress;
     private static float sDownX, sDownY;
     private static int sSlop;
+    private static int sDownViewY;
+
+    // The system long-press time (about 400 ms) is too short here: a finger that rests a moment
+    // before scrolling, or that stops a fling, opened the zoom by accident. Hold a bit longer.
+    private static final int MIN_HOLD_MS = 700;
 
     /** IG's activities route touches through IgFragmentActivity.dispatchTouchEvent; Activity's as a fallback. */
     private static Method touchDispatch(ClassLoader loader) throws NoSuchMethodException {
@@ -124,12 +129,15 @@ public class FeedPhotoZoomHook {
                 sDownX = ev.getRawX();
                 sDownY = ev.getRawY();
                 sSlop = ViewConfiguration.get(target.getContext()).getScaledTouchSlop();
+                sDownViewY = screenY(target);
                 Runnable press = () -> {
                     sPendingPress = null;
+                    // The feed moved under a still finger (a fling slowing down): not a hold.
+                    if (Math.abs(screenY(target) - sDownViewY) > sSlop) return;
                     zoom(target, binding);
                 };
                 sPendingPress = press;
-                MAIN.postDelayed(press, ViewConfiguration.getLongPressTimeout());
+                MAIN.postDelayed(press, Math.max(MIN_HOLD_MS, ViewConfiguration.getLongPressTimeout() + 300));
                 break;
             }
             case MotionEvent.ACTION_MOVE: {
@@ -140,6 +148,12 @@ public class FeedPhotoZoomHook {
             default: // up, cancel, a second finger (pinch)
                 cancelPress();
         }
+    }
+
+    private static int screenY(View v) {
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        return at[1];
     }
 
     private static void cancelPress() {
