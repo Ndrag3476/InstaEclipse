@@ -309,10 +309,22 @@ public class KeepUnsentMessagesHook {
     private Set<String> keepMissing(Object entry, List<Object> missing) {
         Set<String> keep = new LinkedHashSet<>();
         if (disappearing == null) return keep;
+        List<Object> candidates = new java.util.ArrayList<>();
+        List<UnsentMessageResolver.Selection> selections = new java.util.ArrayList<>();
         for (Object message : missing) {
             UnsentMessageResolver.Selection gone = ownership.describe(entry, message);
             if (gone == null || gone.own || disappearing.test(message) || BulkUnsend.isOwnUnsend(gone.identity())
                     || isNotice(ChatExportHook.toJson(message))) continue;
+            candidates.add(message);
+            selections.add(gone);
+        }
+        if (isReloadNotUnsend(candidates.size())) {
+            ModuleLog.line("(InstaEclipse | KeepUnsent) ignored " + candidates.size() + " missing message(s): a reload, not unsends");
+            return keep;
+        }
+        for (int i = 0; i < candidates.size(); i++) {
+            Object message = candidates.get(i);
+            UnsentMessageResolver.Selection gone = selections.get(i);
             String thread = threadIdOfEntry(entry);
             logMessage(message, thread, gone.identity(), gone.accountId + ":" + thread + ":" + gone.identity());
             if (FeatureFlags.keepUnsentInChat && retained.protect(entry, ownership.ownerOfEntry(entry), gone.accountId,
@@ -321,12 +333,31 @@ public class KeepUnsentMessagesHook {
         return keep;
     }
 
+    /** More received messages than this vanishing at once is Instagram reloading the chat, not people unsending. */
+    static final int MAX_UNSENT_AT_ONCE = 10;
+
+    static boolean isReloadNotUnsend(int count) { return count > MAX_UNSENT_AT_ONCE; }
+
     /** The part of {@code before} that is no longer in {@code after}, by identity. */
     static List<Object> missingFrom(List<Object> before, List<Object> after) {
+        return missingFrom(before, after, message -> null);
+    }
+
+    /** As above, but a new object for a message that is still there (same id) is not missing either. */
+    static List<Object> missingFrom(List<Object> before, List<Object> after, java.util.function.Function<Object, String> id) {
         Set<Object> left = Collections.newSetFromMap(new IdentityHashMap<>());
         left.addAll(after);
+        Set<String> ids = new java.util.HashSet<>();
+        for (Object message : after) {
+            String known = message == null ? null : id.apply(message);
+            if (known != null) ids.add(known);
+        }
         List<Object> missing = new java.util.ArrayList<>();
-        for (Object message : before) if (message != null && !left.contains(message)) missing.add(message);
+        for (Object message : before) {
+            if (message == null || left.contains(message)) continue;
+            String known = id.apply(message);
+            if (known == null || !ids.contains(known)) missing.add(message);
+        }
         return missing;
     }
 
@@ -469,6 +500,7 @@ public class KeepUnsentMessagesHook {
             if (candidates.size() != 1) return false;
             Method method = candidates.iterator().next();
             method.setAccessible(true);
+            final Class<?> owner = method.getDeclaringClass(); // a static synchronized method locks its class
             XposedBridge.hookMethod(method, new XC_MethodHook() {
                 // (entry, cached part of the chat, page from the server, added, removed, changed), same on 452 and 459.
                 private final ThreadLocal<List<Object>> cached = new ThreadLocal<>();
@@ -497,7 +529,7 @@ public class KeepUnsentMessagesHook {
                         synchronized (args[0]) {
                             Set<String> missing = Collections.emptySet();
                             if (before != null) {
-                                List<Object> left = missingFrom(before, (List<Object>) args[1]);
+                                List<Object> left = missingFrom(before, (List<Object>) args[1], ownership::identityOf);
                                 if (gone != null) left.addAll(gone);
                                 missing = keepMissing(args[0], left);
                             }
@@ -513,16 +545,20 @@ public class KeepUnsentMessagesHook {
                             java.util.List<List<Object>> deltas = new java.util.ArrayList<>();
                             for (int i = 1; i < args.length; i++)
                                 if (args[i] instanceof List && args[i] != live) deltas.add((List<Object>) args[i]);
-                            retained.reconcile(args[0], live, deltas, new UnsentRetentionState.Validator() {
-                                public String identity(Object message) { return ownership.identityOf(message); }
-                                public int insertionIndex(UnsentRetentionState.Record record, List<Object> messages) {
-                                    return ownership.insertionIndex(messages, record.message);
-                                }
-                                public boolean received(UnsentRetentionState.Record record, Object candidate) {
-                                    return ownership.stillReceived(record.store, args[0], candidate,
-                                            record.accountId, record.messageId, record.senderId);
-                                }
-                            }, only);
+                            // The hook runs after Instagram let go of its own lock on the reconcile; take it again
+                            // so the sync thread never reads the chat while a kept message goes back in.
+                            synchronized (owner) {
+                                retained.reconcile(args[0], live, deltas, new UnsentRetentionState.Validator() {
+                                    public String identity(Object message) { return ownership.identityOf(message); }
+                                    public int insertionIndex(UnsentRetentionState.Record record, List<Object> messages) {
+                                        return ownership.insertionIndex(messages, record.message);
+                                    }
+                                    public boolean received(UnsentRetentionState.Record record, Object candidate) {
+                                        return ownership.stillReceived(record.store, args[0], candidate,
+                                                record.accountId, record.messageId, record.senderId);
+                                    }
+                                }, only);
+                            }
                             if (!missing.isEmpty()) {
                                 ModuleLog.line("(InstaEclipse | KeepUnsent) kept " + missing.size() + " message(s) missing from the server's page");
                                 UnsentMarkerHook.refreshVisible();

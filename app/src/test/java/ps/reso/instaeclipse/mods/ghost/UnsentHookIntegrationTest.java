@@ -66,6 +66,18 @@ public class UnsentHookIntegrationTest {
         assertTrue(KeepUnsentMessagesHook.missingFrom(Arrays.asList(a, b), Arrays.asList(a, b, sameTextAsB)).isEmpty());
     }
 
+    @Test public void aNewObjectForAMessageThatIsStillThereIsNotMissing() {
+        Object a = new String("a"), b = new String("b"), newB = new String("b");
+        assertTrue(KeepUnsentMessagesHook.missingFrom(Arrays.asList(a, b), Arrays.asList(a, newB), m -> (String) m).isEmpty());
+        assertEquals(Arrays.asList(b), KeepUnsentMessagesHook.missingFrom(Arrays.asList(a, b), Arrays.asList(a), m -> (String) m));
+    }
+
+    @Test public void aWholeChatVanishingIsAReloadNotUnsends() {
+        assertFalse(KeepUnsentMessagesHook.isReloadNotUnsend(1));
+        assertFalse(KeepUnsentMessagesHook.isReloadNotUnsend(KeepUnsentMessagesHook.MAX_UNSENT_AT_ONCE));
+        assertTrue(KeepUnsentMessagesHook.isReloadNotUnsend(285));
+    }
+
     static class Mark { boolean vanish, timed; boolean isTimed() { return timed; } }
 
     @Test public void disappearingMessagesAreNeverCalledUnsent() throws Exception {
