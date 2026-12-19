@@ -503,6 +503,14 @@ public class Module {
                     ps.reso.instaeclipse.utils.core.CompanionSync.pull(context);
                     SettingsManager.loadAllFlags(context);
                     if (!skip("GlassTabBarHook")) ps.reso.instaeclipse.mods.ui.GlassTabBarHook.installEarly(context.getClassLoader());
+                    // Custom theme: its hooks need no DexKit, so put them in before the first screen
+                    // is drawn. From the background sweep they came seconds late and the theme only
+                    // showed after the next screen change.
+                    try {
+                        if (!skip("IgThemeHook")) new IgThemeHook().install(context.getClassLoader());
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | Theme): early install failed: " + t);
+                    }
                     // ...and the other way: bring the companion's copy up to date with changes
                     // made in this menu (newer side wins per key, see PrefsMerge).
                     ps.reso.instaeclipse.utils.core.CompanionSync.pushAsync(context);
