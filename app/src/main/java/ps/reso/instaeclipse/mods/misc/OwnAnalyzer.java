@@ -105,8 +105,12 @@ public final class OwnAnalyzer {
 
     /** Instagram read a User's picture link: yours is kept for the Analyzer header (sent once). */
     public static void picture(Object user, Object value) {
-        if (ownPic != null || !FeatureFlags.ownAnalyzer || !(value instanceof String url)
-                || !url.startsWith("https://") || url.length() >= 2048 || !ProfileSpoofHook.isOwn(user)) return;
+        if (ownPic != null || !FeatureFlags.ownAnalyzer || !(value instanceof String url) || !ProfileSpoofHook.isOwn(user)) return;
+        picture(url);
+    }
+
+    private static void picture(String url) {
+        if (ownPic != null || !FeatureFlags.ownAnalyzer || MediaIndex.pictureLink(url) == null) return;
         ownPic = url;
         ModuleLog.line(TAG + "own picture found");
         if (followers >= 0 && following >= 0) { sendCounts(); return; }
@@ -440,8 +444,10 @@ public final class OwnAnalyzer {
         // nothing of Instagram's gets squeezed (the counts row loses its labels)
         if (metricsId == 0) metricsId = root.getResources().getIdentifier("right_action_bar_buttons", "id", root.getContext().getPackageName());
         View bar = metricsId != 0 ? root.getRootView().findViewById(metricsId) : null;
-        if (!(bar instanceof android.widget.LinearLayout row) || row.findViewWithTag(PROFILE_TAG) != null) return;
+        if (!(bar instanceof android.widget.LinearLayout row)) return;
         if (!row.isShown() || !ProfileSpoofHook.ownProfileOnScreen(row)) return;
+        if (ownPic == null) headerPicture(root);
+        if (row.findViewWithTag(PROFILE_TAG) != null) return;
         Context ctx = row.getContext();
         float d = ctx.getResources().getDisplayMetrics().density;
         android.widget.ImageView b = new android.widget.ImageView(ctx);
@@ -477,6 +483,52 @@ public final class OwnAnalyzer {
         lp.setMarginEnd(Math.round(8 * d));
         row.addView(b, 0, lp);
         ModuleLog.line(TAG + "profile button added");
+    }
+
+    private static int avatarFrameId;
+
+    /**
+     * Your picture link from the picture in your profile header (Instagram's image view keeps the
+     * link it shows): newer Instagram builds don't read it from your User model.
+     */
+    private static void headerPicture(View root) {
+        try {
+            if (avatarFrameId == 0) avatarFrameId = root.getResources().getIdentifier("row_profile_header_imageview_frame_layout", "id",
+                    root.getContext().getPackageName());
+            View frame = avatarFrameId != 0 ? root.getRootView().findViewById(avatarFrameId) : null;
+            if (frame == null) return;
+            java.util.ArrayDeque<View> views = new java.util.ArrayDeque<>();
+            views.add(frame);
+            while (!views.isEmpty()) {
+                View v = views.poll();
+                if (v instanceof android.widget.ImageView) {
+                    String url = linkIn(v, 0, new java.util.IdentityHashMap<>());
+                    if (url != null) { picture(url); return; }
+                }
+                if (v instanceof android.view.ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) views.add(g.getChildAt(i));
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    /** A picture link held in {@code o}'s fields, at most two objects deep. */
+    private static String linkIn(Object o, int depth, java.util.Map<Object, Boolean> seen) {
+        if (o == null || seen.put(o, Boolean.TRUE) != null) return null;
+        for (Class<?> k = o.getClass(); k != null && k != Object.class && k != View.class; k = k.getSuperclass()) {
+            for (java.lang.reflect.Field f : k.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive()) continue;
+                Object v;
+                try { f.setAccessible(true); v = f.get(o); } catch (Throwable t) { continue; }
+                if (v instanceof String str) {
+                    if (MediaIndex.pictureLink(str) != null) return str;
+                } else if (depth < 2 && v != null && !(v instanceof View) && !(v instanceof android.graphics.Bitmap)
+                        && !(v instanceof android.graphics.drawable.Drawable) && !(v instanceof Context)
+                        && v.getClass().getName().startsWith("X.")) {
+                    String in = linkIn(v, depth + 1, seen);
+                    if (in != null) return in;
+                }
+            }
+        }
+        return null;
     }
 
     /** Followers history checked your whole Followers list: the Analyzer gets it too. */
