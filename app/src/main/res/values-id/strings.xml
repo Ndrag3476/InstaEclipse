@@ -594,4 +594,6 @@ Tetap di layar ini sampai selesai.</string>
     <string name="ig_confirm_follow_title">Ikuti profil ini?</string>
     <string name="mc_menu_people_all">Tampilkan semua %1$d orang</string>
     <string name="mc_menu_people_fewer">Tampilkan lebih sedikit</string>
+    <string name="an_head_followers">pengikut</string>
+    <string name="an_head_following">mengikuti</string>
 </resources>

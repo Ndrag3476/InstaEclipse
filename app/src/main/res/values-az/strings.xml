@@ -572,4 +572,6 @@
     <string name="ig_confirm_follow_title">Bu profili izləmək?</string>
     <string name="mc_menu_people_all">Hamısını göstər (%1$d nəfər)</string>
     <string name="mc_menu_people_fewer">Daha az göstər</string>
+    <string name="an_head_followers">izləyici</string>
+    <string name="an_head_following">izlənilən</string>
 </resources>

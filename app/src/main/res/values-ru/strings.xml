@@ -571,4 +571,6 @@
     <string name="ig_confirm_follow_title">Подписаться на этот профиль?</string>
     <string name="mc_menu_people_all">Показать всех (%1$d)</string>
     <string name="mc_menu_people_fewer">Свернуть</string>
+    <string name="an_head_followers">подписчики</string>
+    <string name="an_head_following">подписки</string>
 </resources>

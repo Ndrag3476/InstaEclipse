@@ -40,7 +40,9 @@ import ps.reso.instaeclipse.analyzer.AnalyzerLogic;
 import ps.reso.instaeclipse.analyzer.AnalyzerSettings;
 import ps.reso.instaeclipse.analyzer.AnalyzerStore;
 import ps.reso.instaeclipse.ui.glass.Appearance;
+import ps.reso.instaeclipse.ui.kit.Avatar;
 import ps.reso.instaeclipse.ui.kit.Row;
+import ps.reso.instaeclipse.ui.kit.StatTiles;
 import ps.reso.instaeclipse.ui.kit.RowGroup;
 import ps.reso.instaeclipse.ui.kit.ScreenHeader;
 import ps.reso.instaeclipse.ui.kit.SubScreenActivity;
@@ -197,16 +199,7 @@ public final class AnalyzerActivity extends SubScreenActivity {
         String[] who = snap.accounts.get(account);
         String username = who != null ? who[0] : null;
         String name = username != null ? "@" + username : getString(R.string.an_account, account);
-        RowGroup head = Ui.section(screen, null);
-        Row top = new Row(this).title(name);
-        if (who != null && who[1] != null) top.picture(who[1]); else top.icon(R.drawable.m3_user);
-        if (!snap.counts.isEmpty()) {
-            long[] last = snap.counts.get(snap.counts.size() - 1);
-            top.support(getString(R.string.an_counts, nf.format(last[1]), nf.format(last[2])) + "\n"
-                    + getString(R.string.an_counts_from, ago(last[0])));
-        } else top.support(R.string.an_no_data);
-        if (username != null) top.tap(() -> openProfile(this, username));
-        head.addView(top, Ui.matchWrap());
+        screen.addView(header(name, username, who != null ? who[1] : null, nf), Ui.matchWrap());
 
         // update: the full one (both lists to the end) and the quick check
         long now = System.currentTimeMillis();
@@ -259,17 +252,19 @@ public final class AnalyzerActivity extends SubScreenActivity {
 
         screen.addView(rangeChips(), Ui.matchWrap());
         List<AnalyzerLogic.Event> inRange = AnalyzerLogic.inRange(snap.events, AnalyzerLogic.rangeStart(now, days), now);
-        RowGroup changes = Ui.section(screen, null);
-        stat(changes, R.string.an_new, R.string.an_sub_noticed, AnalyzerLogic.count(inRange, AnalyzerLogic.NEW_FOLLOWER), AnalyzerLogic.NEW_FOLLOWER, nf);
-        stat(changes, R.string.an_lost, R.string.an_sub_whole, AnalyzerLogic.count(inRange, AnalyzerLogic.LOST_FOLLOWER), AnalyzerLogic.LOST_FOLLOWER, nf);
-        stat(changes, R.string.an_followed, R.string.an_sub_exact, AnalyzerLogic.count(inRange, AnalyzerLogic.YOU_FOLLOWED), AnalyzerLogic.YOU_FOLLOWED, nf);
-        stat(changes, R.string.an_unfollowed, R.string.an_sub_exact, AnalyzerLogic.count(inRange, AnalyzerLogic.YOU_UNFOLLOWED), AnalyzerLogic.YOU_UNFOLLOWED, nf);
-        stat(changes, R.string.an_changes, R.string.an_sub_changes, AnalyzerLogic.count(inRange, AnalyzerLogic.PROFILE_CHANGE), AnalyzerLogic.PROFILE_CHANGE, nf);
-
+        StatTiles tiles = new StatTiles(this);
+        tile(tiles, R.drawable.m3_user_add, R.string.an_new, R.string.an_sub_noticed, AnalyzerLogic.count(inRange, AnalyzerLogic.NEW_FOLLOWER), false, AnalyzerLogic.NEW_FOLLOWER, nf);
+        tile(tiles, R.drawable.m3_user_remove, R.string.an_lost, R.string.an_sub_whole, AnalyzerLogic.count(inRange, AnalyzerLogic.LOST_FOLLOWER), true, AnalyzerLogic.LOST_FOLLOWER, nf);
+        tile(tiles, R.drawable.m3_user_check, R.string.an_followed, R.string.an_sub_exact, AnalyzerLogic.count(inRange, AnalyzerLogic.YOU_FOLLOWED), false, AnalyzerLogic.YOU_FOLLOWED, nf);
+        tile(tiles, R.drawable.m3_user_x, R.string.an_unfollowed, R.string.an_sub_exact, AnalyzerLogic.count(inRange, AnalyzerLogic.YOU_UNFOLLOWED), true, AnalyzerLogic.YOU_UNFOLLOWED, nf);
+        tile(tiles, R.drawable.m3_user_out, R.string.an_not_back, R.string.an_sub_lists, AnalyzerLogic.notFollowingBack(snap.followers, snap.following, snap.keep).size(), true, AnalyzerListActivity.NOT_BACK, nf);
+        tile(tiles, R.drawable.m3_user_in, R.string.an_you_not_back, R.string.an_sub_lists, AnalyzerLogic.youDontFollowBack(snap.followers, snap.following).size(), false, AnalyzerListActivity.YOU_NOT_BACK, nf);
+        tile(tiles, R.drawable.m3_users, R.string.an_mutual, R.string.an_sub_lists, AnalyzerLogic.mutual(snap.followers, snap.following).size(), false, AnalyzerListActivity.MUTUAL, nf);
+        tile(tiles, R.drawable.ic_ui_edit, R.string.an_changes, R.string.an_sub_changes, AnalyzerLogic.count(inRange, AnalyzerLogic.PROFILE_CHANGE), false, AnalyzerLogic.PROFILE_CHANGE, nf);
+        LinearLayout.LayoutParams tlp = Ui.matchWrap();
+        tlp.topMargin = Ui.dp(this, 12);
+        screen.addView(tiles, tlp);
         RowGroup rel = Ui.section(screen, null);
-        stat(rel, R.string.an_not_back, R.string.an_sub_lists, AnalyzerLogic.notFollowingBack(snap.followers, snap.following, snap.keep).size(), AnalyzerListActivity.NOT_BACK, nf);
-        stat(rel, R.string.an_you_not_back, R.string.an_sub_lists, AnalyzerLogic.youDontFollowBack(snap.followers, snap.following).size(), AnalyzerListActivity.YOU_NOT_BACK, nf);
-        stat(rel, R.string.an_mutual, R.string.an_sub_lists, AnalyzerLogic.mutual(snap.followers, snap.following).size(), AnalyzerListActivity.MUTUAL, nf);
         Ui.note(rel, getString(R.string.an_last_whole, whenText(snap.followers.lastFull), whenText(snap.following.lastFull)));
 
         if (snap.counts.size() > 1) {
@@ -359,8 +354,57 @@ public final class AnalyzerActivity extends SubScreenActivity {
         return out;
     }
 
-    private void stat(RowGroup g, int title, int sub, int count, String kind, NumberFormat nf) {
-        g.addView(new Row(this).title(title).support(sub).end(nf.format(count)).opens(() -> openList(kind)), Ui.matchWrap());
+    private void tile(StatTiles t, int icon, int title, int sub, int count, boolean warn, String kind, NumberFormat nf) {
+        t.add(icon, getString(title), getString(sub), nf.format(count), warn, () -> openList(kind));
+    }
+
+    /** The account: its round picture, its name, and its two counts large. */
+    private View header(String name, String username, String pic, NumberFormat nf) {
+        LinearLayout box = new LinearLayout(this);
+        box.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        int p = Ui.dp(this, 16);
+        box.setPadding(p, p, p, p);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(Ui.rowColor(this));
+        bg.setCornerRadius(Ui.dp(this, 24));
+        box.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Ui.ripple(this)), bg, null));
+        int size = Ui.dp(this, 68);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(size, size);
+        alp.setMarginEnd(Ui.dp(this, 16));
+        box.addView(Avatar.view(this, username != null ? username : name, pic), alp);
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView title = Ui.text(this, com.google.android.material.R.style.TextAppearance_Material3_TitleLarge, name);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        texts.addView(title, Ui.matchWrap());
+        if (!snap.counts.isEmpty()) {
+            long[] last = snap.counts.get(snap.counts.size() - 1);
+            LinearLayout nums = new LinearLayout(this);
+            nums.addView(count(nf.format(last[1]), getString(R.string.an_head_followers)));
+            View c2 = count(nf.format(last[2]), getString(R.string.an_head_following));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMarginStart(Ui.dp(this, 20));
+            nums.addView(c2, lp);
+            LinearLayout.LayoutParams nlp = Ui.matchWrap();
+            nlp.topMargin = Ui.dp(this, 4);
+            texts.addView(nums, nlp);
+            texts.addView(Ui.text(this, R.style.TextAppearance_IE_M3_Support, getString(R.string.an_counts_from, ago(last[0]))), Ui.matchWrap());
+        } else texts.addView(Ui.text(this, R.style.TextAppearance_IE_M3_Support, getString(R.string.an_no_data)), Ui.matchWrap());
+        box.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        if (username != null) box.setOnClickListener(v -> openProfile(this, username));
+        return box;
+    }
+
+    /** A large number with its label under it. */
+    private View count(String number, String label) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.addView(Ui.text(this, com.google.android.material.R.style.TextAppearance_Material3_TitleLarge, number));
+        c.addView(Ui.text(this, R.style.TextAppearance_IE_M3_Support, label));
+        return c;
     }
 
     private void openList(String kind) {
@@ -430,10 +474,7 @@ public final class AnalyzerActivity extends SubScreenActivity {
             default: text = ctx.getString(R.string.an_ev_change, user, e.detail != null ? e.detail : ""); break;
         }
         String when = DateUtils.formatDateTime(ctx, e.ts, DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_ABBREV_ALL);
-        int icon = AnalyzerLogic.LOST_FOLLOWER.equals(e.type) || AnalyzerLogic.YOU_UNFOLLOWED.equals(e.type) ? R.drawable.m3_close
-                : AnalyzerLogic.PROFILE_CHANGE.equals(e.type) ? R.drawable.ic_ui_edit : R.drawable.m3_check;
-        String pic = pictureOf(pictures, e.username);
-        Row r = (pic != null ? new Row(ctx).picture(pic) : new Row(ctx).icon(icon)).title(text)
+        Row r = new Row(ctx).person(user, pictureOf(pictures, e.username)).title(text)
                 .support(when + " · " + ctx.getString(e.exact ? R.string.an_exact : R.string.an_noticed)
                         + (AnalyzerLogic.unconfirmed(e) ? " · " + ctx.getString(R.string.an_unconfirmed) : ""));
         if (e.username != null) r.tap(() -> openProfile(ctx, e.username));

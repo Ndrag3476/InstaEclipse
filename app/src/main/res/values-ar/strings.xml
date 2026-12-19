@@ -568,4 +568,6 @@
     <string name="ig_confirm_follow_title">متابعة هذا الملف الشخصي؟</string>
     <string name="mc_menu_people_all">عرض كل الأشخاص (%1$d)</string>
     <string name="mc_menu_people_fewer">عرض أقل</string>
+    <string name="an_head_followers">متابِعون</string>
+    <string name="an_head_following">يتابع</string>
 </resources>

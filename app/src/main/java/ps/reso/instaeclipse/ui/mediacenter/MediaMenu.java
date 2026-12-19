@@ -158,28 +158,13 @@ final class MediaMenu {
         Row r = new Row(ctx).dense();
         String link = pictures == null ? null : pictures.get(p.author.toLowerCase(java.util.Locale.ROOT));
         if (here) r.icon(R.drawable.m3_check);
-        else if (link != null || p.face == null) r.picture(link);
         else {
-            r.picture((String) null);
+            r.person(p.author, link);
             android.widget.ImageView v = r.pictureView();
-            if (v != null) {
-                android.content.res.ColorStateList tint = v.getImageTintList();
-                v.setImageTintList(null);
-                MediaThumbs.load(v, p.face, () -> {
-                    v.setImageTintList(tint);
-                    v.setImageResource(R.drawable.m3_user);
-                }, null);
+            if (link == null && p.face != null && v != null) {
+                android.graphics.drawable.Drawable letter = v.getDrawable();
+                MediaThumbs.load(v, p.face, () -> v.setImageDrawable(letter), null);
             }
-        }
-        android.widget.ImageView v = r.pictureView();
-        if (v != null && !here) {
-            v.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            v.setOutlineProvider(new android.view.ViewOutlineProvider() {
-                @Override public void getOutline(android.view.View view, android.graphics.Outline outline) {
-                    outline.setOval(0, 0, view.getWidth(), view.getHeight());
-                }
-            });
-            v.setClipToOutline(true);
         }
         return r.title("@" + p.author).support(MediaQuery.size(p.bytes)).end(String.valueOf(p.count));
     }

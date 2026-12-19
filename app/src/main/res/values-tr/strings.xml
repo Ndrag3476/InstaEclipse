@@ -609,4 +609,6 @@
     <string name="ig_confirm_follow_title">Bu profili takip et?</string>
     <string name="mc_menu_people_all">%1$d kişinin tümünü göster</string>
     <string name="mc_menu_people_fewer">Daha az göster</string>
+    <string name="an_head_followers">takipçi</string>
+    <string name="an_head_following">takip</string>
 </resources>

@@ -569,4 +569,6 @@
     <string name="ig_confirm_follow_title">Seguir este perfil?</string>
     <string name="mc_menu_people_all">Mostrar todas as %1$d pessoas</string>
     <string name="mc_menu_people_fewer">Mostrar menos</string>
+    <string name="an_head_followers">seguidores</string>
+    <string name="an_head_following">seguindo</string>
 </resources>

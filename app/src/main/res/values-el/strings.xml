@@ -595,4 +595,6 @@
     <string name="ig_confirm_follow_title">Ακολούθηση αυτού του προφίλ;</string>
     <string name="mc_menu_people_all">Εμφάνιση όλων (%1$d άτομα)</string>
     <string name="mc_menu_people_fewer">Εμφάνιση λιγότερων</string>
+    <string name="an_head_followers">ακόλουθοι</string>
+    <string name="an_head_following">ακολουθείτε</string>
 </resources>

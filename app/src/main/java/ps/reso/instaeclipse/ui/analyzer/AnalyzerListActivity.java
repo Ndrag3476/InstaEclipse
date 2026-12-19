@@ -120,7 +120,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
                 AnalyzerLogic.Person p = people.get(i);
                 Row r = new Row(this).title(p.username != null ? "@" + p.username : p.id).support(p.fullName);
                 String pic = p.pic != null ? p.pic : AnalyzerActivity.pictureOf(pictures, p.username);
-                if (pic != null) r.picture(pic); else r.icon(KEEP.equals(kind) ? R.drawable.ic_ui_pin : R.drawable.m3_user);
+                r.person(p.username != null ? p.username : p.id, pic);
                 r.tap(() -> personMenu(p));
                 g.addView(r, Ui.matchWrap());
             }

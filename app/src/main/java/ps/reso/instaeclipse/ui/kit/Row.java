@@ -63,6 +63,15 @@ public final class Row extends LinearLayout {
         return this;
     }
 
+    /** A person: a round picture with their first letter until (or instead of) their photo. */
+    public Row person(@Nullable String name, @Nullable String url) {
+        ImageView v = Avatar.view(getContext(), name, url);
+        LayoutParams lp = new LayoutParams(Ui.dp(getContext(), 40), Ui.dp(getContext(), 40));
+        lp.setMarginEnd(Ui.dp(getContext(), 14));
+        addView(v, 0, lp);
+        return this;
+    }
+
     /** A picture in its own colours. */
     public Row picture(@NonNull android.graphics.drawable.Drawable image) {
         android.widget.ImageView v = new android.widget.ImageView(getContext());

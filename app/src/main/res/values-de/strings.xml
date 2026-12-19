@@ -573,4 +573,6 @@ Bleibe auf diesem Bildschirm, bis es fertig ist.</string>
     <string name="ig_confirm_follow_title">Diesem Profil folgen?</string>
     <string name="mc_menu_people_all">Alle %1$d Personen anzeigen</string>
     <string name="mc_menu_people_fewer">Weniger anzeigen</string>
+    <string name="an_head_followers">Follower</string>
+    <string name="an_head_following">folge ich</string>
 </resources>

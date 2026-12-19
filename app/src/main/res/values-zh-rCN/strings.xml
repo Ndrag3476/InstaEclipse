@@ -594,4 +594,6 @@
     <string name="ig_confirm_follow_title">关注此主页？</string>
     <string name="mc_menu_people_all">显示全部 %1$d 人</string>
     <string name="mc_menu_people_fewer">收起</string>
+    <string name="an_head_followers">粉丝</string>
+    <string name="an_head_following">关注</string>
 </resources>

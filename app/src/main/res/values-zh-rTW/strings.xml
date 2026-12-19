@@ -570,4 +570,6 @@
     <string name="ig_confirm_follow_title">追蹤此個人檔案？</string>
     <string name="mc_menu_people_all">顯示全部 %1$d 人</string>
     <string name="mc_menu_people_fewer">收合</string>
+    <string name="an_head_followers">粉絲</string>
+    <string name="an_head_following">追蹤中</string>
 </resources>
