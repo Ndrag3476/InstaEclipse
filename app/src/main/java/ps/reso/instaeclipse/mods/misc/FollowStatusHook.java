@@ -86,7 +86,7 @@ public class FollowStatusHook {
                             Boolean followedBy = parseFollowedBy(arg);
                             if (followedBy != null) {
                                 sPendingCallbacks.remove(hash);
-                                ps.reso.instaeclipse.mods.ui.ProfileFollowsYouHook.onFollowResult(uid, followedBy);
+                                ps.reso.instaeclipse.mods.ui.ProfileFollowsYouHook.onFollowResult(uid, followedBy, parseFollowing(arg));
                                 showFollowToast(uid, followedBy);
                                 return;
                             }
@@ -97,7 +97,7 @@ public class FollowStatusHook {
                         Boolean followedByFromObj = parseFollowedBy(p.thisObject);
                         if (followedByFromObj != null) {
                             sPendingCallbacks.remove(hash);
-                            ps.reso.instaeclipse.mods.ui.ProfileFollowsYouHook.onFollowResult(uid, followedByFromObj);
+                            ps.reso.instaeclipse.mods.ui.ProfileFollowsYouHook.onFollowResult(uid, followedByFromObj, parseFollowing(p.thisObject));
                             showFollowToast(uid, followedByFromObj);
                         }
                     }
@@ -119,6 +119,18 @@ public class FollowStatusHook {
             return new org.json.JSONObject(body).optBoolean("followed_by", false);
         } catch (Throwable ignored) {
             return body.contains("\"followed_by\":true") || body.contains("\"followed_by\": true");
+        }
+    }
+
+    /** "following" (you follow them) from the same friendship answer, or null. */
+    private static Boolean parseFollowing(Object arg) {
+        String body = toJsonString(arg, 3);
+        if (body == null || !body.contains("\"following\"")) return null;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(body);
+            return o.has("following") ? o.optBoolean("following") : null;
+        } catch (Throwable ignored) {
+            return body.contains("\"following\":true") || body.contains("\"following\": true");
         }
     }
 

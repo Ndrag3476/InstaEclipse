@@ -156,6 +156,8 @@
     <string name="ig_fancy_font_note">為英文、希臘字母和數字套用所有人都看得到的樣式。刪除線和底線適用於任何語言。</string>
     <string name="ig_profile_follows_you">追蹤你</string>
     <string name="ig_profile_not_following_you">沒有追蹤你</string>
+    <string name="ig_profile_follow_each_other">你們互相追蹤</string>
+    <string name="ig_profile_you_follow_them">你已追蹤此帳號</string>
     <string name="ig_dialog_downloader_offer_media_info">在貼文選單中加入「媒體資訊」</string>
     <string name="ig_dialog_downloader_offer_speed">在貼文選單中加入「播放速度」</string>
     <string name="ig_dialog_downloader_reel_scrubber">一律顯示 Reels 進度列</string>

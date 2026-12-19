@@ -268,6 +268,8 @@
     <string name="ig_fancy_font_note">Stylizuje litery łacińskie i greckie oraz cyfry tak, by każdy je widział. Przekreślenie i podkreślenie działają w każdym języku.</string>
     <string name="ig_profile_follows_you">Obserwuje Cię</string>
     <string name="ig_profile_not_following_you">Nie obserwuje Cię</string>
+    <string name="ig_profile_follow_each_other">Obserwujecie się nawzajem</string>
+    <string name="ig_profile_you_follow_them">Obserwujesz to konto</string>
     <string name="ig_dialog_downloader_offer_media_info">Dodaj Informacje o multimediach do menu posta</string>
     <string name="ig_dialog_downloader_offer_speed">Dodaj Prędkość odtwarzania do menu posta</string>
     <string name="ig_dialog_downloader_reel_scrubber">Zawsze pokazuj pasek przewijania rolek</string>

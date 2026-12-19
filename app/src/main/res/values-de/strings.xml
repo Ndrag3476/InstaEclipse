@@ -155,6 +155,8 @@
     <string name="ig_fancy_font_note">Gestaltet lateinische und griechische Buchstaben und Ziffern so, dass alle sie sehen. Durchgestrichen und Unterstrichen funktionieren in jeder Sprache.</string>
     <string name="ig_profile_follows_you">Folgt dir</string>
     <string name="ig_profile_not_following_you">Folgt dir nicht</string>
+    <string name="ig_profile_follow_each_other">Ihr folgt euch gegenseitig</string>
+    <string name="ig_profile_you_follow_them">Du folgst diesem Konto</string>
     <string name="ig_dialog_downloader_offer_media_info">Medieninfo zum Beitragsmenü hinzufügen</string>
     <string name="ig_dialog_downloader_offer_speed">Wiedergabegeschwindigkeit zum Beitragsmenü hinzufügen</string>
     <string name="ig_dialog_downloader_reel_scrubber">Reel-Fortschrittsleiste immer anzeigen</string>

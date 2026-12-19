@@ -182,6 +182,8 @@
     <string name="ig_fancy_font_note">מעצב אותיות לטיניות ויווניות ומספרים כך שכולם יראו. קו חוצה וקו תחתון עובדים בכל שפה.</string>
     <string name="ig_profile_follows_you">עוקב/ת אחריך</string>
     <string name="ig_profile_not_following_you">לא עוקב/ת אחריך</string>
+    <string name="ig_profile_follow_each_other">אתם עוקבים זה אחר זה</string>
+    <string name="ig_profile_you_follow_them">את/ה עוקב/ת אחרי החשבון הזה</string>
     <string name="ig_dialog_downloader_offer_media_info">הוסף מידע מדיה לתפריט הפוסט</string>
     <string name="ig_dialog_downloader_offer_speed">הוסף מהירות ניגון לתפריט הפוסט</string>
     <string name="ig_dialog_downloader_reel_scrubber">הצג תמיד את סרגל ההתקדמות בריילז</string>

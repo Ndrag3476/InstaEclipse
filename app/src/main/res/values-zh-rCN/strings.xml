@@ -183,6 +183,8 @@
     <string name="ig_fancy_font_note">为英文、希腊字母和数字套用所有人都能看到的样式。删除线和下划线适用于任何语言。</string>
     <string name="ig_profile_follows_you">关注了你</string>
     <string name="ig_profile_not_following_you">未关注你</string>
+    <string name="ig_profile_follow_each_other">你们互相关注</string>
+    <string name="ig_profile_you_follow_them">你已关注此账号</string>
     <string name="ig_dialog_downloader_offer_media_info">在帖子菜单中添加“媒体信息”</string>
     <string name="ig_dialog_downloader_offer_speed">在帖子菜单中添加“播放速度”</string>
     <string name="ig_dialog_downloader_reel_scrubber">始终显示连续短片进度条</string>

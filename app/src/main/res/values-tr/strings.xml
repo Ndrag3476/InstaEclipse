@@ -454,6 +454,8 @@
     <string name="ig_fancy_font_note">Latin ve Yunan harflerini ve rakamları herkesin göreceği şekilde süsler. Üstü çizili ve altı çizili her dilde çalışır.</string>
     <string name="ig_profile_follows_you">Seni takip ediyor</string>
     <string name="ig_profile_not_following_you">Seni takip etmiyor</string>
+    <string name="ig_profile_follow_each_other">Birbirinizi takip ediyorsunuz</string>
+    <string name="ig_profile_you_follow_them">Bu hesabı takip ediyorsun</string>
     <string name="ig_dialog_downloader_offer_media_info">Gönderi Menüsüne Medya Bilgisi Ekle</string>
     <string name="ig_dialog_downloader_offer_speed">Gönderi Menüsüne Oynatma Hızı Ekle</string>
     <string name="ig_dialog_downloader_reel_scrubber">Reels İlerleme Çubuğunu Her Zaman Göster</string>

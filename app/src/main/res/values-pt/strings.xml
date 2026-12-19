@@ -156,6 +156,8 @@
     <string name="ig_fancy_font_note">Estiliza letras latinas e gregas e números para todos verem. Riscado e sublinhado funcionam em qualquer idioma.</string>
     <string name="ig_profile_follows_you">Segue-te</string>
     <string name="ig_profile_not_following_you">Não te segue</string>
+    <string name="ig_profile_follow_each_other">Seguem-se mutuamente</string>
+    <string name="ig_profile_you_follow_them">Segues esta conta</string>
     <string name="ig_dialog_downloader_offer_media_info">Adicionar Informações do Conteúdo ao Menu da Publicação</string>
     <string name="ig_dialog_downloader_offer_speed">Adicionar Velocidade de Reprodução ao Menu da Publicação</string>
     <string name="ig_dialog_downloader_reel_scrubber">Mostrar Sempre a Barra de Progresso dos Reels</string>

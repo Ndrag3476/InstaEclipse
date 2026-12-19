@@ -34,9 +34,10 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * After UserDetailFragment's onUserUpdated (static method using "UserDetailFragment.onUserUpdated":
  * A0d on 452, A0h on 451) the viewed User is read from the fragment's UserDetailViewModel and its
  * followed_by getter (User ()Boolean using "followed_by"; null = unknown/own profile → no label).
- * A small coloured "· Follows you" / "· Doesn't follow you" span is appended to the profile name
- * (profile_header_full_name_above_vanity / profile_header_full_name) and re-applied when IG
- * rebinds the text.
+ * The label ("You follow each other", "Follows you", "You follow this account", "Doesn't follow
+ * you") goes on its own coloured line above the bio; when the header has no bio view it is
+ * appended to the profile name (profile_header_full_name_above_vanity / profile_header_full_name)
+ * and re-applied when IG rebinds the text.
  */
 public class ProfileFollowsYouHook {
 
@@ -117,9 +118,13 @@ public class ProfileFollowsYouHook {
     private static final java.util.Set<Object> RETRYING =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
-    public static void onFollowResult(String userId, boolean followedBy) {
+    /** userId -> "following" (you follow them) from the same /friendships/show/ answer. */
+    private static final java.util.Map<String, Boolean> FOLLOWING = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void onFollowResult(String userId, boolean followedBy, Boolean following) {
         if (!FeatureFlags.profileFollowsYouLabel || userId == null) return;
         RESULTS.put(userId, followedBy);
+        if (following != null) FOLLOWING.put(userId, following);
         java.lang.ref.WeakReference<Object> ref = lastFragment;
         Object frag = ref != null ? ref.get() : null;
         if (frag == null) return;
@@ -156,19 +161,28 @@ public class ProfileFollowsYouHook {
                 }, 1500);
                 return;
             }
-            final boolean fm = followsMe;
+            Boolean iFollow = following(frag);
             Context ctx = root.getContext();
+            final String text = I18n.t(ctx, Boolean.TRUE.equals(iFollow)
+                    ? (followsMe ? R.string.ig_profile_follow_each_other : R.string.ig_profile_you_follow_them)
+                    : (followsMe ? R.string.ig_profile_follows_you : R.string.ig_profile_not_following_you));
+            final int color = followsMe ? 0xFF34C759 : Boolean.TRUE.equals(iFollow) ? 0xFFF28B82 : 0xFFFF453A;
+            // Own line above the bio, like Instagram's own context lines.
+            if (placeLine(root, text, color)) return;
             for (String idName : new String[]{"profile_header_full_name_above_vanity", "profile_header_full_name"}) {
                 @SuppressWarnings("DiscouragedApi")
                 int id = ctx.getResources().getIdentifier(idName, "id", ctx.getPackageName());
                 View v = id != 0 ? root.findViewById(id) : null;
                 if (v instanceof TextView tv && tv.getVisibility() == View.VISIBLE) {
                     if (tv.getText() == null || tv.getText().length() == 0) continue; // no display name
-                    label(tv, fm);
-                    if (tv.getTag(R.id.ie_follows_you_tag) == null) {
-                        tv.setTag(R.id.ie_follows_you_tag, Boolean.TRUE);
-                        tv.addOnLayoutChangeListener((w, l, t, r, b, ol, ot, or, ob) ->
-                                w.post(() -> { if (FeatureFlags.profileFollowsYouLabel) label((TextView) w, fm); }));
+                    boolean first = tv.getTag(R.id.ie_follows_you_tag) == null;
+                    tv.setTag(R.id.ie_follows_you_tag, new Object[]{text, color});
+                    label(tv, text, color);
+                    if (first) {
+                        tv.addOnLayoutChangeListener((w, l, t, r, b, ol, ot, or, ob) -> w.post(() -> {
+                            if (FeatureFlags.profileFollowsYouLabel && w.getTag(R.id.ie_follows_you_tag) instanceof Object[] st)
+                                label((TextView) w, (String) st[0], (Integer) st[1]);
+                        }));
                     }
                     return;
                 }
@@ -179,7 +193,7 @@ public class ProfileFollowsYouHook {
                 int id = ctx.getResources().getIdentifier(idName, "id", ctx.getPackageName());
                 View v = id != 0 ? root.findViewById(id) : null;
                 if (v instanceof TextView tv) {
-                    standalone(tv, fm);
+                    standalone(tv, text, color);
                     return;
                 }
             }
@@ -188,14 +202,116 @@ public class ProfileFollowsYouHook {
         }
     }
 
-    private static void standalone(TextView tv, boolean followsMe) {
+    private static final String LINE = "ie_follows_you_line";
+    private static final int[] LABELS = {R.string.ig_profile_follow_each_other, R.string.ig_profile_you_follow_them,
+            R.string.ig_profile_follows_you, R.string.ig_profile_not_following_you};
+
+    /**
+     * Puts the label on its own line where the bio starts: a TextView with a copy of the bio's
+     * ConstraintLayout params (same constraints), and the bio's text moved down by the line's height.
+     * False when the header isn't laid out that way (no visible bio in a ConstraintLayout).
+     */
+    private static boolean placeLine(View root, String text, int color) {
+        try {
+            Context ctx = root.getContext();
+            @SuppressWarnings("DiscouragedApi")
+            int id = ctx.getResources().getIdentifier("profile_user_info_compose_view", "id", ctx.getPackageName());
+            View bio = id != 0 ? root.findViewById(id) : null;
+            if (bio == null || bio.getVisibility() != View.VISIBLE) return false;
+            if (!(bio.getParent() instanceof android.view.ViewGroup parent)) return false;
+            if (!(bio.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams bioLp)) return false;
+            TextView line = null;
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View c = parent.getChildAt(i);
+                if (LINE.equals(c.getTag(R.id.ie_follows_you_tag)) && c instanceof TextView t) line = t;
+            }
+            if (line == null) {
+                android.view.ViewGroup.LayoutParams copy = copyParams(bioLp);
+                if (!(copy instanceof android.view.ViewGroup.MarginLayoutParams m)) return false;
+                if (!copy.getClass().getName().equals(bioLp.getClass().getName())) return false;
+                m.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+                line = new TextView(ctx);
+                line.setId(View.generateViewId()); // Instagram applies a ConstraintSet: every child needs an id
+                line.setTag(R.id.ie_follows_you_tag, LINE);
+                line.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+                line.setGravity(android.view.Gravity.START);
+                line.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                line.setPadding(0, 0, 0, Math.round(4 * ctx.getResources().getDisplayMetrics().density));
+                line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+                parent.addView(line, parent.indexOfChild(bio), copy);
+                final TextView l = line;
+                bio.addOnLayoutChangeListener((w, a, b, c, d, oa, ob, oc, od) -> w.post(() -> pushBio(w, l)));
+            }
+            line.setText(text);
+            line.setTextColor(color);
+            pushBio(bio, line);
+            return true;
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "⚠️ line: " + t);
+            return false;
+        }
+    }
+
+    /** Gives the bio a top padding of our line's height (Instagram re-applies its margins on
+     *  every bind through a ConstraintSet, padding stays), so the line sits in that space. */
+    private static void pushBio(View bio, TextView line) {
+        View parent = (View) bio.getParent();
+        if (parent == null || line.getParent() != parent) return;
+        boolean show = bio.getVisibility() == View.VISIBLE && FeatureFlags.profileFollowsYouLabel;
+        line.setVisibility(show ? View.VISIBLE : View.GONE);
+        int width = bio.getWidth() > 0 ? bio.getWidth() : bio.getResources().getDisplayMetrics().widthPixels;
+        line.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int h = show ? line.getMeasuredHeight() : 0;
+        Object o = bio.getTag(R.id.ie_follows_you_tag);
+        int[] st = o instanceof int[] a ? a : null; // {Instagram's top padding, our extra}
+        if (st == null) {
+            st = new int[]{bio.getPaddingTop(), 0};
+            bio.setTag(R.id.ie_follows_you_tag, st);
+        } else if (bio.getPaddingTop() != st[0] + st[1]) {
+            st[0] = bio.getPaddingTop(); // Instagram set its own padding again
+            st[1] = 0;
+        }
+        if (st[1] == h) return;
+        st[1] = h;
+        bio.setPaddingRelative(bio.getPaddingStart(), st[0] + h, bio.getPaddingEnd(), bio.getPaddingBottom());
+    }
+
+    /** A copy of ConstraintLayout params through their copy constructor (keeps the constraints). */
+    private static android.view.ViewGroup.LayoutParams copyParams(android.view.ViewGroup.LayoutParams lp) throws Exception {
+        java.lang.reflect.Constructor<?> best = null;
+        for (java.lang.reflect.Constructor<?> c : lp.getClass().getDeclaredConstructors()) {
+            Class<?>[] ps = c.getParameterTypes();
+            if (ps.length != 1 || !ps[0].isInstance(lp)) continue;
+            if (best == null || best.getParameterTypes()[0].isAssignableFrom(ps[0])) best = c;
+        }
+        if (best == null) return null;
+        best.setAccessible(true);
+        return (android.view.ViewGroup.LayoutParams) best.newInstance(lp);
+    }
+
+    private static void standalone(TextView tv, String text, int color) {
         if (ProfileSpoofHook.spoofedProfileInFront(tv)) return;
-        String text = I18n.t(tv.getContext(), followsMe ? R.string.ig_profile_follows_you : R.string.ig_profile_not_following_you);
         SpannableStringBuilder sb = new SpannableStringBuilder(text);
-        sb.setSpan(new ForegroundColorSpan(followsMe ? 0xFF34C759 : 0xFFFF453A), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new ForegroundColorSpan(color), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.setSpan(new RelativeSizeSpan(0.8f), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         tv.setText(sb);
         tv.setVisibility(View.VISIBLE);
+    }
+
+    /** Whether you follow the shown account: Instagram's own model first (stays right after you
+     *  tap Follow), else the /friendships/show/ answer; null when unknown. */
+    private static Boolean following(Object frag) {
+        try {
+            Object user = viewedUser(frag);
+            if (user == null) return null;
+            Object fs = IgModels.read(user, "friendship_status");
+            Object r = fs != null ? IgModels.read(fs, "following") : null;
+            if (r instanceof Boolean b) return b;
+            for (java.util.Map.Entry<String, Boolean> e : FOLLOWING.entrySet())
+                if (sameUserStrict(user, e.getKey())) return e.getValue();
+        } catch (Throwable ignored) {}
+        return null;
     }
 
     private static Boolean cachedResult(Object frag) {
@@ -218,19 +334,21 @@ public class ProfileFollowsYouHook {
         return false;
     }
 
-    private static void label(TextView tv, boolean followsMe) {
+    private static void label(TextView tv, String text, int color) {
         if (ProfileSpoofHook.spoofedProfileInFront(tv)) return;
         CharSequence cur = tv.getText();
         if (cur == null || cur.length() == 0) return;
-        String yes = I18n.t(tv.getContext(), R.string.ig_profile_follows_you);
-        String no = I18n.t(tv.getContext(), R.string.ig_profile_not_following_you);
         String s = cur.toString();
-        if (s.endsWith(MARK + yes) || s.endsWith(MARK + no)) return;
-        String text = MARK + (followsMe ? yes : no);
+        if (s.endsWith(MARK + text)) return;
+        Context c = tv.getContext();
+        for (int res : LABELS) {
+            String old = MARK + I18n.t(c, res);
+            if (s.endsWith(old)) { cur = cur.subSequence(0, s.length() - old.length()); break; } // older state
+        }
         SpannableStringBuilder sb = new SpannableStringBuilder(cur);
         int start = sb.length();
-        sb.append(text);
-        sb.setSpan(new ForegroundColorSpan(followsMe ? 0xFF34C759 : 0xFFFF453A), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(MARK).append(text);
+        sb.setSpan(new ForegroundColorSpan(color), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.setSpan(new RelativeSizeSpan(0.8f), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         tv.setText(sb);
     }
