@@ -207,7 +207,8 @@ public final class AnalyzerActivity extends SubScreenActivity {
         // update: the full one (both lists to the end) and the quick check
         long now = System.currentTimeMillis();
         boolean fullOn = CommonUtils.companionCache(this).getBoolean("ownAnalyzerFullUpdate", false);
-        boolean fullReady = AnalyzerSettings.fullAvailable(snap.lastFull, now);
+        boolean rerun = CommonUtils.companionCache(this).getBoolean("ownAnalyzerRerun", false);
+        boolean fullReady = AnalyzerSettings.fullAvailable(snap.lastFull, now, rerun);
         LinearLayout buttons = new LinearLayout(this);
         buttons.setPadding(0, Ui.dp(this, 12), 0, 0);
         LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
@@ -224,7 +225,7 @@ public final class AnalyzerActivity extends SubScreenActivity {
         screen.addView(buttons, Ui.matchWrap());
         String status = snap.lastFull > 0 ? getString(R.string.an_update_status, ago(snap.lastFull)) : getString(R.string.an_update_status_never);
         if (snap.lastFull > 0 && !fullReady)
-            status += " · " + getString(R.string.an_update_next, DateUtils.getRelativeTimeSpanString(snap.lastFull + AnalyzerSettings.FULL_EVERY_MS,
+            status += " · " + getString(R.string.an_update_next, DateUtils.getRelativeTimeSpanString(snap.lastFull + (rerun ? AnalyzerSettings.RERUN_GAP_MS : AnalyzerSettings.FULL_EVERY_MS),
                     now, DateUtils.MINUTE_IN_MILLIS));
         TextView st = Ui.text(this, R.style.TextAppearance_IE_M3_Support, status + "\n" + getString(R.string.an_update_how));
         st.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);

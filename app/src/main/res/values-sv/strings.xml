@@ -581,4 +581,9 @@ Stanna på den här skärmen tills det är klart.</string>
     <string name="an_log_skipped">hoppades över</string>
     <string name="an_log_skipped_one">%s · dagsgränsen nådd</string>
     <string name="an_log_skipped_n">%1$s · dagsgränsen nådd, %2$d försök</string>
+    <string name="an_set_rerun">Kör igen idag</string>
+    <string name="an_set_rerun_sub">En fullständig uppdatering får köras igen en timme efter den senaste, upp till %d per dag.</string>
+    <string name="an_set_rerun_warning">En fullständig uppdatering kan då köras igen samma dag: minst en timme emellan, upp till %d per dag.\n\nVarje gång läses dina följar- och följer-listor igen till slutet. Att läsa dem ofta är det som får Instagram att begränsa konton, mest stora. Säkerhetsstoppen gäller fortfarande.\n\nPå egen risk.</string>
+    <string name="an_up_rerun_wait">Vänta en timme efter den senaste fullständiga uppdateringen.</string>
+    <string name="an_up_rerun_cap">Upp till %d fullständiga uppdateringar per dag. Försök igen i morgon.</string>
 </resources>

@@ -604,4 +604,9 @@ Tetap di layar ini sampai selesai.</string>
     <string name="an_log_skipped">dilewati</string>
     <string name="an_log_skipped_one">%s · batas harian tercapai</string>
     <string name="an_log_skipped_n">%1$s · batas harian tercapai, %2$d percobaan</string>
+    <string name="an_set_rerun">Jalankan lagi hari ini</string>
+    <string name="an_set_rerun_sub">Pembaruan penuh boleh berjalan lagi satu jam setelah yang terakhir, hingga %d per hari.</string>
+    <string name="an_set_rerun_warning">Pembaruan penuh lalu bisa berjalan lagi di hari yang sama: minimal berjarak satu jam, hingga %d per hari.\n\nSetiap kali, daftar pengikut dan diikuti dibaca lagi sampai habis. Sering membacanya yang membuat Instagram membatasi akun, terutama akun besar. Penghenti keamanan tetap berlaku.\n\nRisiko ditanggung sendiri.</string>
+    <string name="an_up_rerun_wait">Tunggu satu jam setelah pembaruan penuh terakhir.</string>
+    <string name="an_up_rerun_cap">Hingga %d pembaruan penuh per hari. Coba lagi besok.</string>
 </resources>

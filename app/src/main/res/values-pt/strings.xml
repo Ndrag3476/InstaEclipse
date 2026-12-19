@@ -579,4 +579,9 @@
     <string name="an_log_skipped">ignorada</string>
     <string name="an_log_skipped_one">%s · limite diário atingido</string>
     <string name="an_log_skipped_n">%1$s · limite diário atingido, %2$d tentativas</string>
+    <string name="an_set_rerun">Executar de novo hoje</string>
+    <string name="an_set_rerun_sub">Uma atualização completa pode rodar de novo uma hora após a última, até %d por dia.</string>
+    <string name="an_set_rerun_warning">Assim uma atualização completa pode rodar de novo no mesmo dia: com pelo menos uma hora entre elas, até %d por dia.\n\nCada uma percorre de novo suas listas de seguidores e seguindo até o fim. Lê-las com frequência é o que faz o Instagram limitar contas, principalmente as grandes. As paradas de segurança continuam valendo.\n\nUse por sua conta e risco.</string>
+    <string name="an_up_rerun_wait">Espere uma hora após a última atualização completa.</string>
+    <string name="an_up_rerun_cap">Até %d atualizações completas por dia. Tente de novo amanhã.</string>
 </resources>

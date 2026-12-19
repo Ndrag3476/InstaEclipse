@@ -139,8 +139,26 @@ public final class AnalyzerSettingsActivity extends SubScreenActivity implements
         updates.addView(new Row(this).icon(R.drawable.ic_ui_refresh).title(R.string.an_set_full).support(R.string.an_set_full_sub)
                 .toggle(fullOn, on -> {
                     if (on) askFullUpdate(this, this::rebuild);
-                    else { CompanionPrefs.setFeature(this, "ownAnalyzerFullUpdate", false); rebuild(); }
+                    else { CompanionPrefs.setFeature(this, "ownAnalyzerFullUpdate", false); CompanionPrefs.setFeature(this, "ownAnalyzerRerun", false); rebuild(); }
                 }), Ui.matchWrap());
+        if (fullOn) {
+            boolean rerunOn = CommonUtils.companionCache(this).getBoolean("ownAnalyzerRerun", false);
+            updates.addView(new Row(this).icon(R.drawable.ic_ui_refresh).title(R.string.an_set_rerun)
+                    .support(getString(R.string.an_set_rerun_sub, AnalyzerSettings.RERUN_PER_DAY))
+                    .toggle(rerunOn, on -> {
+                        if (!on) { CompanionPrefs.setFeature(this, "ownAnalyzerRerun", false); rebuild(); return; }
+                        GlassDialogs.builder(this)
+                                .setTitle(R.string.an_set_rerun)
+                                .setMessage(getString(R.string.an_set_rerun_warning, AnalyzerSettings.RERUN_PER_DAY))
+                                .setNegativeButton(android.R.string.cancel, (d, w) -> rebuild())
+                                .setPositiveButton(R.string.an_set_full_accept, (d, w) -> {
+                                    CompanionPrefs.setFeature(this, "ownAnalyzerRerun", true);
+                                    rebuild();
+                                })
+                                .setOnCancelListener(d -> rebuild())
+                                .show();
+                    }), Ui.matchWrap());
+        }
         updates.addView(new Row(this).icon(R.drawable.ic_ui_notification).title(R.string.an_set_notify).support(R.string.an_set_notify_sub)
                 .toggle(AnalyzerSettings.on(this, AnalyzerSettings.NOTIFY_FULL), on -> {
                     if (on && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)

@@ -515,4 +515,9 @@ Resta su questa schermata fino al termine.</string>
     <string name="an_log_skipped">saltato</string>
     <string name="an_log_skipped_one">%s · limite giornaliero raggiunto</string>
     <string name="an_log_skipped_n">%1$s · limite giornaliero raggiunto, %2$d tentativi</string>
+    <string name="an_set_rerun">Esegui di nuovo oggi</string>
+    <string name="an_set_rerun_sub">Un aggiornamento completo può ripartire un\'ora dopo l\'ultimo, fino a %d al giorno.</string>
+    <string name="an_set_rerun_warning">Un aggiornamento completo può allora ripartire lo stesso giorno: almeno un\'ora di distanza, fino a %d al giorno.\n\nOgni volta rilegge fino in fondo le liste di follower e seguiti. Leggerle spesso è ciò che porta Instagram a limitare gli account, soprattutto quelli grandi. I blocchi di sicurezza restano attivi.\n\nUsalo a tuo rischio.</string>
+    <string name="an_up_rerun_wait">Aspetta un\'ora dopo l\'ultimo aggiornamento completo.</string>
+    <string name="an_up_rerun_cap">Fino a %d aggiornamenti completi al giorno. Riprova domani.</string>
 </resources>

@@ -356,4 +356,9 @@
     <string name="an_log_skipped">đã bỏ qua</string>
     <string name="an_log_skipped_one">%s · đã đạt giới hạn ngày</string>
     <string name="an_log_skipped_n">%1$s · đã đạt giới hạn ngày, %2$d lần thử</string>
+    <string name="an_set_rerun">Chạy lại hôm nay</string>
+    <string name="an_set_rerun_sub">Cập nhật đầy đủ có thể chạy lại sau lần trước một giờ, tối đa %d lần mỗi ngày.</string>
+    <string name="an_set_rerun_warning">Khi đó cập nhật đầy đủ có thể chạy lại trong cùng ngày: cách nhau ít nhất một giờ, tối đa %d lần mỗi ngày.\n\nMỗi lần sẽ đọc lại toàn bộ danh sách người theo dõi và đang theo dõi. Đọc chúng thường xuyên là lý do Instagram giới hạn tài khoản, nhất là tài khoản lớn. Các điểm dừng an toàn vẫn áp dụng.\n\nBạn tự chịu rủi ro.</string>
+    <string name="an_up_rerun_wait">Hãy chờ một giờ sau lần cập nhật đầy đủ gần nhất.</string>
+    <string name="an_up_rerun_cap">Tối đa %d lần cập nhật đầy đủ mỗi ngày. Hãy thử lại vào ngày mai.</string>
 </resources>

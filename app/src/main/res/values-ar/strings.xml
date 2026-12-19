@@ -578,4 +578,9 @@
     <string name="an_log_skipped">تم التخطي</string>
     <string name="an_log_skipped_one">%s · تم بلوغ الحد اليومي</string>
     <string name="an_log_skipped_n">%1$s · تم بلوغ الحد اليومي، %2$d محاولات</string>
+    <string name="an_set_rerun">التشغيل مرة أخرى اليوم</string>
+    <string name="an_set_rerun_sub">يمكن تشغيل التحديث الكامل مرة أخرى بعد ساعة من آخر مرة، حتى %d في اليوم.</string>
+    <string name="an_set_rerun_warning">يمكن عندها تشغيل التحديث الكامل مرة أخرى في اليوم نفسه: بفارق ساعة على الأقل، حتى %d في اليوم.\n\nكل مرة تمر على قائمتي المتابِعين والمتابَعين بالكامل من جديد. قراءتهما كثيرًا هي ما يجعل إنستغرام يقيّد الحسابات، خاصة الكبيرة. حدود الأمان تبقى كما هي.\n\nالاستخدام على مسؤوليتك.</string>
+    <string name="an_up_rerun_wait">انتظر ساعة بعد آخر تحديث كامل.</string>
+    <string name="an_up_rerun_cap">حتى %d تحديثات كاملة في اليوم. حاول غدًا.</string>
 </resources>

@@ -115,7 +115,12 @@ public final class OwnUpdate {
         }
         if (!FeatureFlags.ownAnalyzerFullUpdate) return I18n.t(ctx, R.string.an_up_full_off);
         if (now < p.getLong("locked_" + self, 0)) return I18n.t(ctx, R.string.an_full_update_locked);
-        if (now - p.getLong("full_" + self, 0) < FULL_EVERY_MS) return I18n.t(ctx, R.string.an_up_full_once);
+        if (FeatureFlags.ownAnalyzerRerun) { // run again the same day: an hour apart, a few a day
+            if (now - p.getLong("full_" + self, 0) < ps.reso.instaeclipse.analyzer.AnalyzerSettings.RERUN_GAP_MS)
+                return I18n.t(ctx, R.string.an_up_rerun_wait);
+            if (p.getInt(fullCountKey(self), 0) >= ps.reso.instaeclipse.analyzer.AnalyzerSettings.RERUN_PER_DAY)
+                return I18n.t(ctx, R.string.an_up_rerun_cap, ps.reso.instaeclipse.analyzer.AnalyzerSettings.RERUN_PER_DAY);
+        } else if (now - p.getLong("full_" + self, 0) < FULL_EVERY_MS) return I18n.t(ctx, R.string.an_up_full_once);
         if (pagesLeft(ctx, self) <= 0) return I18n.t(ctx, R.string.an_full_update_cap);
         return null;
     }
@@ -128,8 +133,14 @@ public final class OwnUpdate {
         return "pages_" + self + "_" + (System.currentTimeMillis() / 86_400_000L);
     }
 
+    private static String fullCountKey(String self) {
+        return "fullcount_" + self + "_" + (System.currentTimeMillis() / 86_400_000L);
+    }
+
     static int pagesLeft(Context ctx, String self) {
-        return OwnAnalyzer.PAGES_PER_DAY - prefs(ctx).getInt(pagesKey(self), 0);
+        // each full update a day may read the usual pages, so a second one isn't cut short
+        int perDay = OwnAnalyzer.PAGES_PER_DAY * (FeatureFlags.ownAnalyzerRerun ? ps.reso.instaeclipse.analyzer.AnalyzerSettings.RERUN_PER_DAY : 1);
+        return perDay - prefs(ctx).getInt(pagesKey(self), 0);
     }
 
     // ---- the driver ----
@@ -235,7 +246,8 @@ public final class OwnUpdate {
                         return;
                     }
                     if (r.followersDone) {
-                        p.edit().putLong("full_" + r.self, System.currentTimeMillis()).apply();
+                        p.edit().putLong("full_" + r.self, System.currentTimeMillis())
+                                .putInt(fullCountKey(r.self), p.getInt(fullCountKey(r.self), 0) + 1).apply();
                         end(r, "complete", I18n.t(ctx, R.string.an_up_full_done));
                         return;
                     }

@@ -604,4 +604,9 @@
     <string name="an_log_skipped">已跳过</string>
     <string name="an_log_skipped_one">%s · 已达每日上限</string>
     <string name="an_log_skipped_n">%1$s · 已达每日上限，尝试 %2$d 次</string>
+    <string name="an_set_rerun">今天再次运行</string>
+    <string name="an_set_rerun_sub">完整更新可在上一次之后一小时再次运行，每天最多 %d 次。</string>
+    <string name="an_set_rerun_warning">开启后完整更新可在同一天再次运行：至少间隔一小时，每天最多 %d 次。\n\n每次都会把你的粉丝和关注列表重新滚动到底。频繁读取列表正是 Instagram 限制账号的原因，尤其是大账号。安全停止仍然有效。\n\n风险自负。</string>
+    <string name="an_up_rerun_wait">请在上一次完整更新一小时后再试。</string>
+    <string name="an_up_rerun_cap">每天最多 %d 次完整更新。请明天再试。</string>
 </resources>

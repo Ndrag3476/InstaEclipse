@@ -607,4 +607,9 @@ Restez sur cet écran jusqu\'à la fin.</string>
     <string name="an_log_skipped">ignorée</string>
     <string name="an_log_skipped_one">%s · limite quotidienne atteinte</string>
     <string name="an_log_skipped_n">%1$s · limite quotidienne atteinte, %2$d essais</string>
+    <string name="an_set_rerun">Relancer aujourd\'hui</string>
+    <string name="an_set_rerun_sub">Une mise à jour complète peut être relancée une heure après la dernière, jusqu\'à %d par jour.</string>
+    <string name="an_set_rerun_warning">Une mise à jour complète peut alors être relancée le même jour : au moins une heure d\'écart, jusqu\'à %d par jour.\n\nChacune parcourt de nouveau vos listes d\'abonnés et d\'abonnements jusqu\'au bout. Les lire souvent, c\'est ce qui fait limiter les comptes par Instagram, surtout les gros. Les arrêts de sécurité restent actifs.\n\nÀ vos risques.</string>
+    <string name="an_up_rerun_wait">Attendez une heure après la dernière mise à jour complète.</string>
+    <string name="an_up_rerun_cap">Jusqu\'à %d mises à jour complètes par jour. Réessayez demain.</string>
 </resources>

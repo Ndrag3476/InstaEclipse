@@ -603,4 +603,9 @@
     <string name="an_log_skipped">דולג</string>
     <string name="an_log_skipped_one">%s · הגעת למגבלה היומית</string>
     <string name="an_log_skipped_n">%1$s · הגעת למגבלה היומית, %2$d ניסיונות</string>
+    <string name="an_set_rerun">הפעלה נוספת היום</string>
+    <string name="an_set_rerun_sub">עדכון מלא יכול לרוץ שוב שעה אחרי הקודם, עד %d ביום.</string>
+    <string name="an_set_rerun_warning">עדכון מלא יוכל לרוץ שוב באותו יום: לפחות שעה בין הפעלות, עד %d ביום.\n\nכל הפעלה עוברת שוב על כל רשימות העוקבים והנעקבים. קריאה תכופה שלהן היא מה שגורם לאינסטגרם להגביל חשבונות, בעיקר גדולים. עצירות הבטיחות נשארות.\n\nהשימוש באחריותך.</string>
+    <string name="an_up_rerun_wait">המתן שעה אחרי העדכון המלא האחרון.</string>
+    <string name="an_up_rerun_cap">עד %d עדכונים מלאים ביום. נסה שוב מחר.</string>
 </resources>

@@ -79,8 +79,17 @@ public final class AnalyzerSettings {
         return lastFull <= 0 || now - lastFull >= reminderDays * AnalyzerLogic.DAY;
     }
 
+    /** With "Run again today" on: full updates a day at most, and the least time between two. */
+    public static final int RERUN_PER_DAY = 3;
+    public static final long RERUN_GAP_MS = 3_600_000L;
+
     /** Whether the next full update may run now. */
     public static boolean fullAvailable(long lastFull, long now) {
-        return lastFull <= 0 || now - lastFull >= FULL_EVERY_MS;
+        return fullAvailable(lastFull, now, false);
+    }
+
+    /** The same, with "Run again today" ({@code rerun}): an hour after the last one instead of a day. */
+    public static boolean fullAvailable(long lastFull, long now, boolean rerun) {
+        return lastFull <= 0 || now - lastFull >= (rerun ? RERUN_GAP_MS : FULL_EVERY_MS);
     }
 }

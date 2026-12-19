@@ -583,4 +583,9 @@ Bleibe auf diesem Bildschirm, bis es fertig ist.</string>
     <string name="an_log_skipped">übersprungen</string>
     <string name="an_log_skipped_one">%s · Tageslimit erreicht</string>
     <string name="an_log_skipped_n">%1$s · Tageslimit erreicht, %2$d Versuche</string>
+    <string name="an_set_rerun">Heute erneut ausführen</string>
+    <string name="an_set_rerun_sub">Ein Voll-Update darf eine Stunde nach dem letzten erneut laufen, bis zu %d pro Tag.</string>
+    <string name="an_set_rerun_warning">Ein Voll-Update kann dann am selben Tag erneut laufen: mindestens eine Stunde Abstand, bis zu %d pro Tag.\n\nJedes liest deine Follower- und Gefolgt-Listen wieder bis zum Ende. Häufiges Lesen führt dazu, dass Instagram Konten einschränkt, vor allem große. Die Sicherheitsstopps gelten weiter.\n\nNutzung auf eigenes Risiko.</string>
+    <string name="an_up_rerun_wait">Warte eine Stunde nach dem letzten Voll-Update.</string>
+    <string name="an_up_rerun_cap">Bis zu %d Voll-Updates pro Tag. Versuch es morgen wieder.</string>
 </resources>

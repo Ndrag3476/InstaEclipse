@@ -581,4 +581,9 @@
     <string name="an_log_skipped">пропущено</string>
     <string name="an_log_skipped_one">%s · дневной лимит исчерпан</string>
     <string name="an_log_skipped_n">%1$s · дневной лимит исчерпан, попыток: %2$d</string>
+    <string name="an_set_rerun">Запустить ещё раз сегодня</string>
+    <string name="an_set_rerun_sub">Полное обновление можно запустить снова через час после прошлого, до %d в день.</string>
+    <string name="an_set_rerun_warning">Тогда полное обновление можно запускать снова в тот же день: не чаще раза в час, до %d в день.\n\nКаждый раз списки подписчиков и подписок прокручиваются до конца заново. Частое чтение списков — то, за что Instagram ограничивает аккаунты, особенно большие. Защитные остановки остаются.\n\nНа ваш риск.</string>
+    <string name="an_up_rerun_wait">Подождите час после прошлого полного обновления.</string>
+    <string name="an_up_rerun_cap">Не больше %d полных обновлений в день. Попробуйте завтра.</string>
 </resources>

@@ -619,4 +619,9 @@
     <string name="an_log_skipped">atlandı</string>
     <string name="an_log_skipped_one">%s · günlük sınıra ulaşıldı</string>
     <string name="an_log_skipped_n">%1$s · günlük sınıra ulaşıldı, %2$d deneme</string>
+    <string name="an_set_rerun">Bugün yeniden çalıştır</string>
+    <string name="an_set_rerun_sub">Tam güncelleme, sonuncusundan bir saat sonra yeniden çalışabilir, günde en fazla %d kez.</string>
+    <string name="an_set_rerun_warning">Tam güncelleme böylece aynı gün yeniden çalışabilir: aralarında en az bir saat, günde en fazla %d kez.\n\nHer seferinde takipçi ve takip listelerin yeniden sonuna kadar okunur. Bunları sık okumak Instagram\'ın hesapları kısıtlamasına yol açar, özellikle büyük hesapları. Güvenlik durdurmaları geçerli kalır.\n\nRisk sana ait.</string>
+    <string name="an_up_rerun_wait">Son tam güncellemeden sonra bir saat bekle.</string>
+    <string name="an_up_rerun_cap">Günde en fazla %d tam güncelleme. Yarın yeniden dene.</string>
 </resources>

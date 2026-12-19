@@ -621,4 +621,9 @@ Pozostań na tym ekranie do zakończenia.</string>
     <string name="an_log_skipped">pominięto</string>
     <string name="an_log_skipped_one">%s · osiągnięto dzienny limit</string>
     <string name="an_log_skipped_n">%1$s · osiągnięto dzienny limit, prób: %2$d</string>
+    <string name="an_set_rerun">Uruchom ponownie dziś</string>
+    <string name="an_set_rerun_sub">Pełna aktualizacja może ruszyć ponownie godzinę po ostatniej, maksymalnie %d dziennie.</string>
+    <string name="an_set_rerun_warning">Pełna aktualizacja może wtedy ruszyć ponownie tego samego dnia: co najmniej godzinę odstępu, maksymalnie %d dziennie.\n\nKażda znowu przewija całe listy obserwujących i obserwowanych. Częste ich czytanie sprawia, że Instagram ogranicza konta, zwłaszcza duże. Zabezpieczenia nadal działają.\n\nNa własne ryzyko.</string>
+    <string name="an_up_rerun_wait">Odczekaj godzinę po ostatniej pełnej aktualizacji.</string>
+    <string name="an_up_rerun_cap">Maksymalnie %d pełne aktualizacje dziennie. Spróbuj jutro.</string>
 </resources>

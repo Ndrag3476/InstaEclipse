@@ -168,13 +168,14 @@ public final class AnalyzerListActivity extends SubScreenActivity {
         if (log == null) return;
         // today: what is left, so a skipped update explains itself
         long now = System.currentTimeMillis();
-        boolean fullReady = AnalyzerSettings.fullAvailable(lastFull, now);
+        boolean rerun = ps.reso.instaeclipse.utils.core.CommonUtils.companionCache(this).getBoolean("ownAnalyzerRerun", false);
+        boolean fullReady = AnalyzerSettings.fullAvailable(lastFull, now, rerun);
         StatTiles today = new StatTiles(this);
         today.add(R.drawable.ic_ui_sparkle, getString(R.string.an_log_quick_today), getString(R.string.an_log_per_day, AnalyzerSettings.QUICK_PER_DAY),
                 getString(R.string.an_log_used, quickToday, AnalyzerSettings.QUICK_PER_DAY), quickToday >= AnalyzerSettings.QUICK_PER_DAY, null);
-        today.add(R.drawable.ic_ui_refresh, getString(R.string.an_log_full), getString(R.string.an_log_per_day, 1),
+        today.add(R.drawable.ic_ui_refresh, getString(R.string.an_log_full), getString(R.string.an_log_per_day, rerun ? AnalyzerSettings.RERUN_PER_DAY : 1),
                 fullReady ? getString(R.string.an_log_ready) : String.valueOf(android.text.format.DateUtils.getRelativeTimeSpanString(
-                        lastFull + AnalyzerSettings.FULL_EVERY_MS, now, android.text.format.DateUtils.MINUTE_IN_MILLIS)),
+                        lastFull + (rerun ? AnalyzerSettings.RERUN_GAP_MS : AnalyzerSettings.FULL_EVERY_MS), now, android.text.format.DateUtils.MINUTE_IN_MILLIS)),
                 !fullReady, null);
         screen.addView(today, Ui.matchWrap());
         if (log.isEmpty()) { Ui.note(Ui.section(screen, null), getString(R.string.an_set_log_none)); return; }
