@@ -20,5 +20,5 @@
     <string name="ig_reels_limit_count_label">Liczba Reels</string>
     <string name="ig_reels_limit_time_label">Czas oglądania</string>
     <string name="ig_minutes_unit">minuty</string>
-    <string name="ig_edge_to_edge">Od krawędzi do krawędzi (uruchom ponownie Instagram)</string>
+    <string name="ig_edge_to_edge">Od krawędzi do krawędzi</string>
 </resources>

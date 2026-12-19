@@ -20,5 +20,5 @@
     <string name="ig_reels_limit_count_label">Số Reels</string>
     <string name="ig_reels_limit_time_label">Thời gian xem</string>
     <string name="ig_minutes_unit">phút</string>
-    <string name="ig_edge_to_edge">Tràn viền (khởi động lại Instagram)</string>
+    <string name="ig_edge_to_edge">Tràn viền</string>
 </resources>

@@ -25,7 +25,7 @@
     <string name="ig_dialog_extras_reels_hide_meta_ai">隐藏 Meta AI 提示</string>
     <string name="ig_dialog_extras_reels_hide_pills">隐藏模板和音频标签</string>
     <string name="ig_free_app_icons">免费应用图标（长按 Instagram 标志）</string>
-    <string name="ig_glass_tab_bar">毛玻璃导航栏（需重启 Instagram）</string>
+    <string name="ig_glass_tab_bar">毛玻璃导航栏</string>
     <string name="ie_hide_unsent_label">隐藏保留消息上的“已撤回”标签</string>
     <string name="ig_dialog_reels_clean_up">精简 Reels</string>
     <string name="ig_dialog_voice_messages_list">聊天详情中的语音消息</string>

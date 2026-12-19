@@ -40,5 +40,9 @@ public class RestartRequiredTest {
         assertEquals(once, RestartRequired.withNote(once, "customStoryRingSize", NOTE));
         assertEquals("Always Show Full Captions (restart IG)",
                 RestartRequired.withNote("Always Show Full Captions (restart IG)", "expandCaptions", NOTE));
+        // A translated label with its own hint gets no second one.
+        assertEquals("Mostrar legendas completas (reinicie o Instagram)",
+                RestartRequired.withNote("Mostrar legendas completas (reinicie o Instagram)", "expandCaptions",
+                        "Reinicie o Instagram para aplicar"));
     }
 }

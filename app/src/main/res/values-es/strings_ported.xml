@@ -25,7 +25,7 @@
     <string name="ig_dialog_extras_reels_hide_meta_ai">Ocultar sugerencias de Meta AI</string>
     <string name="ig_dialog_extras_reels_hide_pills">Ocultar botones de plantilla y audio</string>
     <string name="ig_free_app_icons">Iconos de app gratis (mantén pulsado el logo de Instagram)</string>
-    <string name="ig_glass_tab_bar">Barra de navegación de cristal (reinicia Instagram)</string>
+    <string name="ig_glass_tab_bar">Barra de navegación de cristal</string>
     <string name="ie_hide_unsent_label">Ocultar la etiqueta «Anulado» en los mensajes conservados</string>
     <string name="ig_dialog_reels_clean_up">Limpiar Reels</string>
     <string name="ig_dialog_voice_messages_list">Mensajes de voz en los detalles del chat</string>

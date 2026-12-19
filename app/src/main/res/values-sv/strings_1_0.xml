@@ -488,7 +488,7 @@
     <string name="ig_feat_hide_profile_interests">Dölj intressen</string>
     <string name="ig_feat_hide_profile_song">Dölj låt</string>
     <string name="ig_free_app_icons">Gratis appikoner (långtryck på Instagram-logotypen)</string>
-    <string name="ig_glass_tab_bar">Glasigt navigeringsfält (starta om Instagram)</string>
+    <string name="ig_glass_tab_bar">Glasigt navigeringsfält</string>
     <string name="ig_notif_group_title">Gruppera aviseringar</string>
     <string name="ig_reels_filter_ai">Dölj AI-märkta reels</string>
     <string name="ig_reels_filter_caption">Dölj reels efter ord i bildtexten</string>

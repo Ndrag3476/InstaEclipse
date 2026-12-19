@@ -46,7 +46,7 @@
     <string name="ig_feat_hide_profile_interests">Hide interests</string>
     <string name="ig_feat_hide_profile_song">Hide song</string>
     <string name="ig_free_app_icons">Free app icons (long-press the Instagram logo)</string>
-    <string name="ig_glass_tab_bar">Glass navigation bar (restart Instagram)</string>
+    <string name="ig_glass_tab_bar">Glass navigation bar</string>
     <string name="ig_notif_group_title">Group notifications</string>
     <string name="ig_reels_filter_ai">Hide AI-labeled reels</string>
     <string name="ig_reels_filter_caption">Hide reels by caption words</string>

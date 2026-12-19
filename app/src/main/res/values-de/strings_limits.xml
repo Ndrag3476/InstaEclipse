@@ -20,5 +20,5 @@
     <string name="ig_reels_limit_count_label">Reels</string>
     <string name="ig_reels_limit_time_label">Zeit</string>
     <string name="ig_minutes_unit">Minuten</string>
-    <string name="ig_edge_to_edge">Randlos bis an die Kanten (Instagram neu starten)</string>
+    <string name="ig_edge_to_edge">Randlos bis an die Kanten</string>
 </resources>

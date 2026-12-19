@@ -18,8 +18,8 @@ public final class RestartRequired {
             "customEmojiEnabled",   // CustomFontHook.install: typeface hooks only when on
             "disableVideoAutoPlay", // DisableVideoAutoPlayHook: overlay lifecycle hooks only when on
             "customStoryRingSize",  // StoryRingSizeHook.install returns when off
-            "glassTabBar",          // label already says so
-            "edgeToEdge",           // label already says so
+            "glassTabBar",          // GlassTabBarHook: installed at startup only
+            "edgeToEdge",           // EdgeToEdgeHook: installed at startup only
             "savedOnProfile",       // label already says so
             "expandCaptions")));    // label already says so
 
@@ -35,8 +35,11 @@ public final class RestartRequired {
      */
     public static String withNote(String label, String key, String note) {
         if (label == null || note == null || note.isEmpty() || !isRestartRequired(key)) return label;
+        // A translated label may carry its own restart hint in brackets at the end.
+        String trimmed = label.trim();
         if (label.toLowerCase(Locale.ROOT).contains("restart")
-                || label.toLowerCase(Locale.ROOT).contains(note.toLowerCase(Locale.ROOT))) return label;
+                || label.toLowerCase(Locale.ROOT).contains(note.toLowerCase(Locale.ROOT))
+                || trimmed.endsWith(")") || trimmed.endsWith("）")) return label;
         return label + " (" + note + ")";
     }
 }

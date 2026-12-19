@@ -25,7 +25,7 @@
     <string name="ig_dialog_extras_reels_hide_meta_ai">Скрыть подсказки Meta AI</string>
     <string name="ig_dialog_extras_reels_hide_pills">Скрыть кнопки шаблона и аудио</string>
     <string name="ig_free_app_icons">Бесплатные значки приложения (долгое нажатие на логотип Instagram)</string>
-    <string name="ig_glass_tab_bar">Стеклянная панель навигации (перезапустите Instagram)</string>
+    <string name="ig_glass_tab_bar">Стеклянная панель навигации</string>
     <string name="ie_hide_unsent_label">Скрыть метку «Отозвано» у сохранённых сообщений</string>
     <string name="ig_dialog_reels_clean_up">Очистить Reels</string>
     <string name="ig_dialog_voice_messages_list">Голосовые сообщения в сведениях о чате</string>

@@ -20,5 +20,5 @@
     <string name="ig_reels_limit_count_label">Reels</string>
     <string name="ig_reels_limit_time_label">Waktu menonton</string>
     <string name="ig_minutes_unit">menit</string>
-    <string name="ig_edge_to_edge">Dari tepi ke tepi (mulai ulang Instagram)</string>
+    <string name="ig_edge_to_edge">Dari tepi ke tepi</string>
 </resources>
