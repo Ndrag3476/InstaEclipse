@@ -342,7 +342,7 @@ public final class CrashReporter {
     private static void notifySaved(Context ctx, int count) {
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
-                android.widget.Toast.makeText(ctx, count == 1
+                ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, count == 1
                         ? "InstaEclipse saved a crash report from the last session"
                         : "InstaEclipse saved " + count + " crash reports", android.widget.Toast.LENGTH_LONG).show();
             } catch (Throwable ignored) { }

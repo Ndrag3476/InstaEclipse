@@ -1,4 +1,6 @@
 package ps.reso.instaeclipse.mods.ghost;
+
+import ps.reso.instaeclipse.utils.toast.IeToast;
 import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 
 import android.annotation.SuppressLint;
@@ -654,6 +656,6 @@ public final class BulkUnsend {
     }
 
     private static void toast(Context c, String s) {
-        try { Toast.makeText(c, s, Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
+        try { IeToast.makeText(c, s, Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
     }
 }

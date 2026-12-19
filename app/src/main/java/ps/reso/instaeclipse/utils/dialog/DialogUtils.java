@@ -3485,7 +3485,7 @@ public class DialogUtils {
                 return;
             } catch (Throwable ignored) { /* try the next page */ }
         }
-        android.widget.Toast.makeText(context, I18n.t(context, R.string.ig_open_links_here_failed), android.widget.Toast.LENGTH_SHORT).show();
+        ps.reso.instaeclipse.utils.toast.IeToast.makeText(context, I18n.t(context, R.string.ig_open_links_here_failed), android.widget.Toast.LENGTH_SHORT).show();
     }
 
     /** Pure, unit-tested: settings pages to try, best first. */

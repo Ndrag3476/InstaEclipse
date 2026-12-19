@@ -88,7 +88,9 @@ public final class IeToast {
         if (ctx == null || text == null || text.length() == 0) return;
         Runnable r = () -> {
             try {
-                if (inForeground()) showNow();
+                android.app.Activity screen = screen(ctx);
+                if (screen != null) showOn(screen);
+                else if (inForeground()) showNow();
                 else Toast.makeText(ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx,
                         text, duration).show();
             } catch (Throwable t) {
@@ -119,41 +121,7 @@ public final class IeToast {
         // Our rose: dark enough for the white mark in light and dark.
         int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(0xFFB72A55);
 
-        LinearLayout card = new LinearLayout(app);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding((int) (12 * d), (int) (10 * d), (int) (18 * d), (int) (10 * d));
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(bg);
-        shape.setCornerRadius(22 * d);
-        shape.setStroke(Math.max(1, (int) d), stroke);
-        card.setBackground(shape);
-        card.setElevation(6 * d);
-
-        // Accent badge with the InstaEclipse mark.
-        ImageView mark = new ImageView(app);
-        GradientDrawable badge = new GradientDrawable();
-        badge.setShape(GradientDrawable.OVAL);
-        badge.setColor(accent);
-        mark.setBackground(badge);
-        Drawable logo = moduleDrawable(app, R.drawable.ic_logo);
-        if (logo != null) mark.setImageDrawable(logo);
-        int pad = (int) (5 * d);
-        mark.setPadding(pad, pad, pad, pad);
-        int size = (int) (28 * d);
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(size, size);
-        mlp.setMarginEnd((int) (10 * d));
-        card.addView(mark, mlp);
-
-        TextView tv = new TextView(app);
-        tv.setText(text);
-        tv.setTextColor(fg);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        tv.setMaxLines(4);
-        tv.setEllipsize(TextUtils.TruncateAt.END);
-        tv.setMaxWidth((int) (app.getResources().getDisplayMetrics().widthPixels * 0.78f));
-        card.addView(tv);
+        LinearLayout card = card(app, d, bg, fg, stroke, accent);
 
         // A little room so the elevation shadow isn't clipped by the toast window.
         LinearLayout root = new LinearLayout(app);
@@ -199,5 +167,153 @@ public final class IeToast {
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /** The rounded card with the InstaEclipse mark, in the given colours. */
+    private LinearLayout card(Context app, float d, int bg, int fg, int stroke, int accent) {
+        LinearLayout card = new LinearLayout(app);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding((int) (12 * d), (int) (10 * d), (int) (18 * d), (int) (10 * d));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(bg);
+        shape.setCornerRadius(22 * d);
+        shape.setStroke(Math.max(1, (int) d), stroke);
+        card.setBackground(shape);
+        card.setElevation(6 * d);
+
+        // Accent badge with the InstaEclipse mark.
+        ImageView mark = new ImageView(app);
+        GradientDrawable badge = new GradientDrawable();
+        badge.setShape(GradientDrawable.OVAL);
+        badge.setColor(accent);
+        mark.setBackground(badge);
+        Drawable logo = moduleDrawable(app, R.drawable.ic_logo);
+        if (logo != null) mark.setImageDrawable(logo);
+        int pad = (int) (5 * d);
+        mark.setPadding(pad, pad, pad, pad);
+        int size = (int) (28 * d);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(size, size);
+        mlp.setMarginEnd((int) (10 * d));
+        card.addView(mark, mlp);
+
+        TextView tv = new TextView(app);
+        tv.setText(text);
+        tv.setTextColor(fg);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tv.setMaxLines(4);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        tv.setMaxWidth((int) (app.getResources().getDisplayMetrics().widthPixels * 0.78f));
+        card.addView(tv);
+        tv.setMaxLines(2);
+        return card;
+    }
+
+    private static final String TAG = "ps.reso.instaeclipse.toast";
+
+    /**
+     * Shows the card inside the current screen's window: no toast window, so Android never drops
+     * or greys it, and it sits above the navigation bar and keyboard. Tap to dismiss; it reads out
+     * with TalkBack, and only fades when animations are on.
+     */
+    private void showOn(android.app.Activity screen) {
+        Context app = screen;
+        float d = app.getResources().getDisplayMetrics().density;
+        boolean dark = (app.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        if ("ps.reso.instaeclipse".equals(app.getPackageName())) {
+            // The companion lets the user override System/Light/Dark; follow that theme.
+            dark = ps.reso.instaeclipse.ui.glass.Appearance.isNight(app);
+        }
+        if ("ps.reso.instaeclipse".equals(app.getPackageName())) {
+            // The companion can be Light/Dark independently of the system.
+            dark = ps.reso.instaeclipse.ui.glass.Appearance.isNight(app);
+        }
+        int bg = dark ? 0xF21C1C1E : 0xF7FFFFFF;
+        int fg = dark ? 0xFFF5F5F5 : 0xFF111111;
+        int stroke = dark ? 0x1FFFFFFF : 0x1A000000;
+        // Our rose: dark enough for the white mark in light and dark.
+        int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(0xFFB72A55);
+
+        android.view.ViewGroup decor = (android.view.ViewGroup) screen.getWindow().getDecorView();
+        android.view.View old = decor.findViewWithTag(TAG);
+        if (old != null) decor.removeView(old);
+        LinearLayout card = card(app, d, bg, fg, stroke, accent);
+        card.setTag(TAG);
+        card.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        lp.bottomMargin = bottomInset(decor) + (int) (88 * d);
+        lp.leftMargin = lp.rightMargin = (int) (16 * d);
+        decor.addView(card, lp);
+        boolean motion = android.animation.ValueAnimator.areAnimatorsEnabled();
+        if (motion) {
+            card.setAlpha(0f);
+            card.setTranslationY(14 * d);
+            card.animate().alpha(1f).translationY(0f).setDuration(220).start();
+        }
+        card.announceForAccessibility(text);
+        Runnable gone = () -> {
+            if (card.getParent() == null) return;
+            if (motion) card.animate().alpha(0f).translationY(14 * d).setDuration(180)
+                    .withEndAction(() -> decor.removeView(card)).start();
+            else decor.removeView(card);
+        };
+        card.setOnClickListener(v -> gone.run());
+        card.postDelayed(gone, duration == Toast.LENGTH_LONG ? 4000 : 2500);
+    }
+
+    /** Navigation bar or keyboard, whichever is taller. */
+    private static int bottomInset(android.view.View decor) {
+        try {
+            android.view.WindowInsets insets = decor.getRootWindowInsets();
+            if (insets == null) return 0;
+            if (Build.VERSION.SDK_INT >= 30) {
+                return insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.ime()).bottom;
+            }
+            return insets.getSystemWindowInsetBottom();
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    /** The screen to draw on: the given activity, else the resumed one of this process. */
+    private static android.app.Activity screen(Context ctx) {
+        Context c = ctx;
+        while (c instanceof android.content.ContextWrapper) {
+            if (c instanceof android.app.Activity) {
+                android.app.Activity a = (android.app.Activity) c;
+                if (usable(a)) return a;
+                break;
+            }
+            c = ((android.content.ContextWrapper) c).getBaseContext();
+        }
+        try {
+            Class<?> thread = Class.forName("android.app.ActivityThread");
+            Object current = thread.getMethod("currentActivityThread").invoke(null);
+            java.lang.reflect.Field field = thread.getDeclaredField("mActivities");
+            field.setAccessible(true);
+            Object map = field.get(current);
+            if (!(map instanceof java.util.Map)) return null;
+            for (Object record : ((java.util.Map<?, ?>) map).values()) {
+                java.lang.reflect.Field paused = record.getClass().getDeclaredField("paused");
+                paused.setAccessible(true);
+                if (paused.getBoolean(record)) continue;
+                java.lang.reflect.Field field2 = record.getClass().getDeclaredField("activity");
+                field2.setAccessible(true);
+                android.app.Activity a = (android.app.Activity) field2.get(record);
+                if (a != null && usable(a)) return a;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static boolean usable(android.app.Activity a) {
+        return !a.isFinishing() && !a.isDestroyed() && a.getWindow() != null
+                && a.getWindow().getDecorView().getWindowToken() != null;
     }
 }

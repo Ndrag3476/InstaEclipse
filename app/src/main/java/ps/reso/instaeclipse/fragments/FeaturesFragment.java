@@ -1,5 +1,7 @@
 package ps.reso.instaeclipse.fragments;
 
+import ps.reso.instaeclipse.utils.toast.IeToast;
+
 import ps.reso.instaeclipse.utils.dialog.LimitDialogs;
 import ps.reso.instaeclipse.ui.glass.GlassDialogs;
 
@@ -928,7 +930,7 @@ public class FeaturesFragment extends Fragment {
     private void runPatchDiagnostics() {
         if (!isAdded()) return;
         if (diagnosticReply != null) {
-            Toast.makeText(requireContext(), R.string.patch_diagnostics_running, Toast.LENGTH_SHORT).show();
+            IeToast.makeText(requireContext(), R.string.patch_diagnostics_running, Toast.LENGTH_SHORT).show();
             return;
         }
         String target = HomeFragment.chosenInstagram(requireContext());
@@ -943,7 +945,7 @@ public class FeaturesFragment extends Fragment {
         Intent request = new Intent(ps.reso.instaeclipse.utils.core.CommonUtils.ACTION_REQUEST_DIAGNOSTICS)
                 .setPackage(target)
                 .putExtra(ps.reso.instaeclipse.utils.core.IpcSecurity.EXTRA_NONCE, diagnosticNonce);
-        Toast.makeText(requireContext(), R.string.patch_diagnostics_running, Toast.LENGTH_SHORT).show();
+        IeToast.makeText(requireContext(), R.string.patch_diagnostics_running, Toast.LENGTH_SHORT).show();
         final ps.reso.instaeclipse.utils.ipc.ModuleReplies.Pending[] pendingHolder =
                 new ps.reso.instaeclipse.utils.ipc.ModuleReplies.Pending[1];
         BroadcastReceiver diagnosticReceiver = new BroadcastReceiver() {
@@ -993,7 +995,7 @@ public class FeaturesFragment extends Fragment {
                             requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
                     if (clipboard != null) {
                         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("InstaEclipse diagnostics", finalReport));
-                        Toast.makeText(requireContext(), R.string.patch_diagnostics_copied, Toast.LENGTH_SHORT).show();
+                        IeToast.makeText(requireContext(), R.string.patch_diagnostics_copied, Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNeutralButton(R.string.patch_diagnostics_share, (dialog, which) -> {

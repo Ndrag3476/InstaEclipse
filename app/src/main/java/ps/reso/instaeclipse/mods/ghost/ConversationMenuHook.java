@@ -1,5 +1,7 @@
 package ps.reso.instaeclipse.mods.ghost;
 
+import ps.reso.instaeclipse.utils.toast.IeToast;
+
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.res.Configuration;
@@ -270,7 +272,7 @@ public final class ConversationMenuHook {
     }
 
     private static void message(Activity a, int resource) {
-        if (a != null) Toast.makeText(a, I18n.t(a, resource), Toast.LENGTH_LONG).show();
+        if (a != null) IeToast.makeText(a, I18n.t(a, resource), Toast.LENGTH_LONG).show();
     }
 
     /** The open chat's name from its header, so lists are titled by person, not thread id. */
