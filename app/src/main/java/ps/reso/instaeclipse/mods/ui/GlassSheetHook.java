@@ -373,7 +373,7 @@ public final class GlassSheetHook {
                     if (dx >= bw || dy >= bh || dx + s.getWidth() <= 0 || dy + s.getHeight() <= 0) continue;
                     int save = rc.save();
                     rc.translate(dx - s.getScrollX(), dy - s.getScrollY());
-                    s.draw(rc);
+                    GlassLook.drawSkippingVideo(rc, s);
                     rc.restoreToCount(save);
                 }
             }

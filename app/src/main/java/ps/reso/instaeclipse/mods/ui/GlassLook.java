@@ -6,7 +6,10 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.view.View;
+import android.view.ViewGroup;
 
 /**
  * How the glass is drawn, shared by the tab bar in Instagram and the preview in the settings.
@@ -325,4 +328,49 @@ public final class GlassLook {
         float rr = Math.max(0f, Math.min(radius, Math.min(tmp.width(), tmp.height()) / 2f));
         c.drawRoundRect(tmp, rr, rr, edgePaint);
     }
+
+    /**
+     * Draws a view behind a glass into the blur, like {@link View#draw}, but leaves out video
+     * surfaces (a reel playing under the comments sheet). Drawing a SurfaceView's node a second
+     * time, inside the blur, moves its hole to the blur's place: the video stops showing and only
+     * the reel's cover is left. The canvas is already at the view's position with its scroll applied.
+     */
+    static void drawSkippingVideo(Canvas rc, View v) {
+        drawSkippingVideo(rc, v, 0);
+    }
+
+    private static void drawSkippingVideo(Canvas rc, View v, int depth) {
+        if (v instanceof android.view.SurfaceView) return;
+        if (!(v instanceof ViewGroup g) || depth > 24 || !hasSurface(g, 0)) {
+            v.draw(rc);
+            return;
+        }
+        Drawable bg = g.getBackground();
+        if (bg != null) {
+            int save = rc.save();
+            rc.translate(g.getScrollX(), g.getScrollY());
+            bg.draw(rc);
+            rc.restoreToCount(save);
+        }
+        // Views lifted below the others (negative Z, like the blurred reel backdrop) go first.
+        for (int pass = 0; pass < 2; pass++) for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if ((c.getZ() < 0f) != (pass == 0)) continue;
+            if (c.getVisibility() != View.VISIBLE || c.getAlpha() <= 0f || c.getWidth() == 0) continue;
+            int save = rc.save();
+            rc.translate(c.getLeft(), c.getTop());
+            if (!c.getMatrix().isIdentity()) rc.concat(c.getMatrix());
+            rc.translate(-c.getScrollX(), -c.getScrollY());
+            drawSkippingVideo(rc, c, depth + 1);
+            rc.restoreToCount(save);
+        }
+    }
+
+    private static boolean hasSurface(View v, int depth) {
+        if (v instanceof android.view.SurfaceView) return v.getVisibility() == View.VISIBLE;
+        if (!(v instanceof ViewGroup g) || depth > 24 || v.getVisibility() != View.VISIBLE) return false;
+        for (int i = 0; i < g.getChildCount(); i++) if (hasSurface(g.getChildAt(i), depth + 1)) return true;
+        return false;
+    }
+
 }

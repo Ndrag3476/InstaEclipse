@@ -995,7 +995,7 @@ public final class GlassTabBarHook {
                     if (dx >= bw || dy >= bh || dx + v.getWidth() <= 0 || dy + v.getHeight() <= 0) continue;
                     int save = rc.save();
                     rc.translate(dx - v.getScrollX(), dy - v.getScrollY());
-                    v.draw(rc);
+                    GlassLook.drawSkippingVideo(rc, v);
                     rc.restoreToCount(save);
                 }
             } finally {
