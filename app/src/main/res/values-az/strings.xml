@@ -589,4 +589,6 @@
     <string name="an_set_rerun_warning">Tam yeniləmə o zaman eyni gün yenidən işləyə bilər: ən azı bir saat ara ilə, gündə %d dəfəyə qədər.\n\nHər dəfə izləyici və izlənilən siyahılarınızı yenidən axıra qədər oxuyur. Onları tez-tez oxumaq Instagram-ın hesabları məhdudlaşdırmasına səbəb olur, xüsusən böyük hesabları. Təhlükəsizlik dayanacaqları qalır.\n\nRisk sizin üzərinizdədir.</string>
     <string name="an_up_rerun_wait">Son tam yeniləmədən sonra bir saat gözləyin.</string>
     <string name="an_up_rerun_cap">Gündə %d tam yeniləməyə qədər. Sabah yenidən cəhd edin.</string>
+    <string name="theme_restart_prompt">Yeni temanı tətbiq etmək üçün Instagram-ı yenidən başladın</string>
+    <string name="theme_restart_button">Yenidən başlat</string>
 </resources>

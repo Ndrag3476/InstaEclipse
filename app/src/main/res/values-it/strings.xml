@@ -522,4 +522,6 @@ Resta su questa schermata fino al termine.</string>
     <string name="an_set_rerun_warning">Un aggiornamento completo può allora ripartire lo stesso giorno: almeno un\'ora di distanza, fino a %d al giorno.\n\nOgni volta rilegge fino in fondo le liste di follower e seguiti. Leggerle spesso è ciò che porta Instagram a limitare gli account, soprattutto quelli grandi. I blocchi di sicurezza restano attivi.\n\nUsalo a tuo rischio.</string>
     <string name="an_up_rerun_wait">Aspetta un\'ora dopo l\'ultimo aggiornamento completo.</string>
     <string name="an_up_rerun_cap">Fino a %d aggiornamenti completi al giorno. Riprova domani.</string>
+    <string name="theme_restart_prompt">Riavvia Instagram per applicare il nuovo tema</string>
+    <string name="theme_restart_button">Riavvia</string>
 </resources>

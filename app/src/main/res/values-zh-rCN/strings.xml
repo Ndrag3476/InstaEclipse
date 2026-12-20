@@ -611,4 +611,6 @@
     <string name="an_set_rerun_warning">开启后完整更新可在同一天再次运行：至少间隔一小时，每天最多 %d 次。\n\n每次都会把你的粉丝和关注列表重新滚动到底。频繁读取列表正是 Instagram 限制账号的原因，尤其是大账号。安全停止仍然有效。\n\n风险自负。</string>
     <string name="an_up_rerun_wait">请在上一次完整更新一小时后再试。</string>
     <string name="an_up_rerun_cap">每天最多 %d 次完整更新。请明天再试。</string>
+    <string name="theme_restart_prompt">重启 Instagram 以应用新主题</string>
+    <string name="theme_restart_button">重启</string>
 </resources>

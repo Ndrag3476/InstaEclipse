@@ -887,4 +887,6 @@ Stay on this screen until it finishes.</string>
     <string name="ie_info_sticker_download">Adds a download option for stickers and GIFs received in DMs.</string>
     <string name="ie_info_profile_menu_tools">Adds copy-username, copy-bio and download-all-posts actions to profile menus.</string>
     <string name="ie_info_profile_analyzer">Watch other profiles and compare their followers and following between analyses to see who followed or unfollowed.</string>
+    <string name="theme_restart_prompt">Restart Instagram to apply the new theme</string>
+    <string name="theme_restart_button">Restart</string>
 </resources>

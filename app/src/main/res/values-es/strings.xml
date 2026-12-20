@@ -591,4 +591,6 @@
     <string name="an_set_rerun_warning">Así una actualización completa puede volver a ejecutarse el mismo día: con al menos una hora entre ellas, hasta %d al día.\n\nCada una vuelve a recorrer tus listas de seguidores y seguidos hasta el final. Leerlas a menudo es lo que hace que Instagram limite cuentas, sobre todo las grandes. Los frenos de seguridad siguen activos.\n\nÚsalo bajo tu propio riesgo.</string>
     <string name="an_up_rerun_wait">Espera una hora tras la última actualización completa.</string>
     <string name="an_up_rerun_cap">Hasta %d actualizaciones completas al día. Vuelve a intentarlo mañana.</string>
+    <string name="theme_restart_prompt">Reinicia Instagram para aplicar el nuevo tema</string>
+    <string name="theme_restart_button">Reiniciar</string>
 </resources>

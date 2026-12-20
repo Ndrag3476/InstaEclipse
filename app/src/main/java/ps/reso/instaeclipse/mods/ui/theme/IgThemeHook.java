@@ -311,12 +311,16 @@ public class IgThemeHook {
                 + FeatureFlags.themeAccentOnly + "|" + FeatureFlags.themeAccentColor;
     }
 
+    /** Theme settings whose restart prompt the user dismissed: not asked again for them. */
+    private static volatile String dismissedTheme;
+
     /** Called on every resume of Instagram's main screen (UIHookManager). */
     public static void onResume(Activity activity) {
         if (appliedTheme == null) appliedTheme = themeSettings();
-        if (restartPending) {
+        if (restartPending || !themeSettings().equals(appliedTheme)) {
             restartPending = false;
-            restartFor(activity);
+            // After the window is attached, or the card has no screen to sit on.
+            activity.getWindow().getDecorView().postDelayed(() -> restartFor(activity), 400);
         }
     }
 
@@ -324,14 +328,19 @@ public class IgThemeHook {
      * Called after a theme change (from the menu, or synced from the app) so it shows right away.
      * Screens that are already built keep their colors, so Instagram has to build them again.
      * Recreating the screen is not enough: Instagram 459 brings Home and Search back empty after
-     * an Activity.recreate(). It is restarted instead, once, and only when a theme setting really
-     * changed (every synced setting lands here). With the InstaEclipse menu open, that waits for
-     * the menu to close; with Instagram in the background, for it to come back.
+     * an Activity.recreate(). So a card asks to restart it (see {@link #restartFor}), only when a theme
+     * setting really changed (every synced setting lands here). With the InstaEclipse menu open,
+     * that waits for the menu to close; with Instagram in the background, for it to come back.
      */
     public static void refreshCurrentActivity() {
         String now = themeSettings();
-        if (appliedTheme == null || now.equals(appliedTheme)) return;
+        if (appliedTheme == null) return;
         Activity activity = UIHookManager.getCurrentActivity();
+        if (now.equals(appliedTheme)) {
+            // Changed back to the theme on screen: no restart needed any more.
+            if (activity != null) ps.reso.instaeclipse.utils.toast.IeToast.hideAction(activity);
+            return;
+        }
         // Without the hooks (theme was off at startup) the restart installs them.
         if (activity == null || activity.isFinishing() || !inFront()) {
             restartPending = true;
@@ -355,14 +364,29 @@ public class IgThemeHook {
         }
     }
 
+    /**
+     * Asks to restart Instagram with a card at the bottom of the screen (text + Restart button),
+     * rather than restarting on its own. Tapping the card dismisses it for this theme; changing the
+     * theme back to the one on screen removes it.
+     */
     private static void restartFor(Activity activity) {
         if (activity == null || activity.isFinishing()) return;
         String now = themeSettings();
-        if (now.equals(appliedTheme)) return;
-        appliedTheme = now;
-        ModuleLog.line("(InstaEclipse | Theme): theme changed, restarting Instagram to apply it");
-        activity.getWindow().getDecorView().post(() ->
-                ps.reso.instaeclipse.utils.core.RestartActivity.restartHost(activity));
+        if (now.equals(appliedTheme)) {
+            ps.reso.instaeclipse.utils.toast.IeToast.hideAction(activity);
+            return;
+        }
+        if (now.equals(dismissedTheme)) return;
+        ModuleLog.line("(InstaEclipse | Theme): theme changed, asking to restart Instagram to apply it");
+        ps.reso.instaeclipse.utils.toast.IeToast.withAction(activity,
+                ps.reso.instaeclipse.utils.i18n.I18n.t(activity, ps.reso.instaeclipse.R.string.theme_restart_prompt),
+                ps.reso.instaeclipse.utils.i18n.I18n.t(activity, ps.reso.instaeclipse.R.string.theme_restart_button),
+                () -> {
+                    appliedTheme = themeSettings();
+                    ModuleLog.line("(InstaEclipse | Theme): restarting Instagram for the new theme");
+                    ps.reso.instaeclipse.utils.core.RestartActivity.restartHost(activity);
+                },
+                () -> dismissedTheme = now).show();
     }
 
     static void applyWindowColors(Activity activity) {

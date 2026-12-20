@@ -628,4 +628,6 @@ Pozostań na tym ekranie do zakończenia.</string>
     <string name="an_set_rerun_warning">Pełna aktualizacja może wtedy ruszyć ponownie tego samego dnia: co najmniej godzinę odstępu, maksymalnie %d dziennie.\n\nKażda znowu przewija całe listy obserwujących i obserwowanych. Częste ich czytanie sprawia, że Instagram ogranicza konta, zwłaszcza duże. Zabezpieczenia nadal działają.\n\nNa własne ryzyko.</string>
     <string name="an_up_rerun_wait">Odczekaj godzinę po ostatniej pełnej aktualizacji.</string>
     <string name="an_up_rerun_cap">Maksymalnie %d pełne aktualizacje dziennie. Spróbuj jutro.</string>
+    <string name="theme_restart_prompt">Uruchom ponownie Instagram, aby zastosować nowy motyw</string>
+    <string name="theme_restart_button">Uruchom ponownie</string>
 </resources>

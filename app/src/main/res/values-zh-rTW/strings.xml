@@ -587,4 +587,6 @@
     <string name="an_set_rerun_warning">開啟後完整更新可在同一天再次執行：至少間隔一小時，每天最多 %d 次。\n\n每次都會把你的粉絲和追蹤名單重新捲動到底。頻繁讀取名單正是 Instagram 限制帳號的原因，尤其是大帳號。安全停止仍然有效。\n\n風險自負。</string>
     <string name="an_up_rerun_wait">請在上一次完整更新一小時後再試。</string>
     <string name="an_up_rerun_cap">每天最多 %d 次完整更新。請明天再試。</string>
+    <string name="theme_restart_prompt">重新啟動 Instagram 以套用新主題</string>
+    <string name="theme_restart_button">重新啟動</string>
 </resources>

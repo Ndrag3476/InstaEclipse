@@ -588,4 +588,6 @@ Stanna på den här skärmen tills det är klart.</string>
     <string name="an_set_rerun_warning">En fullständig uppdatering kan då köras igen samma dag: minst en timme emellan, upp till %d per dag.\n\nVarje gång läses dina följar- och följer-listor igen till slutet. Att läsa dem ofta är det som får Instagram att begränsa konton, mest stora. Säkerhetsstoppen gäller fortfarande.\n\nPå egen risk.</string>
     <string name="an_up_rerun_wait">Vänta en timme efter den senaste fullständiga uppdateringen.</string>
     <string name="an_up_rerun_cap">Upp till %d fullständiga uppdateringar per dag. Försök igen i morgon.</string>
+    <string name="theme_restart_prompt">Starta om Instagram för att använda det nya temat</string>
+    <string name="theme_restart_button">Starta om</string>
 </resources>

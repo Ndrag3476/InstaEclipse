@@ -42,6 +42,32 @@ public final class IeToast {
         return new IeToast(ctx, text, duration);
     }
 
+    private CharSequence actionText;
+    private Runnable action;
+    private Runnable onDismiss;
+
+    /**
+     * A card with a button (e.g. "Restart") that stays on the current screen until the button or
+     * the card is tapped. Needs a screen of this process; without one nothing is shown.
+     */
+    public static IeToast withAction(Context ctx, CharSequence text, CharSequence actionText,
+                                     Runnable action, Runnable onDismiss) {
+        IeToast t = new IeToast(ctx, text, Toast.LENGTH_LONG);
+        t.actionText = actionText;
+        t.action = action;
+        t.onDismiss = onDismiss;
+        return t;
+    }
+
+    /** Removes a card with a button shown by {@link #withAction} from the screen, if it is there. */
+    public static void hideAction(android.app.Activity screen) {
+        try {
+            android.view.ViewGroup decor = (android.view.ViewGroup) screen.getWindow().getDecorView();
+            android.view.View old = decor.findViewWithTag(ACTION_TAG);
+            if (old != null) decor.removeView(old);
+        } catch (Throwable ignored) {}
+    }
+
     public static IeToast makeText(Context ctx, int resId, int duration) {
         CharSequence t;
         try { t = ctx.getText(resId); } catch (Throwable e) { t = ""; }
@@ -89,6 +115,7 @@ public final class IeToast {
         Runnable r = () -> {
             try {
                 android.app.Activity screen = screen(ctx);
+                if (action != null) { if (screen != null) showOn(screen); return; }
                 if (screen != null) showOn(screen);
                 else if (inForeground()) showNow();
                 else Toast.makeText(ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx,
@@ -207,10 +234,32 @@ public final class IeToast {
         tv.setMaxWidth((int) (app.getResources().getDisplayMetrics().widthPixels * 0.78f));
         card.addView(tv);
         tv.setMaxLines(2);
+        if (action != null) {
+            tv.setMaxWidth((int) (app.getResources().getDisplayMetrics().widthPixels * 0.55f));
+            TextView button = new TextView(app);
+            button.setText(actionText);
+            button.setTextColor(0xFFFFFFFF);
+            button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            button.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            button.setSingleLine(true);
+            int bh = (int) (14 * d), bv = (int) (7 * d);
+            button.setPadding(bh, bv, bh, bv);
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(accent);
+            pill.setCornerRadius(16 * d);
+            button.setBackground(pill);
+            button.setContentDescription(actionText);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            blp.setMarginStart((int) (12 * d));
+            card.addView(button, blp);
+            card.setPadding((int) (12 * d), (int) (8 * d), (int) (8 * d), (int) (8 * d));
+        }
         return card;
     }
 
     private static final String TAG = "ps.reso.instaeclipse.toast";
+    private static final String ACTION_TAG = "ps.reso.instaeclipse.toast.action";
 
     /**
      * Shows the card inside the current screen's window: no toast window, so Android never drops
@@ -237,10 +286,11 @@ public final class IeToast {
         int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(0xFFB72A55);
 
         android.view.ViewGroup decor = (android.view.ViewGroup) screen.getWindow().getDecorView();
-        android.view.View old = decor.findViewWithTag(TAG);
+        String tag = action != null ? ACTION_TAG : TAG;
+        android.view.View old = decor.findViewWithTag(tag);
         if (old != null) decor.removeView(old);
         LinearLayout card = card(app, d, bg, fg, stroke, accent);
-        card.setTag(TAG);
+        card.setTag(tag);
         card.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -261,6 +311,14 @@ public final class IeToast {
                     .withEndAction(() -> decor.removeView(card)).start();
             else decor.removeView(card);
         };
+        if (action != null) {
+            // Stays until the user answers: the button runs the action, a tap on the card dismisses.
+            android.view.View button = card.getChildAt(card.getChildCount() - 1);
+            Runnable act = action, dismissed = onDismiss;
+            button.setOnClickListener(v -> { decor.removeView(card); act.run(); });
+            card.setOnClickListener(v -> { gone.run(); if (dismissed != null) dismissed.run(); });
+            return;
+        }
         card.setOnClickListener(v -> gone.run());
         card.postDelayed(gone, duration == Toast.LENGTH_LONG ? 4000 : 2500);
     }
