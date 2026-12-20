@@ -325,6 +325,11 @@ public final class GlassTopBarHook {
             }
             int more = Math.round((b.height() - strip) * Math.max(0f, 1f - solid));
             stripRect.set(b.left, b.top, b.right, b.top + strip + more);
+            // Alone (the bar slid away), the strip is a calm band like iOS: a stronger blur and a
+            // thicker veil, so a video or a bright post under the clock doesn't read as a smudge.
+            float alone = Math.max(0f, 1f - solid);
+            stripGlass.heavy = alone > 0.5f;
+            stripGlass.veil = alone;
             return stripGlass.paint(c, page, stripRect, more > 0 ? b.top + strip : stripRect.bottom, 1f);
         }
 
@@ -431,6 +436,9 @@ public final class GlassTopBarHook {
         private Object clipNode, blurNode;
         private int effectKey = -1, fadeFrom = -1, fadeTo = -1;
         private boolean drawing, failedLogged;
+        /** The strip on its own: blur harder ({@code heavy}) and add {@code veil} (0..1) of extra veil. */
+        boolean heavy;
+        float veil;
 
         TopGlass(View host, View branch, View row, int color, Drawable original, float density) {
             this.host = new WeakReference<>(host);
@@ -496,6 +504,7 @@ public final class GlassTopBarHook {
                 if (blurred) {
                     // Icons and the logo sit on the bar: keep enough veil to read them.
                     float a = liquid ? (dark ? 0.56f : 0.62f) : (dark ? 0.66f : 0.72f);
+                    a += (0.84f - a) * veil;
                     fill.setColor((base & 0x00FFFFFF) | (Math.round(255 * a) << 24));
                     c.drawRect(area, fill);
                     if (from < area.bottom) {
@@ -534,10 +543,10 @@ public final class GlassTopBarHook {
             int w = g.width(), h = g.height();
             // A margin of feed around the area, so the blur doesn't fade at the edges.
             int m = Math.round(24 * density);
-            int key = liquid ? 1 : 0;
+            int key = (liquid ? 1 : 0) | (heavy ? 2 : 0);
             if (key != effectKey) {
                 // Liquid: little blur and vivid colours, like iOS bars; frosted: strong blur.
-                float r = (liquid ? 10f : 26f) * density;
+                float r = (heavy ? 30f : liquid ? 10f : 26f) * density;
                 RenderEffect e = RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP);
                 if (liquid) {
                     android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
