@@ -44,5 +44,7 @@ The check is offline: it shows that hooks find their targets, not that a feature
 
 ## Limits
 - The companion app's own screens only change with a normal app update. New features appear in the in-Instagram menu.
+- What else stays in the installed app (package list, loader, the app's Media Center links, the patcher), feature by feature: docs/OTA-COVERAGE.md.
+- An update loads DexKit's native library from its own APK, so it may move to a newer DexKit. Updates built before this keep using the installed app's library.
 - The first start after an update is slower to switch features on (about 40 s on the test phone), as after any app update.
 - Updates need a modern framework (libxposed API 101 or newer), like the app itself.
