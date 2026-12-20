@@ -282,3 +282,11 @@ These stay in the installed app or in the patched Instagram. Changing them needs
 Every install call in `Xposed/Module.java`, the tables in `utils/feature` and the companion's manifest were read by
 area. The hook-verify gate ran before and after against Instagram 447, 451, 452, 455 and 459. 457 and 458 have no
 baseline because their APKs are gone.
+
+| Gate | 447 | 451 | 452 | 455 | 459 | Result |
+|---|---|---|---|---|---|---|
+| Before (51bf96fc) | 119 | 122 | 121 | 121 | 122 | failed: CaptionCopy, CopyComment, PostDownload lost on every version (status bug, hooks fine) |
+| After (289cb1b2) | 122 | 125 | 124 | 124 | 125 | passed: no baseline feature lost |
+
+Numbers are the features reported HOOKED. The install steps themselves (OK, PARTIAL, FAIL, NO-HOOK, ERROR) are
+identical before and after on every version.
