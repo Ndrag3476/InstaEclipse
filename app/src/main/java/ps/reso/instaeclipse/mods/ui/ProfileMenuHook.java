@@ -345,7 +345,16 @@ public final class ProfileMenuHook {
                 if (u != null && !candidates.contains(u)) candidates.add(u);
             }
         }
-        if (candidates.isEmpty()) return null;
+        if (candidates.isEmpty()) {
+            // 458+: the User sits deeper, inside the model's state flow
+            List<Object> found = new java.util.ArrayList<>();
+            ps.reso.instaeclipse.mods.media.ProfilePicDownloadHook.collectUsers(model, 3,
+                    Collections.newSetFromMap(new IdentityHashMap<>()), found);
+            if (found.size() == 1) return found.get(0);
+            if (preferredUsername == null || preferredUsername.isEmpty()) return null;
+            for (Object cand : found) if (preferredUsername.equals(invokeUsername(cand))) return cand;
+            return null;
+        }
         if (preferredUsername != null && !preferredUsername.isEmpty()) {
             for (Object cand : candidates) {
                 if (preferredUsername.equals(invokeUsername(cand))) return cand;

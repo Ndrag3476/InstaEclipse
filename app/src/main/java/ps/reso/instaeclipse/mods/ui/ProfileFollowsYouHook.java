@@ -392,7 +392,8 @@ public class ProfileFollowsYouHook {
      * 458+ keep it inside a state flow of the view model, so search a few levels deep and, when
      * several users turn up, take the one whose username is in the profile's title bar.
      */
-    private static Object viewedUser(Object frag) throws Exception {
+    /** The User of the profile a UserDetailFragment shows, or null. */
+    public static Object viewedUser(Object frag) throws Exception {
         Object vm = fieldOfType(frag, VIEW_MODEL);
         if (vm == null) return null;
         Object direct = fieldOfType(vm, IgModels.userClassName());

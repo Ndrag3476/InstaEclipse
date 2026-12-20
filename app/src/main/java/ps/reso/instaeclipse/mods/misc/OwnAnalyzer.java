@@ -427,8 +427,13 @@ public final class OwnAnalyzer {
             Object v = frag.getClass().getMethod("getView").invoke(frag);
             if (!(v instanceof View root)) return;
             // the header binds a moment after resume; look twice
-            H.postDelayed(() -> profileButton(root), 700);
-            H.postDelayed(() -> profileButton(root), 2500);
+            // someone else's profile (your own tab is another fragment; yours opened from
+            // elsewhere can be this one too, the click tells them apart)
+            boolean other = USER_DETAIL.equals(frag.getClass().getName());
+            if (other && !FeatureFlags.profileAnalyzer) return;
+            Object shown = other ? frag : null;
+            H.postDelayed(() -> profileButton(root, shown), 700);
+            H.postDelayed(() -> profileButton(root, shown), 2500);
         } catch (Throwable t) {
             if (!loggedButton) { loggedButton = true; ModuleLog.line(TAG + "profile button: " + t.getClass().getSimpleName()); }
         }
@@ -437,16 +442,20 @@ public final class OwnAnalyzer {
     private static volatile boolean loggedButton;
     private static int metricsId;
 
+    private static final String USER_DETAIL = "com.instagram.profile.fragment.UserDetailFragment";
+
     @android.annotation.SuppressLint("DiscouragedApi")
-    static void profileButton(View root) {
+    static void profileButton(View root, Object otherFrag) {
+        boolean other = otherFrag != null;
         if (!root.isAttachedToWindow()) return;
         // the top bar of your own profile (next to Threads and the menu): a row of icons, so
         // nothing of Instagram's gets squeezed (the counts row loses its labels)
         if (metricsId == 0) metricsId = root.getResources().getIdentifier("right_action_bar_buttons", "id", root.getContext().getPackageName());
-        View bar = metricsId != 0 ? root.getRootView().findViewById(metricsId) : null;
+        // someone else's profile: its own top bar (yours stays loaded behind it)
+        View bar = metricsId == 0 ? null : other ? root.findViewById(metricsId) : root.getRootView().findViewById(metricsId);
         if (!(bar instanceof android.widget.LinearLayout row)) return;
-        if (!row.isShown() || !ProfileSpoofHook.ownProfileOnScreen(row)) return;
-        if (ownPic == null) headerPicture(root);
+        if (!row.isShown() || (!other && !ProfileSpoofHook.ownProfileOnScreen(row))) return;
+        if (!other && ownPic == null) headerPicture(root);
         if (row.findViewWithTag(PROFILE_TAG) != null) return;
         Context ctx = row.getContext();
         float d = ctx.getResources().getDisplayMetrics().density;
@@ -468,8 +477,10 @@ public final class OwnAnalyzer {
         bg.setShape(GradientDrawable.OVAL);
         bg.setColor(dark ? 0x33FFFFFF : 0x14000000);
         b.setBackground(bg);
-        b.setContentDescription(I18n.t(ctx, R.string.an_profile_button));
+        b.setContentDescription(I18n.t(ctx, other ? R.string.ig_pa_analyze : R.string.an_profile_button));
+        java.lang.ref.WeakReference<Object> fragRef = new java.lang.ref.WeakReference<>(otherFrag);
         b.setOnClickListener(v -> {
+            if (other && analyzeShownProfile(v, fragRef.get())) return;
             Bundle extras = new Bundle();
             String self = ProfileSpoofHook.selfId();
             if (self != null && self.matches("\\d{1,32}")) extras.putString("account", self);
@@ -483,6 +494,33 @@ public final class OwnAnalyzer {
         lp.setMarginEnd(Math.round(8 * d));
         row.addView(b, 0, lp);
         ModuleLog.line(TAG + "profile button added");
+    }
+
+    /**
+     * The button on someone else's profile analyzes that profile (Profile analyzer). False when
+     * the profile is yours after all, so the button opens your Analyzer instead.
+     */
+    private static boolean analyzeShownProfile(View v, Object frag) {
+        try {
+            Context c = v.getContext();
+            while (!(c instanceof android.app.Activity) && c instanceof android.content.ContextWrapper w) c = w.getBaseContext();
+            android.app.Activity a = c instanceof android.app.Activity act ? act
+                    : ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
+            if (a == null) return false;
+            String name = ps.reso.instaeclipse.mods.ui.ProfileMenuHook.profileUsername(a);
+            Object user = frag != null ? ps.reso.instaeclipse.mods.ui.ProfileFollowsYouHook.viewedUser(frag) : null;
+            if (user == null && name != null) user = ps.reso.instaeclipse.mods.ui.ProfileMenuHook.findUser(a, name);
+            if (name == null && user != null) name = UserUtils.callUsernameGetter(user);
+            String id = user != null ? FollowListExportHook.idOf(user) : null;
+            String self = ProfileSpoofHook.selfId();
+            if (id != null && id.equals(self)) return false;
+            if (!FeatureFlags.profileAnalyzer) return false;
+            ProfileAnalyzer.start(a, user, name);
+            return true;
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "⚠️ analyze profile: " + t);
+            return false;
+        }
     }
 
     private static int avatarFrameId;
