@@ -289,6 +289,20 @@ public final class CustomToast {
             sheet.setTag("ps.reso.instaeclipse.feature_health_sheet");
             sheet.setOrientation(LinearLayout.VERTICAL);
             sheet.setPadding(dp(activity, 20), dp(activity, 10), dp(activity, 20), dp(activity, 18));
+            // Edge-to-edge Instagram (Android 15+) lays the sheet under the navigation bar: keep
+            // the Done button above it (3-button bar or gesture handle).
+            final int baseBottom = dp(activity, 18);
+            sheet.setOnApplyWindowInsetsListener((v, insets) -> {
+                int nav;
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    nav = insets.getInsets(WindowInsets.Type.systemBars()
+                            | WindowInsets.Type.displayCutout()).bottom;
+                } else {
+                    nav = insets.getSystemWindowInsetBottom();
+                }
+                v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), baseBottom + nav);
+                return insets;
+            });
             sheet.setBackground(roundRect(0xFF0E0E10, dp(activity, 26), 0x1F8E8E96, dp(activity, 1)));
 
             View handle = new View(activity);
