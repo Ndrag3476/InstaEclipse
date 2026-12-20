@@ -368,6 +368,7 @@ public class FeatureFlags {
     public static volatile boolean glassSheets = false; // bottom sheets (comments, share, menus) drawn as glass
     public static volatile boolean glassChats = false; // DM chats: glass header with round buttons, glass message bar
     public static volatile boolean glassTopBar = false; // Home: the feed scrolls under a glass top action bar
+    public static volatile String  glassConfigJson = ""; // global Liquid Glass config + per-surface overrides (GlassConfig)
     // Advanced Theme Extras - layer on top of the custom-theme engine; all default off.
     public static volatile boolean themeDynamicAccent = false; // Material You: accent follows the Android system/wallpaper colors (API 31+)
     public static volatile boolean themeOledSurfaces = false;   // force the theme's backgrounds / sheets / menus to true black (OLED)

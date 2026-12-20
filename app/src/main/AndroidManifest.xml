@@ -54,6 +54,12 @@
             android:theme="@style/Theme.InstaEclipse" />
 
         <activity
+            android:name=".ui.glass.LiquidGlassStudioActivity"
+            android:exported="false"
+            android:label="@string/ig_glass_studio_title"
+            android:theme="@style/Theme.InstaEclipse" />
+
+        <activity
             android:name=".ui.glass.AppearanceActivity"
             android:exported="false"
             android:label="@string/appearance_title"

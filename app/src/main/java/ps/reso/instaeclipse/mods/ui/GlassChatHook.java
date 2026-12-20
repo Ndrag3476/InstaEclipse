@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -17,6 +18,7 @@ import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableContainer;
 import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
@@ -35,8 +37,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 
 import ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine;
@@ -45,25 +45,10 @@ import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 /**
- * Glass in DM chats, like Instagram on iOS: the messages scroll under the chat header, which is
- * drawn as glass reaching up under the clock and fading into the chat, with the header's buttons
- * (back, call, video...) each in a uniform round glass drop; the message bar is a glass capsule
- * over the messages.
- *
- * The chat on Instagram 459/460 ({@code thread_fragment_container}): the chat background, then the
- * header {@code direct_thread_header}, optional banners (e.g. business chat CTA buttons), then
- * {@code direct_thread_content_below_action_bar} (the messages and, at its bottom,
- * {@code message_composer_bar}) placed below the header. Here the header is brought to the front,
- * lifted under the status bar in one piece, and the content moved up under it; sibling banners
- * shift down with the status bar inset so they never overlap the header. The header gets a
- * {@link GlassTopBarHook.TopGlass} background (a blurred copy of what is behind it) plus sleek
- * round glass drops behind buttons (and glass pills behind floating title pills). For the message
- * bar, Instagram's {@code blurred_text_area_background} is used on wallpaper themes and hidden on
- * plain themes, where the sibling {@code IgLinearLayout} carries the capsule: the glass binds to
- * whichever view is actually visible so plain-theme chats never lose their capsule.
- *
- * Android 12+ with hardware drawing. Glass style (liquid or frosted) follows the Liquid glass
- * setting. View ids only. Main thread only.
+ * Glass in DM chats: messages scroll under a glass chat header reaching seamlessly under the
+ * status bar, with uniform round glass drops behind buttons, glass capsules behind floating title
+ * pills, and a live glass message composer capsule — all powered by {@link GlassConfig} and
+ * {@link GlassLook} ({@link GlassConfig.Surface#CHATS}).
  */
 public final class GlassChatHook {
     private static final String TAG = "(InstaEclipse | GlassChat) ";
@@ -80,8 +65,8 @@ public final class GlassChatHook {
     private static final int[] avatarIds = new int[AVATAR_NAMES.length];
     private static boolean idsResolved, layoutLogged;
     private static int backgroundAttr = -1;
-    /** The chat header found last; looked for again only once it has left the window. */
     private static WeakReference<View> lastHeader = new WeakReference<>(null);
+    private static final java.util.Set<Integer> loggedHeaderHeights = new java.util.HashSet<>();
 
     private GlassChatHook() {}
 
@@ -98,7 +83,7 @@ public final class GlassChatHook {
         return false;
     }
 
-    /** Called on every activity resume (UIHookManager.setupHooks). */
+    /** Called on every activity resume (UIHookManager.setupHooks) and on live toggle. */
     @SuppressLint("DiscouragedApi")
     public static void watchActivity(Activity a) {
         if (a == null || !on()) return;
@@ -119,8 +104,9 @@ public final class GlassChatHook {
             }
             if (headerId == 0 || contentId == 0) return;
             View root = a.getWindow().getDecorView();
-            if (!watched.add(root)) return;
-            root.getViewTreeObserver().addOnGlobalLayoutListener(() -> find(root));
+            if (watched.add(root)) {
+                root.getViewTreeObserver().addOnGlobalLayoutListener(() -> find(root));
+            }
             find(root);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ watch: " + t);
@@ -159,7 +145,6 @@ public final class GlassChatHook {
         }
     }
 
-    /** Instagram's page colour in the current mode. */
     @SuppressLint("DiscouragedApi")
     static int pageColor(View v) {
         int c = Color.WHITE;
@@ -179,7 +164,7 @@ public final class GlassChatHook {
     }
 
     static boolean dark(int c) {
-        return (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f < 0.5f;
+        return GlassLook.luminance(c) < 0.5f;
     }
 
     private static Activity activityOf(Context ctx) {
@@ -214,8 +199,8 @@ public final class GlassChatHook {
     }
 
     private static boolean hasTextDescendant(View v, int depth) {
-        if (v instanceof TextView) return true;
-        if (!(v instanceof ViewGroup g) || depth > 3) return false;
+        if (v instanceof TextView tv && tv.getText() != null && tv.getText().length() > 0) return true;
+        if (!(v instanceof ViewGroup g) || depth > 4) return false;
         for (int i = 0; i < g.getChildCount(); i++) {
             View ch = g.getChildAt(i);
             if (ch.getVisibility() == View.VISIBLE && hasTextDescendant(ch, depth + 1)) return true;
@@ -225,14 +210,17 @@ public final class GlassChatHook {
 
     private static boolean hasAvatarDescendant(View v, int depth) {
         if (isAvatar(v)) return true;
-        if (!(v instanceof ViewGroup g) || depth > 3) return false;
+        if (!(v instanceof ViewGroup g) || depth > 4) return false;
         for (int i = 0; i < g.getChildCount(); i++) {
             if (hasAvatarDescendant(g.getChildAt(i), depth + 1)) return true;
         }
         return false;
     }
 
-    /** True when {@code d} paints a visible fill (solid, gradient, shape, or a ripple wrapping one). */
+    /**
+     * True when {@code d} paints a visible surface fill (including StateListDrawable /
+     * DrawableContainer, MaterialShapeDrawable, custom rounded pill drawables, ripples, layers).
+     */
     private static boolean hasVisibleFill(Drawable d) {
         if (d == null) return false;
         if (d instanceof HeaderGlass || d instanceof PillGlass) return false;
@@ -242,7 +230,14 @@ public final class GlassChatHook {
             return true;
         }
         if (d instanceof ShapeDrawable) return true;
-        if (Build.VERSION.SDK_INT >= 23 && d instanceof DrawableWrapper dw) return hasVisibleFill(dw.getDrawable());
+        if (d instanceof DrawableContainer dc) {
+            Drawable cur = dc.getCurrent();
+            return cur != null && cur != d && hasVisibleFill(cur);
+        }
+        if (Build.VERSION.SDK_INT >= 23 && d instanceof DrawableWrapper dw) {
+            Drawable inner = dw.getDrawable();
+            return inner != null && inner != d && hasVisibleFill(inner);
+        }
         if (d instanceof RippleDrawable rd) {
             for (int i = 0; i < rd.getNumberOfLayers(); i++) {
                 if (rd.getId(i) != android.R.id.mask && hasVisibleFill(rd.getDrawable(i))) return true;
@@ -255,10 +250,14 @@ public final class GlassChatHook {
             }
             return false;
         }
-        return false;
+        String cn = d.getClass().getName();
+        if (cn.contains("MaterialShape") || cn.contains("Rounded") || cn.contains("Pill") || cn.contains("Circle")) {
+            return true;
+        }
+        // Any custom Instagram opaque/translucent shape drawable (skip empty/zero-alpha ones).
+        return d.getAlpha() > 0 && d.getOpacity() != PixelFormat.TRANSPARENT;
     }
 
-    /** One open chat and what was changed in it. */
     private static final class Chat {
         final WeakReference<View> headerRef, contentRef;
         final Drawable headerOriginal;
@@ -269,25 +268,19 @@ public final class GlassChatHook {
         boolean pillIsImage;
         int areaAlpha = 255;
         PillGlass pill;
-        boolean restored, logged, headerTreeLogged, capsuleLogged, liftLogged;
-        /** The view that keeps the chat below the clock (its top padding or margin), while the header is lifted. */
+        boolean restored, logged, capsuleLogged, liftLogged;
         WeakReference<View> insetRef = new WeakReference<>(null);
         int insetWas, headerInset, headerPadWas, headerHeightWas = Integer.MIN_VALUE;
         boolean lifted, insetMargin;
-        /** The page whose CoordinatorLayout kept it below the clock, and its padding before. */
         WeakReference<View> coordinated;
         int[] padWas;
-        /** Window status bar colour saved while lifted on a modal activity. */
         WeakReference<Window> windowRef = new WeakReference<>(null);
         int statusBarColorWas;
         boolean statusBarChanged;
-        /** Sibling banners in thread_fragment_container shifted down by headerInset so they stay below the header. */
         final Map<View, Integer> shiftedSiblings = new java.util.WeakHashMap<>();
-        /** Opaque fills cleared in the composer capsule (restored when target changes or feature turns off). */
         final Map<View, Drawable> capsuleCleared = new java.util.WeakHashMap<>();
-        /** Opaque fills cleared on header buttons/pills (restored when feature turns off). */
         final Map<View, Drawable> headerCleared = new java.util.WeakHashMap<>();
-        /** Title pill views inside the header that should receive a liquid glass capsule behind them. */
+        final Map<View, ColorStateList> headerTintCleared = new java.util.WeakHashMap<>();
         final java.util.Set<View> headerPills = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
         final ViewTreeObserver.OnPreDrawListener pre;
 
@@ -302,14 +295,27 @@ public final class GlassChatHook {
                 @Override public void onViewAttachedToWindow(View v) { v.getViewTreeObserver().addOnPreDrawListener(pre); }
                 @Override public void onViewDetachedFromWindow(View v) {
                     v.getViewTreeObserver().removeOnPreDrawListener(pre);
-                    // Another page (details, a profile) may use the same container: give its room back.
                     unlift();
                 }
             });
             if (header.isAttachedToWindow()) header.getViewTreeObserver().addOnPreDrawListener(pre);
+            GlassLive.register(header, this::refreshLive);
         }
 
-        /** After a layout: the header on top with its glass, the messages under it, the glass capsule. */
+        void refreshLive() {
+            View header = headerRef.get();
+            if (header == null) return;
+            if (!on()) {
+                restore();
+                return;
+            }
+            glass.invalidateEffect();
+            if (pill != null) pill.invalidateEffect();
+            header.invalidate();
+            View target = pillTargetRef.get();
+            if (target != null && target.isAttachedToWindow()) target.invalidate();
+        }
+
         void keep() {
             if (restored) return;
             View header = headerRef.get(), content = contentRef.get();
@@ -338,14 +344,10 @@ public final class GlassChatHook {
             updateCapsule(content);
         }
 
-        /**
-         * Inspects the header for buttons and floating title pills (Instagram's newer round header).
-         * Clears opaque fills Instagram paints on them so our glass drops/pills show cleanly.
-         */
         private void styleHeader(View header) {
             if (!(header instanceof ViewGroup g) || header.getWidth() == 0) return;
-            if (!headerTreeLogged) {
-                headerTreeLogged = true;
+            int hBucket = header.getHeight() / 20;
+            if (loggedHeaderHeights.size() < 4 && loggedHeaderHeights.add(hBucket)) {
                 StringBuilder sb = new StringBuilder();
                 describeTree(g, 0, sb);
                 ModuleLog.line(TAG + "header tree (" + header.getHeight() + "px):" + sb);
@@ -355,7 +357,7 @@ public final class GlassChatHook {
         }
 
         private void describeTree(View v, int depth, StringBuilder sb) {
-            if (depth > 3 || sb.length() > 600) return;
+            if (depth > 5 || sb.length() > 900) return;
             if (depth > 0) {
                 sb.append(' ');
                 for (int k = 1; k < depth; k++) sb.append('>');
@@ -363,6 +365,7 @@ public final class GlassChatHook {
                         .append(' ').append(v.getWidth()).append('x').append(v.getHeight());
                 Drawable bg = v.getBackground();
                 if (bg != null) sb.append(" bg=").append(bg.getClass().getSimpleName());
+                if (v.getBackgroundTintList() != null) sb.append("+tint");
                 if (v.getVisibility() != View.VISIBLE) sb.append(" vis=").append(v.getVisibility());
                 sb.append(')');
             }
@@ -373,36 +376,39 @@ public final class GlassChatHook {
         }
 
         private void scanHeader(ViewGroup g, View header, float d, int depth) {
-            if (depth > 4) return;
+            if (depth > 7) return;
             for (int i = 0; i < g.getChildCount(); i++) {
                 View ch = g.getChildAt(i);
                 if (ch.getVisibility() != View.VISIBLE || ch.getWidth() == 0 || ch.getHeight() == 0) continue;
                 if (isCompose(ch) || isAvatar(ch)) continue;
 
-                // Right-buttons group: clear solid fills on its child buttons (drops drawn in HeaderGlass).
                 if (rightButtonsId != 0 && ch.getId() == rightButtonsId && ch instanceof ViewGroup r) {
                     for (int j = 0; j < r.getChildCount(); j++) {
                         View b = r.getChildAt(j);
-                        if (b.getVisibility() == View.VISIBLE && b.getWidth() >= 24f * d) clearHeaderBg(b);
+                        if (b.getVisibility() == View.VISIBLE && b.getWidth() >= 24f * d) clearHeaderBgTree(b, 0);
                     }
                     continue;
                 }
 
-                // A floating rounded pill holding text (like Instagram's round header "name >" pill).
+                // Floating rounded title pill (e.g. "test >" in Instagram's newer round chat header).
                 Drawable bg = ch.getBackground();
-                boolean pillBg = hasVisibleFill(bg) || headerPills.contains(ch);
-                if (pillBg && ch.getWidth() > ch.getHeight() * 1.15f
-                        && ch.getHeight() >= 24f * d && ch.getHeight() <= 60f * d
-                        && ch.getWidth() < header.getWidth() * 0.82f
+                boolean pillBg = hasVisibleFill(bg) || ch.getBackgroundTintList() != null || headerPills.contains(ch);
+                if (pillBg && ch.getWidth() > ch.getHeight() * 1.1f
+                        && ch.getHeight() >= 22f * d && ch.getHeight() <= 64f * d
+                        && ch.getWidth() < header.getWidth() * 0.85f
                         && hasTextDescendant(ch, 0) && !hasAvatarDescendant(ch, 0)) {
                     clearHeaderBg(ch);
                     headerPills.add(ch);
+                    // Clear any matching inner fill on immediate text wrapper too.
+                    if (ch instanceof ViewGroup pg) {
+                        for (int k = 0; k < pg.getChildCount(); k++) clearHeaderBg(pg.getChildAt(k));
+                    }
                     continue;
                 }
 
-                // A round button (back, injected menu button, or clickable square icon button).
+                // Round button (back, injected menu button, or clickable square icon button).
                 if (isHeaderButton(ch, d)) {
-                    clearHeaderBg(ch);
+                    clearHeaderBgTree(ch, 0);
                     continue;
                 }
 
@@ -410,19 +416,29 @@ public final class GlassChatHook {
             }
         }
 
-        private void clearHeaderBg(View v) {
-            Drawable bg = v.getBackground();
-            if (!hasVisibleFill(bg)) return;
-            if (!headerCleared.containsKey(v)) headerCleared.put(v, bg);
-            v.setBackground(null);
+        private void clearHeaderBgTree(View v, int depth) {
+            clearHeaderBg(v);
+            if (v instanceof ViewGroup g && depth < 2) {
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View c = g.getChildAt(i);
+                    if (!isAvatar(c)) clearHeaderBgTree(c, depth + 1);
+                }
+            }
         }
 
-        /**
-         * Binds the glass capsule to the composer bar: {@code blurred_text_area_background} when
-         * Instagram shows it (wallpaper themes), or the visible capsule row ({@code IgLinearLayout}
-         * / {@code row_thread_composer_textarea_container}) on plain-theme chats where that image is
-         * hidden. Switches cleanly if the theme changes while the chat is open.
-         */
+        private void clearHeaderBg(View v) {
+            Drawable bg = v.getBackground();
+            if (bg != null && (hasVisibleFill(bg) || v.getBackgroundTintList() != null)) {
+                if (!headerCleared.containsKey(v)) headerCleared.put(v, bg);
+                v.setBackground(null);
+            }
+            ColorStateList tint = v.getBackgroundTintList();
+            if (tint != null) {
+                if (!headerTintCleared.containsKey(v)) headerTintCleared.put(v, tint);
+                v.setBackgroundTintList(null);
+            }
+        }
+
         private void updateCapsule(View content) {
             ImageView area = null;
             if (textAreaId != 0) {
@@ -456,7 +472,6 @@ public final class GlassChatHook {
                 if (iv.getImageAlpha() != 0) iv.setImageAlpha(0);
                 clearComposerFills(iv);
             } else if (target instanceof ViewGroup g) {
-                // Only clear a full-width inner wrapper fill (never narrow camera/send/icon buttons).
                 int minW = Math.round(target.getWidth() * 0.85f);
                 for (int i = 0; i < g.getChildCount(); i++) {
                     View ch = g.getChildAt(i);
@@ -495,11 +510,6 @@ public final class GlassChatHook {
             return fallback;
         }
 
-        /**
-         * The text field's row lies over {@code blurred_text_area_background} with its own fill:
-         * cleared (the full-width row and, one level down, the full-width text area) so the glass
-         * shows through, while narrow icon buttons keep theirs.
-         */
         private void clearComposerFills(View area) {
             if (!(area.getParent() instanceof ViewGroup p)) return;
             int minW = Math.round(area.getWidth() * 0.85f);
@@ -538,13 +548,6 @@ public final class GlassChatHook {
             pill = null;
         }
 
-        /**
-         * The chat starts below the clock: a view above the header keeps that room as top padding
-         * (or its CoordinatorLayout places it there), so the strip behind the clock stays a flat
-         * band over the glass. Here that room goes to the header instead (taller by as much, its
-         * buttons where they were), so the glass reaches the top of the screen like on iOS and the
-         * messages run under the clock too. Put back as soon as the chat leaves.
-         */
         private void lift(View header, ViewGroup frame, View content) {
             if (lifted) return;
             int[] at = new int[2];
@@ -568,11 +571,6 @@ public final class GlassChatHook {
                 if (pv.getId() == android.R.id.content) break;
             }
             if (holder == null && coordinated == null) {
-                // A CoordinatorLayout places the page below the clock by itself (a child that
-                // doesn't fit system windows is moved by the insets). The page is marked as fitting
-                // them so it isn't moved, and keeps the same room at the sides and the bottom as
-                // padding, but none at the top: that goes to the header. The insets still reach
-                // the chat inside unchanged (Instagram lifts the message bar over the keyboard).
                 for (ViewParent p = frame; p instanceof View pv; p = pv.getParent()) {
                     if (pv.getParent() instanceof View parent && parent.getClass().getName().contains("Coordinator")
                             && !pv.getFitsSystemWindows() && pv.getTop() == inset && pv.getPaddingTop() == 0) {
@@ -609,7 +607,6 @@ public final class GlassChatHook {
             ModuleLog.line(TAG + "header lifted under the clock: " + inset + "px from " + holder.getClass().getSimpleName());
         }
 
-        /** The header taller by the room under the clock, its buttons where they were. */
         private void liftHeader(View header, int inset) {
             ViewGroup.LayoutParams lp = header.getLayoutParams();
             headerPadWas = header.getPaddingTop();
@@ -633,12 +630,6 @@ public final class GlassChatHook {
             lifted = true;
         }
 
-        /**
-         * Banners placed below the header inside {@code thread_fragment_container} (such as the
-         * business chat Inquire / View profile bar) keep their own {@code topMargin = headerHeight}.
-         * When the chat moves up under the clock, shift them down by the same inset so they stay
-         * below the header instead of jumping on top of its buttons.
-         */
         private void shiftSiblings(ViewGroup frame, View header, View content) {
             for (int i = 0; i < frame.getChildCount(); i++) {
                 View s = frame.getChildAt(i);
@@ -662,7 +653,6 @@ public final class GlassChatHook {
             }
         }
 
-        /** Whether the page already has its own insets listener (then it is left alone). */
         private boolean hasInsetsListener(View v) {
             try {
                 java.lang.reflect.Field f = View.class.getDeclaredField("mListenerInfo");
@@ -679,7 +669,6 @@ public final class GlassChatHook {
             return true;
         }
 
-        /** The room the holder keeps above the chat: its top padding or its top margin. */
         private int top(View v) {
             if (!insetMargin) return v.getPaddingTop();
             return v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams m ? m.topMargin : -1;
@@ -723,7 +712,6 @@ public final class GlassChatHook {
                     if (w != null && w.getStatusBarColor() == Color.TRANSPARENT) w.setStatusBarColor(statusBarColorWas);
                 }
             }
-            // Last: the page goes back to being placed by its CoordinatorLayout, without padding.
             View page = coordinated != null ? coordinated.get() : null;
             if (page != null) {
                 coordinated = null;
@@ -734,7 +722,6 @@ public final class GlassChatHook {
             }
         }
 
-        /** Before each frame: the glass follows the messages; everything goes back when the flag goes off. */
         private boolean beforeDraw() {
             try {
                 View header = headerRef.get();
@@ -742,8 +729,6 @@ public final class GlassChatHook {
                 if (!on()) { restore(); return true; }
                 if (!header.isShown()) return true;
                 if (lifted) {
-                    // Instagram hands the room under the clock out again when the insets change
-                    // (keyboard, rotation): keep it with the header.
                     View holder = insetRef.get();
                     if (holder != null && top(holder) == insetWas) setTop(holder, 0);
                 }
@@ -773,7 +758,11 @@ public final class GlassChatHook {
                 for (Map.Entry<View, Drawable> e : new java.util.HashMap<>(headerCleared).entrySet()) {
                     if (e.getKey() != null && e.getKey().getBackground() == null) e.getKey().setBackground(e.getValue());
                 }
+                for (Map.Entry<View, ColorStateList> e : new java.util.HashMap<>(headerTintCleared).entrySet()) {
+                    if (e.getKey() != null) e.getKey().setBackgroundTintList(e.getValue());
+                }
                 headerCleared.clear();
+                headerTintCleared.clear();
                 headerPills.clear();
                 restoreCapsule();
                 ModuleLog.line(TAG + "off, chat put back");
@@ -783,7 +772,6 @@ public final class GlassChatHook {
         }
     }
 
-    /** True for a circular icon button inside the chat header (back, menu, action icon), excluding avatars. */
     private static boolean isHeaderButton(View v, float d) {
         if (isAvatar(v) || isCompose(v)) return false;
         int w = v.getWidth(), h = v.getHeight();
@@ -792,7 +780,7 @@ public final class GlassChatHook {
         int id = v.getId();
         if ((leftButtonId != 0 && id == leftButtonId) || (backButtonId != 0 && id == backButtonId)) return true;
         if ("ie_thread_menu".equals(v.getTag())) return true;
-        if (v instanceof ImageView && v.isClickable()) return true;
+        if (v instanceof ImageView && (v.isClickable() || v.getBackground() != null)) return true;
         if (v instanceof ViewGroup && v.isClickable()
                 && Math.max(w, h) <= Math.min(w, h) * 1.4f
                 && !hasTextDescendant(v, 0) && !hasAvatarDescendant(v, 0)) {
@@ -801,10 +789,7 @@ public final class GlassChatHook {
         return false;
     }
 
-    /**
-     * The header's background: a glass copy of the chat behind it fading into the messages, a
-     * uniform round glass drop behind each button, and a glass capsule behind any floating title pill.
-     */
+    /** Chat header background: glass backdrop + uniform round glass drops + floating title pills. */
     private static final class HeaderGlass extends Drawable {
         private final GlassTopBarHook.TopGlass glass;
         private final WeakReference<View> host;
@@ -814,7 +799,6 @@ public final class GlassChatHook {
         private final java.util.Set<View> pills;
         private final RectF drop = new RectF();
         private final int[] loc = new int[2], other = new int[2];
-        /** Centres already drawn this frame, so a button and its wrapper never draw two drops. */
         private final float[] drawnX = new float[16], drawnY = new float[16];
         private int drawnCount;
 
@@ -824,12 +808,14 @@ public final class GlassChatHook {
             this.density = density;
             this.color = color;
             this.pills = pills;
-            glass = new GlassTopBarHook.TopGlass(header, header, null, color, null, density);
+            glass = new GlassTopBarHook.TopGlass(header, header, null, color, null, density, GlassConfig.Surface.CHATS);
             glass.gate = GlassChatHook::on;
-            // Keep the blur full strength behind the clock, buttons and chat name, fading softly
-            // across only the bottom strip so scrolled text behind the header stays blurred.
-            glass.veilAlpha = dark(color) ? 0.28f : 0.36f;
+            glass.veilScale = 0.72f;
             glass.fadeFraction = 0.26f;
+        }
+
+        void invalidateEffect() {
+            glass.invalidateEffect();
         }
 
         @Override
@@ -846,31 +832,31 @@ public final class GlassChatHook {
                 return;
             }
             glass.draw(c);
+            GlassConfig.Params p = GlassConfig.resolve(GlassConfig.Surface.CHATS);
             boolean dark = dark(color);
             v.getLocationInWindow(loc);
             drawnCount = 0;
-            if (v instanceof ViewGroup g) drawDrops(c, g, dark, 0);
-            for (View p : pills) drawPill(c, p, dark);
+            if (v instanceof ViewGroup g) drawDrops(c, g, dark, p, 0);
+            for (View pillView : pills) drawPill(c, pillView, dark, p);
         }
 
-        private void drawDrops(Canvas c, ViewGroup g, boolean dark, int depth) {
-            if (depth > 4) return;
+        private void drawDrops(Canvas c, ViewGroup g, boolean dark, GlassConfig.Params p, int depth) {
+            if (depth > 7) return;
             for (int i = 0; i < g.getChildCount(); i++) {
                 View ch = g.getChildAt(i);
                 if (ch.getVisibility() != View.VISIBLE || ch.getWidth() == 0 || ch.getAlpha() <= 0f) continue;
                 if (isCompose(ch) || isAvatar(ch) || pills.contains(ch)) continue;
                 if (rightButtonsId != 0 && ch.getId() == rightButtonsId && ch instanceof ViewGroup r) {
-                    for (int j = 0; j < r.getChildCount(); j++) drop(c, r.getChildAt(j), dark);
+                    for (int j = 0; j < r.getChildCount(); j++) drop(c, r.getChildAt(j), dark, p);
                 } else if (isHeaderButton(ch, density)) {
-                    drop(c, ch, dark);
+                    drop(c, ch, dark, p);
                 } else if (ch instanceof ViewGroup sub) {
-                    drawDrops(c, sub, dark, depth + 1);
+                    drawDrops(c, sub, dark, p, depth + 1);
                 }
             }
         }
 
-        /** A uniform sleek round glass drop centred on a button. */
-        private void drop(Canvas c, View b, boolean dark) {
+        private void drop(Canvas c, View b, boolean dark, GlassConfig.Params p) {
             if (b.getVisibility() != View.VISIBLE || b.getWidth() == 0 || b.getAlpha() <= 0f) return;
             if (b.getWidth() < 24f * density) return;
             b.getLocationInWindow(other);
@@ -885,20 +871,18 @@ public final class GlassChatHook {
                 drawnY[drawnCount] = cy;
                 drawnCount++;
             }
-            // One sleek size for every button (40dp diameter -> clean 8dp gap on 48dp button spacing).
             float r = 20f * density;
             drop.set(cx - r, cy - r, cx + r, cy + r);
-            GlassLook.chatDrop(c, drop, r, density, dark);
+            GlassLook.chatDrop(c, drop, r, density, dark, color, p);
         }
 
-        /** A liquid glass capsule behind a floating title pill (Instagram's newer round header). */
-        private void drawPill(Canvas c, View p, boolean dark) {
-            if (p == null || !p.isAttachedToWindow() || p.getVisibility() != View.VISIBLE
-                    || p.getWidth() == 0 || p.getHeight() == 0 || p.getAlpha() <= 0f) return;
-            p.getLocationInWindow(other);
+        private void drawPill(Canvas c, View pv, boolean dark, GlassConfig.Params p) {
+            if (pv == null || !pv.isAttachedToWindow() || pv.getVisibility() != View.VISIBLE
+                    || pv.getWidth() == 0 || pv.getHeight() == 0 || pv.getAlpha() <= 0f) return;
+            pv.getLocationInWindow(other);
             float x = other[0] - loc[0], y = other[1] - loc[1];
-            drop.set(x, y, x + p.getWidth(), y + p.getHeight());
-            GlassLook.chatDrop(c, drop, drop.height() / 2f, density, dark);
+            drop.set(x, y, x + pv.getWidth(), y + pv.getHeight());
+            GlassLook.chatDrop(c, drop, drop.height() / 2f, density, dark, color, p);
         }
 
         @Override public void setAlpha(int alpha) {}
@@ -906,7 +890,7 @@ public final class GlassChatHook {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** The message bar's capsule: the messages behind it, blurred (and bent, liquid), under a veil. */
+    /** Message composer capsule: live global/chat-override glass over messages. */
     private static final class PillGlass extends Drawable {
         private final WeakReference<View> host;
         private final int color;
@@ -915,13 +899,17 @@ public final class GlassChatHook {
         private final RectF rect = new RectF();
         private final int[] loc = new int[2], other = new int[2];
         private Object clipNode, blurNode, lensShader;
-        private int effectKey = -1;
+        private int effectKey = Integer.MIN_VALUE;
         private boolean drawing, failedLogged;
 
         PillGlass(View host, int color, float density) {
             this.host = new WeakReference<>(host);
             this.color = color;
             this.density = density;
+        }
+
+        void invalidateEffect() {
+            effectKey = Integer.MIN_VALUE;
         }
 
         @Override
@@ -931,13 +919,18 @@ public final class GlassChatHook {
             if (v == null || !on() || b.isEmpty() || drawing) return;
             rect.set(b);
             float radius = Math.min(rect.height() / 2f, 26f * density);
+            GlassConfig.Params p = GlassConfig.resolve(GlassConfig.Surface.CHATS);
             boolean dark = dark(color);
-            boolean liquid = FeatureFlags.liquidGlass;
+            int tintRgb = GlassLook.resolveTintColor(color, dark, p);
+            boolean solidStyle = p.style == GlassConfig.Style.SOLID;
+
+            if (p.shadow > 0) GlassLook.shadow(c, rect, radius, density, dark, p);
+
             boolean blurred = false;
-            if (c.isHardwareAccelerated()) {
+            if (!solidStyle && GlassLook.needsBackdrop(p) && c.isHardwareAccelerated()) {
                 drawing = true;
                 try {
-                    blurred = blur(c, b, v, radius, liquid);
+                    blurred = blur(c, b, v, radius, p);
                 } catch (Throwable t) {
                     if (!failedLogged) {
                         failedLogged = true;
@@ -947,36 +940,37 @@ public final class GlassChatHook {
                     drawing = false;
                 }
             }
-            float a = GlassLook.tint(liquid, dark, blurred);
-            fill.setColor((color & 0x00FFFFFF) | (Math.round(255 * a) << 24));
+            float a = p.tintAlpha(dark, !solidStyle && blurred);
+            fill.setColor((tintRgb & 0x00FFFFFF) | (Math.round(255 * a) << 24));
             c.drawRoundRect(rect, radius, radius, fill);
-            // Keep the capsule clearly readable as glass over both plain dark and plain white chats.
-            fill.setColor(dark ? 0x1CFFFFFF : 0x0A000000);
-            c.drawRoundRect(rect, radius, radius, fill);
-            if (liquid) GlassLook.rim(c, rect, radius, density, dark);
-            else GlassLook.edge(c, rect, radius, density, dark);
+            if (!solidStyle) {
+                fill.setColor(dark ? 0x18FFFFFF : 0x0A000000);
+                c.drawRoundRect(rect, radius, radius, fill);
+            }
+            if (p.glassGlow > 0 && !solidStyle) GlassLook.glow(c, rect, radius, density, dark, p);
+            if (p.edgeHighlight > 0) GlassLook.rim(c, rect, radius, density, dark, p);
         }
 
         @android.annotation.TargetApi(31)
-        private boolean blur(Canvas c, Rect b, View v, float radius, boolean liquid) {
+        private boolean blur(Canvas c, Rect b, View v, float radius, GlassConfig.Params p) {
             int w = b.width(), h = b.height();
             if (clipNode == null) {
                 clipNode = new RenderNode("ie_chat_clip");
                 blurNode = new RenderNode("ie_chat_blur");
             }
             RenderNode clip = (RenderNode) clipNode, blur = (RenderNode) blurNode;
-            boolean lens = liquid && GlassLook.lensAvailable();
+            boolean lens = GlassLook.usesLens(p);
             int m = Math.round(GlassLook.MARGIN_DP * density);
-            int key = !liquid ? 0 : lens ? 1 : 2;
+            int key = (p.effectFingerprint() * 31) ^ (lens ? 1 : 0);
             boolean moved = false;
             if (lens) {
                 if (lensShader == null) lensShader = GlassLook.newLens();
-                moved = GlassLook.setUniforms(lensShader, m, w, h, radius, density);
+                moved = GlassLook.setUniforms(lensShader, m, w, h, radius, density, p);
             }
             if (key != effectKey || moved) {
                 RenderEffect fx;
                 try {
-                    fx = GlassLook.effect(liquid, density, lensShader);
+                    fx = GlassLook.effect(p, density, lens ? lensShader : null);
                 } catch (Throwable t) {
                     GlassLook.broken = true;
                     ModuleLog.line(TAG + "⚠️ lens: " + t);
@@ -992,7 +986,7 @@ public final class GlassChatHook {
             RecordingCanvas rc = blur.beginRecording(bw, bh);
             try {
                 rc.drawColor(color);
-                drawBehind(rc, v, ox, oy, bw, bh);
+                GlassLook.drawBehindPath(rc, v, ox, oy, bw, bh, other);
             } finally {
                 blur.endRecording();
             }
@@ -1010,33 +1004,6 @@ public final class GlassChatHook {
             }
             c.drawRenderNode(clip);
             return true;
-        }
-
-        /** Everything drawn before {@code target}, level by level up to the content view. */
-        private void drawBehind(Canvas rc, View target, float ox, float oy, int bw, int bh) {
-            List<View> path = new ArrayList<>();
-            View cur = target;
-            while (cur != null) {
-                path.add(0, cur);
-                if (cur.getId() == android.R.id.content) break;
-                ViewParent p = cur.getParent();
-                cur = p instanceof View pv ? pv : null;
-            }
-            for (int level = 0; level + 1 < path.size(); level++) {
-                if (!(path.get(level) instanceof ViewGroup parent)) return;
-                int idx = parent.indexOfChild(path.get(level + 1));
-                for (int i = 0; i < idx; i++) {
-                    View s = parent.getChildAt(i);
-                    if (s.getVisibility() != View.VISIBLE || s.getAlpha() <= 0f || s.getWidth() == 0) continue;
-                    s.getLocationInWindow(other);
-                    float dx = other[0] - ox, dy = other[1] - oy;
-                    if (dx >= bw || dy >= bh || dx + s.getWidth() <= 0 || dy + s.getHeight() <= 0) continue;
-                    int save = rc.save();
-                    rc.translate(dx - s.getScrollX(), dy - s.getScrollY());
-                    GlassLook.drawSkippingVideo(rc, s);
-                    rc.restoreToCount(save);
-                }
-            }
         }
 
         @Override public void setAlpha(int alpha) {}

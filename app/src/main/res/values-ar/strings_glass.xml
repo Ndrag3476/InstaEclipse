@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_glass_customize">تخصيص الزجاج السائل</string>
+    <string name="ig_glass_customize_sub">معاينة مباشرة، البصريات، شريط التنقل وتخصيص كل سطح</string>
+    <string name="ig_glass_studio_title">زجاج سائل</string>
+    <string name="ig_glass_studio_note">إعدادات زجاج شاملة تُطبَّق في جميع أنحاء إنستغرام</string>
+    <string name="ig_glass_reset">إعادة ضبط</string>
+    <string name="ig_glass_reset_done">تمت إعادة ضبط الزجاج السائل إلى الإعدادات الافتراضية</string>
+
+    <string name="ig_glass_style_liquid">سائل</string>
+    <string name="ig_glass_style_frosted">مصنفر</string>
+    <string name="ig_glass_style_clear">شفاف</string>
+    <string name="ig_glass_style_solid">مصمت</string>
+
+    <string name="ig_glass_scope_global">عام</string>
+    <string name="ig_glass_scope_nav">شريط التنقل</string>
+    <string name="ig_glass_scope_top">الشريط العلوي</string>
+    <string name="ig_glass_scope_sheets">الألواح</string>
+    <string name="ig_glass_scope_chats">المحادثات</string>
+
+    <string name="ig_glass_preview_dark">داكن</string>
+    <string name="ig_glass_preview_light">فاتح</string>
+    <string name="ig_glass_preview_hint">اضغط أو اسحب التبويبات في المعاينة</string>
+
+    <string name="ig_glass_section_style">نمط الزجاج</string>
+    <string name="ig_glass_section_nav">شريط التنقل</string>
+    <string name="ig_glass_section_surfaces">أسطح إنستغرام</string>
+    <string name="ig_glass_section_optics">البصريات والمادة</string>
+    <string name="ig_glass_section_lighting">التظليل والإضاءة</string>
+    <string name="ig_glass_section_lens">عدسة التحديد</string>
+
+    <string name="ig_glass_nav_mode">نمط التنقل</string>
+    <string name="ig_glass_nav_adaptive">تكيّفي</string>
+    <string name="ig_glass_nav_expanded">موسّع دائماً</string>
+    <string name="ig_glass_nav_compact">مضغوط دائماً</string>
+    <string name="ig_glass_nav_classic">كلاسيكي</string>
+
+    <string name="ig_glass_nav_pos">موضع التنقل</string>
+    <string name="ig_glass_nav_bottom">الأسفل</string>
+    <string name="ig_glass_nav_top">الأعلى</string>
+
+    <string name="ig_glass_param_blur">التمويه</string>
+    <string name="ig_glass_param_refraction">الانكسار</string>
+    <string name="ig_glass_param_depth">العمق</string>
+    <string name="ig_glass_param_chroma">الزيغ اللوني</string>
+    <string name="ig_glass_param_vibrancy">حيوية الألوان</string>
+    <string name="ig_glass_param_tint">شدة التظليل</string>
+    <string name="ig_glass_param_tint_color">لون التظليل</string>
+    <string name="ig_glass_param_edge">إضاءة الحواف</string>
+    <string name="ig_glass_param_glow">توهج الزجاج</string>
+    <string name="ig_glass_param_shadow">الظل</string>
+    <string name="ig_glass_param_lens_anim">عدسة تحديد متحركة</string>
+    <string name="ig_glass_param_lens_elasticity">مرونة العدسة</string>
+
+    <string name="ig_glass_tint_auto">تلقائي</string>
+    <string name="ig_glass_tint_neutral">محايد</string>
+    <string name="ig_glass_tint_accent">اللون المميّز</string>
+    <string name="ig_glass_tint_custom">مخصّص</string>
+
+    <string name="ig_glass_override_toggle">تجاوز الإعدادات العامة</string>
+    <string name="ig_glass_override_following">يتبع إعدادات الزجاج السائل العامة. فعّل هذا الخيار لتخصيص هذا السطح بشكل مستقل.</string>
+    <string name="ig_glass_override_reset">إعادة السطح إلى العام</string>
+    <string name="ig_glass_lens_api_note">الانكسار البصري والزيغ اللوني يعملان على أندرويد 13 أو أحدث. التمويه والتظليل والتوهج والظلال والحركة تعمل هنا أيضاً.</string>
+    <string name="ig_glass_percent">%1$d%%</string>
+</resources>

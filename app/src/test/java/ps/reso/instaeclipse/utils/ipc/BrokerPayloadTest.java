@@ -95,6 +95,8 @@ public class BrokerPayloadTest {
         rejects(() -> BrokerPayload.activity(BrokerPayload.THEME, entry("target_package", BrokerPayload.HOST)));
         rejects(() -> BrokerPayload.activity(BrokerPayload.EXPORT, entry("unknown", "value")));
         assertTrue(BrokerPayload.activity(BrokerPayload.THEME, Collections.emptyMap()).isEmpty());
+        assertTrue(BrokerPayload.activity(BrokerPayload.GLASS, Collections.emptyMap()).isEmpty());
+        rejects(() -> BrokerPayload.activity(BrokerPayload.GLASS, entry("x", "y")));
         assertTrue(BrokerPayload.activity(BrokerPayload.PATCHER, Collections.emptyMap()).isEmpty());
         rejects(() -> BrokerPayload.activity(BrokerPayload.PATCHER, entry("package", BrokerPayload.HOST)));
     }

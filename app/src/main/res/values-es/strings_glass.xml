@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_glass_customize">Personalizar cristal líquido</string>
+    <string name="ig_glass_customize_sub">Vista previa en vivo, óptica, navegación y ajustes por superficie</string>
+    <string name="ig_glass_studio_title">Cristal líquido</string>
+    <string name="ig_glass_studio_note">Controles globales de cristal aplicados en todo Instagram</string>
+    <string name="ig_glass_reset">Restablecer</string>
+    <string name="ig_glass_reset_done">Cristal líquido restablecido a los valores predeterminados</string>
+
+    <string name="ig_glass_style_liquid">Líquido</string>
+    <string name="ig_glass_style_frosted">Esmerilado</string>
+    <string name="ig_glass_style_clear">Transparente</string>
+    <string name="ig_glass_style_solid">Sólido</string>
+
+    <string name="ig_glass_scope_global">Global</string>
+    <string name="ig_glass_scope_nav">Navegación</string>
+    <string name="ig_glass_scope_top">Barra superior</string>
+    <string name="ig_glass_scope_sheets">Paneles</string>
+    <string name="ig_glass_scope_chats">Chats</string>
+
+    <string name="ig_glass_preview_dark">Oscuro</string>
+    <string name="ig_glass_preview_light">Claro</string>
+    <string name="ig_glass_preview_hint">Toca o arrastra las pestañas en la vista previa</string>
+
+    <string name="ig_glass_section_style">Estilo de cristal</string>
+    <string name="ig_glass_section_nav">Barra de navegación</string>
+    <string name="ig_glass_section_surfaces">Superficies de Instagram</string>
+    <string name="ig_glass_section_optics">Óptica y material</string>
+    <string name="ig_glass_section_lighting">Tinte e iluminación</string>
+    <string name="ig_glass_section_lens">Lente de selección</string>
+
+    <string name="ig_glass_nav_mode">Estilo de navegación</string>
+    <string name="ig_glass_nav_adaptive">Adaptable</string>
+    <string name="ig_glass_nav_expanded">Siempre expandida</string>
+    <string name="ig_glass_nav_compact">Siempre compacta</string>
+    <string name="ig_glass_nav_classic">Clásica</string>
+
+    <string name="ig_glass_nav_pos">Posición de navegación</string>
+    <string name="ig_glass_nav_bottom">Abajo</string>
+    <string name="ig_glass_nav_top">Arriba</string>
+
+    <string name="ig_glass_param_blur">Desenfoque</string>
+    <string name="ig_glass_param_refraction">Refracción</string>
+    <string name="ig_glass_param_depth">Profundidad</string>
+    <string name="ig_glass_param_chroma">Aberración cromática</string>
+    <string name="ig_glass_param_vibrancy">Intensidad de color</string>
+    <string name="ig_glass_param_tint">Intensidad del tinte</string>
+    <string name="ig_glass_param_tint_color">Color del tinte</string>
+    <string name="ig_glass_param_edge">Brillo de bordes</string>
+    <string name="ig_glass_param_glow">Resplandor del cristal</string>
+    <string name="ig_glass_param_shadow">Sombra</string>
+    <string name="ig_glass_param_lens_anim">Lente de selección animada</string>
+    <string name="ig_glass_param_lens_elasticity">Elasticidad de la lente</string>
+
+    <string name="ig_glass_tint_auto">Auto</string>
+    <string name="ig_glass_tint_neutral">Neutro</string>
+    <string name="ig_glass_tint_accent">Acento</string>
+    <string name="ig_glass_tint_custom">Personalizado</string>
+
+    <string name="ig_glass_override_toggle">Anular ajustes globales</string>
+    <string name="ig_glass_override_following">Sigue los ajustes globales de cristal líquido. Actívalo para personalizar esta superficie por separado.</string>
+    <string name="ig_glass_override_reset">Restablecer superficie a global</string>
+    <string name="ig_glass_lens_api_note">La refracción óptica y la aberración cromática requieren Android 13 o superior. El desenfoque, tinte, brillo, sombras y animaciones siguen funcionando aquí.</string>
+    <string name="ig_glass_percent">%1$d%%</string>
+</resources>

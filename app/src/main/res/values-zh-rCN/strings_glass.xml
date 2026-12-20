@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_glass_customize">自定义液态玻璃</string>
+    <string name="ig_glass_customize_sub">实时预览、光学效果、导航栏与各界面独立设置</string>
+    <string name="ig_glass_studio_title">液态玻璃</string>
+    <string name="ig_glass_studio_note">全局玻璃参数，统一应用于整个 Instagram</string>
+    <string name="ig_glass_reset">重置</string>
+    <string name="ig_glass_reset_done">液态玻璃已恢复默认设置</string>
+
+    <string name="ig_glass_style_liquid">液态</string>
+    <string name="ig_glass_style_frosted">磨砂</string>
+    <string name="ig_glass_style_clear">通透</string>
+    <string name="ig_glass_style_solid">纯色</string>
+
+    <string name="ig_glass_scope_global">全局</string>
+    <string name="ig_glass_scope_nav">导航栏</string>
+    <string name="ig_glass_scope_top">顶栏</string>
+    <string name="ig_glass_scope_sheets">弹窗面板</string>
+    <string name="ig_glass_scope_chats">聊天</string>
+
+    <string name="ig_glass_preview_dark">深色</string>
+    <string name="ig_glass_preview_light">浅色</string>
+    <string name="ig_glass_preview_hint">在预览中点击或拖动标签</string>
+
+    <string name="ig_glass_section_style">玻璃风格</string>
+    <string name="ig_glass_section_nav">导航栏</string>
+    <string name="ig_glass_section_surfaces">Instagram 界面</string>
+    <string name="ig_glass_section_optics">光学与材质</string>
+    <string name="ig_glass_section_lighting">着色与光影</string>
+    <string name="ig_glass_section_lens">选中透镜</string>
+
+    <string name="ig_glass_nav_mode">导航样式</string>
+    <string name="ig_glass_nav_adaptive">自适应</string>
+    <string name="ig_glass_nav_expanded">始终展开</string>
+    <string name="ig_glass_nav_compact">始终紧凑</string>
+    <string name="ig_glass_nav_classic">经典</string>
+
+    <string name="ig_glass_nav_pos">导航位置</string>
+    <string name="ig_glass_nav_bottom">底部</string>
+    <string name="ig_glass_nav_top">顶部</string>
+
+    <string name="ig_glass_param_blur">模糊度</string>
+    <string name="ig_glass_param_refraction">折射</string>
+    <string name="ig_glass_param_depth">景深厚度</string>
+    <string name="ig_glass_param_chroma">色散</string>
+    <string name="ig_glass_param_vibrancy">色彩鲜艳度</string>
+    <string name="ig_glass_param_tint">着色强度</string>
+    <string name="ig_glass_param_tint_color">着色颜色</string>
+    <string name="ig_glass_param_edge">边缘高光</string>
+    <string name="ig_glass_param_glow">玻璃辉光</string>
+    <string name="ig_glass_param_shadow">阴影</string>
+    <string name="ig_glass_param_lens_anim">动态选中透镜</string>
+    <string name="ig_glass_param_lens_elasticity">透镜弹性</string>
+
+    <string name="ig_glass_tint_auto">自动</string>
+    <string name="ig_glass_tint_neutral">中性</string>
+    <string name="ig_glass_tint_accent">强调色</string>
+    <string name="ig_glass_tint_custom">自定义</string>
+
+    <string name="ig_glass_override_toggle">覆盖全局设置</string>
+    <string name="ig_glass_override_following">当前跟随全局液态玻璃设置。开启后可单独调整此界面。</string>
+    <string name="ig_glass_override_reset">恢复跟随全局</string>
+    <string name="ig_glass_lens_api_note">光学折射与色散需要 Android 13 及以上版本。模糊、着色、辉光、阴影和动画在当前版本仍可正常使用。</string>
+    <string name="ig_glass_percent">%1$d%%</string>
+</resources>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_glass_customize">Προσαρμογή υγρού γυαλιού</string>
+    <string name="ig_glass_customize_sub">Ζωντανή προεπισκόπηση, οπτικά, πλοήγηση &amp; παρακάμψεις επιφανειών</string>
+    <string name="ig_glass_studio_title">Υγρό γυαλί</string>
+    <string name="ig_glass_studio_note">Καθολικές ρυθμίσεις γυαλιού σε όλο το Instagram</string>
+    <string name="ig_glass_reset">Επαναφορά</string>
+    <string name="ig_glass_reset_done">Το υγρό γυαλί επανήλθε στις προεπιλογές</string>
+
+    <string name="ig_glass_style_liquid">Υγρό</string>
+    <string name="ig_glass_style_frosted">Παγωμένο</string>
+    <string name="ig_glass_style_clear">Διάφανο</string>
+    <string name="ig_glass_style_solid">Συμπαγές</string>
+
+    <string name="ig_glass_scope_global">Καθολικό</string>
+    <string name="ig_glass_scope_nav">Γραμμή πλοήγησης</string>
+    <string name="ig_glass_scope_top">Επάνω γραμμή</string>
+    <string name="ig_glass_scope_sheets">Φύλλα</string>
+    <string name="ig_glass_scope_chats">Συνομιλίες</string>
+
+    <string name="ig_glass_preview_dark">Σκούρο</string>
+    <string name="ig_glass_preview_light">Ανοιχτό</string>
+    <string name="ig_glass_preview_hint">Πατήστε ή σύρετε τις καρτέλες στην προεπισκόπηση</string>
+
+    <string name="ig_glass_section_style">Στυλ γυαλιού</string>
+    <string name="ig_glass_section_nav">Γραμμή πλοήγησης</string>
+    <string name="ig_glass_section_surfaces">Επιφάνειες Instagram</string>
+    <string name="ig_glass_section_optics">Οπτικά &amp; υλικό</string>
+    <string name="ig_glass_section_lighting">Απόχρωση &amp; φωτισμός</string>
+    <string name="ig_glass_section_lens">Φακός επιλογής</string>
+
+    <string name="ig_glass_nav_mode">Στυλ πλοήγησης</string>
+    <string name="ig_glass_nav_adaptive">Προσαρμοστικό</string>
+    <string name="ig_glass_nav_expanded">Πάντα εκτεταμένο</string>
+    <string name="ig_glass_nav_compact">Πάντα συμπαγές</string>
+    <string name="ig_glass_nav_classic">Κλασικό</string>
+
+    <string name="ig_glass_nav_pos">Θέση πλοήγησης</string>
+    <string name="ig_glass_nav_bottom">Κάτω</string>
+    <string name="ig_glass_nav_top">Επάνω</string>
+
+    <string name="ig_glass_param_blur">Θόλωση</string>
+    <string name="ig_glass_param_refraction">Διάθλαση</string>
+    <string name="ig_glass_param_depth">Βάθος</string>
+    <string name="ig_glass_param_chroma">Χρωματική εκτροπή</string>
+    <string name="ig_glass_param_vibrancy">Ζωντάνια</string>
+    <string name="ig_glass_param_tint">Ένταση απόχρωσης</string>
+    <string name="ig_glass_param_tint_color">Χρώμα απόχρωσης</string>
+    <string name="ig_glass_param_edge">Φωτισμός άκρων</string>
+    <string name="ig_glass_param_glow">Λάμψη γυαλιού</string>
+    <string name="ig_glass_param_shadow">Σκιά</string>
+    <string name="ig_glass_param_lens_anim">Κινούμενος φακός επιλογής</string>
+    <string name="ig_glass_param_lens_elasticity">Ελαστικότητα φακού</string>
+
+    <string name="ig_glass_tint_auto">Αυτόματο</string>
+    <string name="ig_glass_tint_neutral">Ουδέτερο</string>
+    <string name="ig_glass_tint_accent">Τονισμός</string>
+    <string name="ig_glass_tint_custom">Προσαρμοσμένο</string>
+
+    <string name="ig_glass_override_toggle">Παράκαμψη καθολικών ρυθμίσεων</string>
+    <string name="ig_glass_override_following">Ακολουθεί τις καθολικές ρυθμίσεις υγρού γυαλιού. Ενεργοποιήστε το για ξεχωριστή προσαρμογή αυτής της επιφάνειας.</string>
+    <string name="ig_glass_override_reset">Επαναφορά επιφάνειας στο καθολικό</string>
+    <string name="ig_glass_lens_api_note">Η οπτική διάθλαση και η χρωματική εκτροπή λειτουργούν σε Android 13 ή νεότερο. Θόλωση, απόχρωση, λάμψη, σκιές και κινήσεις λειτουργούν και εδώ.</string>
+    <string name="ig_glass_percent">%1$d%%</string>
+</resources>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_glass_customize">Настроить жидкое стекло</string>
+    <string name="ig_glass_customize_sub">Живой предпросмотр, оптика, навигация и настройки поверхностей</string>
+    <string name="ig_glass_studio_title">Жидкое стекло</string>
+    <string name="ig_glass_studio_note">Глобальные настройки стекла для всего Instagram</string>
+    <string name="ig_glass_reset">Сбросить</string>
+    <string name="ig_glass_reset_done">Настройки жидкого стекла сброшены</string>
+
+    <string name="ig_glass_style_liquid">Жидкое</string>
+    <string name="ig_glass_style_frosted">Матовое</string>
+    <string name="ig_glass_style_clear">Прозрачное</string>
+    <string name="ig_glass_style_solid">Сплошное</string>
+
+    <string name="ig_glass_scope_global">Общие</string>
+    <string name="ig_glass_scope_nav">Навигация</string>
+    <string name="ig_glass_scope_top">Верхняя панель</string>
+    <string name="ig_glass_scope_sheets">Шторки</string>
+    <string name="ig_glass_scope_chats">Чаты</string>
+
+    <string name="ig_glass_preview_dark">Тёмная</string>
+    <string name="ig_glass_preview_light">Светлая</string>
+    <string name="ig_glass_preview_hint">Нажимайте или тяните вкладки в предпросмотре</string>
+
+    <string name="ig_glass_section_style">Стиль стекла</string>
+    <string name="ig_glass_section_nav">Панель навигации</string>
+    <string name="ig_glass_section_surfaces">Поверхности Instagram</string>
+    <string name="ig_glass_section_optics">Оптика и материал</string>
+    <string name="ig_glass_section_lighting">Оттенок и освещение</string>
+    <string name="ig_glass_section_lens">Линза выбора</string>
+
+    <string name="ig_glass_nav_mode">Стиль навигации</string>
+    <string name="ig_glass_nav_adaptive">Адаптивная</string>
+    <string name="ig_glass_nav_expanded">Всегда широкая</string>
+    <string name="ig_glass_nav_compact">Всегда компактная</string>
+    <string name="ig_glass_nav_classic">Классическая</string>
+
+    <string name="ig_glass_nav_pos">Положение навигации</string>
+    <string name="ig_glass_nav_bottom">Снизу</string>
+    <string name="ig_glass_nav_top">Сверху</string>
+
+    <string name="ig_glass_param_blur">Размытие</string>
+    <string name="ig_glass_param_refraction">Преломление</string>
+    <string name="ig_glass_param_depth">Глубина</string>
+    <string name="ig_glass_param_chroma">Хроматическая аберрация</string>
+    <string name="ig_glass_param_vibrancy">Насыщенность</string>
+    <string name="ig_glass_param_tint">Сила оттенка</string>
+    <string name="ig_glass_param_tint_color">Цвет оттенка</string>
+    <string name="ig_glass_param_edge">Подсветка краёв</string>
+    <string name="ig_glass_param_glow">Свечение стекла</string>
+    <string name="ig_glass_param_shadow">Тень</string>
+    <string name="ig_glass_param_lens_anim">Анимация линзы выбора</string>
+    <string name="ig_glass_param_lens_elasticity">Упругость линзы</string>
+
+    <string name="ig_glass_tint_auto">Авто</string>
+    <string name="ig_glass_tint_neutral">Нейтральный</string>
+    <string name="ig_glass_tint_accent">Акцент</string>
+    <string name="ig_glass_tint_custom">Свой</string>
+
+    <string name="ig_glass_override_toggle">Переопределить общие настройки</string>
+    <string name="ig_glass_override_following">Используются общие настройки жидкого стекла. Включите, чтобы настроить эту поверхность отдельно.</string>
+    <string name="ig_glass_override_reset">Сбросить к общим</string>
+    <string name="ig_glass_lens_api_note">Оптическое преломление и хроматическая аберрация работают на Android 13 и выше. Размытие, оттенок, свечение, тени и анимации работают и здесь.</string>
+    <string name="ig_glass_percent">%1$d%%</string>
+</resources>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_glass_customize">Tùy chỉnh Kính lỏng</string>
+    <string name="ig_glass_customize_sub">Xem trước trực tiếp, quang học, điều hướng &amp; tùy chỉnh theo bề mặt</string>
+    <string name="ig_glass_studio_title">Kính lỏng</string>
+    <string name="ig_glass_studio_note">Cài đặt kính toàn cục áp dụng xuyên suốt Instagram</string>
+    <string name="ig_glass_reset">Đặt lại</string>
+    <string name="ig_glass_reset_done">Đã đặt lại Kính lỏng về mặc định</string>
+
+    <string name="ig_glass_style_liquid">Kính lỏng</string>
+    <string name="ig_glass_style_frosted">Kính mờ</string>
+    <string name="ig_glass_style_clear">Trong suốt</string>
+    <string name="ig_glass_style_solid">Đặc</string>
+
+    <string name="ig_glass_scope_global">Toàn cục</string>
+    <string name="ig_glass_scope_nav">Thanh điều hướng</string>
+    <string name="ig_glass_scope_top">Thanh trên cùng</string>
+    <string name="ig_glass_scope_sheets">Bảng trượt</string>
+    <string name="ig_glass_scope_chats">Trò chuyện</string>
+
+    <string name="ig_glass_preview_dark">Tối</string>
+    <string name="ig_glass_preview_light">Sáng</string>
+    <string name="ig_glass_preview_hint">Chạm hoặc kéo các tab trong bản xem trước</string>
+
+    <string name="ig_glass_section_style">Kiểu kính</string>
+    <string name="ig_glass_section_nav">Thanh điều hướng</string>
+    <string name="ig_glass_section_surfaces">Bề mặt Instagram</string>
+    <string name="ig_glass_section_optics">Quang học &amp; chất liệu</string>
+    <string name="ig_glass_section_lighting">Sắc thái &amp; ánh sáng</string>
+    <string name="ig_glass_section_lens">Thấu kính chọn</string>
+
+    <string name="ig_glass_nav_mode">Kiểu điều hướng</string>
+    <string name="ig_glass_nav_adaptive">Thích ứng</string>
+    <string name="ig_glass_nav_expanded">Luôn mở rộng</string>
+    <string name="ig_glass_nav_compact">Luôn thu gọn</string>
+    <string name="ig_glass_nav_classic">Cổ điển</string>
+
+    <string name="ig_glass_nav_pos">Vị trí điều hướng</string>
+    <string name="ig_glass_nav_bottom">Dưới cùng</string>
+    <string name="ig_glass_nav_top">Trên cùng</string>
+
+    <string name="ig_glass_param_blur">Độ mờ</string>
+    <string name="ig_glass_param_refraction">Khúc xạ</string>
+    <string name="ig_glass_param_depth">Độ sâu</string>
+    <string name="ig_glass_param_chroma">Quang sai màu</string>
+    <string name="ig_glass_param_vibrancy">Độ sống động</string>
+    <string name="ig_glass_param_tint">Cường độ màu phủ</string>
+    <string name="ig_glass_param_tint_color">Màu phủ</string>
+    <string name="ig_glass_param_edge">Viền sáng</string>
+    <string name="ig_glass_param_glow">Ánh phát sáng</string>
+    <string name="ig_glass_param_shadow">Đổ bóng</string>
+    <string name="ig_glass_param_lens_anim">Thấu kính chọn chuyển động</string>
+    <string name="ig_glass_param_lens_elasticity">Độ đàn hồi thấu kính</string>
+
+    <string name="ig_glass_tint_auto">Tự động</string>
+    <string name="ig_glass_tint_neutral">Trung tính</string>
+    <string name="ig_glass_tint_accent">Màu nhấn</string>
+    <string name="ig_glass_tint_custom">Tùy chỉnh</string>
+
+    <string name="ig_glass_override_toggle">Ghi đè cài đặt toàn cục</string>
+    <string name="ig_glass_override_following">Đang theo cài đặt Kính lỏng toàn cục. Bật tùy chọn này để tùy chỉnh riêng bề mặt này.</string>
+    <string name="ig_glass_override_reset">Đặt lại bề mặt theo toàn cục</string>
+    <string name="ig_glass_lens_api_note">Khúc xạ quang học và quang sai màu chạy trên Android 13 trở lên. Độ mờ, màu phủ, ánh sáng, đổ bóng và hiệu ứng vẫn hoạt động tại đây.</string>
+    <string name="ig_glass_percent">%1$d%%</string>
+</resources>

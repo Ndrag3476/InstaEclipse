@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_glass_customize">Dostosuj płynne szkło</string>
+    <string name="ig_glass_customize_sub">Podgląd na żywo, optyka, nawigacja i wyjątki dla powierzchni</string>
+    <string name="ig_glass_studio_title">Płynne szkło</string>
+    <string name="ig_glass_studio_note">Globalne ustawienia szkła stosowane w całym Instagramie</string>
+    <string name="ig_glass_reset">Resetuj</string>
+    <string name="ig_glass_reset_done">Przywrócono domyślne ustawienia płynnego szkła</string>
+
+    <string name="ig_glass_style_liquid">Płynne</string>
+    <string name="ig_glass_style_frosted">Matowe</string>
+    <string name="ig_glass_style_clear">Przejrzyste</string>
+    <string name="ig_glass_style_solid">Pełne</string>
+
+    <string name="ig_glass_scope_global">Globalne</string>
+    <string name="ig_glass_scope_nav">Pasek nawigacji</string>
+    <string name="ig_glass_scope_top">Górny pasek</string>
+    <string name="ig_glass_scope_sheets">Arkusze</string>
+    <string name="ig_glass_scope_chats">Czaty</string>
+
+    <string name="ig_glass_preview_dark">Ciemny</string>
+    <string name="ig_glass_preview_light">Jasny</string>
+    <string name="ig_glass_preview_hint">Dotknij lub przeciągnij karty w podglądzie</string>
+
+    <string name="ig_glass_section_style">Styl szkła</string>
+    <string name="ig_glass_section_nav">Pasek nawigacji</string>
+    <string name="ig_glass_section_surfaces">Powierzchnie Instagrama</string>
+    <string name="ig_glass_section_optics">Optyka i materiał</string>
+    <string name="ig_glass_section_lighting">Odcień i światło</string>
+    <string name="ig_glass_section_lens">Soczewka wyboru</string>
+
+    <string name="ig_glass_nav_mode">Styl nawigacji</string>
+    <string name="ig_glass_nav_adaptive">Adaptacyjna</string>
+    <string name="ig_glass_nav_expanded">Zawsze rozwinięta</string>
+    <string name="ig_glass_nav_compact">Zawsze kompaktowa</string>
+    <string name="ig_glass_nav_classic">Klasyczna</string>
+
+    <string name="ig_glass_nav_pos">Pozycja nawigacji</string>
+    <string name="ig_glass_nav_bottom">Na dole</string>
+    <string name="ig_glass_nav_top">Na górze</string>
+
+    <string name="ig_glass_param_blur">Rozmycie</string>
+    <string name="ig_glass_param_refraction">Załamanie światła</string>
+    <string name="ig_glass_param_depth">Głębia</string>
+    <string name="ig_glass_param_chroma">Aberracja chromatyczna</string>
+    <string name="ig_glass_param_vibrancy">Żywość kolorów</string>
+    <string name="ig_glass_param_tint">Siła zabarwienia</string>
+    <string name="ig_glass_param_tint_color">Kolor zabarwienia</string>
+    <string name="ig_glass_param_edge">Podświetlenie krawędzi</string>
+    <string name="ig_glass_param_glow">Blask szkła</string>
+    <string name="ig_glass_param_shadow">Cień</string>
+    <string name="ig_glass_param_lens_anim">Animowana soczewka wyboru</string>
+    <string name="ig_glass_param_lens_elasticity">Elastyczność soczewki</string>
+
+    <string name="ig_glass_tint_auto">Auto</string>
+    <string name="ig_glass_tint_neutral">Neutralny</string>
+    <string name="ig_glass_tint_accent">Akcent</string>
+    <string name="ig_glass_tint_custom">Własny</string>
+
+    <string name="ig_glass_override_toggle">Nadpisz ustawienia globalne</string>
+    <string name="ig_glass_override_following">Stosuje globalne ustawienia płynnego szkła. Włącz, aby dostosować tę powierzchnię osobno.</string>
+    <string name="ig_glass_override_reset">Przywróć powierzchnię do globalnych</string>
+    <string name="ig_glass_lens_api_note">Załamanie optyczne i aberracja chromatyczna działają na Androidzie 13 lub nowszym. Rozmycie, zabarwienie, blask, cienie i animacje działają także tutaj.</string>
+    <string name="ig_glass_percent">%1$d%%</string>
+</resources>

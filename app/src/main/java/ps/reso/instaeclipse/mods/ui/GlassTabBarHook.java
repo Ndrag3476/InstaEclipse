@@ -17,18 +17,20 @@ import android.graphics.RenderNode;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 
 import org.luckypray.dexkit.DexKitBridge;
 import org.luckypray.dexkit.query.FindMethod;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
 import org.luckypray.dexkit.result.MethodData;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -37,6 +39,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine;
 import ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
@@ -45,29 +49,16 @@ import ps.reso.instaeclipse.utils.core.JitGuard;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
-import ps.reso.instaeclipse.compat.XC_MethodHook;
-import ps.reso.instaeclipse.compat.XposedBridge;
 
 /**
- * Glass navigation bar (#281): a floating, see-through, blurred bottom tab bar.
+ * Glass navigation bar (#281): a customizable floating/docked Liquid Glass navigation bar driven
+ * by the global {@link GlassConfig} and {@link GlassLook} system.
  *
- * Instagram already ships a floating tab bar (MainTabUtil styles FLOATING / FIXED /
- * FIXED_IN_FLOATING_POSITION) behind a MobileConfig gate. With the gate on, Instagram itself lays
- * the content out under the bar, publishes the content inset, moves badges and keeps the Reels tab
- * on its own fixed bar. Two steps:
- *  1. force that gate to true. It is the static boolean(UserSession) that InstagramMainActivity
- *     calls right before it stores the style in MainTabUtil's static style field; its class also
- *     has a static int(Context, UserSession) (the content inset). Anchored on the string
- *     "MainTabUtil.applyTabBarStyle" (the apply method) and on that field, never on X.* names or
- *     the MobileConfig id (which changes between builds: 452.0.0.0.60 vs 452.0.0.33.64).
- *  2. replace the drawing of Instagram's pill drawable (found at runtime: the drawable wrapped by
- *     the tab_bar background InsetDrawable) with a translucent pill in the bar's own color. On
- *     Android 12+ with hardware drawing, the content behind the pill is drawn into a RenderNode
- *     with a blur RenderEffect. The blur is refreshed only when something scrolls or lays out, so
- *     an idle screen costs nothing.
- *
- * Tabs, the profile avatar and badges are Instagram's own views and are not touched. Every step
- * is guarded: a failed lookup logs and leaves Instagram's bar as it is.
+ * <p>Supports all four glass materials (Liquid, Frosted, Clear, Solid), adaptive navigation modes
+ * (Adaptive scroll-compact, Always Expanded, Always Compact, Classic docked), Top and Bottom
+ * positioning, full optical controls (blur, refraction, depth, chromatic aberration, vibrancy,
+ * tint, edge highlights, glass glow, floating shadows), and spring-animated liquid selection
+ * lenses — all updating in real time.
  */
 public final class GlassTabBarHook {
     private static final String TAG = "(InstaEclipse | GlassTabBar) ";
@@ -78,6 +69,8 @@ public final class GlassTabBarHook {
 
     private static int tabBarId = 0;
     private static int tabBarShadowId = 0;
+    private static int homeActionBarOuterId = 0;
+    private static int homeActionBarTitleId = 0;
     private static boolean idsResolved;
     private static volatile boolean pillHooked;
     private static Class<?> pillClass;
@@ -85,6 +78,7 @@ public final class GlassTabBarHook {
 
     private static final Set<View> watchedBars = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Map<View, Glass> glassByBar = new WeakHashMap<>();
+    private static final Map<View, NavController> navByBar = new WeakHashMap<>();
 
     // ---------------------------------------------------------------------------------------------
     // 1) The floating tab bar gate
@@ -95,10 +89,6 @@ public final class GlassTabBarHook {
     /** Edge to edge needs the floating bar too: only then do pages run under it. */
     private static boolean floating() { return FeatureFlags.glassTabBar || FeatureFlags.edgeToEdge; }
 
-    /**
-     * Instagram picks the style while its first screen starts, before the full install is done.
-     * With the lookup saved from an earlier start, the switch is in place before that.
-     */
     public static void installEarly(ClassLoader cl) {
         if (!floating() || !DexKitCache.isCacheValid()) return;
         try {
@@ -125,7 +115,6 @@ public final class GlassTabBarHook {
             Class<?>[] p = m.getParameterTypes();
             if (!Modifier.isStatic(m.getModifiers()) || m.getReturnType() != int.class
                     || p.length != 2 || p[0] != Context.class || p[1] != gate.getParameterTypes()[0]) continue;
-            // The room pages leave for the bar: edge to edge lifts it above the navigation buttons.
             XposedBridge.hookMethod(m, new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
@@ -139,8 +128,6 @@ public final class GlassTabBarHook {
     }
 
     public void install(DexKitBridge bridge, ClassLoader cl) {
-        // The style is chosen when Instagram starts. While off it is still looked up, outside the
-        // long first start, so the settings know whether this Instagram version has it.
         if (!floating() && !DexKitCache.isCacheValid()) return;
         try {
             Method gate = null;
@@ -149,7 +136,7 @@ public final class GlassTabBarHook {
                 gate = findGate(bridge, cl);
                 if (gate != null) DexKitCache.saveMethod(CACHE_GATE, gate);
             }
-            if (gate == null) { // findGate logged why
+            if (gate == null) {
                 FeatureStatusTracker.setMissing("GlassTabBar", "Floating tab bar switch not found");
                 return;
             }
@@ -167,7 +154,6 @@ public final class GlassTabBarHook {
         }
     }
 
-    /** MainTabUtil.applyTabBarStyle(Activity, UserSession, Style). */
     private static Method findApply(DexKitBridge bridge, ClassLoader cl) {
         for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
                 .usingStrings("MainTabUtil.applyTabBarStyle")))) {
@@ -182,13 +168,6 @@ public final class GlassTabBarHook {
     private static boolean applyHooked;
     private static final Set<String> stylesSeen = Collections.synchronizedSet(new java.util.HashSet<>());
 
-    /**
-     * Reels (and other dark pages) ask for the FIXED style, which Instagram turns into a full-width
-     * bar with the page ending above it. By default every page does the same with the bar in its
-     * floating place (FIXED_IN_FLOATING_POSITION), so nothing of Instagram's is hidden behind it.
-     * With "Pages behind the glass bar" on, pages keep the floating style, and with "Reels behind
-     * the glass bar" Reels do too: the reel runs behind the glass pill.
-     */
     private static synchronized void hookApply(Method apply) {
         if (applyHooked) return;
         Class<?> style = apply.getParameterTypes()[2];
@@ -216,18 +195,13 @@ public final class GlassTabBarHook {
                     String pair = a.name() + ">" + g.name();
                     if (stylesSeen.add(pair)) ModuleLog.line(TAG + "style asked " + pair);
                     if (!behind()) {
-                        // Pages end above the bar: the pill stays where it floats, but nothing of
-                        // Instagram's (buttons, lists, its own floating views) runs behind it.
                         if ("FLOATING".equals(a.name())) {
                             Object fixed = fixedInFloating(a.getDeclaringClass());
                             if (fixed != null) param.args[2] = fixed;
                         }
                         return;
                     }
-                    // Reels keep Instagram's own bar unless they run behind the glass too.
                     if (!FeatureFlags.glassReelsBehind) return;
-                    // FIXED is the full-width bar; FIXED_IN_FLOATING_POSITION (newer 459 builds) looks
-                    // like the floating pill but still ends the page above it. Both become floating.
                     if (a.name().startsWith("FIXED") && "FLOATING".equals(g.name())) param.args[2] = app;
                 } catch (Throwable ignored) {}
             }
@@ -235,16 +209,15 @@ public final class GlassTabBarHook {
         ModuleLog.line(TAG + "✅ floating on Reels " + apply.getDeclaringClass().getName() + "." + apply.getName());
     }
 
-    /** Pages run behind the floating bar (the option, off by default). */
     static boolean behind() { return FeatureFlags.glassTabBar && FeatureFlags.floatingTabBar; }
+
+    static boolean isTopPosition() {
+        return FeatureFlags.glassTabBar && GlassConfig.current().navPosition == GlassConfig.NavPosition.TOP;
+    }
 
     private static Object fixedStyle;
     private static boolean fixedStyleLooked;
 
-    /**
-     * The style that keeps the bar in its floating place but ends the page above it (newer 459
-     * builds), else the plain full-width fixed bar. Null when neither is there.
-     */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object fixedInFloating(Class<?> style) {
         if (fixedStyleLooked) return fixedStyle;
@@ -285,7 +258,6 @@ public final class GlassTabBarHook {
         java.util.Map<String, MethodData> callers = new java.util.LinkedHashMap<>();
         for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
                 .declaredClass(MAIN_ACTIVITY).addUsingField(fieldDesc)))) callers.put(md.getDescriptor(), md);
-        // 459: InstagramMainActivity hands the style to a MainTabUtil setter instead of writing the field.
         if (callers.isEmpty()) {
             for (Method setter : util.getDeclaredMethods()) {
                 Class<?>[] p = setter.getParameterTypes();
@@ -315,7 +287,6 @@ public final class GlassTabBarHook {
         return gates.iterator().next();
     }
 
-    /** The gate's class also has a static int(Context, UserSession): the floating content inset. */
     private static boolean hasInsetSibling(Class<?> c, Class<?> session) {
         for (Method m : c.getDeclaredMethods()) {
             Class<?>[] p = m.getParameterTypes();
@@ -326,12 +297,255 @@ public final class GlassTabBarHook {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // 2) The glass look
+    // 2) Live Navigation Layout Controller (Adaptive / Expanded / Compact / Classic + Top / Bottom)
     // ---------------------------------------------------------------------------------------------
 
-    /** Called on every resume of the main activity (UIHookManager.setupHooks). */
+    private static final class NavController {
+        private final WeakReference<View> barRef;
+        private final float density;
+        private float compactProgress;
+        private boolean adaptiveCompact;
+        private float scrollAccum;
+        private WeakReference<View> scrollAnchor = new WeakReference<>(null);
+        private int anchorTop;
+        private WeakReference<ViewGroup> activeList = new WeakReference<>(null);
+        private long listSearchedAt;
+        private long lastStepMs;
+        private float savedZ = Float.NaN;
+        private boolean appliedTopZ;
+        private WeakReference<View> shiftedTopBar = new WeakReference<>(null);
+        private float shiftedTopBarDelta;
+        private final int[] loc = new int[2];
+
+        NavController(View bar) {
+            this.barRef = new WeakReference<>(bar);
+            this.density = bar.getResources().getDisplayMetrics().density;
+        }
+
+        void onTabChanged() {
+            adaptiveCompact = false;
+            scrollAccum = 0f;
+            activeList = new WeakReference<>(null);
+            scrollAnchor = new WeakReference<>(null);
+            applyNow();
+        }
+
+        void onScroll() {
+            View bar = barRef.get();
+            if (bar == null || !FeatureFlags.glassTabBar || !bar.isShown()) return;
+            if (GlassConfig.current().navMode != GlassConfig.NavMode.ADAPTIVE) return;
+
+            ViewGroup list = findActiveList(bar);
+            if (list == null || list.getChildCount() == 0) return;
+
+            View anchor = scrollAnchor.get();
+            if (anchor == null || anchor.getParent() != list || !anchor.isShown()) {
+                anchor = list.getChildAt(list.getChildCount() / 2);
+                scrollAnchor = new WeakReference<>(anchor);
+                anchorTop = anchor != null ? anchor.getTop() : 0;
+                return;
+            }
+            int nowTop = anchor.getTop();
+            int dy = anchorTop - nowTop; // >0 = scrolling down, <0 = scrolling up
+            anchorTop = nowTop;
+            if (dy == 0 || Math.abs(dy) > Math.round(280f * density)) return;
+
+            if ((scrollAccum > 0 && dy < 0) || (scrollAccum < 0 && dy > 0)) {
+                scrollAccum = dy;
+            } else {
+                scrollAccum += dy;
+            }
+            float downThreshold = 20f * density;
+            float upThreshold = -14f * density;
+            if (!adaptiveCompact && scrollAccum > downThreshold) {
+                adaptiveCompact = true;
+                scrollAccum = 0f;
+                bar.postInvalidateOnAnimation();
+            } else if (adaptiveCompact && scrollAccum < upThreshold) {
+                adaptiveCompact = false;
+                scrollAccum = 0f;
+                bar.postInvalidateOnAnimation();
+            }
+        }
+
+        private ViewGroup findActiveList(View bar) {
+            ViewGroup cached = activeList.get();
+            if (cached != null && cached.isAttachedToWindow() && cached.isShown() && cached.getChildCount() > 0) {
+                return cached;
+            }
+            long now = SystemClock.uptimeMillis();
+            if (now - listSearchedAt < 250) return cached;
+            listSearchedAt = now;
+            View root = bar.getRootView();
+            if (root == null) return null;
+            View list = root.findViewById(android.R.id.list);
+            if (list instanceof ViewGroup g && g.isShown() && g.getChildCount() > 0) {
+                activeList = new WeakReference<>(g);
+                return g;
+            }
+            int rvId = bar.getResources().getIdentifier("recycler_view", "id", bar.getContext().getPackageName());
+            if (rvId != 0) {
+                View rv = root.findViewById(rvId);
+                if (rv instanceof ViewGroup g && g.isShown() && g.getChildCount() > 0) {
+                    activeList = new WeakReference<>(g);
+                    return g;
+                }
+            }
+            return null;
+        }
+
+        void applyNow() {
+            View bar = barRef.get();
+            if (bar == null || !bar.isLaidOut() || bar.getWidth() == 0 || bar.getHeight() == 0) return;
+
+            if (!FeatureFlags.glassTabBar) {
+                restore(bar);
+                return;
+            }
+
+            GlassConfig.Snapshot snap = GlassConfig.current();
+            float targetCompact;
+            switch (snap.navMode) {
+                case COMPACT:
+                    targetCompact = 1f;
+                    break;
+                case ADAPTIVE:
+                    targetCompact = adaptiveCompact ? 1f : 0f;
+                    break;
+                case EXPANDED:
+                case CLASSIC:
+                default:
+                    targetCompact = 0f;
+                    break;
+            }
+
+            long now = SystemClock.uptimeMillis();
+            if (lastStepMs == 0 || now - lastStepMs > 500) {
+                compactProgress = targetCompact;
+            } else {
+                float dt = Math.min(0.032f, Math.max(0.001f, (now - lastStepMs) / 1000f));
+                float alpha = 1f - (float) Math.exp(-14f * dt);
+                compactProgress += (targetCompact - compactProgress) * alpha;
+                if (Math.abs(targetCompact - compactProgress) < 0.004f) compactProgress = targetCompact;
+            }
+            lastStepMs = now;
+
+            boolean topPos = snap.navPosition == GlassConfig.NavPosition.TOP;
+            float scale = 1f - 0.14f * compactProgress; // 1.0 -> 0.86 sleek compact pill
+            bar.setPivotX(bar.getWidth() / 2f);
+            bar.setPivotY(topPos ? 0f : bar.getHeight());
+            if (Math.abs(bar.getScaleX() - scale) > 0.001f) bar.setScaleX(scale);
+            if (Math.abs(bar.getScaleY() - scale) > 0.001f) bar.setScaleY(scale);
+
+            float tuck = 3f * density * compactProgress;
+            float wantTy;
+            if (topPos) {
+                int statusTop = statusBarTop(bar);
+                int parentWinY = 0;
+                if (bar.getParent() instanceof View p) {
+                    p.getLocationInWindow(loc);
+                    parentWinY = loc[1];
+                }
+                float topMargin = snap.navMode == GlassConfig.NavMode.CLASSIC ? 0f : 4f * density;
+                float wantTopInParent = Math.max(0, statusTop - parentWinY) + topMargin;
+                wantTy = (wantTopInParent - bar.getTop()) - tuck;
+                if (!appliedTopZ) {
+                    savedZ = bar.getTranslationZ();
+                    appliedTopZ = true;
+                }
+                float targetZ = Math.max(savedZ, 12f * density);
+                if (bar.getTranslationZ() < targetZ) bar.setTranslationZ(targetZ);
+                setShadowVisible(bar, false);
+                shiftHomeTopBar(bar, Math.round(bar.getHeight() + 4f * density));
+            } else {
+                wantTy = tuck;
+                if (appliedTopZ) {
+                    bar.setTranslationZ(Float.isNaN(savedZ) ? 0f : savedZ);
+                    appliedTopZ = false;
+                }
+                setShadowVisible(bar, true);
+                shiftHomeTopBar(bar, 0);
+            }
+
+            if (Math.abs(bar.getTranslationY() - wantTy) > 0.5f) {
+                bar.setTranslationY(wantTy);
+                bar.invalidate();
+            }
+
+            if (Math.abs(targetCompact - compactProgress) >= 0.004f) {
+                bar.postInvalidateOnAnimation();
+            }
+        }
+
+        private void restore(View bar) {
+            if (bar.getScaleX() != 1f) bar.setScaleX(1f);
+            if (bar.getScaleY() != 1f) bar.setScaleY(1f);
+            if (bar.getTranslationY() != 0f) bar.setTranslationY(0f);
+            if (appliedTopZ) {
+                bar.setTranslationZ(Float.isNaN(savedZ) ? 0f : savedZ);
+                appliedTopZ = false;
+            }
+            setShadowVisible(bar, true);
+            shiftHomeTopBar(bar, 0);
+        }
+
+        private void setShadowVisible(View bar, boolean visible) {
+            if (tabBarShadowId == 0 || !(bar.getParent() instanceof ViewGroup p)) return;
+            View shadow = p.findViewById(tabBarShadowId);
+            if (shadow == null) return;
+            float want = visible ? 1f : 0f;
+            if (shadow.getAlpha() != want) shadow.setAlpha(want);
+        }
+
+        /** Shifts Home's top action bar down below the top-positioned nav bar so icons never overlap. */
+        private void shiftHomeTopBar(View bar, int shiftPx) {
+            View prev = shiftedTopBar.get();
+            if (shiftPx <= 0) {
+                if (prev != null && shiftedTopBarDelta != 0f) {
+                    prev.setTranslationY(prev.getTranslationY() - shiftedTopBarDelta);
+                }
+                shiftedTopBar = new WeakReference<>(null);
+                shiftedTopBarDelta = 0f;
+                return;
+            }
+            View root = bar.getRootView();
+            if (root == null) return;
+            View target = homeActionBarOuterId != 0 ? root.findViewById(homeActionBarOuterId) : null;
+            if (target == null && homeActionBarTitleId != 0) target = root.findViewById(homeActionBarTitleId);
+            if (target == null || !target.isShown()) return;
+            if (prev != target && prev != null && shiftedTopBarDelta != 0f) {
+                prev.setTranslationY(prev.getTranslationY() - shiftedTopBarDelta);
+                shiftedTopBarDelta = 0f;
+            }
+            if (shiftedTopBarDelta != shiftPx) {
+                float base = target.getTranslationY() - shiftedTopBarDelta;
+                target.setTranslationY(base + shiftPx);
+                shiftedTopBar = new WeakReference<>(target);
+                shiftedTopBarDelta = shiftPx;
+            }
+        }
+
+        private int statusBarTop(View bar) {
+            try {
+                WindowInsets in = bar.getRootWindowInsets();
+                if (in != null) {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        android.graphics.Insets sb = in.getInsets(WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout());
+                        if (sb.top > 0) return sb.top;
+                    }
+                    int st = in.getStableInsetTop();
+                    if (st > 0) return st;
+                }
+            } catch (Throwable ignored) {}
+            return Math.round(28f * density);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // 3) Watching the bar & Reels handling
+    // ---------------------------------------------------------------------------------------------
+
     public static void watchActivity(Activity a) {
-        // The forced reel seek bar uses the Reels part below even with the glass bar off.
         if (a == null || (!FeatureFlags.glassTabBar && !FeatureFlags.forceReelScrubber)) return;
         try {
             ensureIds(a);
@@ -339,25 +553,44 @@ public final class GlassTabBarHook {
             View bar = a.findViewById(tabBarId);
             if (bar == null) return;
             if (FeatureFlags.glassTabBar) hookPill(bar);
-            if (!watchedBars.add(bar)) return;
-            // Refresh the blur when the content behind moves. RecyclerView reports its scrolls
-            // through onScrollChanged, so feed / profile / pager swipes all land here; an idle
-            // screen triggers nothing (no per-frame redraw).
-            bar.getViewTreeObserver().addOnScrollChangedListener(() -> refresh(bar));
-            // Instagram moves its selected-tab pill (a background on the selected tab) when the tab
-            // changes, without a layout pass: check the five tabs before each frame.
+            NavController nav = navByBar.get(bar);
+            if (nav == null) {
+                nav = new NavController(bar);
+                navByBar.put(bar, nav);
+            }
+            final NavController controller = nav;
+            if (!watchedBars.add(bar)) {
+                controller.applyNow();
+                refresh(bar);
+                return;
+            }
+            GlassLive.register(bar, () -> {
+                Glass g;
+                synchronized (glassByBar) { g = glassByBar.get(bar); }
+                if (g != null) g.invalidateEffect();
+                controller.applyNow();
+                liftReels(bar);
+                bar.invalidate();
+            });
+            bar.getViewTreeObserver().addOnScrollChangedListener(() -> {
+                controller.onScroll();
+                refresh(bar);
+            });
             bar.getViewTreeObserver().addOnPreDrawListener(() -> {
                 bubbleTabs(bar);
-                noticeTabs(bar);
+                if (noticeTabs(bar)) controller.onTabChanged();
+                controller.applyNow();
                 return true;
             });
             bar.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
                 if (FeatureFlags.glassTabBar) hookPill(bar);
                 applyFixedGlass(bar);
+                controller.applyNow();
                 liftReels(bar);
                 refresh(bar);
             });
             applyFixedGlass(bar);
+            controller.applyNow();
             liftReels(bar);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ watch: " + t);
@@ -370,6 +603,8 @@ public final class GlassTabBarHook {
         String pkg = a.getPackageName();
         tabBarId = a.getResources().getIdentifier("tab_bar", "id", pkg);
         tabBarShadowId = a.getResources().getIdentifier("tab_bar_shadow", "id", pkg);
+        homeActionBarOuterId = a.getResources().getIdentifier("action_bar_LinearLayout", "id", pkg);
+        homeActionBarTitleId = a.getResources().getIdentifier("main_feed_action_bar", "id", pkg);
         reelPagerId = a.getResources().getIdentifier("clips_viewer_view_pager", "id", pkg);
         String[] names = {"clips_media_info_component", "clips_ufi_component"};
         reelShadeId = a.getResources().getIdentifier("clips_bottom_legibility_gradient_component", "id", pkg);
@@ -383,27 +618,17 @@ public final class GlassTabBarHook {
 
     private static int lastSolidGap = Integer.MIN_VALUE;
     private static int reelPagerId, reelVideoId, reelVideoBoxId, reelShadeId, reelScrubberId;
-    /** The dark shade under the caption, stretched up (not moved: its edge would show as a line). */
     private static final Map<View, Float> stretched = new WeakHashMap<>();
-    /** Reel videos scaled to fill the page, with the scale given. */
     private static final Map<View, Float> filled = new WeakHashMap<>();
     private static int[] reelLiftIds = new int[0];
-    /** Reel parts moved up, with the shift given to each (Instagram may move them too). */
     private static final Map<View, Float> lifted = new WeakHashMap<>();
 
-    /**
-     * With the floating bar on Reels the reel runs behind it, but Instagram still puts the caption,
-     * author row and buttons at the very bottom of the reel. Move those up so they sit above the
-     * bar, the way the other tabs leave room for it. Put back when the bar isn't floating there.
-     */
     private static void liftReels(View bar) {
         try {
-            boolean floating = behind() && FeatureFlags.glassReelsBehind && bar.isShown() && bar.getHeight() > 0
+            boolean topPos = isTopPosition();
+            boolean floating = !topPos && behind() && FeatureFlags.glassReelsBehind && bar.isShown() && bar.getHeight() > 0
                     && bar.getBackground() instanceof InsetDrawable;
-            // Solid bar: some phones (custom ROMs with their own bottom inset) put the bottom of the
-            // Reels page behind it, and the forced seek bar, drawn at the very bottom, is hidden.
-            boolean solid = !floating && FeatureFlags.forceReelScrubber && bar.isShown() && bar.getHeight() > 0;
-            // Runs on every layout: nothing to do (and no walk of the window) off Reels.
+            boolean solid = !topPos && !floating && FeatureFlags.forceReelScrubber && bar.isShown() && bar.getHeight() > 0;
             if (!floating && !solid && lifted.isEmpty() && filled.isEmpty() && stretched.isEmpty()) return;
             View pager = reelPager(bar);
             Set<View> seen = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
@@ -412,8 +637,6 @@ public final class GlassTabBarHook {
                 int[] at = new int[2];
                 bar.getLocationInWindow(at);
                 int barTop = at[1] - Math.round(bar.getTranslationY());
-                // Measured on the seek bar itself (without our own shift): the page may end at the
-                // bar while the seek bar still reaches under it.
                 for (int i = 0; i < list.getChildCount(); i++) {
                     View item = list.getChildAt(i);
                     View host = scrubberHost(item);
@@ -422,7 +645,7 @@ public final class GlassTabBarHook {
                     Float ours = lifted.get(host);
                     sb.getLocationInWindow(at);
                     int gap = at[1] + sb.getHeight() - Math.round(ours != null ? ours : 0f) - barTop;
-                    if (gap != lastSolidGap && Math.abs(gap) < bar.getHeight() * 2) { // the reel on screen
+                    if (gap != lastSolidGap && Math.abs(gap) < bar.getHeight() * 2) {
                         lastSolidGap = gap;
                         ModuleLog.line(TAG + "reel seek bar bottom vs solid tab bar: " + gap + " px");
                     }
@@ -436,10 +659,9 @@ public final class GlassTabBarHook {
                 int[] at = new int[2];
                 bar.getLocationInWindow(at);
                 int barTop = at[1] - Math.round(bar.getTranslationY());
-                // Every reel fills the pager: the part of it behind the bar, whatever the swipe.
                 vp.getLocationInWindow(at);
                 int gap = at[1] + vp.getHeight() - barTop;
-                if (gap <= 0 || gap > bar.getHeight() * 2) gap = 0; // the reel ends above the bar
+                if (gap <= 0 || gap > bar.getHeight() * 2) gap = 0;
                 for (int i = 0; i < list.getChildCount(); i++) {
                     View item = list.getChildAt(i);
                     if (gap > 0) fill(item, seen);
@@ -470,11 +692,6 @@ public final class GlassTabBarHook {
         }
     }
 
-    /**
-     * The reel's seek bar sits at the very bottom of the reel, so with the reel behind the bar it
-     * ends up under the gesture handle. Its Litho host (the seek bar's frame's parent) is what moves:
-     * the frame alone would be clipped by that host.
-     */
     private static View scrubberHost(View item) {
         if (reelScrubberId == 0) return null;
         View sb = item.findViewById(reelScrubberId);
@@ -486,11 +703,10 @@ public final class GlassTabBarHook {
     private static WeakReference<View> reelPager = new WeakReference<>(null);
     private static long reelPagerLookedAt;
 
-    /** The Reels pager, kept between layouts; looked for again at most every 150 ms while missing or hidden. */
     private static View reelPager(View bar) {
         View p = reelPager.get();
         if (p != null && p.isShown()) return p;
-        long now = android.os.SystemClock.uptimeMillis();
+        long now = SystemClock.uptimeMillis();
         if (reelPagerId == 0 || now - reelPagerLookedAt < 150) return p;
         reelPagerLookedAt = now;
         p = bar.getRootView().findViewById(reelPagerId);
@@ -498,20 +714,14 @@ public final class GlassTabBarHook {
         return p;
     }
 
-    /**
-     * A tall phone gives the page more room than a 9:16 reel, so Instagram letterboxes it and the
-     * bar sits on black again. Like Instagram's own floating Reels, zoom such a reel just enough
-     * to fill the page. Square or wide videos keep their black bands.
-     */
     private static void fill(View item, Set<View> seen) {
         if (reelVideoId == 0 || reelVideoBoxId == 0) return;
         View layout = item.findViewById(reelVideoId);
         View box = layout == null ? null : layout.findViewById(reelVideoBoxId);
         if (box == null || box.getHeight() <= 0 || layout.getHeight() <= 0) return;
-        if (box.getWidth() < layout.getWidth() - 2) return; // bands at the sides: leave it
+        if (box.getWidth() < layout.getWidth() - 2) return;
         float s = layout.getHeight() / (float) box.getHeight();
         if (s <= 1.01f || s > 1.35f) return;
-        // The video sits in the middle of the page, so zooming the page around its centre fills it.
         int mid = box.getTop() + box.getHeight() / 2;
         if (Math.abs(mid - layout.getHeight() / 2) > 4) return;
         seen.add(layout);
@@ -526,7 +736,6 @@ public final class GlassTabBarHook {
         if (to == 1f) filled.remove(v); else filled.put(v, to);
     }
 
-    /** Grows the view upwards from its bottom edge, which stays at the bottom of the reel. */
     private static void stretch(View v, float to) {
         Float ours = stretched.get(v);
         if (ours != null && ours == to && v.getPivotY() == v.getHeight()) return;
@@ -543,12 +752,12 @@ public final class GlassTabBarHook {
         if (to == 0f) lifted.remove(v); else lifted.put(v, to);
     }
 
-    /**
-     * Liquid glass: the pill Instagram puts behind the selected tab becomes a glass bubble. The
-     * original drawable is kept inside, so the frosted style or a turned-off bar draws it as before.
-     */
+    // ---------------------------------------------------------------------------------------------
+    // 4) Selection Lens & Motion
+    // ---------------------------------------------------------------------------------------------
+
     private static void bubbleTabs(View bar) {
-        if (!FeatureFlags.glassTabBar || !FeatureFlags.liquidGlass || !(bar instanceof ViewGroup g)) return;
+        if (!FeatureFlags.glassTabBar || !(bar instanceof ViewGroup g)) return;
         for (int i = 0; i < g.getChildCount(); i++) {
             View tab = g.getChildAt(i);
             Drawable bg = tab.getBackground();
@@ -562,20 +771,16 @@ public final class GlassTabBarHook {
         }
     }
 
-    /** Night mode of the view's resources (the bubble follows the app's mode, like Instagram's pill). */
     static boolean darkMode(View v) {
         int night = (v != null ? v.getResources() : Resources.getSystem()).getConfiguration().uiMode;
         return (night & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    /** When a bar last drew the sliding bubble (uptime ms). */
     private static volatile long barBubbleAt;
-    /** Per bar: the selected tab index and whether a tab is pressed, as last drawn. */
     private static final Map<View, int[]> tabState = new WeakHashMap<>();
     private static final Map<View, LiquidMotion> motions = new WeakHashMap<>();
     private static final RectF tabRect = new RectF();
 
-    /** The selected tab (Instagram marks it selected, or its pill background is in the selected state). */
     private static View selectedTab(ViewGroup g) {
         for (int i = 0; i < g.getChildCount(); i++) {
             View t = g.getChildAt(i);
@@ -587,70 +792,60 @@ public final class GlassTabBarHook {
         return null;
     }
 
-    /** Redraws the bar when the selected tab or the pressed state changes, so the bubble can move. */
-    private static void noticeTabs(View bar) {
-        if (!FeatureFlags.glassTabBar || !FeatureFlags.liquidGlass || !(bar instanceof ViewGroup g)) return;
+    /** Returns true when the selected tab index changed. */
+    private static boolean noticeTabs(View bar) {
+        if (!FeatureFlags.glassTabBar || !(bar instanceof ViewGroup g)) return false;
         View sel = selectedTab(g);
         int idx = sel == null ? -1 : g.indexOfChild(sel);
         int pressed = 0;
         for (int i = 0; i < g.getChildCount(); i++) if (g.getChildAt(i).isPressed()) pressed = i + 1;
         int[] was = tabState.get(bar);
-        if (was == null) { tabState.put(bar, new int[]{idx, pressed}); return; }
-        if (was[0] != idx || was[1] != pressed) {
+        if (was == null) { tabState.put(bar, new int[]{idx, pressed}); return false; }
+        boolean tabChanged = was[0] != idx;
+        if (tabChanged || was[1] != pressed) {
             was[0] = idx;
             was[1] = pressed;
             bar.invalidate();
         }
+        return tabChanged;
     }
 
-    /**
-     * Liquid style: the glass bubble under the selected tab, moved by {@link LiquidMotion} (slides
-     * with a stretch, swells while pressed). Drawn by the bar, in the bar's coordinates, over the
-     * glass and under the tab icons. Asks for the next frame while it moves.
-     */
-    static void drawBubble(Canvas c, View bar, float density, boolean dark) {
+    static void drawBubble(Canvas c, View bar, float density, boolean dark, GlassConfig.Params p) {
         if (!(bar instanceof ViewGroup g)) return;
         View sel = selectedTab(g);
         if (sel == null) return;
-        // Same room as Instagram's pill: a little in from the tab's top and bottom.
         float v = 4f * density, h = 2f * density;
         tabRect.set(sel.getLeft() + h, sel.getTop() + v, sel.getRight() - h, sel.getBottom() - v);
         boolean pressed = false;
         for (int i = 0; i < g.getChildCount(); i++) if (g.getChildAt(i).isPressed()) { pressed = true; break; }
         LiquidMotion m = motions.get(bar);
         if (m == null) { m = new LiquidMotion(); motions.put(bar, m); }
-        boolean moving = m.step(tabRect, pressed, density);
-        GlassLook.bubble(c, m.out, density, dark, m.pressAmount());
-        barBubbleAt = android.os.SystemClock.uptimeMillis();
+        boolean moving = m.step(tabRect, pressed, density, p.lensAnimation, p.lensElasticity);
+        GlassLook.selectionLens(c, m.out, density, dark, m.pressAmount(), m.velocityNorm(), p);
+        barBubbleAt = SystemClock.uptimeMillis();
         if (moving) bar.postInvalidateOnAnimation();
     }
 
-    private static final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final android.graphics.Path glowClip = new android.graphics.Path();
-
-    /** Liquid style: a soft light in the glass under the tab being pressed (as on iOS). */
-    static void glow(Canvas c, View bar, RectF pill, float radius, float density) {
-        if (!(bar instanceof ViewGroup g)) return;
-        LiquidMotion m = motions.get(bar);
-        float press = m == null ? 0f : m.pressAmount();
-        if (press <= 0.01f) return;
-        View at = null;
-        for (int i = 0; i < g.getChildCount(); i++) if (g.getChildAt(i).isPressed()) { at = g.getChildAt(i); break; }
-        if (at == null) at = selectedTab(g);
-        if (at == null) return;
-        float cx = (at.getLeft() + at.getRight()) / 2f, cy = (at.getTop() + at.getBottom()) / 2f;
-        float r = 64f * density;
-        glowPaint.setShader(new android.graphics.RadialGradient(cx, cy, r, 0xFFFFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
-        glowPaint.setAlpha(Math.round(255 * 0.25f * Math.min(1f, press)));
-        int save = c.save();
-        glowClip.rewind();
-        glowClip.addRoundRect(pill, radius, radius, android.graphics.Path.Direction.CW);
-        c.clipPath(glowClip);
-        c.drawCircle(cx, cy, r, glowPaint);
-        c.restoreToCount(save);
+    /** Draws volumetric glass glow + interactive press light bloom under the pressed tab. */
+    static void drawGlow(Canvas c, View bar, RectF pill, float radius, float density, boolean dark, GlassConfig.Params p) {
+        if (p.glassGlow <= 0) return;
+        float cx = pill.centerX(), cy = pill.centerY(), press = 0f;
+        if (bar instanceof ViewGroup g) {
+            LiquidMotion m = motions.get(bar);
+            press = m == null ? 0f : m.pressAmount();
+            if (press > 0.01f) {
+                View at = null;
+                for (int i = 0; i < g.getChildCount(); i++) if (g.getChildAt(i).isPressed()) { at = g.getChildAt(i); break; }
+                if (at == null) at = selectedTab(g);
+                if (at != null) {
+                    cx = (at.getLeft() + at.getRight()) / 2f;
+                    cy = (at.getTop() + at.getBottom()) / 2f;
+                }
+            }
+        }
+        GlassLook.glow(c, pill, radius, density, dark, p, cx, cy, press);
     }
 
-    /** Draws the glass bubble in place of Instagram's selected-tab pill (liquid style only). */
     static final class BubbleDrawable extends android.graphics.drawable.DrawableWrapper {
         private final float density;
         private final RectF r = new RectF();
@@ -662,23 +857,21 @@ public final class GlassTabBarHook {
 
         @Override
         public void draw(Canvas canvas) {
-            if (!FeatureFlags.glassTabBar || !FeatureFlags.liquidGlass) {
+            if (!FeatureFlags.glassTabBar) {
                 super.draw(canvas);
                 return;
             }
             Rect b = getBounds();
             if (b.isEmpty() || !selected()) return;
-            // The bar draws one bubble that slides between the tabs; this static one is only the
-            // fallback for a bar whose glass isn't ours (then nothing would mark the tab).
-            if (android.os.SystemClock.uptimeMillis() - barBubbleAt < 1500) return;
-            // Same room as Instagram's pill: a little in from the tab's top and bottom.
+            // The bar draws the animated selection lens; fallback only if the bar wasn't hooked.
+            if (SystemClock.uptimeMillis() - barBubbleAt < 1500) return;
             float v = 4f * density, h = 2f * density;
             r.set(b.left + h, b.top + v, b.right - h, b.bottom - v);
             View host = getCallback() instanceof View cv ? cv : null;
-            GlassLook.bubble(canvas, r, density, darkMode(host));
+            GlassLook.selectionLens(canvas, r, density, darkMode(host), 0f, 0f,
+                    GlassConfig.resolve(GlassConfig.Surface.NAV_BAR));
         }
 
-        /** Instagram's pill is a state list: it only shows on the selected tab. */
         private boolean selected() {
             for (int s : getState()) if (s == android.R.attr.state_selected) return true;
             return getCallback() instanceof View v && v.isSelected();
@@ -687,7 +880,7 @@ public final class GlassTabBarHook {
         @Override
         protected boolean onStateChange(int[] state) {
             super.onStateChange(state);
-            return true; // redraw: the bubble comes and goes with the selection
+            return true;
         }
     }
 
@@ -699,20 +892,12 @@ public final class GlassTabBarHook {
         if (inner != null && inner.getClass() == pillClass && bar.isShown()) bar.invalidate();
     }
 
-    /**
-     * Some builds/screens (e.g. the Reels tab, and IG 452 on some devices) draw the tab bar as a
-     * full-width bar with a plain opaque {@link ColorDrawable} background instead of the floating
-     * pill. The pill hook never fires there, so the bar stays solid. Replace that opaque background
-     * with a {@link GlassDrawable} that blurs the content behind the bar and tints it - the same
-     * glass look, applied to the fixed bar. Re-applied on layout because IG resets the background
-     * when the style changes.
-     */
     private static void applyFixedGlass(View bar) {
         if (!FeatureFlags.glassTabBar || Build.VERSION.SDK_INT < 31) return;
         Drawable bg = bar.getBackground();
         if (bg == null || bg instanceof GlassDrawable || bg instanceof InsetDrawable) return;
-        if (!(bg instanceof android.graphics.drawable.ColorDrawable cd)) return; // only the plain fill
-        if (Color.alpha(cd.getColor()) == 0) return; // already transparent, nothing to glass
+        if (!(bg instanceof android.graphics.drawable.ColorDrawable cd)) return;
+        if (Color.alpha(cd.getColor()) == 0) return;
         try {
             float density = bar.getResources().getDisplayMetrics().density;
             bar.setBackground(new GlassDrawable(bar, cd.getColor(), density));
@@ -721,30 +906,18 @@ public final class GlassTabBarHook {
         }
     }
 
-    /**
-     * A translucent, rounded background for the fixed full-width tab bar (the Reels screen, and any
-     * build/screen that uses the fixed style). Unlike the floating pill on Home/Search/Profile, the
-     * content directly behind this bar is the reel's video surface (a SurfaceView/TextureView), which
-     * cannot be captured into a blur RenderNode - a blur there renders nothing and falls back to an
-     * opaque fill, i.e. a solid black bar. So instead of blurring, we paint a see-through tint in the
-     * bar's own (themed) color as a floating rounded pill, letting the reel show straight through the
-     * nav the way glass should. Icons are Instagram's own views drawn on top and stay crisp.
-     */
+    /** Translucent / styled glass background for the fixed Reels tab bar. */
     static final class GlassDrawable extends Drawable {
         final int color;
         private final float density;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
-
-        private final java.lang.ref.WeakReference<View> host;
+        private final WeakReference<View> host;
 
         GlassDrawable(View host, int color, float density) {
-            this.host = new java.lang.ref.WeakReference<>(host);
+            this.host = new WeakReference<>(host);
             this.color = color;
             this.density = density;
-            edge.setStyle(Paint.Style.STROKE);
-            edge.setStrokeWidth(Math.max(1f, density * 0.75f));
         }
 
         @Override
@@ -753,38 +926,39 @@ public final class GlassTabBarHook {
             try {
                 Rect b = getBounds();
                 if (b.isEmpty()) return;
+                GlassConfig.Snapshot snap = GlassConfig.current();
+                GlassConfig.Params p = snap.forSurface(GlassConfig.Surface.NAV_BAR);
                 int base = color | 0xFF000000;
                 int opaqueColor = base;
                 if (IgThemeEngine.isActive()) {
                     try { opaqueColor = IgColorRemapEngine.remap(base) | 0xFF000000; } catch (Throwable ignored) {}
                 }
-                boolean dark = luminance(opaqueColor) < 0.5f;
-                float side = density * 10f;          // inset so it floats like a pill, reel at the edges
-                float radius = density * 26f;
+                boolean dark = GlassLook.luminance(opaqueColor) < 0.5f;
+                int tintRgb = GlassLook.resolveTintColor(opaqueColor, dark, p);
+                boolean classic = snap.navMode == GlassConfig.NavMode.CLASSIC;
+                float side = classic ? 0f : density * 10f;
+                float radius = classic ? 0f : density * 26f;
                 r.set(b.left + side, b.top, b.right - side, contentBottom(b));
-                // See-through tint: the reel shows through, icons stay legible over it.
-                int a = Math.round(255 * (FeatureFlags.liquidGlass ? 0.30f : 0.42f));
-                fill.setColor((opaqueColor & 0x00FFFFFF) | (a << 24));
+
+                if (p.shadow > 0 && !classic) GlassLook.shadow(canvas, r, radius, density, dark, p);
+
+                float alpha = p.style == GlassConfig.Style.SOLID
+                        ? p.tintAlpha(dark, false)
+                        : Math.max(0.10f, Math.min(0.88f, p.tintAlpha(dark, true) * 0.85f));
+                fill.setColor((tintRgb & 0x00FFFFFF) | (Math.round(255 * alpha) << 24));
                 canvas.drawRoundRect(r, radius, radius, fill);
-                if (FeatureFlags.liquidGlass) {
-                    GlassLook.rim(canvas, r, radius, density, dark);
-                    View bar = host.get();
-                    if (bar != null) drawBubble(canvas, bar, density, darkMode(bar));
-                    return;
+
+                View bar = host.get();
+                if (p.glassGlow > 0 && p.style != GlassConfig.Style.SOLID) {
+                    drawGlow(canvas, bar, r, radius, density, dark, p);
                 }
-                // Faint edge to define the glass against the moving video.
-                edge.setColor(dark ? 0x2EFFFFFF : 0x1F000000);
-                float inset = edge.getStrokeWidth() / 2f;
-                r.inset(inset, inset);
-                canvas.drawRoundRect(r, radius - inset, radius - inset, edge);
+                if (p.edgeHighlight > 0) {
+                    GlassLook.rim(canvas, r, Math.max(radius, 1f), density, dark, p);
+                }
+                if (bar != null) drawBubble(canvas, bar, density, darkMode(bar), p);
             } catch (Throwable ignored) {}
         }
 
-        /**
-         * Where the tabs end. On Android 15+ and with edge to edge the bar reaches down behind the
-         * navigation buttons (that room is padding, or simply below the tabs); the pill stops at
-         * the tabs instead of stretching over it.
-         */
         private float contentBottom(Rect b) {
             View v = host.get();
             if (!(v instanceof ViewGroup g) || g.getChildCount() == 0) return b.bottom;
@@ -797,23 +971,22 @@ public final class GlassTabBarHook {
             return end > b.top ? b.top + end : b.bottom;
         }
 
-        private static float luminance(int c) {
-            return (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f;
-        }
-
         @Override public void setAlpha(int alpha) {}
         @Override public void setColorFilter(android.graphics.ColorFilter colorFilter) {}
         @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
-    /** Hooks draw() of the drawable class Instagram uses for the floating pill (once). */
+    // ---------------------------------------------------------------------------------------------
+    // 5) Floating Pill Drawable Hook
+    // ---------------------------------------------------------------------------------------------
+
     private static synchronized void hookPill(View bar) {
         if (pillHooked) return;
-        if (!(bar.getBackground() instanceof InsetDrawable bg)) return; // not floating (yet)
+        if (!(bar.getBackground() instanceof InsetDrawable bg)) return;
         Drawable inner = bg.getDrawable();
         if (inner == null) return;
         Class<?> c = inner.getClass();
-        if (c.getName().startsWith("android.")) return; // only Instagram's own pill drawable
+        if (c.getName().startsWith("android.")) return;
         List<Field> paints = new ArrayList<>();
         for (Field f : c.getDeclaredFields()) {
             if (f.getType() == Paint.class && !Modifier.isStatic(f.getModifiers())) {
@@ -826,7 +999,7 @@ public final class GlassTabBarHook {
             draw = c.getDeclaredMethod("draw", Canvas.class);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ pill draw(): " + t);
-            pillHooked = true; // don't retry every layout
+            pillHooked = true;
             return;
         }
         pillPaints = paints;
@@ -840,7 +1013,7 @@ public final class GlassTabBarHook {
                 try {
                     Drawable d = (Drawable) param.thisObject;
                     View host = hostBar(d);
-                    if (host == null) return; // the same drawable class used somewhere else
+                    if (host == null) return;
                     Rect b = d.getBounds();
                     if (b.isEmpty()) return;
                     Glass g;
@@ -853,15 +1026,12 @@ public final class GlassTabBarHook {
                     }
                     g.draw((Canvas) param.args[0], b, host, fillColor(d));
                     param.setResult(null);
-                } catch (Throwable t) {
-                    // fall through to Instagram's own drawing
-                }
+                } catch (Throwable ignored) {}
             }
         });
         ModuleLog.line(TAG + "✅ pill drawable " + c.getName() + " (" + paints.size() + " paints)");
     }
 
-    /** The tab bar view a pill drawable belongs to (InsetDrawable callback chain), else null. */
     private static View hostBar(Drawable d) {
         Drawable.Callback cb = d.getCallback();
         if (cb instanceof Drawable wrapper) cb = wrapper.getCallback();
@@ -869,7 +1039,6 @@ public final class GlassTabBarHook {
         return null;
     }
 
-    /** The pill's fill color: Instagram sets it on one Paint (the other one is the shadow). */
     private static int fillColor(Drawable d) {
         int color = Color.BLACK;
         boolean found = false;
@@ -894,71 +1063,95 @@ public final class GlassTabBarHook {
         return color;
     }
 
-    /** Draws one tab bar's glass pill. Main thread only. */
+    /** Draws one tab bar's glass surface using global/override {@link GlassConfig.Params}. */
     private static final class Glass {
         private final float density;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Rect drawBounds = new Rect();
         private final RectF rect = new RectF();
-        private Object clipNode, blurNode; // RenderNode (API 31+), kept as Object for older devices
-        private Object lensShader;         // RuntimeShader (API 33+), liquid glass only
-        private int effectKey = -1;        // which RenderEffect blurNode carries: 0 frosted, 1 liquid with lens, 2 liquid without
+        private Object clipNode, blurNode, lensShader;
+        private int effectKey = Integer.MIN_VALUE;
         private boolean drawing;
-        float cornerRadius = -1f; // <0 = pill (height/2); >=0 = explicit radius (0 = rectangular)
 
         Glass(float density) {
             this.density = density;
         }
 
+        void invalidateEffect() {
+            effectKey = Integer.MIN_VALUE;
+        }
+
         void draw(Canvas c, Rect b, View bar, int color) {
-            rect.set(b);
-            float radius = cornerRadius >= 0f ? cornerRadius : rect.height() / 2f;
-            boolean dark = luminance(color) < 0.5f;
-            boolean liquid = FeatureFlags.liquidGlass;
+            GlassConfig.Snapshot snap = GlassConfig.current();
+            GlassConfig.Params p = snap.forSurface(GlassConfig.Surface.NAV_BAR);
+            boolean classic = snap.navMode == GlassConfig.NavMode.CLASSIC;
+
+            if (classic && bar.getWidth() > 0 && bar.getHeight() > 0) {
+                drawBounds.set(0, 0, bar.getWidth(), bar.getHeight());
+            } else {
+                drawBounds.set(b);
+            }
+            rect.set(drawBounds);
+            float radius = classic ? 0f : rect.height() / 2f;
+            boolean dark = GlassLook.luminance(color) < 0.5f;
+            int tintRgb = GlassLook.resolveTintColor(color, dark, p);
+            boolean solidStyle = p.style == GlassConfig.Style.SOLID;
+
+            if (p.shadow > 0 && !classic) {
+                GlassLook.shadow(c, rect, radius, density, dark, p);
+            }
+
             boolean blurred = false;
-            if (Build.VERSION.SDK_INT >= 31 && c.isHardwareAccelerated() && !drawing) {
+            if (!solidStyle && GlassLook.needsBackdrop(p) && Build.VERSION.SDK_INT >= 31
+                    && c.isHardwareAccelerated() && !drawing) {
                 drawing = true;
                 try {
-                    blurred = drawBlur(c, b, bar, color | 0xFF000000, radius);
+                    blurred = drawBlur(c, drawBounds, bar, color | 0xFF000000, radius, p);
                 } catch (Throwable t) {
                     blurred = false;
                 } finally {
                     drawing = false;
                 }
             }
-            // Tint: more opaque without blur so the icons stay readable over busy content.
-            float alpha = GlassLook.tint(liquid, dark, blurred);
+
+            float alpha = p.tintAlpha(dark, !solidStyle && (blurred || !GlassLook.needsBackdrop(p)));
             int a = Math.round(Color.alpha(color) * alpha);
-            fill.setColor((color & 0x00FFFFFF) | (a << 24));
+            fill.setColor((tintRgb & 0x00FFFFFF) | (a << 24));
             c.drawRoundRect(rect, radius, radius, fill);
-            if (liquid) {
-                glow(c, bar, rect, radius, density);
-                GlassLook.rim(c, rect, radius, density, dark);
-                drawBubble(c, bar, density, darkMode(bar));
-            } else GlassLook.edge(c, rect, radius, density, dark);
+
+            if (p.glassGlow > 0 && !solidStyle) {
+                drawGlow(c, bar, rect, radius, density, dark, p);
+            }
+            if (p.edgeHighlight > 0) {
+                GlassLook.rim(c, rect, Math.max(radius, 1f), density, dark, p);
+            }
+            drawBubble(c, bar, density, darkMode(bar), p);
         }
 
-        /** Blurs what is drawn behind the bar (its earlier siblings) into the pill. */
+        /**
+         * Captures siblings behind the bar into a hardware RenderNode with inverse scale/pivot
+         * alignment so the backdrop matches pixel-for-pixel at any Adaptive/Compact scale or
+         * Top/Bottom position.
+         */
         @android.annotation.TargetApi(31)
-        private boolean drawBlur(Canvas c, Rect b, View bar, int opaque, float radius) {
+        private boolean drawBlur(Canvas c, Rect b, View bar, int opaque, float radius, GlassConfig.Params p) {
             if (!(bar.getParent() instanceof ViewGroup parent)) return false;
             int w = b.width(), h = b.height();
+            if (w <= 0 || h <= 0) return false;
             if (clipNode == null) {
                 clipNode = new RenderNode("ie_glass_clip");
                 blurNode = new RenderNode("ie_glass_blur");
             }
             RenderNode clip = (RenderNode) clipNode;
             RenderNode blur = (RenderNode) blurNode;
-            // Liquid glass records a margin around the pill, so the lens can pull in what is
-            // just outside it, and blurs less (the bending carries the look, not the frost).
-            boolean liquid = FeatureFlags.liquidGlass;
-            boolean lens = liquid && GlassLook.lensAvailable();
-            int m = lens ? Math.round(GlassLook.MARGIN_DP * density) : 0;
-            int key = !liquid ? 0 : lens ? 1 : 2;
+            boolean lens = GlassLook.usesLens(p);
+            int m = (lens || p.blur > 0) ? Math.round(GlassLook.MARGIN_DP * density) : 0;
+            int key = (p.effectFingerprint() * 31) ^ (lens ? 1 : 0);
             boolean moved = false;
             if (lens) {
                 try {
                     if (lensShader == null) lensShader = GlassLook.newLens();
-                    moved = GlassLook.setUniforms(lensShader, m, w, h, radius, density);
+                    moved = GlassLook.setUniforms(lensShader, m, w, h, radius, density, p);
                 } catch (Throwable t) {
                     GlassLook.broken = true;
                     ModuleLog.line(TAG + "⚠️ lens: " + t);
@@ -968,8 +1161,8 @@ public final class GlassTabBarHook {
             if (key != effectKey || moved) {
                 RenderEffect fx;
                 try {
-                    fx = GlassLook.effect(liquid, density, lensShader);
-                } catch (Throwable t) { // shader refused on this phone: no lens from now on
+                    fx = GlassLook.effect(p, density, lens ? lensShader : null);
+                } catch (Throwable t) {
                     GlassLook.broken = true;
                     ModuleLog.line(TAG + "⚠️ lens: " + t);
                     return false;
@@ -979,22 +1172,36 @@ public final class GlassTabBarHook {
             }
             int bw = w + 2 * m, bh = h + 2 * m;
 
+            float sx = Math.max(0.2f, bar.getScaleX());
+            float sy = Math.max(0.2f, bar.getScaleY());
+            float px = bar.getPivotX();
+            float py = bar.getPivotY();
+            float barParentX = bar.getLeft() + bar.getTranslationX();
+            float barParentY = bar.getTop() + bar.getTranslationY();
+
+            // Parent-space AABB of the recorded region for fast sibling culling.
+            float visLeft = barParentX + px + ((b.left - m) - px) * sx;
+            float visTop = barParentY + py + ((b.top - m) - py) * sy;
+            float visRight = barParentX + px + ((b.right + m) - px) * sx;
+            float visBottom = barParentY + py + ((b.bottom + m) - py) * sy;
+
             blur.setPosition(0, 0, bw, bh);
             RecordingCanvas rc = blur.beginRecording(bw, bh);
             try {
                 rc.drawColor(opaque);
-                float barX = bar.getLeft() + bar.getTranslationX() + b.left - m;
-                float barY = bar.getTop() + bar.getTranslationY() + b.top - m;
+                rc.translate(px - (b.left - m), py - (b.top - m));
+                if (sx != 1f || sy != 1f) rc.scale(1f / sx, 1f / sy);
+                rc.translate(-(barParentX + px), -(barParentY + py));
                 int idx = parent.indexOfChild(bar);
                 for (int i = 0; i < idx; i++) {
                     View v = parent.getChildAt(i);
                     if (v.getVisibility() != View.VISIBLE || v.getAlpha() <= 0f) continue;
                     if (v.getId() == tabBarShadowId && tabBarShadowId != 0) continue;
-                    float dx = v.getLeft() + v.getTranslationX() - barX;
-                    float dy = v.getTop() + v.getTranslationY() - barY;
-                    if (dx >= bw || dy >= bh || dx + v.getWidth() <= 0 || dy + v.getHeight() <= 0) continue;
+                    float vx = v.getLeft() + v.getTranslationX();
+                    float vy = v.getTop() + v.getTranslationY();
+                    if (vx >= visRight || vy >= visBottom || vx + v.getWidth() <= visLeft || vy + v.getHeight() <= visTop) continue;
                     int save = rc.save();
-                    rc.translate(dx - v.getScrollX(), dy - v.getScrollY());
+                    rc.translate(vx - v.getScrollX(), vy - v.getScrollY());
                     GlassLook.drawSkippingVideo(rc, v);
                     rc.restoreToCount(save);
                 }
@@ -1016,10 +1223,6 @@ public final class GlassTabBarHook {
             }
             c.drawRenderNode(clip);
             return true;
-        }
-
-        private static float luminance(int color) {
-            return (0.299f * Color.red(color) + 0.587f * Color.green(color) + 0.114f * Color.blue(color)) / 255f;
         }
     }
 }

@@ -789,6 +789,7 @@ public class DialogUtils {
             case "showDownloaderOptions": return "downloader";
             case "showPostMenuOptions": return "postmenu";
             case "showThemeOptions": return "theme";
+            case "showGlassOptions": return "glass";
             case "showDistractionOptions": return "distract";
             case "showAppOptions": return "app";
             case "showRestartSection": return "restart";
@@ -829,6 +830,7 @@ public class DialogUtils {
             case "showSafetyPauseSection": showSafetyPauseSection(context); break;
             case "showStoriesOptions": showStoriesOptions(context); break;
             case "showThemeOptions": showThemeOptions(context); break;
+            case "showGlassOptions": showGlassOptions(context); break;
             default: ModuleLog.line("(InstaEclipse | Menu): unknown section " + name);
         }
     }
@@ -989,7 +991,9 @@ public class DialogUtils {
 
         LinearLayout appearance = card(context);
         appearance.addView(menuRow(context, R.drawable.m3_paint, R.string.ig_dialog_menu_theme, "theme", () -> showThemeOptions(context),
-                sectionCount(context, "theme", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PERSONAL), "customThemeEnabled", "customFontEnabled", "customEmojiEnabled", "freeAppIcons", "glassTabBar", "floatingTabBar", "glassSheets", "glassTopBar", "glassChats", "edgeToEdge", "themeDynamicAccent", "themeOledSurfaces", "themeAccentOnly")));
+                sectionCount(context, "theme", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PERSONAL), "customThemeEnabled", "customFontEnabled", "customEmojiEnabled", "freeAppIcons", "edgeToEdge", "themeDynamicAccent", "themeOledSurfaces", "themeAccentOnly")));
+        appearance.addView(menuRow(context, R.drawable.m3_sliders, R.string.ig_glass_liquid, "glass", () -> showGlassOptions(context),
+                sectionCount(context, "glass", "glassTabBar", "floatingTabBar", "glassReelsBehind", "glassSheets", "glassTopBar", "glassChats")));
         appearance.addView(withNew(context, menuRow(context, R.drawable.m3_feed, R.string.menu_feed, "feed", () -> showFeedOptions(context),
                 sectionCount(context, "feed", "hideSuggestionsInFeed", "hideThreadsSuggestions", "hideLikedPosts", "hideCommunityNotes", "hidePlusUpsells", "followingOnlyFeed", "hideStoriesTray", "disableDiscoverPeople", "expandCaptions", "exactTimestamps", "highResolutionImages", "enablePhotoZoom", "disableVideoAutoPlay", "confirmFeedRefresh", "hideSuggestionsInReels", "hidePaidPartnerships", "hideExploreGrid", "exploreNoPersonalization", "hideSearchSuggestions", "hideFeedFollowButton", "feedVideoSeekBar", "feedVideoHold2x", "feedVideoDoubleTapSkip", "feedVideoTapPause", "open_home_following", "full_screen_home", "comments_without_keyboard", "comment_gif_name", "select_text", "hide_repost_home", "hide_repost_other", "hide_save_home", "hide_save_other", "disable_home_retap_refresh", "disable_pull_to_refresh", "disable_swipe_to_navigate", "disable_double_tap_comments", "disable_pinch_zoom", "disable_long_press_preview")),
                 sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_FEED)));
@@ -2192,19 +2196,81 @@ public class DialogUtils {
     }
 
     private static String glassStyleLabel(Context context) {
+        ps.reso.instaeclipse.mods.ui.GlassConfig.Style st = ps.reso.instaeclipse.mods.ui.GlassConfig.current().global.style;
         return I18n.t(context, R.string.ig_glass_style) + "  \u00b7  "
-                + I18n.t(context, FeatureFlags.liquidGlass ? R.string.ig_glass_liquid : R.string.ig_glass_frosted);
+                + I18n.t(context, ps.reso.instaeclipse.ui.kit.GlassStylePicker.styleNameRes(st));
     }
 
-    /** Liquid or frosted glass, from a live preview of each: the bar changes at once. */
+    /** Liquid, Frosted, Clear or Solid glass, from a live preview of each: changes apply live. */
     private static void showGlassStyleDialog(Context context, TextView label) {
+        ps.reso.instaeclipse.mods.ui.GlassConfig.Snapshot cur = ps.reso.instaeclipse.mods.ui.GlassConfig.current();
         new IeDialog(context)
                 .title(I18n.t(context, R.string.ig_glass_style))
-                .view(ps.reso.instaeclipse.ui.kit.GlassStylePicker.build(context, FeatureFlags.liquidGlass, liquid -> {
-                    FeatureFlags.liquidGlass = liquid;
+                .view(ps.reso.instaeclipse.ui.kit.GlassStylePicker.build(context, cur.global.style, style -> {
+                    ps.reso.instaeclipse.mods.ui.GlassConfig.Snapshot now = ps.reso.instaeclipse.mods.ui.GlassConfig.current();
+                    ps.reso.instaeclipse.mods.ui.GlassConfig.applyInHost(
+                            now.withGlobal(now.global.toBuilder().applyPreset(style).build()));
                     SettingsManager.saveAllFlags();
                     if (label != null) label.setText(glassStyleLabel(context));
                 }))
+                .show();
+    }
+
+    private static String glassNavModeLabel(Context context) {
+        ps.reso.instaeclipse.mods.ui.GlassConfig.NavMode mode = ps.reso.instaeclipse.mods.ui.GlassConfig.current().navMode;
+        int res;
+        switch (mode) {
+            case EXPANDED: res = R.string.ig_glass_nav_expanded; break;
+            case COMPACT:  res = R.string.ig_glass_nav_compact; break;
+            case CLASSIC:  res = R.string.ig_glass_nav_classic; break;
+            case ADAPTIVE:
+            default:       res = R.string.ig_glass_nav_adaptive; break;
+        }
+        return I18n.t(context, R.string.ig_glass_nav_mode) + "  \u00b7  " + I18n.t(context, res);
+    }
+
+    private static void showGlassNavModeDialog(Context context, TextView label) {
+        ps.reso.instaeclipse.mods.ui.GlassConfig.NavMode[] modes = ps.reso.instaeclipse.mods.ui.GlassConfig.NavMode.values();
+        CharSequence[] rows = {
+                I18n.t(context, R.string.ig_glass_nav_adaptive),
+                I18n.t(context, R.string.ig_glass_nav_expanded),
+                I18n.t(context, R.string.ig_glass_nav_compact),
+                I18n.t(context, R.string.ig_glass_nav_classic)
+        };
+        int checked = ps.reso.instaeclipse.mods.ui.GlassConfig.current().navMode.ordinal();
+        new IeDialog(context)
+                .title(I18n.t(context, R.string.ig_glass_nav_mode))
+                .choices(rows, checked, which -> {
+                    ps.reso.instaeclipse.mods.ui.GlassConfig.applyInHost(
+                            ps.reso.instaeclipse.mods.ui.GlassConfig.current().withNavMode(modes[which]));
+                    SettingsManager.saveAllFlags();
+                    if (label != null) label.setText(glassNavModeLabel(context));
+                })
+                .show();
+    }
+
+    private static String glassNavPosLabel(Context context) {
+        ps.reso.instaeclipse.mods.ui.GlassConfig.NavPosition pos = ps.reso.instaeclipse.mods.ui.GlassConfig.current().navPosition;
+        return I18n.t(context, R.string.ig_glass_nav_pos) + "  \u00b7  "
+                + I18n.t(context, pos == ps.reso.instaeclipse.mods.ui.GlassConfig.NavPosition.TOP
+                        ? R.string.ig_glass_nav_top : R.string.ig_glass_nav_bottom);
+    }
+
+    private static void showGlassNavPosDialog(Context context, TextView label) {
+        ps.reso.instaeclipse.mods.ui.GlassConfig.NavPosition[] positions = ps.reso.instaeclipse.mods.ui.GlassConfig.NavPosition.values();
+        CharSequence[] rows = {
+                I18n.t(context, R.string.ig_glass_nav_bottom),
+                I18n.t(context, R.string.ig_glass_nav_top)
+        };
+        int checked = ps.reso.instaeclipse.mods.ui.GlassConfig.current().navPosition.ordinal();
+        new IeDialog(context)
+                .title(I18n.t(context, R.string.ig_glass_nav_pos))
+                .choices(rows, checked, which -> {
+                    ps.reso.instaeclipse.mods.ui.GlassConfig.applyInHost(
+                            ps.reso.instaeclipse.mods.ui.GlassConfig.current().withNavPosition(positions[which]));
+                    SettingsManager.saveAllFlags();
+                    if (label != null) label.setText(glassNavPosLabel(context));
+                })
                 .show();
     }
 
@@ -4105,6 +4171,44 @@ public class DialogUtils {
         });
     }
 
+    private static void showGlassOptions(Context context) {
+        LinearLayout layout = createSwitchLayout(context);
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_liquid)));
+        layout.addView(cardOf(context,
+                createActionRow(context, R.drawable.ic_sparkle,
+                        I18n.t(context, R.string.ig_glass_customize), A_THEME, v -> {
+                            if (ModuleActivityLauncher.launch(context,
+                                    ps.reso.instaeclipse.utils.ipc.BrokerPayload.GLASS, null)) {
+                                if (currentDialog != null) {
+                                    try { currentDialog.dismiss(); } catch (Exception ignored) {}
+                                    currentDialog = null;
+                                }
+                            }
+                        }),
+                createActionRow(context, R.drawable.ic_palette, glassStyleLabel(context), A_THEME,
+                        v -> showGlassStyleDialog(context, (TextView) findFirstText(v)))));
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_section_nav)));
+        layout.addView(cardOf(context,
+                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_tab_bar, "glassTabBar"),
+                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_floating, "floatingTabBar"),
+                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_reels_behind, "glassReelsBehind"),
+                createActionRow(context, R.drawable.ic_tune, glassNavModeLabel(context), A_THEME,
+                        v -> showGlassNavModeDialog(context, (TextView) findFirstText(v))),
+                createActionRow(context, R.drawable.ic_tune, glassNavPosLabel(context), A_THEME,
+                        v -> showGlassNavPosDialog(context, (TextView) findFirstText(v)))));
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_section_surfaces)));
+        layout.addView(cardOf(context,
+                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_top_bar, "glassTopBar"),
+                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_sheets, "glassSheets"),
+                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_chats, "glassChats")));
+
+        registerSectionToggleRows("glass", layout);
+        showSectionDialog(context, I18n.t(context, R.string.ig_glass_liquid), layout, () -> {});
+    }
+
     private static void showThemeOptions(Context context) {
         LinearLayout layout = createSwitchLayout(context);
 
@@ -4112,17 +4216,6 @@ public class DialogUtils {
         layout.addView(cardOf(context,
                 flagSwitch(context, R.drawable.ic_palette, A_THEME, R.string.ig_free_app_icons, "freeAppIcons")));
 
-        // ---- Navigation bar: floating glass tab bar (#281), applies on the next Instagram start ----
-        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_liquid)));
-        layout.addView(cardOf(context,
-                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_tab_bar, "glassTabBar"),
-                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_floating, "floatingTabBar"),
-                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_reels_behind, "glassReelsBehind"),
-                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_sheets, "glassSheets"),
-                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_top_bar, "glassTopBar"),
-                flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_chats, "glassChats"),
-                createActionRow(context, R.drawable.ic_sparkle, glassStyleLabel(context), A_THEME,
-                        v -> showGlassStyleDialog(context, (TextView) findFirstText(v)))));
         layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_tab_bar_section)));
         layout.addView(cardOf(context,
                 flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_edge_to_edge, "edgeToEdge")));

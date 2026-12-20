@@ -66,6 +66,7 @@ public final class CompanionSync {
             int applied = 0;
             boolean airplaneChanged = false;
             boolean themeChanged = false;
+            boolean glassChanged = false;
             for (Map.Entry<String, ?> entry : all.entrySet()) {
                 String tsKey = entry.getKey();
                 if (!tsKey.startsWith(TS) || !(entry.getValue() instanceof Long)) continue;
@@ -89,6 +90,7 @@ public final class CompanionSync {
                 e.putLong(APPLIED + key, ts);
                 if ("airplaneMode".equals(key)) airplaneChanged = true;
                 if ("customThemeEnabled".equals(key) || key.startsWith("theme")) themeChanged = true;
+                if (ps.reso.instaeclipse.mods.ui.GlassLive.isGlassKey(key)) glassChanged = true;
                 applied++;
             }
             if (applied == 0) return false;
@@ -97,6 +99,7 @@ public final class CompanionSync {
             FeatureManager.refreshFeatureStatus();
             // Airplane mode stops / restarts the live connection right away, as in the menu.
             if (airplaneChanged) ps.reso.instaeclipse.mods.extras.AirplaneModeHook.apply();
+            if (glassChanged) ps.reso.instaeclipse.mods.ui.GlassLive.notifyChanged();
             // A theme change the live broadcast missed: apply it the same way the broadcast does,
             // or Instagram keeps the old (or stock) colours until the theme is set again.
             if (themeChanged) {

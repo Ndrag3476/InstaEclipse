@@ -18,7 +18,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewParent;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,14 +31,9 @@ import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 /**
- * Glass sheets: Instagram's bottom sheets (comments, share, the post's ... menu and the other
- * menus that slide up) get the glass look, frosted or liquid as chosen in the Liquid glass section.
- *
- * The sheets live in {@code layout_container_bottom_sheet}, drawn over the main panel. The sheet's
- * plain background is swapped for a drawable that blurs what is drawn behind it (every view drawn
- * before the sheet, found by walking up from the sheet), tints it in the sheet's own colour and,
- * for liquid, bends the top edge with the lens and adds the bright rim. Android 12+ with hardware
- * drawing; elsewhere the sheet keeps its own background. View ids only. Main thread only.
+ * Glass sheets: Instagram's bottom sheets (comments, share, post ... menus and other slide-up
+ * sheets) rendered through the shared {@link GlassConfig} / {@link GlassLook} system (global
+ * settings with optional per-surface overrides for {@link GlassConfig.Surface#SHEETS}).
  */
 public final class GlassSheetHook {
     private static final String TAG = "(InstaEclipse | GlassSheet) ";
@@ -55,7 +49,7 @@ public final class GlassSheetHook {
 
     static boolean on() { return FeatureFlags.glassSheets && Build.VERSION.SDK_INT >= 31; }
 
-    /** Called on every resume of the main activity (UIHookManager.setupHooks). */
+    /** Called on every resume of the main activity (UIHookManager.setupHooks) and on live toggle. */
     @SuppressLint("DiscouragedApi")
     public static void watchActivity(Activity a) {
         if (a == null || !on()) return;
@@ -69,22 +63,21 @@ public final class GlassSheetHook {
             }
             if (hostId == 0 || sheetId == 0) return;
             View host = a.findViewById(hostId);
-            if (!(host instanceof ViewGroup g) || !watched.add(host)) return;
-            host.getViewTreeObserver().addOnGlobalLayoutListener(() -> apply(g));
+            if (!(host instanceof ViewGroup g)) return;
+            if (watched.add(host)) {
+                host.getViewTreeObserver().addOnGlobalLayoutListener(() -> apply(g));
+            }
             apply(g);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ watch: " + t);
         }
     }
 
-    /** Cheap while no sheet is open: the host is empty or its sheet already has the glass. */
     private static void apply(ViewGroup host) {
         if (!on() || host.getChildCount() == 0) return;
         try {
             View sheet = host.findViewById(sheetId);
             if (sheet == null || sheet.getVisibility() != View.VISIBLE) return;
-            // The outermost view of the sheet that paints a background carries the glass; inner
-            // views that paint the same plain fill are cleared so the glass shows through.
             List<View> chain = new ArrayList<>();
             collectChain(sheet, chain, 0);
             View carrier = null;
@@ -116,8 +109,6 @@ public final class GlassSheetHook {
                     ModuleLog.line(TAG + "✅ sheet glass on " + name(carrier));
                 }
             }
-            // Inside the sheet, the screen it shows (comments, a menu) often paints the same plain
-            // fill again over the whole sheet: clear those wide fills so the glass shows through.
             clearInner(carrier, color, carrier.getWidth(), 0);
             if (dumps < 3 && carrier.getHeight() > 0) {
                 dumps++;
@@ -130,10 +121,6 @@ public final class GlassSheetHook {
         }
     }
 
-    /**
-     * Clears plain fills in the sheet's colour on views at least 90% as wide as the sheet (the
-     * screen's root, lists, headers), a few levels down. Narrow views (buttons, chips) keep theirs.
-     */
     private static void clearInner(View v, int color, int width, int depth) {
         if (!(v instanceof ViewGroup g) || depth > 8 || width <= 0) return;
         for (int i = 0; i < g.getChildCount(); i++) {
@@ -151,7 +138,6 @@ public final class GlassSheetHook {
         }
     }
 
-    /** Wide views inside the sheet that still paint something, for the log (first sheets only). */
     private static void dump(View v, int width, int depth, StringBuilder sb) {
         if (!(v instanceof ViewGroup g) || depth > 8 || sb.length() > 1500) return;
         for (int i = 0; i < g.getChildCount(); i++) {
@@ -167,7 +153,6 @@ public final class GlassSheetHook {
         }
     }
 
-    /** The sheet views by id, outermost first (a few levels only). */
     private static void collectChain(View v, List<View> out, int depth) {
         if (depth > 6) return;
         int id = v.getId();
@@ -179,7 +164,6 @@ public final class GlassSheetHook {
         try { return v.getResources().getResourceEntryName(v.getId()); } catch (Throwable t) { return v.getClass().getSimpleName(); }
     }
 
-    /** The plain colour a background paints, or 0 when it isn't a plain fill. */
     private static int fillColor(Drawable d) {
         if (d instanceof ColorDrawable cd) return cd.getColor();
         if (d instanceof GradientDrawable gd && gd.getColor() != null) return gd.getColor().getDefaultColor();
@@ -194,10 +178,10 @@ public final class GlassSheetHook {
             } catch (Throwable ignored) {}
             try { if (gd.getCornerRadius() > 0) return gd.getCornerRadius(); } catch (Throwable ignored) {}
         }
-        return 0f; // plain fill: square corners, as Instagram drew it
+        return 0f;
     }
 
-    /** The glass background of one sheet. */
+    /** Glass background of one bottom sheet, wired live to {@link GlassConfig.Surface#SHEETS}. */
     static final class SheetGlass extends Drawable {
         final int color;
         private final java.lang.ref.WeakReference<View> host;
@@ -208,7 +192,7 @@ public final class GlassSheetHook {
         private final int[] loc = new int[2];
         private final int[] other = new int[2];
         private Object clipNode, blurNode, lensShader;
-        private int effectKey = -1;
+        private int effectKey = Integer.MIN_VALUE;
         private boolean drawing;
         private int drawnX = Integer.MIN_VALUE, drawnY = Integer.MIN_VALUE;
 
@@ -218,12 +202,13 @@ public final class GlassSheetHook {
             this.radius = radius;
             this.original = original;
             this.density = density;
+            GlassLive.register(host, () -> {
+                effectKey = Integer.MIN_VALUE;
+                View v = this.host.get();
+                if (v != null && v.isAttachedToWindow()) v.invalidate();
+            });
         }
 
-        /**
-         * Sliding in, dragging and closing move the sheet without drawing it again; the blur was
-         * recorded for where it was, so draw again when it has moved.
-         */
         void follow(View v) {
             android.view.ViewTreeObserver.OnPreDrawListener pre = () -> {
                 if (on() && v.getBackground() == this) {
@@ -256,52 +241,68 @@ public final class GlassSheetHook {
             if (IgThemeEngine.isActive()) {
                 try { base = IgColorRemapEngine.remap(base); } catch (Throwable ignored) {}
             }
-            boolean dark = luminance(base) < 0.5f;
-            boolean liquid = FeatureFlags.liquidGlass;
-            boolean blurred;
-            drawing = true;
-            try {
-                blurred = blur(c, b, v, base | 0xFF000000, liquid);
-            } catch (Throwable t) {
-                blurred = false;
-            } finally {
-                drawing = false;
-            }
-            if (!blurred) {
-                if (original != null) original.draw(c);
-                return;
-            }
-            // Text sits on sheets, so they keep more tint than the tab bar.
-            float a = liquid ? (dark ? 0.55f : 0.62f) : (dark ? 0.70f : 0.76f);
-            fill.setColor((base & 0x00FFFFFF) | (Math.round(255 * a) << 24));
-            // Rounded at the top only: the bottom runs on past the screen edge.
+            GlassConfig.Params p = GlassConfig.resolve(GlassConfig.Surface.SHEETS);
+            boolean dark = GlassLook.luminance(base) < 0.5f;
+            int tintRgb = GlassLook.resolveTintColor(base, dark, p);
+            boolean solidStyle = p.style == GlassConfig.Style.SOLID;
+
             rect.set(b);
             rect.bottom += radius;
+
+            boolean blurred = false;
+            if (!solidStyle && GlassLook.needsBackdrop(p)) {
+                drawing = true;
+                try {
+                    blurred = blur(c, b, v, base | 0xFF000000, p);
+                } catch (Throwable t) {
+                    blurred = false;
+                } finally {
+                    drawing = false;
+                }
+                if (!blurred) {
+                    if (original != null) original.draw(c);
+                    return;
+                }
+            } else {
+                blurred = true;
+            }
+
+            // Text sits on sheets: keep gentle readability lift for Liquid/Frosted while honoring 0..100%.
+            float a = p.tintAlpha(dark, !solidStyle);
+            if (!solidStyle && p.style != GlassConfig.Style.CLEAR && p.tint > 5) {
+                a = Math.min(0.95f, a + 0.14f);
+            }
+            fill.setColor((tintRgb & 0x00FFFFFF) | (Math.round(255 * a) << 24));
             int save = c.save();
             c.clipRect(b);
             c.drawRoundRect(rect, radius, radius, fill);
-            if (liquid) GlassLook.rim(c, rect, Math.max(radius, 1f), density, dark);
+            if (p.glassGlow > 0 && !solidStyle) {
+                GlassLook.glow(c, rect, Math.max(radius, 1f), density, dark, p);
+            }
+            if (p.edgeHighlight > 0) {
+                GlassLook.rim(c, rect, Math.max(radius, 1f), density, dark, p);
+            }
             c.restoreToCount(save);
         }
 
         @android.annotation.TargetApi(31)
-        private boolean blur(Canvas c, Rect b, View v, int opaque, boolean liquid) {
+        private boolean blur(Canvas c, Rect b, View v, int opaque, GlassConfig.Params p) {
             if (clipNode == null) {
                 clipNode = new RenderNode("ie_sheet_clip");
                 blurNode = new RenderNode("ie_sheet_blur");
             }
             RenderNode clip = (RenderNode) clipNode;
             RenderNode blur = (RenderNode) blurNode;
-            boolean lens = liquid && GlassLook.lensAvailable();
+            boolean lens = GlassLook.usesLens(p);
             int w = b.width(), h = b.height();
             int m = lens ? Math.round(GlassLook.MARGIN_DP * density) : 0;
-            int key = !liquid ? 0 : lens ? 1 : 2;
-            int under = Math.round(radius); // the rounded bottom is kept off screen
+            int key = (p.effectFingerprint() * 31) ^ (lens ? 1 : 0);
+            int under = Math.round(radius);
             boolean moved = false;
             if (lens) {
                 try {
                     if (lensShader == null) lensShader = GlassLook.newLens();
-                    moved = GlassLook.setUniforms(lensShader, m, w, h + under, Math.max(radius, 1f), density);
+                    moved = GlassLook.setUniforms(lensShader, m, w, h + under, Math.max(radius, 1f), density, p);
                 } catch (Throwable t) {
                     GlassLook.broken = true;
                     ModuleLog.line(TAG + "⚠️ lens: " + t);
@@ -310,7 +311,9 @@ public final class GlassSheetHook {
             }
             if (key != effectKey || moved) {
                 try {
-                    blur.setRenderEffect(GlassLook.effect((liquid ? 16f : 28f) * density, lens ? lensShader : null));
+                    // Add a subtle readability boost over nav bar blur for dense comment text unless blur=0.
+                    float blurDp = p.blur > 0 ? Math.min(36f, p.blurDp() + (p.style == GlassConfig.Style.CLEAR ? 2f : 8f)) : 0f;
+                    blur.setRenderEffect(GlassLook.effect(blurDp * density, p, lens ? lensShader : null));
                 } catch (Throwable t) {
                     GlassLook.broken = true;
                     ModuleLog.line(TAG + "⚠️ lens: " + t);
@@ -328,7 +331,7 @@ public final class GlassSheetHook {
             RecordingCanvas rc = blur.beginRecording(bw, bh);
             try {
                 rc.drawColor(opaque);
-                drawBehind(rc, v, ox, oy, bw, bh);
+                GlassLook.drawBehindPath(rc, v, ox, oy, bw, bh, other);
             } finally {
                 blur.endRecording();
             }
@@ -346,41 +349,6 @@ public final class GlassSheetHook {
             }
             c.drawRenderNode(clip);
             return true;
-        }
-
-        /**
-         * Draws everything that is drawn before {@code target}: at each level up to the content
-         * view, the siblings that come before the branch holding the target, farthest back first.
-         */
-        private void drawBehind(Canvas rc, View target, float ox, float oy, int bw, int bh) {
-            List<View> path = new ArrayList<>();
-            View cur = target;
-            while (cur != null) {
-                path.add(0, cur);
-                if (cur.getId() == android.R.id.content) break;
-                ViewParent p = cur.getParent();
-                cur = p instanceof View pv ? pv : null;
-            }
-            for (int level = 0; level + 1 < path.size(); level++) {
-                if (!(path.get(level) instanceof ViewGroup parent)) return;
-                View branch = path.get(level + 1);
-                int idx = parent.indexOfChild(branch);
-                for (int i = 0; i < idx; i++) {
-                    View s = parent.getChildAt(i);
-                    if (s.getVisibility() != View.VISIBLE || s.getAlpha() <= 0f || s.getWidth() == 0) continue;
-                    s.getLocationInWindow(other);
-                    float dx = other[0] - ox, dy = other[1] - oy;
-                    if (dx >= bw || dy >= bh || dx + s.getWidth() <= 0 || dy + s.getHeight() <= 0) continue;
-                    int save = rc.save();
-                    rc.translate(dx - s.getScrollX(), dy - s.getScrollY());
-                    GlassLook.drawSkippingVideo(rc, s);
-                    rc.restoreToCount(save);
-                }
-            }
-        }
-
-        private static float luminance(int c) {
-            return (0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c)) / 255f;
         }
 
         @Override public void setAlpha(int alpha) {}

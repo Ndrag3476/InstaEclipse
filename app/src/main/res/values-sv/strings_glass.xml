@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_glass_customize">Anpassa flytande glas</string>
+    <string name="ig_glass_customize_sub">Liveförhandsvisning, optik, navigering &amp; ytvisa inställningar</string>
+    <string name="ig_glass_studio_title">Flytande glas</string>
+    <string name="ig_glass_studio_note">Globala glasinställningar som gäller i hela Instagram</string>
+    <string name="ig_glass_reset">Återställ</string>
+    <string name="ig_glass_reset_done">Flytande glas återställt till standard</string>
+
+    <string name="ig_glass_style_liquid">Flytande</string>
+    <string name="ig_glass_style_frosted">Frostat</string>
+    <string name="ig_glass_style_clear">Klart</string>
+    <string name="ig_glass_style_solid">Täckande</string>
+
+    <string name="ig_glass_scope_global">Global</string>
+    <string name="ig_glass_scope_nav">Navigering</string>
+    <string name="ig_glass_scope_top">Toppfält</string>
+    <string name="ig_glass_scope_sheets">Ark</string>
+    <string name="ig_glass_scope_chats">Chattar</string>
+
+    <string name="ig_glass_preview_dark">Mörkt</string>
+    <string name="ig_glass_preview_light">Ljust</string>
+    <string name="ig_glass_preview_hint">Tryck eller dra flikarna i förhandsvisningen</string>
+
+    <string name="ig_glass_section_style">Glasstil</string>
+    <string name="ig_glass_section_nav">Navigeringsfält</string>
+    <string name="ig_glass_section_surfaces">Instagram-ytor</string>
+    <string name="ig_glass_section_optics">Optik &amp; material</string>
+    <string name="ig_glass_section_lighting">Ton &amp; belysning</string>
+    <string name="ig_glass_section_lens">Urvalslins</string>
+
+    <string name="ig_glass_nav_mode">Navigeringsstil</string>
+    <string name="ig_glass_nav_adaptive">Adaptiv</string>
+    <string name="ig_glass_nav_expanded">Alltid utökad</string>
+    <string name="ig_glass_nav_compact">Alltid kompakt</string>
+    <string name="ig_glass_nav_classic">Klassisk</string>
+
+    <string name="ig_glass_nav_pos">Navigeringsposition</string>
+    <string name="ig_glass_nav_bottom">Längst ned</string>
+    <string name="ig_glass_nav_top">Längst upp</string>
+
+    <string name="ig_glass_param_blur">Oskärpa</string>
+    <string name="ig_glass_param_refraction">Ljusbrytning</string>
+    <string name="ig_glass_param_depth">Djup</string>
+    <string name="ig_glass_param_chroma">Kromatisk aberration</string>
+    <string name="ig_glass_param_vibrancy">Färgintensitet</string>
+    <string name="ig_glass_param_tint">Tonstyrka</string>
+    <string name="ig_glass_param_tint_color">Tonfärg</string>
+    <string name="ig_glass_param_edge">Kantreflexer</string>
+    <string name="ig_glass_param_glow">Glasglöd</string>
+    <string name="ig_glass_param_shadow">Skugga</string>
+    <string name="ig_glass_param_lens_anim">Animerad urvalslins</string>
+    <string name="ig_glass_param_lens_elasticity">Linsens elasticitet</string>
+
+    <string name="ig_glass_tint_auto">Auto</string>
+    <string name="ig_glass_tint_neutral">Neutral</string>
+    <string name="ig_glass_tint_accent">Accent</string>
+    <string name="ig_glass_tint_custom">Anpassad</string>
+
+    <string name="ig_glass_override_toggle">Åsidosätt globala inställningar</string>
+    <string name="ig_glass_override_following">Följer globala inställningar för flytande glas. Aktivera för att anpassa den här ytan separat.</string>
+    <string name="ig_glass_override_reset">Återställ yta till global</string>
+    <string name="ig_glass_lens_api_note">Optisk ljusbrytning och kromatisk aberration kräver Android 13 eller nyare. Oskärpa, ton, glöd, skuggor och animationer fungerar även här.</string>
+    <string name="ig_glass_percent">%1$d%%</string>
+</resources>

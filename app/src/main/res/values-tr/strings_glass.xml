@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_glass_customize">Sıvı Camı Özelleştir</string>
+    <string name="ig_glass_customize_sub">Canlı önizleme, optik, gezinme ve yüzeye özel ayarlar</string>
+    <string name="ig_glass_studio_title">Sıvı cam</string>
+    <string name="ig_glass_studio_note">Instagram genelinde uygulanan küresel cam ayarları</string>
+    <string name="ig_glass_reset">Sıfırla</string>
+    <string name="ig_glass_reset_done">Sıvı Cam varsayılanlara sıfırlandı</string>
+
+    <string name="ig_glass_style_liquid">Sıvı</string>
+    <string name="ig_glass_style_frosted">Buzlu</string>
+    <string name="ig_glass_style_clear">Şeffaf</string>
+    <string name="ig_glass_style_solid">Düz</string>
+
+    <string name="ig_glass_scope_global">Genel</string>
+    <string name="ig_glass_scope_nav">Gezinme</string>
+    <string name="ig_glass_scope_top">Üst çubuk</string>
+    <string name="ig_glass_scope_sheets">Paneller</string>
+    <string name="ig_glass_scope_chats">Sohbetler</string>
+
+    <string name="ig_glass_preview_dark">Koyu</string>
+    <string name="ig_glass_preview_light">Açık</string>
+    <string name="ig_glass_preview_hint">Önizlemedeki sekmelere dokunun veya sürükleyin</string>
+
+    <string name="ig_glass_section_style">Cam stili</string>
+    <string name="ig_glass_section_nav">Gezinme çubuğu</string>
+    <string name="ig_glass_section_surfaces">Instagram yüzeyleri</string>
+    <string name="ig_glass_section_optics">Optik ve malzeme</string>
+    <string name="ig_glass_section_lighting">Ton ve ışık</string>
+    <string name="ig_glass_section_lens">Seçim merceği</string>
+
+    <string name="ig_glass_nav_mode">Gezinme stili</string>
+    <string name="ig_glass_nav_adaptive">Uyarlanabilir</string>
+    <string name="ig_glass_nav_expanded">Her zaman geniş</string>
+    <string name="ig_glass_nav_compact">Her zaman kompakt</string>
+    <string name="ig_glass_nav_classic">Klasik</string>
+
+    <string name="ig_glass_nav_pos">Gezinme konumu</string>
+    <string name="ig_glass_nav_bottom">Alt</string>
+    <string name="ig_glass_nav_top">Üst</string>
+
+    <string name="ig_glass_param_blur">Bulanıklık</string>
+    <string name="ig_glass_param_refraction">Kırılma</string>
+    <string name="ig_glass_param_depth">Derinlik</string>
+    <string name="ig_glass_param_chroma">Renk sapması</string>
+    <string name="ig_glass_param_vibrancy">Canlılık</string>
+    <string name="ig_glass_param_tint">Ton yoğunluğu</string>
+    <string name="ig_glass_param_tint_color">Ton rengi</string>
+    <string name="ig_glass_param_edge">Kenar vurguları</string>
+    <string name="ig_glass_param_glow">Cam parıltısı</string>
+    <string name="ig_glass_param_shadow">Gölge</string>
+    <string name="ig_glass_param_lens_anim">Animasyonlu seçim merceği</string>
+    <string name="ig_glass_param_lens_elasticity">Mercek esnekliği</string>
+
+    <string name="ig_glass_tint_auto">Otomatik</string>
+    <string name="ig_glass_tint_neutral">Nötr</string>
+    <string name="ig_glass_tint_accent">Vurgu</string>
+    <string name="ig_glass_tint_custom">Özel</string>
+
+    <string name="ig_glass_override_toggle">Genel ayarları geçersiz kıl</string>
+    <string name="ig_glass_override_following">Genel Sıvı Cam ayarlarını takip ediyor. Bu yüzeyi ayrı özelleştirmek için açın.</string>
+    <string name="ig_glass_override_reset">Yüzeyi genele sıfırla</string>
+    <string name="ig_glass_lens_api_note">Optik kırılma ve renk sapması Android 13 ve üzeri sürümlerde çalışır. Bulanıklık, ton, parıltı, gölge ve animasyonlar burada da çalışır.</string>
+    <string name="ig_glass_percent">%1$d%%</string>
+</resources>

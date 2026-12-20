@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_glass_customize">Personalizza vetro liquido</string>
+    <string name="ig_glass_customize_sub">Anteprima dal vivo, ottica, navigazione e personalizzazioni per superficie</string>
+    <string name="ig_glass_studio_title">Vetro liquido</string>
+    <string name="ig_glass_studio_note">Controlli globali del vetro applicati in tutto Instagram</string>
+    <string name="ig_glass_reset">Ripristina</string>
+    <string name="ig_glass_reset_done">Vetro liquido ripristinato ai valori predefiniti</string>
+
+    <string name="ig_glass_style_liquid">Liquido</string>
+    <string name="ig_glass_style_frosted">Satinato</string>
+    <string name="ig_glass_style_clear">Trasparente</string>
+    <string name="ig_glass_style_solid">Solido</string>
+
+    <string name="ig_glass_scope_global">Globale</string>
+    <string name="ig_glass_scope_nav">Navigazione</string>
+    <string name="ig_glass_scope_top">Barra superiore</string>
+    <string name="ig_glass_scope_sheets">Fogli</string>
+    <string name="ig_glass_scope_chats">Chat</string>
+
+    <string name="ig_glass_preview_dark">Scuro</string>
+    <string name="ig_glass_preview_light">Chiaro</string>
+    <string name="ig_glass_preview_hint">Tocca o trascina le schede nell\'anteprima</string>
+
+    <string name="ig_glass_section_style">Stile vetro</string>
+    <string name="ig_glass_section_nav">Barra di navigazione</string>
+    <string name="ig_glass_section_surfaces">Superfici Instagram</string>
+    <string name="ig_glass_section_optics">Ottica e materiale</string>
+    <string name="ig_glass_section_lighting">Tinta e luce</string>
+    <string name="ig_glass_section_lens">Lente di selezione</string>
+
+    <string name="ig_glass_nav_mode">Stile navigazione</string>
+    <string name="ig_glass_nav_adaptive">Adattiva</string>
+    <string name="ig_glass_nav_expanded">Sempre estesa</string>
+    <string name="ig_glass_nav_compact">Sempre compatta</string>
+    <string name="ig_glass_nav_classic">Classica</string>
+
+    <string name="ig_glass_nav_pos">Posizione navigazione</string>
+    <string name="ig_glass_nav_bottom">In basso</string>
+    <string name="ig_glass_nav_top">In alto</string>
+
+    <string name="ig_glass_param_blur">Sfocatura</string>
+    <string name="ig_glass_param_refraction">Rifrazione</string>
+    <string name="ig_glass_param_depth">Profondità</string>
+    <string name="ig_glass_param_chroma">Aberrazione cromatica</string>
+    <string name="ig_glass_param_vibrancy">Vividezza</string>
+    <string name="ig_glass_param_tint">Intensità tinta</string>
+    <string name="ig_glass_param_tint_color">Colore tinta</string>
+    <string name="ig_glass_param_edge">Riflessi sui bordi</string>
+    <string name="ig_glass_param_glow">Bagliore vetro</string>
+    <string name="ig_glass_param_shadow">Ombra</string>
+    <string name="ig_glass_param_lens_anim">Lente di selezione animata</string>
+    <string name="ig_glass_param_lens_elasticity">Elasticità lente</string>
+
+    <string name="ig_glass_tint_auto">Auto</string>
+    <string name="ig_glass_tint_neutral">Neutro</string>
+    <string name="ig_glass_tint_accent">Accento</string>
+    <string name="ig_glass_tint_custom">Personalizzato</string>
+
+    <string name="ig_glass_override_toggle">Sostituisci impostazioni globali</string>
+    <string name="ig_glass_override_following">Segue le impostazioni globali del vetro liquido. Attivalo per personalizzare separatamente questa superficie.</string>
+    <string name="ig_glass_override_reset">Ripristina superficie a globale</string>
+    <string name="ig_glass_lens_api_note">Rifrazione ottica e aberrazione cromatica funzionano su Android 13 o successivo. Sfocatura, tinta, bagliore, ombre e animazioni funzionano anche qui.</string>
+    <string name="ig_glass_percent">%1$d%%</string>
+</resources>
