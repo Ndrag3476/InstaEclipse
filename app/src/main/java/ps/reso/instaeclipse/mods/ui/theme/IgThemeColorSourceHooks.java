@@ -46,6 +46,7 @@ final class IgThemeColorSourceHooks {
         n += hookCslResult(Resources.class, "getColorStateList", int.class, Resources.Theme.class);
         n += hookCslResult(Resources.class, "getColorStateList", int.class);
         n += hookColorArg(ColorStateList.class, "valueOf", int.class);
+        n += hookCslCtor();
         n += hookColorArg(ColorDrawable.class, "setColor", int.class);
         n += hookColorArgCtor(ColorDrawable.class, int.class);
         n += hookCachedColorDrawables();
@@ -83,13 +84,46 @@ final class IgThemeColorSourceHooks {
                     changed |= mapped[i] != colors[i];
                 }
                 if (changed) {
-                    out = new ColorStateList(states, mapped);
+                    BUILDING.set(Boolean.TRUE);
+                    try {
+                        out = new ColorStateList(states, mapped);
+                    } finally {
+                        BUILDING.set(Boolean.FALSE);
+                    }
                     THEMED.add(out);
                 }
             }
         } catch (Throwable ignored) {}
         CSL_CACHE.put(in, out);
         return out;
+    }
+
+    // Set while theme() builds its own copy, so the constructor hook below leaves it alone.
+    private static final ThreadLocal<Boolean> BUILDING = new ThreadLocal<>();
+
+    /**
+     * Lists built straight from a color array. AndroidX ResourcesCompat inflates color selectors
+     * itself and ends in this constructor, never in Resources.getColorStateList (e.g. IG 459's
+     * IgdsButton background: igds_prism_primary_button_background_indigo, the profile's Create
+     * button). The colors are copied, not changed in place, as the caller may reuse its array.
+     */
+    private static int hookCslCtor() {
+        return hook(() -> XposedHelpers.findAndHookConstructor(ColorStateList.class, int[][].class, int[].class,
+                new XC_MethodHook() {
+                    @Override protected void beforeHookedMethod(MethodHookParam p) {
+                        JitGuard.tick(p.method);
+                        if (Boolean.TRUE.equals(BUILDING.get()) || !active() || !(p.args[1] instanceof int[])) return;
+                        int[] colors = (int[]) p.args[1];
+                        int[] mapped = null;
+                        for (int i = 0; i < colors.length; i++) {
+                            int r = IgColorRemapEngine.remap(colors[i]);
+                            if (r == colors[i]) continue;
+                            if (mapped == null) mapped = colors.clone();
+                            mapped[i] = r;
+                        }
+                        if (mapped != null) p.args[1] = mapped;
+                    }
+                }), ColorStateList.class, "<init>");
     }
 
     private static int hookCslResult(Class<?> cls, String name, Object... params) {
