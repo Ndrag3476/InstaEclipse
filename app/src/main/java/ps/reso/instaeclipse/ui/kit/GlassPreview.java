@@ -191,9 +191,13 @@ public final class GlassPreview extends View {
         float cy = pill.centerY(), slot = pill.width() / 5f, s = 9 * density;
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(dark ? 0x33FFFFFF : 0x1F000000);
         r.set(pill.left + 6 * density, pill.top + 6 * density, pill.left + slot - 2 * density, pill.bottom - 6 * density);
-        c.drawRoundRect(r, r.height() / 2f, r.height() / 2f, paint);
+        if (liquid) {
+            GlassLook.bubble(c, r, density, dark);
+        } else {
+            paint.setColor(dark ? 0x33FFFFFF : 0x1F000000);
+            c.drawRoundRect(r, r.height() / 2f, r.height() / 2f, paint);
+        }
         paint.setColor(ink);
         for (int i = 0; i < 5; i++) {
             float cx = pill.left + slot * (i + 0.5f);

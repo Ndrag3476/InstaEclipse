@@ -147,6 +147,49 @@ public final class GlassLook {
         c.drawRoundRect(r, full, full, sheenPaint);
     }
 
+    private static final Paint bubbleFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint bubbleRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint bubbleSheen = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final RectF bubbleFor = new RectF();
+    private static boolean bubbleDark;
+
+    /**
+     * The glass bubble behind the selected tab (liquid style): a lighter drop of glass with its
+     * own bright rim and a sheen on top, drawn over the bar and under the icon. Main thread only.
+     */
+    public static void bubble(Canvas c, RectF r, float density, boolean dark) {
+        float radius = Math.min(r.width(), r.height()) / 2f;
+        boolean fresh = bubbleRim.getShader() == null || !bubbleFor.equals(r) || bubbleDark != dark;
+        if (fresh) {
+            bubbleFor.set(r);
+            bubbleDark = dark;
+            bubbleRim.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom,
+                    // Light mode ends in a soft shade so the bubble still reads over white.
+                    new int[]{dark ? 0xB3FFFFFF : 0xFFFFFFFF, dark ? 0x26FFFFFF : 0x40FFFFFF,
+                            dark ? 0x26FFFFFF : 0x14000000, dark ? 0x66FFFFFF : 0x33000000},
+                    new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+            bubbleSheen.setShader(new LinearGradient(0, r.top, 0, r.bottom,
+                    new int[]{dark ? 0x2EFFFFFF : 0x59FFFFFF, 0x00FFFFFF, 0x00000000, dark ? 0x1F000000 : 0x0F000000},
+                    new float[]{0f, 0.45f, 0.7f, 1f}, Shader.TileMode.CLAMP));
+        }
+        bubbleFill.setStyle(Paint.Style.FILL);
+        bubbleFill.setColor(dark ? 0x33FFFFFF : 0x38FFFFFF);
+        c.drawRoundRect(r, radius, radius, bubbleFill);
+        if (!dark) { // a faint grey so the drop shows on a white bar too
+            bubbleFill.setColor(0x0F000000);
+            c.drawRoundRect(r, radius, radius, bubbleFill);
+        }
+        bubbleSheen.setStyle(Paint.Style.FILL);
+        c.drawRoundRect(r, radius, radius, bubbleSheen);
+        float sw = Math.max(1f, density * 1.1f);
+        bubbleRim.setStyle(Paint.Style.STROKE);
+        bubbleRim.setStrokeWidth(sw);
+        tmp.set(r);
+        tmp.inset(sw / 2f, sw / 2f);
+        float rr = Math.max(0f, radius - sw / 2f);
+        c.drawRoundRect(tmp, rr, rr, bubbleRim);
+    }
+
     /** The thin frosted edge. */
     public static void edge(Canvas c, RectF r, float radius, float density, boolean dark) {
         float sw = Math.max(1f, density * 0.75f);

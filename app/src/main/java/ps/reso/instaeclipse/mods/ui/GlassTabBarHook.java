@@ -3,6 +3,8 @@ package ps.reso.instaeclipse.mods.ui;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Outline;
@@ -301,6 +303,12 @@ public final class GlassTabBarHook {
             // through onScrollChanged, so feed / profile / pager swipes all land here; an idle
             // screen triggers nothing (no per-frame redraw).
             bar.getViewTreeObserver().addOnScrollChangedListener(() -> refresh(bar));
+            // Instagram moves its selected-tab pill (a background on the selected tab) when the tab
+            // changes, without a layout pass: check the five tabs before each frame.
+            bar.getViewTreeObserver().addOnPreDrawListener(() -> {
+                bubbleTabs(bar);
+                return true;
+            });
             bar.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
                 hookPill(bar);
                 applyFixedGlass(bar);
@@ -463,6 +471,66 @@ public final class GlassTabBarHook {
         if (ours != null && ours == to) return;
         v.setTranslationY(base + to);
         if (to == 0f) lifted.remove(v); else lifted.put(v, to);
+    }
+
+    /**
+     * Liquid glass: the pill Instagram puts behind the selected tab becomes a glass bubble. The
+     * original drawable is kept inside, so the frosted style or a turned-off bar draws it as before.
+     */
+    private static void bubbleTabs(View bar) {
+        if (!FeatureFlags.glassTabBar || !FeatureFlags.liquidGlass || !(bar instanceof ViewGroup g)) return;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View tab = g.getChildAt(i);
+            Drawable bg = tab.getBackground();
+            if (bg == null || bg instanceof BubbleDrawable) continue;
+            try {
+                tab.setBackground(new BubbleDrawable(bg, tab.getResources().getDisplayMetrics().density));
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "⚠️ bubble: " + t);
+                return;
+            }
+        }
+    }
+
+    /** Draws the glass bubble in place of Instagram's selected-tab pill (liquid style only). */
+    static final class BubbleDrawable extends android.graphics.drawable.DrawableWrapper {
+        private final float density;
+        private final RectF r = new RectF();
+
+        BubbleDrawable(Drawable original, float density) {
+            super(original);
+            this.density = density;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            if (!FeatureFlags.glassTabBar || !FeatureFlags.liquidGlass) {
+                super.draw(canvas);
+                return;
+            }
+            Rect b = getBounds();
+            if (b.isEmpty() || !selected()) return;
+            // Same room as Instagram's pill: a little in from the tab's top and bottom.
+            float v = 4f * density, h = 2f * density;
+            r.set(b.left + h, b.top + v, b.right - h, b.bottom - v);
+            int night = Resources.getSystem().getConfiguration().uiMode;
+            View host = getCallback() instanceof View cv ? cv : null;
+            if (host != null) night = host.getResources().getConfiguration().uiMode;
+            boolean dark = (night & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+            GlassLook.bubble(canvas, r, density, dark);
+        }
+
+        /** Instagram's pill is a state list: it only shows on the selected tab. */
+        private boolean selected() {
+            for (int s : getState()) if (s == android.R.attr.state_selected) return true;
+            return getCallback() instanceof View v && v.isSelected();
+        }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            super.onStateChange(state);
+            return true; // redraw: the bubble comes and goes with the selection
+        }
     }
 
     private static void refresh(View bar) {
