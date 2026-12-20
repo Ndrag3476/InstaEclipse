@@ -23,6 +23,7 @@
     <string name="ig_edge_to_edge">Edge to edge</string>
     <string name="ig_glass_style">Glass style</string>
     <string name="ig_glass_sheets">Glass sheets and menus</string>
+    <string name="ig_glass_top_bar">Glass top bar</string>
     <string name="ig_glass_liquid">Liquid glass</string>
     <string name="ig_glass_frosted">Frosted glass</string>
     <string name="ig_glass_style_note">Tap one to use it. The bar changes right away.</string>

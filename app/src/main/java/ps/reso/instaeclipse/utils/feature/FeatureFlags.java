@@ -363,6 +363,7 @@ public class FeatureFlags {
     public static volatile boolean glassTabBar = false; // floating, see-through, blurred bottom tab bar (#281)
     public static volatile boolean liquidGlass = false; // glass bar: lens edges and a rim highlight (Android 13+ for the lens)
     public static volatile boolean glassSheets = false; // bottom sheets (comments, share, menus) drawn as glass
+    public static volatile boolean glassTopBar = false; // Home: the feed scrolls under a glass top action bar
     // Advanced Theme Extras - layer on top of the custom-theme engine; all default off.
     public static volatile boolean themeDynamicAccent = false; // Material You: accent follows the Android system/wallpaper colors (API 31+)
     public static volatile boolean themeOledSurfaces = false;   // force the theme's backgrounds / sheets / menus to true black (OLED)

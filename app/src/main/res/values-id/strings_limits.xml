@@ -23,6 +23,7 @@
     <string name="ig_edge_to_edge">Dari tepi ke tepi</string>
     <string name="ig_glass_style">Gaya kaca</string>
     <string name="ig_glass_sheets">Panel dan menu kaca</string>
+    <string name="ig_glass_top_bar">Bilah atas kaca</string>
     <string name="ig_glass_liquid">Kaca cair</string>
     <string name="ig_glass_frosted">Kaca buram</string>
     <string name="ig_glass_style_note">Ketuk salah satu untuk memakainya. Bilah langsung berubah.</string>

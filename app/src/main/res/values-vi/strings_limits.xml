@@ -23,6 +23,7 @@
     <string name="ig_edge_to_edge">Tràn viền</string>
     <string name="ig_glass_style">Kiểu kính</string>
     <string name="ig_glass_sheets">Bảng và menu kính</string>
+    <string name="ig_glass_top_bar">Thanh trên cùng bằng kính</string>
     <string name="ig_glass_liquid">Kính lỏng</string>
     <string name="ig_glass_frosted">Kính mờ</string>
     <string name="ig_glass_style_note">Chạm vào một kiểu để dùng. Thanh thay đổi ngay.</string>

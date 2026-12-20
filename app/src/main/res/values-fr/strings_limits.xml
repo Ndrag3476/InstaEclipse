@@ -23,6 +23,7 @@
     <string name="ig_edge_to_edge">Bord à bord</string>
     <string name="ig_glass_style">Style de verre</string>
     <string name="ig_glass_sheets">Panneaux et menus en verre</string>
+    <string name="ig_glass_top_bar">Barre supérieure en verre</string>
     <string name="ig_glass_liquid">Verre liquide</string>
     <string name="ig_glass_frosted">Verre dépoli</string>
     <string name="ig_glass_style_note">Touchez-en un pour l\'utiliser. La barre change tout de suite.</string>
