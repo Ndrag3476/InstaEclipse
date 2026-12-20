@@ -296,13 +296,14 @@ public final class GlassTabBarHook {
 
     /** Called on every resume of the main activity (UIHookManager.setupHooks). */
     public static void watchActivity(Activity a) {
-        if (a == null || !FeatureFlags.glassTabBar) return;
+        // The forced reel seek bar uses the Reels part below even with the glass bar off.
+        if (a == null || (!FeatureFlags.glassTabBar && !FeatureFlags.forceReelScrubber)) return;
         try {
             ensureIds(a);
             if (tabBarId == 0) return;
             View bar = a.findViewById(tabBarId);
             if (bar == null) return;
-            hookPill(bar);
+            if (FeatureFlags.glassTabBar) hookPill(bar);
             if (!watchedBars.add(bar)) return;
             // Refresh the blur when the content behind moves. RecyclerView reports its scrolls
             // through onScrollChanged, so feed / profile / pager swipes all land here; an idle
@@ -315,7 +316,7 @@ public final class GlassTabBarHook {
                 return true;
             });
             bar.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-                hookPill(bar);
+                if (FeatureFlags.glassTabBar) hookPill(bar);
                 applyFixedGlass(bar);
                 liftReels(bar);
                 refresh(bar);
@@ -344,6 +345,7 @@ public final class GlassTabBarHook {
         idsResolved = true;
     }
 
+    private static int lastSolidGap = Integer.MIN_VALUE;
     private static int reelPagerId, reelVideoId, reelVideoBoxId, reelShadeId, reelScrubberId;
     /** The dark shade under the caption, stretched up (not moved: its edge would show as a line). */
     private static final Map<View, Float> stretched = new WeakHashMap<>();
@@ -362,10 +364,37 @@ public final class GlassTabBarHook {
         try {
             boolean floating = FeatureFlags.glassTabBar && bar.isShown() && bar.getHeight() > 0
                     && bar.getBackground() instanceof InsetDrawable;
+            // Solid bar: some phones (custom ROMs with their own bottom inset) put the bottom of the
+            // Reels page behind it, and the forced seek bar, drawn at the very bottom, is hidden.
+            boolean solid = !floating && FeatureFlags.forceReelScrubber && bar.isShown() && bar.getHeight() > 0;
             // Runs on every layout: nothing to do (and no walk of the window) off Reels.
-            if (!floating && lifted.isEmpty() && filled.isEmpty() && stretched.isEmpty()) return;
+            if (!floating && !solid && lifted.isEmpty() && filled.isEmpty() && stretched.isEmpty()) return;
             View pager = reelPager(bar);
             Set<View> seen = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            if (solid && pager instanceof ViewGroup vp && vp.isShown() && vp.getChildCount() > 0
+                    && vp.getChildAt(0) instanceof ViewGroup list) {
+                int[] at = new int[2];
+                bar.getLocationInWindow(at);
+                int barTop = at[1] - Math.round(bar.getTranslationY());
+                // Measured on the seek bar itself (without our own shift): the page may end at the
+                // bar while the seek bar still reaches under it.
+                for (int i = 0; i < list.getChildCount(); i++) {
+                    View item = list.getChildAt(i);
+                    View host = scrubberHost(item);
+                    View sb = host == null ? null : item.findViewById(reelScrubberId);
+                    if (sb == null || !sb.isShown() || sb.getHeight() <= 0) continue;
+                    Float ours = lifted.get(host);
+                    sb.getLocationInWindow(at);
+                    int gap = at[1] + sb.getHeight() - Math.round(ours != null ? ours : 0f) - barTop;
+                    if (gap != lastSolidGap && Math.abs(gap) < bar.getHeight() * 2) { // the reel on screen
+                        lastSolidGap = gap;
+                        ModuleLog.line(TAG + "reel seek bar bottom vs solid tab bar: " + gap + " px");
+                    }
+                    if (gap <= 0 || gap > bar.getHeight()) continue;
+                    seen.add(host);
+                    lift(host, -gap);
+                }
+            }
             if (floating && pager instanceof ViewGroup vp && vp.isShown() && vp.getChildCount() > 0
                     && vp.getChildAt(0) instanceof ViewGroup list) {
                 int[] at = new int[2];
