@@ -31,8 +31,9 @@ import java.util.Set;
  *
  * <p>The shape of this class comes from one measured fact. An address of Facebook carries an
  * {@code oh} and an {@code oe} parameter, the server signs them, and they stop working after a few
- * hours. So there is no queue, no scheduler and no retry anywhere in here. The fetch starts when
- * the user taps and either finishes or reports why not. That is also why this feature does not use
+ * hours. So there is no queue and no scheduler in here. The fetch starts when the user taps and
+ * either finishes or reports why not; the only retries are a few tries of a failed connection,
+ * seconds apart (see {@link FetchRetry}). That is also why this feature does not use
  * {@code DownloadManager}, which is otherwise the obvious choice. That class queues, and a queued
  * fetch of an address with hours to live is the one thing that cannot be allowed.
  *
@@ -93,6 +94,10 @@ final class Downloader {
         /** The finished file is being copied into the gallery. */
         default void saving() {
         }
+
+        /** The connection failed, and try [attempt] of [attempts] starts after a short wait. */
+        default void retrying(int attempt, int attempts) {
+        }
     }
 
     /** No one is watching and nothing can cancel. */
@@ -143,6 +148,11 @@ final class Downloader {
             public void saving() {
                 progress.saving();
             }
+
+            @Override
+            public void retrying(int attempt, int attempts) {
+                progress.retrying(attempt, attempts);
+            }
         };
     }
 
@@ -167,9 +177,9 @@ final class Downloader {
     private static final class CacheFile extends OutputStream {
         private final OutputStream file;
 
-        CacheFile(File into) throws StorageFailure {
+        CacheFile(File into, boolean append) throws StorageFailure {
             try {
-                file = new FileOutputStream(into);
+                file = new FileOutputStream(into, append);
             } catch (IOException e) {
                 throw new StorageFailure(e);
             }
@@ -213,25 +223,33 @@ final class Downloader {
          * the one Facebook's player can show, so the person saving is told.
          */
         final boolean lower;
+        /** For a failure of the connection, what it was; null for any other result. */
+        final FetchRetry.Problem problem;
 
-        private Result(Status status, String reason, String mime, boolean lower) {
+        private Result(Status status, String reason, String mime, boolean lower, FetchRetry.Problem problem) {
             this.status = status;
             this.reason = reason;
             this.mime = mime;
             this.lower = lower;
+            this.problem = problem;
         }
 
         static Result ok(String mime) {
-            return new Result(Status.OK, null, mime, false);
+            return new Result(Status.OK, null, mime, false, null);
         }
 
         static Result fail(Status status, String reason) {
-            return new Result(status, reason, null, false);
+            return new Result(status, reason, null, false, null);
+        }
+
+        /** A failure of the connection, which another try may get past. */
+        static Result retry(Status status, FetchRetry.Problem problem, String reason) {
+            return new Result(status, reason, null, false, problem);
         }
 
         /** This result, told that the saved picture is below the manifest's. */
         Result lower() {
-            return new Result(status, reason, mime, true);
+            return new Result(status, reason, mime, true, problem);
         }
 
         boolean ok() {
@@ -292,16 +310,116 @@ final class Downloader {
      * [maxBytes] is the most the file may hold. Blocking. Never throws. On anything but OK, [into]
      * is deleted.
      *
-     * <p>No header is set on the request. A captured address was fetched from an unrelated machine
-     * with none at all and answered 200, so a guessed {@code User-Agent} or {@code Referer} can
-     * only make a refusal more likely.
+     * <p>A failure of the connection (a timeout, a lost connection, no network, a busy server) is
+     * tried again, {@link FetchRetry#ATTEMPTS} times in all and seconds apart. A try after the
+     * first bytes came asks only for the rest ({@code Range}), and a server that won't resume
+     * sends the whole file again. When every try fails, what came is kept as a part (see
+     * {@link PartialFiles}) and the next fetch of the same address carries on from it.
+     *
+     * <p>No other header is set on the request. A captured address was fetched from an unrelated
+     * machine with none at all and answered 200, so a guessed {@code User-Agent} or
+     * {@code Referer} can only make a refusal more likely.
      */
     static Result fetch(String url, Kind kind, File into, MediaUrlPolicy policy, long maxBytes, Progress progress) {
+        Part part = new Part();
+        PartialFiles.Claimed claimed = PartialFiles.claim(url, into);
+        if (claimed != null) {
+            String head = headOf(into, kind);
+            if (head != null && claimed.total <= maxBytes) {
+                part.have = claimed.have;
+                part.total = claimed.total;
+                part.sniffed = head;
+            } else {
+                delete(into);
+            }
+        }
+
+        Result result = null;
+        try {
+            for (int attempt = 1; ; attempt++) {
+                result = once(url, kind, into, policy, maxBytes, progress, part);
+                if (result.ok() || result.problem == null || attempt >= FetchRetry.ATTEMPTS) break;
+                if (progress.cancelled()) return result = cancelled();
+                part.settle(into);
+                progress.retrying(attempt + 1, FetchRetry.ATTEMPTS);
+                if (!pause(FetchRetry.delayBefore(attempt + 1), progress)) return result = cancelled();
+            }
+            return result;
+        } finally {
+            if (result == null || !result.ok()) {
+                part.settle(into);
+                // Only what a later try can carry on from is kept: a broken connection with a
+                // checked start of a file of known length. Anything else is gone.
+                if (result != null && result.problem != null && part.have > 0) PartialFiles.keep(url, into, part.total);
+                else {
+                    delete(into);
+                    PartialFiles.forget(url, into);
+                }
+            }
+        }
+    }
+
+    /** What a fetch has of its file so far, carried from one try to the next. */
+    private static final class Part {
+        /** Bytes of the file in the cache file, all of them checked and in order. */
+        long have;
+        /** The file's full length, or -1 while unknown. */
+        long total = -1;
+        /** The type the first bytes showed, once they came. */
+        String sniffed;
+        /** A strong ETag of the file, for If-Range. */
+        String etag;
+
+        /** After a failed try: keep what's on disk, if a resume can carry on from it. */
+        void settle(File into) {
+            long length = into.exists() ? into.length() : 0;
+            if (sniffed == null || total <= 0 || length < HEAD || length >= total) restart(into);
+            else have = length;
+        }
+
+        /** Start the file over. */
+        void restart(File into) {
+            have = 0;
+            total = -1;
+            sniffed = null;
+            etag = null;
+            delete(into);
+        }
+    }
+
+    /** Wait [ms], or less if the person saving cancels. Answers whether to go on. */
+    private static boolean pause(long ms, Progress progress) {
+        long until = System.nanoTime() + ms * 1_000_000L;
+        try {
+            while (System.nanoTime() - until < 0) {
+                if (progress.cancelled()) return false;
+                Thread.sleep(Math.max(1, Math.min(100, (until - System.nanoTime()) / 1_000_000L)));
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+        return !progress.cancelled();
+    }
+
+    /** The type the first bytes of a kept part show, or null when they aren't a [kind]. */
+    private static String headOf(File file, Kind kind) {
+        try (InputStream in = new FileInputStream(file)) {
+            byte[] head = new byte[HEAD];
+            int length = readHead(in, head);
+            return length < HEAD ? null : sniff(kind, head, length);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** One try: fetch the file, or the rest of it after [part], into [into]. */
+    private static Result once(String url, Kind kind, File into, MediaUrlPolicy policy, long maxBytes,
+            Progress progress, Part part) {
         HttpURLConnection connection = null;
-        boolean kept = false;
 
         try {
-            Object opened = connect(url, policy, progress);
+            Object opened = connect(url, policy, progress, part.have, part.etag);
             if (opened instanceof Result) return (Result) opened;
             connection = (HttpURLConnection) opened;
             if (progress.cancelled()) return cancelled();
@@ -312,13 +430,37 @@ final class Downloader {
                 if (progress.cancelled()) return cancelled();
                 return Result.fail(Status.EXPIRED, "the server answered " + code);
             }
-            // Only a 200 is the whole file. A 206 answers a Range request, and none was sent: its
-            // body is part of a file, of just the length it announces, so the length check below
-            // passed it and the gallery got a truncated video that said it saved.
-            if (code != 200) {
+            FetchRetry.Problem busy = FetchRetry.ofStatus(code);
+            if (busy != null) {
+                drain(connection, progress);
+                if (progress.cancelled()) return cancelled();
+                return Result.retry(Status.HTTP_ERROR, busy, "the server answered " + code);
+            }
+            boolean resumed = false;
+            if (part.have > 0 && code == 416) {
+                // The part no longer fits the file. Start over on the next try.
+                drain(connection, progress);
+                part.restart(into);
+                return Result.retry(Status.HTTP_ERROR, FetchRetry.Problem.CONNECTION_LOST, "the server would not resume");
+            }
+            if (part.have > 0 && code == 206) {
+                long[] range = FetchRetry.contentRange(connection.getHeaderField("Content-Range"));
+                if (range == null || range[0] != part.have || range[2] != part.total) {
+                    part.restart(into);
+                    return Result.retry(Status.HTTP_ERROR, FetchRetry.Problem.CONNECTION_LOST,
+                        "the server resumed from somewhere else");
+                }
+                resumed = true;
+            } else if (code != 200) {
+                // Only a 200 is the whole file. A 206 nobody asked for is part of a file, of just
+                // the length it announces, so the length check below passed it and the gallery
+                // got a truncated video that said it saved.
                 drain(connection, progress);
                 if (progress.cancelled()) return cancelled();
                 return Result.fail(Status.HTTP_ERROR, "the server answered " + code);
+            } else if (part.have > 0) {
+                // The server sent the whole file again rather than the rest.
+                part.restart(into);
             }
 
             String declared = mimeOf(connection.getContentType());
@@ -327,36 +469,58 @@ final class Downloader {
                     + ", not " + kind.name().toLowerCase(Locale.US));
             }
 
-            long expected = connection.getContentLengthLong();
+            long announced = connection.getContentLengthLong();
+            long expected = resumed ? part.total : announced;
+            if (resumed && announced >= 0 && part.have + announced != part.total) {
+                part.restart(into);
+                return Result.retry(Status.HTTP_ERROR, FetchRetry.Problem.CONNECTION_LOST,
+                    "the rest the server announced does not fit the file");
+            }
             if (expected > maxBytes) {
                 return Result.fail(Status.TOO_LARGE, "the server announced " + expected + " bytes, more than " + maxBytes);
             }
 
             InputStream in = connection.getInputStream();
-            byte[] head = new byte[HEAD];
-            int headLength = readHead(in, head);
-            if (headLength == 0) return Result.fail(Status.WRITE_ERROR, "the body was empty");
-
-            String sniffed = sniff(kind, head, headLength);
-            if (sniffed == null) {
-                return Result.fail(Status.REFUSED, "the body does not start like a " + kind.name().toLowerCase(Locale.US) + " file");
-            }
-
             long total;
-            try (OutputStream out = new CacheFile(into)) {
-                out.write(head, 0, headLength);
-                progress.transferred(headLength, expected);
-                total = headLength + copy(in, out, maxBytes - headLength, headLength, expected, progress);
+            if (resumed) {
+                progress.transferred(part.have, expected);
+                try (OutputStream out = new CacheFile(into, true)) {
+                    total = part.have + copy(in, out, maxBytes - part.have, part.have, expected, progress);
+                }
+            } else {
+                byte[] head = new byte[HEAD];
+                int headLength = readHead(in, head);
+                if (headLength == 0) return Result.fail(Status.WRITE_ERROR, "the body was empty");
+
+                String sniffed = sniff(kind, head, headLength);
+                if (sniffed == null) {
+                    return Result.fail(Status.REFUSED, "the body does not start like a " + kind.name().toLowerCase(Locale.US) + " file");
+                }
+                part.sniffed = sniffed;
+                part.total = expected;
+                String etag = connection.getHeaderField("ETag");
+                part.etag = FetchRetry.strongValidator(etag) ? etag : null;
+
+                try (OutputStream out = new CacheFile(into, false)) {
+                    out.write(head, 0, headLength);
+                    progress.transferred(headLength, expected);
+                    total = headLength + copy(in, out, maxBytes - headLength, headLength, expected, progress);
+                }
             }
             if (total > maxBytes) return Result.fail(Status.TOO_LARGE, "the body ran past " + maxBytes + " bytes");
             // Without the length check a connection dropped near the end publishes a truncated
             // file that reports success and will not play. That failure is worse than no file,
-            // because the user has no reason to try again.
+            // because the user has no reason to try again. A short body is a lost connection,
+            // and the next try asks for the rest.
+            if (expected >= 0 && total < expected) {
+                return Result.retry(Status.WRITE_ERROR, FetchRetry.Problem.CONNECTION_LOST,
+                    "the body was " + total + " of " + expected + " bytes");
+            }
             if (expected >= 0 && total != expected) {
                 return Result.fail(Status.WRITE_ERROR, "the body was " + total + " of " + expected + " bytes");
             }
 
-            kept = true;
+            String sniffed = part.sniffed;
             // The bytes decide the gallery file type. A server can call PNG bytes JPEG (or WebM
             // bytes MP4); using that header leaves a valid save with the wrong extension. DASH
             // audio is fetched only for joining, and Meta calls its audio track video/mp4, so keep
@@ -374,12 +538,13 @@ final class Downloader {
                 return Result.fail(Status.STORAGE_ERROR, "the cache could not hold the file: "
                     + e.getCause().getClass().getSimpleName());
             }
-            return Result.fail(Status.NETWORK_ERROR, "the fetch failed: " + e.getClass().getSimpleName());
+            FetchRetry.Problem problem = FetchRetry.of(e);
+            String reason = "the fetch failed: " + e.getClass().getSimpleName();
+            return problem == null ? Result.fail(Status.NETWORK_ERROR, reason) : Result.retry(Status.NETWORK_ERROR, problem, reason);
         } catch (Throwable t) {
             if (progress.cancelled()) return cancelled();
             return Result.fail(Status.NETWORK_ERROR, "the fetch failed: " + t.getClass().getSimpleName());
         } finally {
-            if (!kept) delete(into);
             if (connection != null) {
                 try {
                     connection.disconnect();
@@ -441,7 +606,8 @@ final class Downloader {
      * this to the default means an occasional unexplained failure, and it would also skip the
      * policy on the hop.
      */
-    private static Object connect(String url, MediaUrlPolicy policy, Progress progress) throws IOException {
+    private static Object connect(String url, MediaUrlPolicy policy, Progress progress, long from, String etag)
+            throws IOException {
         URL current;
         try {
             current = new URL(url);
@@ -456,8 +622,9 @@ final class Downloader {
             if (refusal != null) {
                 // A lookup that failed or lied is the network's doing; anything else means the
                 // address isn't Meta's media, and the person saving is told which.
-                return Result.fail(refusal.network ? Status.NETWORK_ERROR : Status.REFUSED,
-                    (hop == 0 ? "the address: " : "redirect " + hop + ": ") + refusal.reason);
+                String reason = (hop == 0 ? "the address: " : "redirect " + hop + ": ") + refusal.reason;
+                return refusal.network ? Result.retry(Status.NETWORK_ERROR, FetchRetry.Problem.OFFLINE, reason)
+                    : Result.fail(Status.REFUSED, reason);
             }
             if (!visited.add(current.toExternalForm())) {
                 return Result.fail(Status.HTTP_ERROR, "redirect " + hop + " loops back to an address already fetched");
@@ -474,6 +641,12 @@ final class Downloader {
                 connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
                 connection.setReadTimeout(readTimeoutMs);
                 connection.setUseCaches(false);
+                if (from > 0) {
+                    // Only the rest of a file whose start is already here, and only if it's still
+                    // the same file; otherwise the server sends all of it.
+                    connection.setRequestProperty("Range", "bytes=" + from + "-");
+                    if (etag != null) connection.setRequestProperty("If-Range", etag);
+                }
                 // disconnect(), never the stream's close(): over HTTPS on Android only disconnect()
                 // ends a read that's waiting (SaveControl.Save.cancel has the measurements).
                 progress.reading(connection::disconnect);

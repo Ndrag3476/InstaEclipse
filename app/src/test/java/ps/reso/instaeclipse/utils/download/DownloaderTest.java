@@ -78,6 +78,8 @@ public class DownloaderTest {
 
     @Before
     public void startServer() throws IOException {
+        // Tries of a failed connection follow each other at once here.
+        FetchRetry.firstDelayMs = 1;
         server = new LocalServer();
         int port = server.port();
         origin = server.origin();
@@ -95,7 +97,109 @@ public class DownloaderTest {
 
     @After
     public void stopServer() throws IOException {
+        FetchRetry.firstDelayMs = 1_000;
         server.close();
+    }
+
+    // ------------------------------------------------------------------ retry and resume
+
+    /** A connection that drops partway is tried again, and the next try asks only for the rest. */
+    @Test
+    public void aDroppedConnectionResumesWhereItStopped() throws IOException {
+        byte[] body = mp4(200_000);
+        server.serveResumable("/drop.mp4", "video/mp4", body, 80_000, "\"v1\"");
+        File into = temp.newFile();
+        List<String> retries = new ArrayList<>();
+
+        Downloader.Result result = Downloader.fetch(origin + "/drop.mp4", Downloader.Kind.VIDEO, into, policy,
+                Downloader.MAX_BYTES, new Downloader.Progress() {
+                    @Override public void transferred(long done, long total) { }
+                    @Override public void reading(Runnable close) { }
+                    @Override public boolean cancelled() { return false; }
+                    @Override public void retrying(int attempt, int attempts) { retries.add(attempt + "/" + attempts); }
+                });
+
+        assertEquals(result.toString(), Downloader.Status.OK, result.status);
+        assertEquals("video/mp4", result.mime);
+        assertArrayEquals(body, Files.readAllBytes(into.toPath()));
+        assertEquals(java.util.Arrays.asList("", "bytes=80000-", "bytes=160000-"), server.rangesOf("/drop.mp4"));
+        assertEquals(java.util.Arrays.asList("2/3", "3/3"), retries);
+    }
+
+    /** A busy server (503) is asked again, and its later answer saved. */
+    @Test
+    public void aBusyServerIsAskedAgain() throws IOException {
+        serve("/busy.mp4", "video/mp4", mp4(5000));
+        server.failFirst("/busy.mp4", 503, 2);
+        File into = temp.newFile();
+        Downloader.Result result = fetch("/busy.mp4", Downloader.Kind.VIDEO, into, Downloader.MAX_BYTES);
+        assertEquals(result.toString(), Downloader.Status.OK, result.status);
+        assertEquals(3, hitsOf("/busy.mp4"));
+    }
+
+    /** One that stays busy fails as a server problem, after every try. */
+    @Test
+    public void aServerThatStaysBusyFailsAsSuch() throws IOException {
+        serve("/down.mp4", "video/mp4", mp4(5000));
+        server.failFirst("/down.mp4", 503, 10);
+        File into = temp.newFile();
+        Downloader.Result result = fetch("/down.mp4", Downloader.Kind.VIDEO, into, Downloader.MAX_BYTES);
+        assertEquals(result.toString(), Downloader.Status.HTTP_ERROR, result.status);
+        assertEquals(FetchRetry.Problem.SERVER, result.problem);
+        assertEquals(FetchRetry.ATTEMPTS, hitsOf("/down.mp4"));
+        assertFalse(into.exists());
+    }
+
+    /** A refused signature is final: one request, no retry. */
+    @Test
+    public void anExpiredLinkIsNotTriedAgain() throws IOException {
+        serve("/gone.mp4", 403, "text/html", HTML, HTML.length);
+        File into = temp.newFile();
+        Downloader.Result result = fetch("/gone.mp4", Downloader.Kind.VIDEO, into, Downloader.MAX_BYTES);
+        assertEquals(Downloader.Status.EXPIRED, result.status);
+        assertEquals(null, result.problem);
+        assertEquals(1, hitsOf("/gone.mp4"));
+    }
+
+    /**
+     * When every try drops, what came is kept as a part, and the next fetch of the same address
+     * (the Retry button) carries on from it rather than starting over.
+     */
+    @Test
+    public void aRetryLaterCarriesOnFromTheKeptPart() throws IOException {
+        byte[] body = mp4(50_000);
+        server.serveResumable("/slowly.mp4", "video/mp4", body, 10_000, null);
+        File first = temp.newFile();
+        Downloader.Result failed = fetch("/slowly.mp4", Downloader.Kind.VIDEO, first, Downloader.MAX_BYTES);
+        assertEquals(failed.toString(), FetchRetry.Problem.CONNECTION_LOST, failed.problem);
+        assertFalse(first.exists());
+        File[] parts = new File(temp.getRoot(), PartialFiles.DIR).listFiles();
+        assertEquals(1, parts.length);
+        assertEquals(30_000, parts[0].length());
+        assertFalse("the address is in the part's name", parts[0].getName().contains("slowly"));
+
+        File second = temp.newFile();
+        Downloader.Result result = fetch("/slowly.mp4", Downloader.Kind.VIDEO, second, Downloader.MAX_BYTES);
+        assertEquals(result.toString(), Downloader.Status.OK, result.status);
+        assertArrayEquals(body, Files.readAllBytes(second.toPath()));
+        assertEquals("bytes=30000-", server.rangesOf("/slowly.mp4").get(3));
+        assertEquals(0, new File(temp.getRoot(), PartialFiles.DIR).listFiles().length);
+    }
+
+    /** A server that ignores Range and sends the whole file again is saved whole, not doubled. */
+    @Test
+    public void aServerThatWontResumeStartsOver() throws IOException {
+        byte[] body = mp4(8000);
+        serve("/whole.mp4", 200, "video/mp4", java.util.Arrays.copyOf(body, 3000), 8000);
+        File into = temp.newFile();
+        Downloader.Result short1 = fetch("/whole.mp4", Downloader.Kind.VIDEO, into, Downloader.MAX_BYTES);
+        assertNotEquals(Downloader.Status.OK, short1.status);
+        // The kept part holds the start; the full answer that follows replaces it.
+        serve("/whole.mp4", "video/mp4", body);
+        File again = temp.newFile();
+        Downloader.Result result = fetch("/whole.mp4", Downloader.Kind.VIDEO, again, Downloader.MAX_BYTES);
+        assertEquals(result.toString(), Downloader.Status.OK, result.status);
+        assertArrayEquals(body, Files.readAllBytes(again.toPath()));
     }
 
     // ------------------------------------------------------------------ fixtures
@@ -594,7 +698,8 @@ public class DownloaderTest {
         assertEquals(result.toString(), Downloader.Status.NETWORK_ERROR, result.status);
         assertTrue("the connection stayed open", server.letGoWithin("/stuck.mp4", 5_000));
         assertFalse(into.exists());
-        assertEquals(1, closers.size());
+        // A timeout is tried again, so each try handed over its own closer.
+        assertEquals(FetchRetry.ATTEMPTS, closers.size());
         for (Runnable close : closers) {
             close.run();
             close.run();

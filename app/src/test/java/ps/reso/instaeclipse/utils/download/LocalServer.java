@@ -81,6 +81,13 @@ final class LocalServer implements Closeable {
     /** Counted down when a route's client let go of its connection before the server did. */
     private final Map<String, CountDownLatch> gone = new ConcurrentHashMap<>();
     private final Thread thread;
+    /** Routes that answer a Range request, and how many bytes each answer sends at most. */
+    private final Map<String, Integer> resumable = new ConcurrentHashMap<>();
+    /** Routes that fail with a status this many more times before they answer. */
+    private final Map<String, AtomicInteger> flaky = new ConcurrentHashMap<>();
+    private final Map<String, Integer> flakyCode = new ConcurrentHashMap<>();
+    /** The Range header of each request, in order, "" for none. */
+    private final Map<String, java.util.List<String>> ranges = new ConcurrentHashMap<>();
 
     LocalServer() throws IOException {
         socket = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
@@ -122,6 +129,28 @@ final class LocalServer implements Closeable {
      */
     void serveHeld(String path, String type, byte[] head, long length, long holdAfter, CountDownLatch release) {
         routes.put(path, new Route(200, type, head, length, null, length, holdAfter, release, true));
+    }
+
+    /**
+     * Answer [path] with [body], honouring Range requests with a 206, but send at most [cut] bytes
+     * per answer and then drop the connection, as a phone that loses its signal does. The length
+     * announced is always the full one. [etag] (or null) is sent as the ETag.
+     */
+    void serveResumable(String path, String type, byte[] body, int cut, String etag) {
+        routes.put(path, new Route(200, type, body, body.length, etag));
+        resumable.put(path, cut);
+    }
+
+    /** [path] first answers [code] [times] times, then as served. */
+    void failFirst(String path, int code, int times) {
+        flaky.put(path, new AtomicInteger(times));
+        flakyCode.put(path, code);
+    }
+
+    /** The Range header of each request of [path] so far, "" for a request without one. */
+    java.util.List<String> rangesOf(String path) {
+        java.util.List<String> seen = ranges.get(path);
+        return seen == null ? java.util.Collections.emptyList() : new java.util.ArrayList<>(seen);
     }
 
     void redirect(String path, String location) {
@@ -184,15 +213,29 @@ final class LocalServer implements Closeable {
         BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream(), StandardCharsets.ISO_8859_1));
         String request = in.readLine();
         if (request == null) return;
-        String line;
+        String line, range = "";
         while ((line = in.readLine()) != null && !line.isEmpty()) {
-            // Headers are not needed.
+            if (line.regionMatches(true, 0, "Range:", 0, 6)) range = line.substring(6).trim();
         }
         String[] parts = request.split(" ");
         String path = parts.length > 1 ? parts[1] : "/";
         int query = path.indexOf('?');
         if (query >= 0) path = path.substring(0, query);
         hits.computeIfAbsent(path, k -> new AtomicInteger()).incrementAndGet();
+        ranges.computeIfAbsent(path, k -> java.util.Collections.synchronizedList(new java.util.ArrayList<>())).add(range);
+        AtomicInteger failures = flaky.get(path);
+        if (failures != null && failures.getAndDecrement() > 0) {
+            OutputStream out = client.getOutputStream();
+            out.write(("HTTP/1.1 " + flakyCode.get(path) + " X\r\nConnection: close\r\nContent-Type: text/html\r\n"
+                    + "Content-Length: 4\r\n\r\nbusy").getBytes(StandardCharsets.ISO_8859_1));
+            out.flush();
+            return;
+        }
+        Integer cut = resumable.get(path);
+        if (cut != null) {
+            answerResumable(client, routes.get(path), range, cut);
+            return;
+        }
         if (stalled.contains(path)) {
             stall(client, path);
             return;
@@ -220,6 +263,22 @@ final class LocalServer implements Closeable {
             gone(path).countDown();
             throw e;
         }
+    }
+
+    private static void answerResumable(Socket client, Route route, String range, int cut) throws IOException {
+        int length = route.body.length, from = 0;
+        if (range.startsWith("bytes=") && range.endsWith("-")) from = Integer.parseInt(range.substring(6, range.length() - 1));
+        StringBuilder head = new StringBuilder("HTTP/1.1 ").append(from > 0 ? 206 : 200).append(" X\r\n");
+        head.append("Connection: close\r\n");
+        head.append("Content-Type: ").append(route.type).append("\r\n");
+        if (route.location != null) head.append("ETag: ").append(route.location).append("\r\n");
+        if (from > 0) head.append("Content-Range: bytes ").append(from).append('-').append(length - 1).append('/').append(length).append("\r\n");
+        head.append("Content-Length: ").append(length - from).append("\r\n\r\n");
+        OutputStream out = client.getOutputStream();
+        out.write(head.toString().getBytes(StandardCharsets.ISO_8859_1));
+        out.write(route.body, from, Math.min(cut, length - from));
+        out.flush();
+        // Then the connection drops: the socket closes with the body short of its length.
     }
 
     /** [tick] bytes every 200 ms until the client goes away or the server closes. */
