@@ -111,6 +111,21 @@ public final class CompanionBridge {
         } catch (RuntimeException e) { return "unsupported"; }
     }
 
+    /**
+     * What a refused request tells the user: a copy the InstaEclipse app hasn't approved, or one
+     * patched with LSPatch's public key, says where to fix it instead of a bare "denied".
+     */
+    static String deniedText(Context context, SecurityException e) {
+        String msg = e == null ? null : e.getMessage();
+        String mark = ps.reso.instaeclipse.utils.core.IpcSecurity.DENIAL_MARK;
+        if (msg == null || !msg.contains(mark)) return "Companion request denied";
+        try {
+            return ps.reso.instaeclipse.utils.i18n.I18n.t(context, msg.contains(mark + "shared_key")
+                    ? ps.reso.instaeclipse.R.string.patch_diagnostics_shared_key
+                    : ps.reso.instaeclipse.R.string.patch_diagnostics_untrusted);
+        } catch (Throwable t) { return "Companion request denied"; }
+    }
+
     public static void download(Context context, DownloadRequest request, Callback callback) {
         try {
             String json = BrokerPayload.request(request.toJson()).toJson();
@@ -250,7 +265,7 @@ public final class CompanionBridge {
                 finish(token, null);
             } catch (SecurityException denied) {
                 if (token != null) token.cancel();
-                finish(null, "Companion request denied");
+                finish(null, deniedText(app, denied));
             } catch (Exception failure) {
                 if (token != null) token.cancel();
                 finish(null, "Companion request failed");

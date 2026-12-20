@@ -33,8 +33,9 @@ public final class DownloadBrokerService extends Service {
             if (code == INTERFACE_TRANSACTION) { reply.writeString(CompanionBridge.DESCRIPTOR); return true; }
             if (code < CompanionBridge.DOWNLOAD || code > CompanionBridge.ACTIVITY) return super.onTransact(code, data, reply, flags);
             // onBind cannot authenticate its eventual callers. Check the actual transaction UID.
+            // The reason (copy not approved / public patch key) crosses back so Instagram can say what to do.
             if (!CompanionBridge.isTrustedCaller(DownloadBrokerService.this, Binder.getCallingUid()))
-                throw new SecurityException("Companion request denied");
+                throw ps.reso.instaeclipse.utils.core.IpcSecurity.denied(DownloadBrokerService.this, Binder.getCallingUid());
             if (reply == null || data.dataSize() > BrokerPayload.MAX_PARCEL_BYTES || data.hasFileDescriptors())
                 throw new IllegalArgumentException("Invalid companion request");
             data.enforceInterface(CompanionBridge.DESCRIPTOR);
