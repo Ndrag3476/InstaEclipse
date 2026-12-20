@@ -1605,13 +1605,29 @@ public class DialogUtils {
             showSimpleDialog(context, I18n.t(context, R.string.ig_dialog_error), I18n.t(context, R.string.ig_dialog_instagram_not_ready));
             return;
         }
+        // Instagram's own launcher first (loads the devoptions module, then pushes the screen);
+        // the deep link is the fallback, its gate is forced open by DevOptionsLauncher too.
+        if (ps.reso.instaeclipse.mods.devops.DevOptionsLauncher.open(activity)) {
+            dismissMenuForInstagramScreen();
+            return;
+        }
         try {
+            ModuleLog.line("(InstaEclipse | DevOptionsLaunch): falling back to instagram://settings_devoptions");
             Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("instagram://settings_devoptions"));
             i.setPackage(activity.getPackageName());
             activity.startActivity(i);
+            dismissMenuForInstagramScreen();
         } catch (Throwable t) {
             ModuleLog.line("InstaEclipse | ❌ Failed to open Instagram developer options: " + t);
             showSimpleDialog(context, I18n.t(context, R.string.ig_dialog_error), I18n.t(context, R.string.ig_dialog_unable_open_ui));
+        }
+    }
+
+    /** Closes the module menu so a screen Instagram opens behind it is visible. */
+    private static void dismissMenuForInstagramScreen() {
+        if (currentDialog != null) {
+            try { currentDialog.dismiss(); } catch (Exception ignored) {}
+            currentDialog = null;
         }
     }
 

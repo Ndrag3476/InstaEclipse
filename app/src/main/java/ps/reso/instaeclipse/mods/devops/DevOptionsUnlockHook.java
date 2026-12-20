@@ -56,6 +56,12 @@ public class DevOptionsUnlockHook {
         // link gate X.02ua.A00 on 457), so also answer it at the MobileConfig getter. Only while
         // Developer options are on at startup: this hook sits on a hot path.
         if (FeatureFlags.isDevEnabled) EmployeeConfigOverride.install(bridge);
+        // Instagram's own Developer options launcher (and the deep link's gate) for the menu row.
+        try {
+            DevOptionsLauncher.install(bridge);
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | DevOptionsLaunch): install failed: " + t);
+        }
         if (DexKitCache.isCacheValid()) {
             Method cachedMethod = DexKitCache.loadMethod("DevOptionsMethod", Module.hostClassLoader);
             if (cachedMethod != null && hookExactMethod(cachedMethod)) {
