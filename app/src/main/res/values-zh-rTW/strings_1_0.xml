@@ -666,6 +666,8 @@
     <string name="menu_version_on">%1$s 於 Instagram %2$s</string>
     <string name="menu_search">搜尋設定</string>
     <string name="menu_close_sheet">關閉選單</string>
+    <string name="menu_quick_analyzer">分析器</string>
+    <string name="menu_quick_media_center">媒體中心</string>
     <string name="menu_back">返回選單</string>
     <string name="menu_story_expired">已過期</string>
     <string name="menu_story_save">儲存到相簿</string>

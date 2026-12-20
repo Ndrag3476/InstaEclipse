@@ -667,6 +667,8 @@
     <string name="menu_version_on">%2$s Instagram-da %1$s</string>
     <string name="menu_search">Ayarlarda axtar</string>
     <string name="menu_close_sheet">Menyunu bağla</string>
+    <string name="menu_quick_analyzer">Analizator</string>
+    <string name="menu_quick_media_center">Media Mərkəzi</string>
     <string name="menu_back">Menyuya qayıt</string>
     <string name="menu_story_expired">Müddəti bitib</string>
     <string name="menu_story_save">Qalereyaya saxla</string>

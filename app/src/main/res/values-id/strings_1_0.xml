@@ -667,6 +667,8 @@
     <string name="menu_version_on">%1$s di Instagram %2$s</string>
     <string name="menu_search">Cari pengaturan</string>
     <string name="menu_close_sheet">Tutup menu</string>
+    <string name="menu_quick_analyzer">Penganalisis</string>
+    <string name="menu_quick_media_center">Pusat Media</string>
     <string name="menu_back">Kembali ke menu</string>
     <string name="menu_story_expired">Kedaluwarsa</string>
     <string name="menu_story_save">Simpan ke galeri</string>

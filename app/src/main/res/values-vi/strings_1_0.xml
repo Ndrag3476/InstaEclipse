@@ -666,6 +666,8 @@
     <string name="menu_version_on">%1$s trên Instagram %2$s</string>
     <string name="menu_search">Tìm cài đặt</string>
     <string name="menu_close_sheet">Đóng menu</string>
+    <string name="menu_quick_analyzer">Phân tích</string>
+    <string name="menu_quick_media_center">Trung tâm media</string>
     <string name="menu_back">Quay lại menu</string>
     <string name="menu_story_expired">Đã hết hạn</string>
     <string name="menu_story_save">Lưu vào thư viện</string>

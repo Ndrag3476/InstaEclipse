@@ -668,6 +668,8 @@
     <string name="menu_version_on">%1$s στο Instagram %2$s</string>
     <string name="menu_search">Αναζήτηση ρυθμίσεων</string>
     <string name="menu_close_sheet">Κλείσιμο μενού</string>
+    <string name="menu_quick_analyzer">Αναλυτής</string>
+    <string name="menu_quick_media_center">Κέντρο πολυμέσων</string>
     <string name="menu_back">Πίσω στο μενού</string>
     <string name="menu_story_expired">Έληξε</string>
     <string name="menu_story_save">Αποθήκευση στη συλλογή</string>

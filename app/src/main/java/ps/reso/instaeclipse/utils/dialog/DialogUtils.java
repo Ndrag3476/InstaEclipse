@@ -797,6 +797,7 @@ public class DialogUtils {
         tested.setGravity(Gravity.CENTER);
         tested.setPadding(0, dp(context, 4), 0, 0);
         box.addView(tested);
+        box.addView(quickButtons(context));
         int number = ps.reso.instaeclipse.BuildConfig.OTA_NUMBER;
         if (number > 0) second.addView(chip(context, ps.reso.instaeclipse.ota.OtaVersion.name(number), C_TEXT2));
         java.util.Collection<FeatureStatusTracker.HealthState> health = FeatureStatusTracker.getHealthStatus().values();
@@ -824,6 +825,59 @@ public class DialogUtils {
             box.setTouchDelegate(new android.view.TouchDelegate(area, state));
         });
         return box;
+    }
+
+    /** Analyzer and Media Center, one tap from the top of the menu. */
+    private static View quickButtons(Context context) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(dp(context, 4), dp(context, 10), dp(context, 4), 0);
+        row.addView(quickButton(context, R.drawable.ic_ui_chart_analyzer, I18n.t(context, R.string.menu_quick_analyzer),
+                v -> openCompanionScreen(context, ps.reso.instaeclipse.utils.ipc.BrokerPayload.ANALYZER)));
+        row.addView(quickButton(context, R.drawable.ic_ui_gallery, I18n.t(context, R.string.menu_quick_media_center),
+                v -> openCompanionScreen(context, ps.reso.instaeclipse.utils.ipc.BrokerPayload.MEDIA_CENTER)));
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return row;
+    }
+
+    /** A rounded tonal button: accent icon and label on a card fill, half the row wide. */
+    private static View quickButton(Context context, int iconRes, String label, View.OnClickListener onClick) {
+        LinearLayout button = new LinearLayout(context);
+        button.setOrientation(LinearLayout.HORIZONTAL);
+        button.setGravity(Gravity.CENTER);
+        button.setMinimumHeight(dp(context, 48));
+        button.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8));
+        button.setBackground(roundedColor(C_CARD, dp(context, 24)));
+        button.setForeground(rowRipple(context, dp(context, 24)));
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.setContentDescription(label);
+        View icon = glyph(context, iconRes, "", accent(), 20);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(context, 20), dp(context, 20));
+        ilp.setMarginEnd(dp(context, 8));
+        button.addView(icon, ilp);
+        TextView text = new TextView(context);
+        text.setText(label);
+        text.setTextColor(C_TEXT);
+        text.setTextSize(LABEL_SP);
+        text.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+        text.setSingleLine(true);
+        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        button.addView(text, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        button.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName("android.widget.Button");
+            }
+        });
+        button.setOnClickListener(onClick);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(context, 4), 0, dp(context, 4), 0);
+        button.setLayoutParams(lp);
+        return button;
     }
 
     /** Chips beside each other, or under each other when they don't fit: small screens, large text. */

@@ -338,6 +338,8 @@
     <string name="menu_version_on">%1$s on Instagram %2$s</string>
     <string name="menu_search">Search settings</string>
     <string name="menu_close_sheet">Close menu</string>
+    <string name="menu_quick_analyzer">Analyzer</string>
+    <string name="menu_quick_media_center">Media Center</string>
     <string name="menu_back">Back to menu</string>
     <plurals name="menu_restart_changes">
         <item quantity="one">Restart to apply %1$d change</item>

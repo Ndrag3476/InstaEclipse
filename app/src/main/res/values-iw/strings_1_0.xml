@@ -653,6 +653,8 @@
     <string name="menu_version_on">%1$s על Instagram %2$s</string>
     <string name="menu_search">חפש בהגדרות</string>
     <string name="menu_close_sheet">סגור תפריט</string>
+    <string name="menu_quick_analyzer">מנתח</string>
+    <string name="menu_quick_media_center">מרכז מדיה</string>
     <string name="menu_back">חזרה לתפריט</string>
     <string name="menu_story_expired">פג תוקף</string>
     <string name="menu_story_save">שמור בגלריה</string>

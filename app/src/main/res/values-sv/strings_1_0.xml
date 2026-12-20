@@ -882,6 +882,8 @@
     <string name="menu_version_on">%1$s på Instagram %2$s</string>
     <string name="menu_search">Sök i inställningar</string>
     <string name="menu_close_sheet">Stäng menyn</string>
+    <string name="menu_quick_analyzer">Analys</string>
+    <string name="menu_quick_media_center">Mediecenter</string>
     <string name="menu_back">Tillbaka till menyn</string>
     <string name="menu_restart_button">Starta om</string>
     <string name="menu_story_saved">Sparad</string>

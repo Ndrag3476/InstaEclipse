@@ -666,6 +666,8 @@
     <string name="menu_version_on">Instagram %2$s üzerinde %1$s</string>
     <string name="menu_search">Ayarlarda ara</string>
     <string name="menu_close_sheet">Menüyü kapat</string>
+    <string name="menu_quick_analyzer">Analizci</string>
+    <string name="menu_quick_media_center">Medya Merkezi</string>
     <string name="menu_back">Menüye dön</string>
     <string name="menu_story_expired">Süresi doldu</string>
     <string name="menu_story_save">Galeriye kaydet</string>

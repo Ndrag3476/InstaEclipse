@@ -670,6 +670,8 @@
     <string name="menu_version_on">%1$s sur Instagram %2$s</string>
     <string name="menu_search">Rechercher dans les réglages</string>
     <string name="menu_close_sheet">Fermer le menu</string>
+    <string name="menu_quick_analyzer">Analyseur</string>
+    <string name="menu_quick_media_center">Centre multimédia</string>
     <string name="menu_back">Retour au menu</string>
     <string name="menu_story_expired">Expirée</string>
     <string name="menu_story_save">Enregistrer dans la galerie</string>
