@@ -42,11 +42,48 @@ public final class PrefsMerge {
      * another Instagram, what that one changed is replaced by what the companion sent.
      */
     public static Map<String, Object> readableBy(String pkg, Map<String, ?> companion) {
-        Map<String, Object> out = new java.util.HashMap<>(companion);
+        Map<String, Object> out = stampsFor(pkg, companion, java.util.Collections.emptyMap(), new java.util.HashMap<>());
         Object shown = companion.get(SHOWN);
         if (!(shown instanceof String) || shown.equals(pkg)) return out;
+        for (Map.Entry<String, ?> e : companion.entrySet()) {
+            String key = e.getKey();
+            // Sent to one Instagram: the file has no record of what, and the value shown may be the
+            // other one's by now. Better not taken than taken wrong.
+            if (key.startsWith(TO)) out.remove(TS + key.substring(TO.length()));
+            else if (key.startsWith(SENT) && !companion.containsKey(TO + key.substring(SENT.length())))
+                out.put(key.substring(SENT.length()), e.getValue());
+        }
+        return out;
+    }
+
+    /**
+     * In the companion's settings: the Instagram the last change of a key was sent to, when several
+     * are on the phone. Without it the change went to all of them.
+     */
+    static final String TO = "__to_";
+
+    /**
+     * The companion's settings with the {@code __ts_} stamps as {@code pkg} should see them: a change
+     * the companion sent to another Instagram is not one for {@code pkg} (it would apply it, and with
+     * a theme restart), while one sent to {@code pkg} itself ({@code own}: values and their stamps)
+     * is, even after the companion went on to show another Instagram. Values are left as they are;
+     * those of {@code pkg}'s own changes that now carry the stamp are put in {@code ownSent}.
+     */
+    public static Map<String, Object> stampsFor(String pkg, Map<String, ?> companion, Map<String, ?> own,
+                                                Map<String, Object> ownSent) {
+        Map<String, Object> out = new java.util.HashMap<>(companion);
         for (Map.Entry<String, ?> e : companion.entrySet())
-            if (e.getKey().startsWith(SENT)) out.put(e.getKey().substring(SENT.length()), e.getValue());
+            if (e.getKey().startsWith(TO) && !pkg.equals(e.getValue())) out.remove(TS + e.getKey().substring(TO.length()));
+        for (Map.Entry<String, ?> e : own.entrySet()) {
+            String key = e.getKey();
+            if (key.startsWith(TS) || !isSharedSetting(key, e.getValue())) continue;
+            long ts = stamp(own, TS + key), now = stamp(out, TS + key);
+            // Equal: the last change of the key, sent to pkg. The companion may show another
+            // Instagram's value for it by now, so what was sent is kept too.
+            if (ts <= 0 || ts < now || ts == now && !pkg.equals(companion.get(TO + key))) continue;
+            out.put(TS + key, ts);
+            ownSent.put(key, e.getValue());
+        }
         return out;
     }
 
@@ -164,7 +201,7 @@ public final class PrefsMerge {
         if (!merged.equals(have)) out.put(key, merged);
     }
 
-    private static long stamp(Map<String, ?> map, String key) {
+    static long stamp(Map<String, ?> map, String key) {
         if (map == null) return 0;
         Object v = map.get(key);
         return v instanceof Long ? (Long) v : 0;

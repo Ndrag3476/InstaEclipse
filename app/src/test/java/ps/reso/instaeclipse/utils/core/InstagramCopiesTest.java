@@ -66,28 +66,107 @@ public class InstagramCopiesTest {
         assertTrue(cache.getBoolean("likeUndo", false));
     }
 
-    @Test public void aChangeMadeHereReachesTheOtherAsItWasMade() {
+    @Test public void aChangeMadeHereGoesToThePickedOneOnly() {
+        InstagramCopies.received(app, OFFICIAL, ig("isGhostSeen", false, 100));
+        InstagramCopies.received(app, CLONE, ig("isGhostSeen", false, 100));
+        Intent change = new Intent("ps.reso.instaeclipse.ACTION_UPDATE_PREF")
+                .putExtra("key", "isGhostSeen").putExtra("value", true);
+        CommonUtils.broadcastToInstagram(app, change);
+        assertEquals("addressed to the picked one", OFFICIAL, change.getPackage());
+        long sent = cache.getLong("__ts_isGhostSeen", 0);
+        assertTrue(cache.getBoolean("isGhostSeen", false));
+
+        // The official one takes it over.
+        Map<String, Object> forOfficial = InstagramCopies.exportFor(app, OFFICIAL);
+        assertEquals(true, forOfficial.get("isGhostSeen"));
+        assertEquals(sent, forOfficial.get("__ts_isGhostSeen"));
+
+        // The clone must not take it over when it starts or comes back.
+        assertFalse(InstagramCopies.exportFor(app, CLONE).containsKey("__ts_isGhostSeen"));
+
+        // Picked: the clone's own value is shown, and it still has nothing to take over.
+        pick(CLONE);
+        assertFalse(cache.getBoolean("isGhostSeen", true));
+        assertFalse(InstagramCopies.exportFor(app, CLONE).containsKey("__ts_isGhostSeen"));
+    }
+
+    @Test public void aThemeColourForOneDoesNotRestartTheOther() {
+        Bundle official = ig("customThemeEnabled", true, 100);
+        official.putString("themePaletteJson", "official");
+        official.putLong("__igts_themePaletteJson", 100);
+        Bundle clone = ig("customThemeEnabled", true, 100);
+        clone.putString("themePaletteJson", "clone");
+        clone.putLong("__igts_themePaletteJson", 100);
+        InstagramCopies.received(app, OFFICIAL, official);
+        InstagramCopies.received(app, CLONE, clone);
+
+        pick(CLONE);
+        assertEquals("clone", cache.getString("themePaletteJson", ""));
+        CommonUtils.broadcastToInstagram(app, new Intent("ps.reso.instaeclipse.ACTION_UPDATE_PREF_STRING")
+                .putExtra("key", "themePaletteJson").putExtra("value", "clone-red"));
+
+        Map<String, Object> forOfficial = InstagramCopies.exportFor(app, OFFICIAL);
+        assertFalse(forOfficial.containsKey("__ts_themePaletteJson"));
+        Map<String, Object> forClone = InstagramCopies.exportFor(app, CLONE);
+        assertEquals("clone-red", forClone.get("themePaletteJson"));
+        assertTrue(forClone.containsKey("__ts_themePaletteJson"));
+
+        // An in-app change in the official one leaves what is shown for the clone alone.
+        Bundle later = ig("customThemeEnabled", true, 100);
+        later.putString("themePaletteJson", "official-blue");
+        later.putLong("__igts_themePaletteJson", 300);
+        InstagramCopies.received(app, OFFICIAL, later);
+        assertEquals("clone-red", cache.getString("themePaletteJson", ""));
+    }
+
+    @Test public void aChangeForOneThatWasNotRunningWaitsForItAsSent() {
         InstagramCopies.received(app, OFFICIAL, ig("isGhostSeen", false, 100));
         InstagramCopies.received(app, CLONE, ig("isGhostSeen", false, 100));
         CommonUtils.broadcastToInstagram(app, new Intent("ps.reso.instaeclipse.ACTION_UPDATE_PREF")
                 .putExtra("key", "isGhostSeen").putExtra("value", true));
         long sent = cache.getLong("__ts_isGhostSeen", 0);
 
-        // The official one took it over, and was then switched off in its own menu.
+        // The official one was not running. The clone is picked and shown now.
+        pick(CLONE);
+        assertFalse(cache.getBoolean("isGhostSeen", true));
+        Map<String, Object> forOfficial = InstagramCopies.exportFor(app, OFFICIAL);
+        assertEquals("what was sent, not the clone's value", true, forOfficial.get("isGhostSeen"));
+        assertEquals(sent, forOfficial.get("__ts_isGhostSeen"));
+
+        pick(OFFICIAL); // still waiting there
+        assertTrue(cache.getBoolean("isGhostSeen", false));
+
+        // Taken over, then switched off in its own menu: that is what is shown.
         Bundle official = ig("isGhostSeen", false, sent + 5);
         official.putLong("__applied_isGhostSeen", sent);
         InstagramCopies.received(app, OFFICIAL, official);
         assertFalse(cache.getBoolean("isGhostSeen", true));
+        assertEquals("a reinstalled Instagram gets its latest back", false,
+                InstagramCopies.exportFor(app, OFFICIAL).get("isGhostSeen"));
+    }
 
-        // The clone wasn't running. It must get what was sent, not the official one's later choice.
+    @Test public void withOneInstagramAChangeGoesToAllAsBefore() {
+        InstagramCopies.received(app, OFFICIAL, ig("isGhostSeen", false, 100));
+        Intent change = new Intent("ps.reso.instaeclipse.ACTION_UPDATE_PREF")
+                .putExtra("key", "isGhostSeen").putExtra("value", true);
+        CommonUtils.broadcastToInstagram(app, change);
+        assertEquals(null, change.getPackage());
+        long sent = cache.getLong("__ts_isGhostSeen", 0);
+        assertEquals(sent, InstagramCopies.exportFor(app, OFFICIAL).get("__ts_isGhostSeen"));
+        // A copy that never ran with InstaEclipse yet takes it over when it does.
         Map<String, Object> forClone = InstagramCopies.exportFor(app, CLONE);
         assertEquals(true, forClone.get("isGhostSeen"));
         assertEquals(sent, forClone.get("__ts_isGhostSeen"));
-        assertEquals("a reinstalled Instagram gets its latest back", false,
-                InstagramCopies.exportFor(app, OFFICIAL).get("isGhostSeen"));
+    }
 
-        pick(CLONE); // still waiting there
-        assertTrue(cache.getBoolean("isGhostSeen", false));
+    @Test public void theFileFallbackOnlyTakesWhatWasSentToIt() {
+        InstagramCopies.received(app, OFFICIAL, ig("isGhostSeen", false, 100));
+        InstagramCopies.received(app, CLONE, ig("isGhostSeen", false, 100));
+        CommonUtils.broadcastToInstagram(app, new Intent("ps.reso.instaeclipse.ACTION_UPDATE_PREF")
+                .putExtra("key", "isGhostSeen").putExtra("value", true));
+        Map<String, ?> file = cache.getAll();
+        assertTrue(PrefsMerge.readableBy(OFFICIAL, file).containsKey("__ts_isGhostSeen"));
+        assertFalse(PrefsMerge.readableBy(CLONE, file).containsKey("__ts_isGhostSeen"));
     }
 
     @Test public void withoutInstaEclipseInThePickedOneTheOtherIsShown() {

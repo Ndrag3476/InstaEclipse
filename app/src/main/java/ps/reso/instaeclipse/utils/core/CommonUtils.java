@@ -133,7 +133,11 @@ public class CommonUtils {
                 else if (v instanceof Integer) e.putInt(key, (Integer) v);
                 else if (v instanceof String) e.putString(key, (String) v);
                 e.putLong("__ts_" + key, now).commit();
-                InstagramCopies.sent(context, key, v);
+                // With several Instagrams a change goes to the picked one only (or the one asked).
+                String to = InstagramCopies.target(context);
+                if (to != null && intent.getPackage() != null) to = intent.getPackage();
+                if (to != null) intent.setPackage(to);
+                InstagramCopies.sent(context, key, v, now, to);
                 intent.putExtra("ts", now);
             }
         } catch (Throwable ignored) {}
