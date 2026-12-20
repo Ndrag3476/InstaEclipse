@@ -17,16 +17,23 @@ public final class Boot {
     /** Found by name in an update, so this signature is a contract: see {@code Ota.LOADER}. */
     public static void startUpdate(BiFunction<String, Object[], Object> host, String process, String apk, String libDir,
             String pkg, ClassLoader loader, ApplicationInfo info, boolean first) {
-        start(new RemoteFramework(host), process, apk, libDir, pkg, loader, info, first);
+        start(new RemoteFramework(host), process, apk, libDir, pkg, loader, info, first, true);
     }
 
     static void start(XposedInterface api, String process, String apk, String libDir,
             String pkg, ClassLoader loader, ApplicationInfo info, boolean first) {
+        start(api, process, apk, libDir, pkg, loader, info, first, false);
+    }
+
+    /** {@code update}: {@code libDir} is the installed app's, which may hold another DexKit version. */
+    private static void start(XposedInterface api, String process, String apk, String libDir,
+            String pkg, ClassLoader loader, ApplicationInfo info, boolean first, boolean update) {
         XposedBridge.setBackend(new ModernBackend(api));
         // The compat bridge (used directly by many mods) reads its framework from its own
         // attach() registry; without this every compat hook throws "libxposed API is not attached".
         ps.reso.instaeclipse.compat.XposedBridge.attach(api);
-        Module.setModulePaths(apk, libDir);
+        if (update) Module.setUpdatePaths(apk, libDir);
+        else Module.setModulePaths(apk, libDir);
         XC_LoadPackage.LoadPackageParam p = new XC_LoadPackage.LoadPackageParam();
         p.packageName = pkg;
         p.processName = process;

@@ -95,6 +95,8 @@ public class Module {
     private static final String DEXKIT_SEGMENT = "DexKitInit";
     public static String moduleSourceDir;
     private static String moduleLibDir;
+    /** An update's last resort for DexKit: the installed app's library folder (see {@link #setUpdatePaths}). */
+    private static String installedLibDir;
 
     // for dev usage
     /*
@@ -102,6 +104,16 @@ public class Module {
         new Handler(Looper.getMainLooper()).post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(AndroidAppHelper.currentApplication().getApplicationContext(), text, Toast.LENGTH_LONG).show());
     }
     */
+
+    /**
+     * An over-the-air update: its Java side and DexKit's native library must be the same version,
+     * so the library comes out of the update's own APK. The installed app's copy is used only when
+     * that fails.
+     */
+    public static void setUpdatePaths(String apkPath, String installedNativeLibDir) {
+        setModulePaths(apkPath, null);
+        installedLibDir = installedNativeLibDir;
+    }
 
     /** The module APK, and its native library folder when the framework knows it (else derived). */
     public static void setModulePaths(String apkPath, String nativeLibDir) {
@@ -321,6 +333,7 @@ public class Module {
         List<String> candidates = DexKitAbi.candidates(
                 Build.SUPPORTED_ABIS, available, android.os.Process.is64Bit());
         if (candidates.isEmpty()) {
+            if (loadInstalledDexKit()) return;
             throw new UnsatisfiedLinkError("no compatible libdexkit.so in " + moduleSourceDir
                     + " (device ABIs " + java.util.Arrays.toString(Build.SUPPORTED_ABIS)
                     + ", packaged " + packaged + ")");
@@ -344,9 +357,23 @@ public class Module {
                 failures.add(abi + ": " + failure);
             }
         }
+        if (loadInstalledDexKit()) return;
         throw new UnsatisfiedLinkError(
                 "libdexkit.so could not be loaded from " + moduleSourceDir
                         + " (pageSize=" + pageSizeBytes() + "); tried " + failures);
+    }
+
+    /** An update whose own library couldn't be loaded: the installed app's, if it has one. */
+    private static boolean loadInstalledDexKit() {
+        File installed = installedLibDir != null ? new File(installedLibDir, "libdexkit.so") : null;
+        if (installed == null || !installed.isFile()) return false;
+        try {
+            System.load(installed.getAbsolutePath());
+            ModuleLog.line("(InstaEclipse) libdexkit.so of the installed app loaded for this update");
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /** Page size for the 16 KB compatibility diagnostics; -1 when the platform call is unavailable. */
