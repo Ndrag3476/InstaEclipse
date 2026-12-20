@@ -107,6 +107,8 @@ public final class AppIconPickerHook {
 
     @SuppressLint("DiscouragedApi")
     private static void scan(View decor) {
+        // Runs on every layout of every screen: nothing to look for while the switch is off.
+        if (!FeatureFlags.freeAppIcons) return;
         try {
             if (titleId == 0) {
                 titleId = decor.getResources().getIdentifier("action_bar_title_view", "id", decor.getContext().getPackageName());

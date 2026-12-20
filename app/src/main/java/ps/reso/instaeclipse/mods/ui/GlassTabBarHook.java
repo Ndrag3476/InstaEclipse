@@ -26,6 +26,7 @@ import org.luckypray.dexkit.result.MethodData;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -347,7 +348,9 @@ public final class GlassTabBarHook {
         try {
             boolean floating = FeatureFlags.glassTabBar && bar.isShown() && bar.getHeight() > 0
                     && bar.getBackground() instanceof InsetDrawable;
-            View pager = reelPagerId == 0 ? null : bar.getRootView().findViewById(reelPagerId);
+            // Runs on every layout: nothing to do (and no walk of the window) off Reels.
+            if (!floating && lifted.isEmpty() && filled.isEmpty() && stretched.isEmpty()) return;
+            View pager = reelPager(bar);
             Set<View> seen = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             if (floating && pager instanceof ViewGroup vp && vp.isShown() && vp.getChildCount() > 0
                     && vp.getChildAt(0) instanceof ViewGroup list) {
@@ -381,6 +384,21 @@ public final class GlassTabBarHook {
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ reels lift: " + t);
         }
+    }
+
+    private static WeakReference<View> reelPager = new WeakReference<>(null);
+    private static long reelPagerLookedAt;
+
+    /** The Reels pager, kept between layouts; looked for again at most every 150 ms while missing or hidden. */
+    private static View reelPager(View bar) {
+        View p = reelPager.get();
+        if (p != null && p.isShown()) return p;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (reelPagerId == 0 || now - reelPagerLookedAt < 150) return p;
+        reelPagerLookedAt = now;
+        p = bar.getRootView().findViewById(reelPagerId);
+        reelPager = new WeakReference<>(p);
+        return p;
     }
 
     /**

@@ -61,7 +61,8 @@ public final class ProfileSelect {
     private static final long SPACING_MS = 700;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
-    private static final Set<View> WATCHED = Collections.newSetFromMap(new WeakHashMap<>());
+    /** Profiles with a layout listener, each with the token of its one listener. */
+    private static final Map<View, Object> WATCHED = new WeakHashMap<>();
 
     /** The one select session (one profile on screen at a time). */
     private static Session session;
@@ -85,10 +86,7 @@ public final class ProfileSelect {
                     if (root == null) return;
                     root.postDelayed(() -> inject(root), 500);
                     // IG rebuilds the action bar buttons (dropping ours): add again when missing
-                    if (WATCHED.add(root))
-                        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-                            if (on() && root.findViewWithTag(BTN_TAG) == null) inject(root);
-                        });
+                    if (!WATCHED.containsKey(root)) watch(root);
                 }
             });
             ModuleLog.line(TAG + "installed");
@@ -96,6 +94,35 @@ public final class ProfileSelect {
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
         }
+    }
+
+    /**
+     * Adds the button again after a layout that dropped it. The listener sits on the window, so it
+     * holds the profile weakly and leaves once that profile is gone (one per profile otherwise
+     * piles up, each looking through its profile on every layout of every screen).
+     */
+    private static void watch(View profile) {
+        java.lang.ref.WeakReference<View> ref = new java.lang.ref.WeakReference<>(profile);
+        Object token = new Object();
+        WATCHED.put(profile, token);
+        ViewTreeObserver vto = profile.getViewTreeObserver();
+        vto.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override public void onGlobalLayout() {
+                View root = ref.get();
+                if (root == null || WATCHED.get(root) != token) {
+                    if (vto.isAlive()) vto.removeOnGlobalLayoutListener(this);
+                    return;
+                }
+                if (on() && root.isShown() && root.findViewWithTag(BTN_TAG) == null) inject(root);
+            }
+        });
+        profile.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { }
+            @Override public void onViewDetachedFromWindow(View v) {
+                if (WATCHED.get(v) == token) WATCHED.remove(v);
+                v.removeOnAttachStateChangeListener(this);
+            }
+        });
     }
 
     private static boolean isProfileFragment(Object f) {

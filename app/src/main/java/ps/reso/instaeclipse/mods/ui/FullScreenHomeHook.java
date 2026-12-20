@@ -262,6 +262,8 @@ public final class FullScreenHomeHook {
         static boolean shown(ViewGroup group, int id) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 View child = group.getChildAt(i);
+                // Nothing under a hidden view can be shown: don't walk those parts of the window.
+                if (child.getVisibility() != View.VISIBLE) continue;
                 if (child.getId() == id && child.isShown() && child.getHeight() > 0) return true;
                 if (child instanceof ViewGroup g && shown(g, id)) return true;
             }

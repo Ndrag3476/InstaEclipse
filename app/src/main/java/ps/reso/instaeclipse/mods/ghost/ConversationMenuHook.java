@@ -29,6 +29,7 @@ import ps.reso.instaeclipse.utils.ghost.HiddenThreads;
 import ps.reso.instaeclipse.utils.ghost.HeaderGestureBinding;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
+import ps.reso.instaeclipse.utils.ui.ResIds;
 
 /** One owner for optional shortcuts and the non-destructive title gesture. */
 public final class ConversationMenuHook {
@@ -101,12 +102,12 @@ public final class ConversationMenuHook {
     }
 
     private static View find(Activity a, String name) {
-        int id = a.getResources().getIdentifier(name, "id", a.getPackageName());
+        int id = ResIds.id(a, name);
         return id == 0 ? null : a.findViewById(id);
     }
 
     private static View findInHeader(Activity a, View header, String name) {
-        int id = a.getResources().getIdentifier(name, "id", a.getPackageName());
+        int id = ResIds.id(a, name);
         return id == 0 ? null : header.findViewById(id);
     }
 
@@ -119,6 +120,8 @@ public final class ConversationMenuHook {
     private static final class Registration implements ViewTreeObserver.OnGlobalLayoutListener {
         final WeakReference<Activity> activity;
         final WeakReference<View> decor;
+        /** A shortcut may be in this window: only then is it worth looking for one to take out. */
+        boolean mayHaveShortcut;
         final HeaderGestureBinding<View> gesture = new HeaderGestureBinding<>(
                 new HeaderGestureBinding.Access<View>() {
                     @Override public View parent(View view) {
@@ -147,9 +150,14 @@ public final class ConversationMenuHook {
             View header = find(a, "direct_thread_header");
             if (header == null || !header.isShown()) {
                 releaseTitleReference();
-                remove(root, HIDE); remove(root, UNSENT);
+                // Runs on every layout of every screen: no walk of the whole window unless needed.
+                if (mayHaveShortcut) {
+                    remove(root, HIDE); remove(root, UNSENT);
+                    mayHaveShortcut = false;
+                }
                 return;
             }
+            mayHaveShortcut = true;
             View next = findInHeader(a, header, "header_title");
             if (next == null) next = findInHeader(a, header, "thread_title");
             if (next == null) next = findInHeader(a, header, "action_bar_title");

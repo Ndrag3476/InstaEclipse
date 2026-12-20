@@ -114,6 +114,9 @@ public final class GlassLook {
     private static final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final RectF tmp = new RectF();
+    /** The rim and sheen gradients, made again only when the glass moves or the mode changes. */
+    private static final RectF shadedFor = new RectF();
+    private static boolean shadedDark;
 
     /** The bright liquid rim: strong at the top left, softer at the bottom right. Main thread only. */
     public static void rim(Canvas c, RectF r, float radius, float density, boolean dark) {
@@ -123,8 +126,13 @@ public final class GlassLook {
         int mid = dark ? 0x1FFFFFFF : 0x26FFFFFF;
         rimPaint.setStyle(Paint.Style.STROKE);
         rimPaint.setStrokeWidth(sw);
-        rimPaint.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom,
-                new int[]{hi, mid, mid, lo}, new float[]{0f, 0.3f, 0.7f, 1f}, Shader.TileMode.CLAMP));
+        boolean fresh = rimPaint.getShader() == null || !shadedFor.equals(r) || shadedDark != dark;
+        if (fresh) {
+            shadedFor.set(r);
+            shadedDark = dark;
+            rimPaint.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom,
+                    new int[]{hi, mid, mid, lo}, new float[]{0f, 0.3f, 0.7f, 1f}, Shader.TileMode.CLAMP));
+        }
         tmp.set(r);
         tmp.inset(sw / 2f, sw / 2f);
         float rr = Math.max(0f, Math.min(radius, Math.min(tmp.width(), tmp.height()) / 2f));
@@ -132,9 +140,10 @@ public final class GlassLook {
         // Light sitting on the top of the glass, and a faint shade at the bottom for depth.
         float full = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
         sheenPaint.setStyle(Paint.Style.FILL);
-        sheenPaint.setShader(new LinearGradient(0, r.top, 0, r.bottom,
-                new int[]{dark ? 0x1FFFFFFF : 0x38FFFFFF, 0x00FFFFFF, 0x00000000, dark ? 0x26000000 : 0x14000000},
-                new float[]{0f, 0.4f, 0.75f, 1f}, Shader.TileMode.CLAMP));
+        if (fresh || sheenPaint.getShader() == null)
+            sheenPaint.setShader(new LinearGradient(0, r.top, 0, r.bottom,
+                    new int[]{dark ? 0x1FFFFFFF : 0x38FFFFFF, 0x00FFFFFF, 0x00000000, dark ? 0x26000000 : 0x14000000},
+                    new float[]{0f, 0.4f, 0.75f, 1f}, Shader.TileMode.CLAMP));
         c.drawRoundRect(r, full, full, sheenPaint);
     }
 

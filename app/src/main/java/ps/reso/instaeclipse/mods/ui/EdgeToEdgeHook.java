@@ -117,6 +117,8 @@ public final class EdgeToEdgeHook {
         int navColor = Color.TRANSPARENT;
         boolean failed, dirty = true, moved;
         int held;
+        /** Instagram's page colour, read once per {@link #layout}. */
+        int pageColor = Color.BLACK;
 
         Screen(Activity a, View coordinator, View panel) {
             activity = new java.lang.ref.WeakReference<>(a);
@@ -171,7 +173,8 @@ public final class EdgeToEdgeHook {
                         move(panel);
                     }
                 }
-                lightPage = Color.luminance(color(a)) > 0.5f;
+                pageColor = color(a);
+                lightPage = Color.luminance(pageColor) > 0.5f;
                 sheet(a);
                 bar(a);
                 View pager = a.findViewById(id(a, "swipeable_nav_view_pager_inner_recycler_view"));
@@ -242,7 +245,7 @@ public final class EdgeToEdgeHook {
                 if (floating) panel.getOverlay().add(bottomScrim); else panel.getOverlay().remove(bottomScrim);
                 bottomScrimOn = floating;
             }
-            bottomScrim.bottom(panel.getWidth(), panel.getHeight(), bottom, color(a));
+            bottomScrim.bottom(panel.getWidth(), panel.getHeight(), bottom, pageColor);
             navColor = floating ? Color.TRANSPARENT : fill(bar.getBackground());
             if (floating) {
                 for (View v : holders) if (v != null) drop(v);
@@ -315,11 +318,13 @@ public final class EdgeToEdgeHook {
             if (!(v instanceof ViewGroup g)) return;
             Page p = pages.get(v);
             View first = g.getChildCount() > 0 ? g.getChildAt(g.getChildCount() - 1) : null;
-            if (p == null || p.content.get() != first || p.bar == null) {
+            // A page without a top bar of ours is looked at again for a few layouts only (it may
+            // still be filling in), not on every layout: each look walks the whole page.
+            if (p == null || p.content.get() != first || (p.bar == null && p.finds < 20)) {
                 if (p == null) pages.put(v, p = new Page(g));
                 p.find(a, first);
             }
-            if (p.layout(top, color(a))) moved = true;
+            if (p.layout(top, pageColor)) moved = true;
         }
 
         void follow() {
@@ -346,6 +351,8 @@ public final class EdgeToEdgeHook {
         boolean reels, story, ownGap, profileLogged;
         /** Layouts left in which {@link #ownGap} may turn out wrong; -1: it did, don't try again. */
         int ownGapChecks;
+        /** Looks at the same content so far, see {@link Screen#page}. */
+        int finds;
         /** The space set above each list. The same list comes back when a page over it is closed. */
         final Map<View, Integer> listTop = new WeakHashMap<>();
         /** Frames left to bring a list that was at its start back there after it got more room. */
@@ -360,7 +367,9 @@ public final class EdgeToEdgeHook {
             if (content.get() != first) {
                 ownGap = false;
                 ownGapChecks = 0;
+                finds = 0;
             }
+            finds++;
             content = new java.lang.ref.WeakReference<>(first);
             bar = title = list = null;
             profile = view.findViewById(id(a, "profile_action_bar"));
@@ -533,12 +542,17 @@ public final class EdgeToEdgeHook {
         return true;
     }
 
+    /** R.attr.igds_color_primary_background, looked up once (a name lookup is slow); -1 = not yet. */
+    private static int backgroundAttr = -1;
+
     /** Instagram's page colour in the current mode, after the custom theme. */
     @SuppressLint("DiscouragedApi")
     private static int color(Activity a) {
         int c = Color.BLACK;
         TypedValue tv = new TypedValue();
-        int attr = a.getResources().getIdentifier("igds_color_primary_background", "attr", a.getPackageName());
+        if (backgroundAttr == -1)
+            backgroundAttr = a.getResources().getIdentifier("igds_color_primary_background", "attr", a.getPackageName());
+        int attr = backgroundAttr;
         if (attr != 0 && a.getTheme().resolveAttribute(attr, tv, true)) {
             if (tv.type >= TypedValue.TYPE_FIRST_COLOR_INT && tv.type <= TypedValue.TYPE_LAST_COLOR_INT) c = tv.data;
             else if (tv.resourceId != 0) c = a.getColor(tv.resourceId);
