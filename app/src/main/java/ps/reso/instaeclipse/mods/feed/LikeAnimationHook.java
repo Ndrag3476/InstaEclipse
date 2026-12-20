@@ -46,6 +46,19 @@ public final class LikeAnimationHook {
     private static final Random RANDOMNESS = new Random();
     /** Playable constants of IG's enum, once the hook is installed. */
     private static volatile Enum<?>[] styles;
+    /** LikeActionView, its setUpCustomLikesAnimation and play methods, for the picker's previews. */
+    private static volatile Class<?> viewClass;
+    private static volatile Method setUpMethod, playMethod;
+    /** Where the picker's still frame is taken, as a fraction of the animation. */
+    private static final float STILL_PROGRESS = 0.5f;
+    /** Animation drawable class -> its setProgress(float) (IG 459: H4K), or null when it has none. */
+    private static final java.util.Map<Class<?>, Method> PROGRESS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Method NONE;
+    static {
+        Method m = null;
+        try { m = Object.class.getMethod("hashCode"); } catch (Throwable ignored) { }
+        NONE = m;
+    }
 
     /** Style names this Instagram has, or {@link #KNOWN} while the hook isn't installed. */
     public static String[] available() {
@@ -114,6 +127,9 @@ public final class LikeAnimationHook {
                 }
             });
             hookHeartDrawable(view, setUp);
+            viewClass = view;
+            setUpMethod = setUp;
+            playMethod = findPlay(view);
             FeatureStatusTracker.setHooked("LikeAnimation");
             ModuleLog.line(TAG + "✅ hooked " + VIEW + "." + bind.getName() + " (" + styles.length + " animations)");
         } catch (Throwable t) {
@@ -145,11 +161,7 @@ public final class LikeAnimationHook {
                     }
                 }
             }
-            Method play = null;
-            for (Method m : view.getDeclaredMethods()) {
-                Class<?>[] p = m.getParameterTypes();
-                if (m.getReturnType() == void.class && p.length == 2 && p[0] == float.class && p[1] == boolean.class) play = m;
-            }
+            Method play = findPlay(view);
             if (heart == null || play == null) {
                 ModuleLog.line(TAG + "heart drawable not found");
                 return;
@@ -203,6 +215,105 @@ public final class LikeAnimationHook {
             ModuleLog.line(TAG + "✅ heart drawable " + heart.getName());
         } catch (Throwable t) {
             ModuleLog.line(TAG + "heart drawable: " + t);
+        }
+    }
+
+    /** LikeActionView's {@code (float, boolean)} play method (IG 459: EzE), accessible, or null. */
+    private static Method findPlay(Class<?> view) {
+        Method play = null;
+        for (Method m : view.getDeclaredMethods()) {
+            Class<?>[] p = m.getParameterTypes();
+            if (m.getReturnType() == void.class && p.length == 2 && p[0] == float.class && p[1] == boolean.class) play = m;
+        }
+        if (play != null) play.setAccessible(true);
+        return play;
+    }
+
+    /** True when the picker can show Instagram's real animations (the hook is installed). */
+    public static boolean canPreview() {
+        return viewClass != null && setUpMethod != null && styles != null;
+    }
+
+    /**
+     * A new drawable of Instagram's animation {@code style} for the picker, or null (hook not
+     * installed, unknown style, or any failure). {@code play}: started once, like a double-tap;
+     * otherwise held still on a frame from the middle of the animation. Instagram loads the
+     * animation itself the first time the drawable is drawn, so it appears a moment later.
+     * Must be called on the main thread.
+     */
+    public static android.graphics.drawable.Drawable preview(android.content.Context ctx, String style, boolean play) {
+        Class<?> view = viewClass;
+        Method setUp = setUpMethod;
+        Enum<?>[] s = styles;
+        if (ctx == null || style == null || view == null || setUp == null || s == null) return null;
+        Enum<?> chosen = null;
+        for (Enum<?> e : s) if (e.name().equals(style)) chosen = e;
+        if (chosen == null) return null;
+        try {
+            View player = (View) view.getConstructor(android.content.Context.class).newInstance(ctx);
+            setUp.invoke(player, chosen);
+            android.graphics.drawable.Drawable anim = ((android.widget.ImageView) player).getDrawable();
+            if (anim == null) return null;
+            Method p = playMethod;
+            if (play && p != null) {
+                p.invoke(player, 1f, true);
+            } else if (!setProgress(anim, STILL_PROGRESS) && p != null) {
+                // No way to hold a frame: play it once so the cell isn't blank.
+                p.invoke(player, 1f, true);
+            }
+            return anim;
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "preview " + style + ": " + t);
+            return null;
+        }
+    }
+
+    /** Whether an animation from {@link #preview} is still running, or null when unknown. */
+    public static Boolean isPlaying(android.graphics.drawable.Drawable anim) {
+        if (anim == null) return null;
+        try {
+            Method m = anim.getClass().getMethod("isPlaying");
+            if (m.getReturnType() != boolean.class) return null;
+            return (Boolean) m.invoke(anim);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * Moves an animation drawable to {@code fraction}. IG's animation drawable (IG 459:
+     * KeyframesNetworkDrawableLite) is obfuscated; its setProgress is the only instance method
+     * taking one float that returns the animation itself (its own interface), IG 459: H4K. The
+     * value is kept until the animation has loaded.
+     */
+    private static boolean setProgress(android.graphics.drawable.Drawable anim, float fraction) {
+        Class<?> c = anim.getClass();
+        Method m = PROGRESS.get(c);
+        if (m == null) {
+            m = NONE;
+            outer:
+            for (Class<?> k = c; k != null && k != android.graphics.drawable.Drawable.class && k != Object.class; k = k.getSuperclass()) {
+                for (Method x : k.getDeclaredMethods()) {
+                    Class<?>[] p = x.getParameterTypes();
+                    if (p.length != 1 || p[0] != float.class || java.lang.reflect.Modifier.isStatic(x.getModifiers())) continue;
+                    Class<?> r = x.getReturnType();
+                    if (r == void.class || r.isPrimitive() || r == Object.class || !r.isAssignableFrom(c)) continue;
+                    x.setAccessible(true);
+                    m = x;
+                    break outer;
+                }
+            }
+            if (m == NONE) ModuleLog.line(TAG + "no setProgress on " + c.getName() + ", previews play once instead");
+            else ModuleLog.line(TAG + "preview frame via " + m.getDeclaringClass().getName() + "." + m.getName());
+            PROGRESS.put(c, m);
+        }
+        if (m == NONE) return false;
+        try {
+            m.invoke(anim, fraction);
+            return true;
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "setProgress: " + t);
+            return false;
         }
     }
 
