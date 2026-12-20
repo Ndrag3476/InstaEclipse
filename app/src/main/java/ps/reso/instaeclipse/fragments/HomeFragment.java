@@ -398,7 +398,7 @@ public class HomeFragment extends Fragment {
                     .support(sharedKey ? R.string.clone_shared_key : R.string.clone_untrusted)
                     // Instagram copies: patch it again, or allow it anyway (shared key), or approve it.
                     .tap(() -> {
-                        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).openFeatureSection("app");
+                        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).openFeatureSection("app", getString(R.string.clone_section));
                     });
             trust.setVisibility(View.VISIBLE);
             return;
@@ -473,7 +473,7 @@ public class HomeFragment extends Fragment {
                     .putExtra(PatcherActivity.EXTRA_PACKAGE, copies.get(0)));
             return;
         }
-        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).openFeatureSection("app");
+        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).openFeatureSection("app", getString(R.string.clone_section));
         if (!outdated.isEmpty()) {
             List<String> names = new ArrayList<>();
             for (String pkg : outdated) names.add(CommonUtils.getVariantLabel(pkg));

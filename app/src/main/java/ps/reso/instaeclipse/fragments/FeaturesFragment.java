@@ -838,6 +838,7 @@ public class FeaturesFragment extends Fragment {
 
         // In from the end for a section, from the start on the way back.
         if (turn != null) turn.to(back ? -1 : 1);
+        if (pendingFocusHeader != null) recyclerFeatures.post(this::focusPendingHeader);
     }
 
     /** Translated one-line description for a sub-menu, or null. */
@@ -1416,6 +1417,68 @@ public class FeaturesFragment extends Fragment {
     public void openSection(@NonNull String key) {
         if (fragmentView == null) currentMenu = key;
         else restoreInitialMenu(key);
+    }
+
+    /** Group header the next shown page scrolls to and highlights; see {@link #openSectionAt}. */
+    @Nullable private String pendingFocusHeader;
+
+    /**
+     * Opens a section scrolled to one of its groups (by its header text), whose rows then
+     * light up briefly, so a jump from Home lands on what it is about.
+     */
+    public void openSectionAt(@NonNull String key, @NonNull String header) {
+        pendingFocusHeader = header;
+        if (fragmentView != null && key.equals(currentMenu)) {
+            focusPendingHeader();
+            return;
+        }
+        openSection(key);
+    }
+
+    /** Scrolls to {@link #pendingFocusHeader} on the shown page and flashes the rows under it. */
+    private void focusPendingHeader() {
+        String header = pendingFocusHeader;
+        if (header == null || adapter == null || recyclerFeatures == null) return;
+        pendingFocusHeader = null;
+        int at = -1;
+        for (int i = 0; i < adapter.items.size(); i++) {
+            FeatureItem fi = adapter.items.get(i);
+            if (fi.type == FeatureItem.TYPE_HEADER && header.equals(fi.title)) { at = i; break; }
+        }
+        if (at < 0) return;
+        int end = at + 1;
+        while (end < adapter.items.size() && adapter.items.get(end).type != FeatureItem.TYPE_HEADER
+                && adapter.items.get(end).type != FeatureItem.TYPE_SPACER) end++;
+        final int first = at + 1, last = end - 1;
+        if (recyclerFeatures.getLayoutManager() instanceof androidx.recyclerview.widget.LinearLayoutManager lm) {
+            lm.scrollToPositionWithOffset(at, Math.round(8 * getResources().getDisplayMetrics().density));
+        }
+        // Once the rows are laid out at their new place, light them up twice in the accent color.
+        recyclerFeatures.postDelayed(() -> {
+            if (!isAdded() || recyclerFeatures == null) return;
+            int accent = com.google.android.material.color.MaterialColors.getColor(recyclerFeatures,
+                    androidx.appcompat.R.attr.colorPrimary, 0xFF6750A4);
+            for (int i = first; i <= last; i++) {
+                RecyclerView.ViewHolder vh = recyclerFeatures.findViewHolderForAdapterPosition(i);
+                if (vh != null) flashRow(vh.itemView, accent);
+            }
+        }, 350);
+    }
+
+    private static void flashRow(View row, int accent) {
+        android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable();
+        glow.setColor(accent);
+        glow.setCornerRadius(20 * row.getResources().getDisplayMetrics().density);
+        glow.setBounds(0, 0, row.getWidth(), row.getHeight());
+        glow.setAlpha(0);
+        row.getOverlay().add(glow);
+        android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(0, 70, 0, 70, 0);
+        va.setDuration(1600);
+        va.addUpdateListener(a -> glow.setAlpha((int) a.getAnimatedValue()));
+        va.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator a) { row.getOverlay().remove(glow); }
+        });
+        va.start();
     }
 
     /** Flattens a builder's definitions into its FeatureItems (section headers dropped). */

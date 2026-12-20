@@ -174,6 +174,13 @@ public class MainActivity extends AppCompatActivity {
         if (f instanceof FeaturesFragment) ((FeaturesFragment) f).openSection(key);
     }
 
+    /** Selects Features and opens one of its sections at a group, which lights up briefly. */
+    public void openFeatureSection(@NonNull String key, @NonNull String header) {
+        selectTab(R.id.nav_features);
+        Fragment f = getSupportFragmentManager().findFragmentByTag(tagFor(R.id.nav_features));
+        if (f instanceof FeaturesFragment) ((FeaturesFragment) f).openSectionAt(key, header);
+    }
+
     // ------------------------------------------------------------------ lifecycle
 
     /** What this instance was themed with; a difference on return means it must be rebuilt. */
