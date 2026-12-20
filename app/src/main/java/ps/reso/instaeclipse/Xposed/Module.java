@@ -720,6 +720,13 @@ public class Module {
                         ModuleLog.line("(InstaEclipse | FeedButtons): ❌ Failed to hook: " + t);
                     }
 
+                    // Download buttons right on Stories (next to the like button)
+                    try {
+                        if (!skip("InlineDownloadButtons")) ps.reso.instaeclipse.mods.media.InlineDownloadButtons.install(dexKitBridge, lpparam.classLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | DownloadButtons): ❌ Failed to hook: " + t);
+                    }
+
                     try {
                         if (!skip("LockDirectMessagesHook")) new ps.reso.instaeclipse.mods.ui.LockDirectMessagesHook().install(lpparam.classLoader); // Lock DMs (#182)
                     } catch (Throwable ignored) {

@@ -432,6 +432,13 @@ public final class SelectedMediaAdapter implements SelectedMediaSnapshot.Access 
         return selected;
     }
 
+    /** The Media of a story's ReelItem, or null when the story model wasn't resolved. */
+    static Object mediaOfReelItem(Object item) throws Exception {
+        SelectedMediaAdapter adapter = installed;
+        if (adapter == null || adapter.reelItemMedia == null || item == null) return null;
+        return adapter.reelItemMedia.invoke(item);
+    }
+
     static Object findStoryMedia(Method dispatcher, Object receiver, Object[] args) throws Exception {
         SelectedMediaAdapter adapter = installed;
         if (adapter == null || adapter.reelItemMedia == null) return null;

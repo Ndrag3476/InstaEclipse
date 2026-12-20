@@ -1,0 +1,508 @@
+package ps.reso.instaeclipse.mods.media;
+
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+import ps.reso.instaeclipse.R;
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedHelpers;
+import ps.reso.instaeclipse.utils.core.IgModels;
+import ps.reso.instaeclipse.utils.feature.FeatureFlags;
+import ps.reso.instaeclipse.utils.i18n.I18n;
+import ps.reso.instaeclipse.utils.log.ModuleLog;
+import ps.reso.instaeclipse.utils.ui.ResIds;
+
+/**
+ * Select several posts on a profile and download them (part of the download buttons).
+ *
+ * <p>A check button goes into the profile action bar ({@code right_action_bar_buttons}). In select
+ * mode every grid cell on screen ({@code image_button}, posts and Reels tabs) gets a layer on top
+ * that takes the tap, dims the cell and draws a tick when it's picked. A bar at the bottom shows
+ * the count with Select all (every post seen so far), Cancel and Download. Leaving the profile ends
+ * the mode.
+ *
+ * <p>A cell's post is read from the view itself (its fields or tag) or, for the posts tab where a
+ * row holds three cells, from the row's view holder in column order.
+ */
+public final class ProfileSelect {
+
+    private static final String TAG = "(InstaEclipse | ProfileSelect) ";
+    private static final String BTN_TAG = "ie_profile_select_btn";
+    private static final String LAYER_TAG = "ie_profile_select_layer";
+    private static final String FRAGMENT = "com.instagram.profile.fragment.UserDetailFragment";
+    private static final int MAX = 100;
+    private static final long SPACING_MS = 700;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private static final Set<View> WATCHED = Collections.newSetFromMap(new WeakHashMap<>());
+
+    /** The one select session (one profile on screen at a time). */
+    private static Session session;
+
+    private ProfileSelect() {}
+
+    static void install(ClassLoader cl) {
+        try {
+            XposedHelpers.findAndHookMethod(cl.loadClass("androidx.fragment.app.Fragment"), "onResume", new XC_MethodHook() {
+                @Override protected void afterHookedMethod(MethodHookParam param) {
+                    if (!InlineDownloadButtons.on() || !isProfileFragment(param.thisObject)) return;
+                    View root;
+                    try { root = (View) param.thisObject.getClass().getMethod("getView").invoke(param.thisObject); }
+                    catch (Throwable t) { return; }
+                    if (root == null) return;
+                    root.postDelayed(() -> inject(root), 500);
+                    // IG rebuilds the action bar buttons (dropping ours): add again when missing
+                    if (WATCHED.add(root))
+                        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+                            if (InlineDownloadButtons.on() && root.findViewWithTag(BTN_TAG) == null) inject(root);
+                        });
+                }
+            });
+            ModuleLog.line(TAG + "installed");
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "❌ " + t);
+        }
+    }
+
+    private static boolean isProfileFragment(Object f) {
+        for (Class<?> c = f.getClass(); c != null && c != Object.class; c = c.getSuperclass())
+            if (c.getName().equals(FRAGMENT)) return true;
+        return false;
+    }
+
+    private static void inject(View root) {
+        try {
+            if (!FeatureFlags.enableProfileDownload) return;
+            Context ctx = root.getContext();
+            int rightId = ResIds.id(ctx, "right_action_bar_buttons");
+            if (rightId == 0 || !(root.findViewById(rightId) instanceof ViewGroup bar)
+                    || bar.findViewWithTag(BTN_TAG) != null) return;
+            int icon = ResIds.drawable(ctx, "instagram_circle_check_outline_24");
+            if (icon == 0) return;
+            ImageView btn = new ImageView(ctx);
+            btn.setTag(BTN_TAG);
+            btn.setImageResource(icon);
+            ImageView sib = null;
+            for (int i = 0; i < bar.getChildCount() && sib == null; i++)
+                if (bar.getChildAt(i) instanceof ImageView iv) sib = iv;
+            if (sib != null && sib.getImageTintList() != null) btn.setImageTintList(sib.getImageTintList());
+            else if (sib != null && sib.getColorFilter() != null) btn.setColorFilter(sib.getColorFilter());
+            else btn.setColorFilter(textColor(ctx));
+            btn.setScaleType(ImageView.ScaleType.CENTER);
+            btn.setContentDescription(I18n.t(ctx, R.string.dl_select_posts));
+            int w = (int) (48 * ctx.getResources().getDisplayMetrics().density);
+            btn.setLayoutParams(new LinearLayout.LayoutParams(w, ViewGroup.LayoutParams.MATCH_PARENT));
+            btn.setOnClickListener(v -> toggle(root));
+            bar.addView(btn, 0);
+            ModuleLog.line(TAG + "button added");
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "⚠️ inject: " + t);
+        }
+    }
+
+    private static int textColor(Context ctx) {
+        TypedValue tv = new TypedValue();
+        if (ctx.getTheme().resolveAttribute(android.R.attr.textColorPrimary, tv, true)) {
+            try { return ctx.getResources().getColorStateList(tv.resourceId, ctx.getTheme()).getDefaultColor(); }
+            catch (Throwable ignored) { if (tv.data != 0) return tv.data; }
+        }
+        return Color.WHITE;
+    }
+
+    private static void toggle(View root) {
+        if (session != null) { session.end(); return; }
+        if (!(InlineDownloadButtons.activityOf(root) instanceof Activity a)) return;
+        session = new Session(a, root);
+        session.start();
+    }
+
+    // ---- session ------------------------------------------------------------
+
+    private static final class Session {
+        final Activity activity;
+        final View profileRoot;
+        /** Selected posts by id, in the order they were picked. */
+        final Map<String, Object> picked = new LinkedHashMap<>();
+        /** Every post seen in a cell during this session, for Select all. */
+        final Map<String, Object> seen = new LinkedHashMap<>();
+        final List<View> layers = new ArrayList<>();
+        FrameLayout bar;
+        TextView count;
+        ViewTreeObserver.OnPreDrawListener decorate;
+        boolean ended;
+
+        Session(Activity a, View root) { activity = a; profileRoot = root; }
+
+        void start() {
+            ViewGroup content = activity.findViewById(android.R.id.content);
+            if (content == null) { session = null; return; }
+            buildBar(content);
+            decorate = () -> {
+                if (ended) return true;
+                if (!profileRoot.isAttachedToWindow() || !profileRoot.isShown()) { end(); return true; }
+                decorateCells(profileRoot);
+                return true;
+            };
+            profileRoot.getViewTreeObserver().addOnPreDrawListener(decorate);
+            decorateCells(profileRoot);
+            profileRoot.invalidate();
+            ModuleLog.line(TAG + "select mode on");
+        }
+
+        void end() {
+            if (ended) return;
+            ended = true;
+            if (session == this) session = null;
+            try { profileRoot.getViewTreeObserver().removeOnPreDrawListener(decorate); } catch (Throwable ignored) {}
+            for (View l : layers) if (l.getParent() instanceof ViewGroup g) g.removeView(l);
+            layers.clear();
+            if (bar != null && bar.getParent() instanceof ViewGroup g) g.removeView(bar);
+        }
+
+        /** Puts a tap layer on every grid cell on screen that doesn't have one yet. */
+        void decorateCells(View root) {
+            int cellId = ResIds.id(root.getContext(), "image_button");
+            int clipId = ResIds.id(root.getContext(), "preview_clip_thumbnail");
+            ArrayDeque<View> st = new ArrayDeque<>();
+            st.push(root);
+            while (!st.isEmpty()) {
+                View v = st.pop();
+                if (v.getVisibility() != View.VISIBLE) continue;
+                int id = v.getId();
+                if ((id == cellId && cellId != 0) || (id == clipId && clipId != 0)) {
+                    if (v.getParent() instanceof ViewGroup cell) layer(cell, v);
+                    continue;
+                }
+                if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) st.push(g.getChildAt(i));
+            }
+        }
+
+        void layer(ViewGroup cell, View image) {
+            Object media = mediaOfCell(image);
+            CellLayer l = cell.findViewWithTag(LAYER_TAG);
+            if (l == null) {
+                l = new CellLayer(cell.getContext());
+                l.setTag(LAYER_TAG);
+                cell.addView(l, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                layers.add(l);
+            }
+            String id = media == null ? null : idOf(media);
+            if (id != null) seen.put(id, media);
+            if (l.mediaId == null ? id != null : !l.mediaId.equals(id)) {
+                l.mediaId = id;
+                l.invalidate();
+            }
+            final CellLayer layer = l;
+            l.setOnClickListener(v -> {
+                if (layer.mediaId == null) return;
+                if (picked.remove(layer.mediaId) == null) {
+                    if (picked.size() >= MAX) {
+                        toast(I18n.t(activity, R.string.dl_select_max, MAX));
+                        return;
+                    }
+                    Object m = seen.get(layer.mediaId);
+                    if (m != null) picked.put(layer.mediaId, m);
+                }
+                refresh();
+            });
+        }
+
+        void refresh() {
+            for (View l : layers) l.invalidate();
+            if (count != null) count.setText(I18n.t(activity, R.string.dl_select_count, picked.size()));
+        }
+
+        void buildBar(ViewGroup content) {
+            Context c = activity;
+            float d = c.getResources().getDisplayMetrics().density;
+            bar = new FrameLayout(c);
+            LinearLayout row = new LinearLayout(c);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            int pad = (int) (12 * d);
+            row.setPadding((int) (18 * d), pad, pad, pad);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xF0202020);
+            bg.setCornerRadius(28 * d);
+            row.setBackground(bg);
+            row.setClickable(true);
+
+            count = new TextView(c);
+            count.setTextColor(Color.WHITE);
+            count.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            row.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.addView(action(c, I18n.t(c, R.string.dl_select_all), false, v -> {
+                for (Map.Entry<String, Object> e : seen.entrySet()) {
+                    if (picked.size() >= MAX) break;
+                    picked.put(e.getKey(), e.getValue());
+                }
+                refresh();
+            }));
+            row.addView(action(c, c.getString(android.R.string.cancel), false, v -> end()));
+            row.addView(action(c, I18n.t(c, R.string.ig_dl_title), true, v -> download()));
+
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
+            int side = (int) (12 * d);
+            lp.setMargins(side, 0, side, bottomGap(content, d));
+            bar.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            bar.setElevation(12 * d);
+            content.addView(bar, lp);
+            refresh();
+        }
+
+        /** Space under the bar: keep it above Instagram's tab bar. */
+        int bottomGap(ViewGroup content, float d) {
+            int gap = (int) (12 * d);
+            int tabId = ResIds.id(activity, "tab_bar");
+            View tabs = tabId == 0 ? null : activity.findViewById(tabId);
+            if (tabs != null && tabs.isShown()) {
+                int[] t = new int[2], c = new int[2];
+                tabs.getLocationInWindow(t);
+                content.getLocationInWindow(c);
+                int fromBottom = c[1] + content.getHeight() - t[1];
+                if (fromBottom > 0) gap += fromBottom;
+            } else {
+                gap += (int) (72 * d);
+            }
+            return gap;
+        }
+
+        TextView action(Context c, String label, boolean primary, View.OnClickListener click) {
+            float d = c.getResources().getDisplayMetrics().density;
+            TextView t = new TextView(c);
+            t.setText(label);
+            t.setTextColor(primary ? Color.BLACK : Color.WHITE);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            t.setPadding((int) (12 * d), (int) (8 * d), (int) (12 * d), (int) (8 * d));
+            if (primary) {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(Color.WHITE);
+                bg.setCornerRadius(18 * d);
+                t.setBackground(bg);
+            }
+            t.setOnClickListener(click);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginStart((int) (4 * d));
+            t.setLayoutParams(lp);
+            return t;
+        }
+
+        void download() {
+            if (picked.isEmpty()) { toast(I18n.t(activity, R.string.dl_select_none)); return; }
+            List<Object> medias = new ArrayList<>(picked.values());
+            end();
+            toast(I18n.t(activity, R.string.ig_profile_dl_started, medias.size()));
+            ModuleLog.line(TAG + "downloading " + medias.size());
+            for (int i = 0; i < medias.size(); i++) {
+                final Object media = medias.get(i);
+                MAIN.postDelayed(() -> {
+                    try {
+                        SelectedMediaDownloads.Captured c = SelectedMediaDownloads.capture(activity, media, "post");
+                        if (c.children.isEmpty()) SelectedMediaDownloads.start(activity, c, c.video != null, true);
+                        else for (SelectedMediaDownloads.Captured child : c.children)
+                            SelectedMediaDownloads.start(activity, child, child.video != null, true);
+                    } catch (Throwable t) {
+                        ModuleLog.line(TAG + "skip: " + t.getClass().getSimpleName());
+                    }
+                }, i * SPACING_MS);
+            }
+        }
+
+        void toast(String s) {
+            ps.reso.instaeclipse.utils.toast.IeToast.makeText(activity, s, Toast.LENGTH_SHORT).show();
+        }
+
+        /** The tap layer over a cell: dims and ticks it when picked. */
+        final class CellLayer extends View {
+            String mediaId;
+            final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+            final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+            CellLayer(Context c) {
+                super(c);
+                setClickable(true);
+                stroke.setStyle(Paint.Style.STROKE);
+                stroke.setColor(Color.WHITE);
+                stroke.setStrokeCap(Paint.Cap.ROUND);
+                stroke.setStrokeJoin(Paint.Join.ROUND);
+            }
+
+            @Override protected void onDraw(Canvas canvas) {
+                float d = getResources().getDisplayMetrics().density;
+                boolean on = mediaId != null && picked.containsKey(mediaId);
+                if (on) canvas.drawColor(0x66000000);
+                float r = 11 * d, cx = 10 * d + r, cy = 10 * d + r;
+                stroke.setStrokeWidth(2 * d);
+                if (on) {
+                    fill.setColor(0xFF0095F6);
+                    canvas.drawCircle(cx, cy, r, fill);
+                    android.graphics.Path p = new android.graphics.Path();
+                    p.moveTo(cx - r * 0.45f, cy);
+                    p.lineTo(cx - r * 0.1f, cy + r * 0.35f);
+                    p.lineTo(cx + r * 0.5f, cy - r * 0.35f);
+                    canvas.drawPath(p, stroke);
+                } else {
+                    fill.setColor(0x33000000);
+                    canvas.drawCircle(cx, cy, r, fill);
+                }
+                canvas.drawCircle(cx, cy, r, stroke);
+            }
+        }
+    }
+
+    // ---- cell -> post -------------------------------------------------------
+
+    private static final Set<String> LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** The post shown in a grid cell, or null. */
+    static Object mediaOfCell(View image) {
+        View v = image;
+        for (int up = 0; up < 3 && v != null; up++) {
+            Object m = findMedia(v.getTag(), 2);
+            if (m == null) m = findMediaInView(v);
+            if (m != null) { logOnce("cell: from view " + up); return m; }
+            v = v.getParent() instanceof View p ? p : null;
+        }
+        // Posts tab: a row of three cells, one view holder per row.
+        View cell = image;
+        View row = image.getParent() instanceof View p ? p : null;
+        while (row != null && !isRecyclerView(row.getParent() == null ? null : row.getParent().getClass())) {
+            cell = row;
+            row = row.getParent() instanceof View p2 ? p2 : null;
+        }
+        if (row == null || !(row.getParent() instanceof ViewGroup rv)) return null;
+        Object holder;
+        try { holder = rv.getClass().getMethod("getChildViewHolder", View.class).invoke(rv, row); }
+        catch (Throwable t) { return null; }
+        List<Object> medias = new ArrayList<>();
+        collectMedia(holder, 3, medias, Collections.newSetFromMap(new IdentityHashMap<>()));
+        if (medias.isEmpty()) { logOnce("cell: no media in holder " + (holder == null ? null : holder.getClass().getName())); return null; }
+        int column = columnOf(row, image);
+        logOnce("cell: holder " + medias.size() + " media(s)");
+        if (medias.size() == 1) return medias.get(0);
+        return column >= 0 && column < medias.size() ? medias.get(column) : null;
+    }
+
+    private static void logOnce(String m) { if (LOGGED.add(m)) ModuleLog.line(TAG + m); }
+
+    /** Index of the cell holding {@code image} among the row's cells, left to right. */
+    private static int columnOf(View row, View image) {
+        int cellId = image.getId();
+        List<View> cells = new ArrayList<>();
+        ArrayDeque<View> st = new ArrayDeque<>();
+        st.push(row);
+        while (!st.isEmpty()) {
+            View v = st.pop();
+            if (v.getId() == cellId) { cells.add(v); continue; }
+            if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) st.push(g.getChildAt(i));
+        }
+        cells.sort((a, b) -> {
+            int[] la = new int[2], lb = new int[2];
+            a.getLocationInWindow(la);
+            b.getLocationInWindow(lb);
+            return Integer.compare(la[0], lb[0]);
+        });
+        return cells.indexOf(image);
+    }
+
+    private static boolean isRecyclerView(Class<?> c) {
+        for (; c != null; c = c.getSuperclass()) if (c.getName().equals("androidx.recyclerview.widget.RecyclerView")) return true;
+        return false;
+    }
+
+    private static Object findMediaInView(View v) {
+        for (Class<?> c = v.getClass(); c != null && !c.getName().startsWith("android."); c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || View.class.isAssignableFrom(f.getType())) continue;
+                try {
+                    f.setAccessible(true);
+                    Object m = findMedia(f.get(v), 1);
+                    if (m != null) return m;
+                } catch (Throwable ignored) {}
+            }
+        }
+        return null;
+    }
+
+    private static Object findMedia(Object o, int depth) {
+        if (o == null) return null;
+        if (IgModels.isMedia(o)) return o;
+        if (depth <= 0) return null;
+        String n = o.getClass().getName();
+        if (!(n.startsWith("X.") || n.startsWith("com.instagram."))) return null;
+        for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || View.class.isAssignableFrom(f.getType())) continue;
+                try {
+                    f.setAccessible(true);
+                    Object m = findMedia(f.get(o), depth - 1);
+                    if (m != null) return m;
+                } catch (Throwable ignored) {}
+            }
+        }
+        return null;
+    }
+
+    /** All posts reachable from a view holder, in field order (each once). */
+    private static void collectMedia(Object o, int depth, List<Object> out, Set<Object> seen) {
+        if (o == null || !seen.add(o)) return;
+        if (IgModels.isMedia(o)) { if (!out.contains(o)) out.add(o); return; }
+        if (depth <= 0) return;
+        if (o instanceof List<?> list) {
+            for (Object x : new ArrayList<>(list)) collectMedia(x, depth - 1, out, seen);
+            return;
+        }
+        if (o instanceof Object[] arr) {
+            for (Object x : arr) collectMedia(x, depth - 1, out, seen);
+            return;
+        }
+        String n = o.getClass().getName();
+        if (!(n.startsWith("X.") || n.startsWith("com.instagram."))) return;
+        for (Class<?> c = o.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) || f.getType().isPrimitive() || View.class.isAssignableFrom(f.getType())) continue;
+                try {
+                    f.setAccessible(true);
+                    collectMedia(f.get(o), depth - 1, out, seen);
+                } catch (Throwable ignored) {}
+            }
+        }
+    }
+
+    private static String idOf(Object media) {
+        try {
+            Object id = media.getClass().getMethod("getId").invoke(media);
+            if (id instanceof String s && !s.isEmpty()) return s;
+        } catch (Throwable ignored) {}
+        return "obj" + System.identityHashCode(media);
+    }
+}

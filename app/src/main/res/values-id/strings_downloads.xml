@@ -13,4 +13,11 @@
     <string name="dl_hdr">Kecerahan normal untuk HDR</string>
     <string name="dl_hdr_sub">Tampilkan foto dan video HDR dengan kecerahan normal, layar tidak dibuat lebih terang</string>
     <string name="dl_hold_reels_next">Berlaku untuk video berikutnya yang mulai</string>
+    <string name="dl_buttons">Tombol unduh</string>
+    <string name="dl_buttons_sub">Tombol unduh langsung di Story, di samping tombol suka</string>
+    <string name="dl_select_posts">Pilih postingan</string>
+    <string name="dl_select_count">%1$d dipilih</string>
+    <string name="dl_select_all">Pilih semua</string>
+    <string name="dl_select_max">Kamu bisa memilih hingga %1$d postingan</string>
+    <string name="dl_select_none">Ketuk postingan untuk memilihnya</string>
 </resources>

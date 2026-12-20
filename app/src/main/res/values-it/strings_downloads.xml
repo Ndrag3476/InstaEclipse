@@ -13,4 +13,11 @@
     <string name="dl_hdr">Luminosità normale per HDR</string>
     <string name="dl_hdr_sub">Mostra foto e video HDR con luminosità normale invece di far schiarire lo schermo</string>
     <string name="dl_hold_reels_next">Vale per il prossimo video che parte</string>
+    <string name="dl_buttons">Pulsanti di download</string>
+    <string name="dl_buttons_sub">Un pulsante di download direttamente nelle storie, accanto al mi piace</string>
+    <string name="dl_select_posts">Seleziona post</string>
+    <string name="dl_select_count">%1$d selezionati</string>
+    <string name="dl_select_all">Seleziona tutto</string>
+    <string name="dl_select_max">Puoi scegliere fino a %1$d post</string>
+    <string name="dl_select_none">Tocca i post per selezionarli</string>
 </resources>

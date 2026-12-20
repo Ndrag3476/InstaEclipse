@@ -27,6 +27,8 @@ final class CatalogEntries {
                 hook("ForceReelQuality",
                         bool("data_saver_mobile", S_DOWNLOADS, R.string.dl_data_saver, R.string.dl_data_saver_sub, R.drawable.ic_tune),
                         bool("hold_reels_quality", S_DOWNLOADS, R.string.dl_hold_reels, R.string.dl_hold_reels_sub, R.drawable.ic_movie)),
+                hook("InlineDownloadButtons",
+                        bool("download_buttons", S_DOWNLOADS, R.string.dl_buttons, R.string.dl_buttons_sub, R.drawable.ic_download)),
                 hook("HdrBrightness",
                         bool("normal_hdr_brightness", S_DOWNLOADS, R.string.dl_hdr, R.string.dl_hdr_sub, R.drawable.ic_eye)),
                 // Home: start on the Following feed, hide the system bars on Home.

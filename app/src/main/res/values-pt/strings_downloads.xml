@@ -13,4 +13,11 @@
     <string name="dl_hdr">Brilho normal para HDR</string>
     <string name="dl_hdr_sub">Mostrar fotos e vídeos HDR com brilho normal em vez de deixar a tela clarear para eles</string>
     <string name="dl_hold_reels_next">Vale para o próximo vídeo que começar</string>
+    <string name="dl_buttons">Botões de download</string>
+    <string name="dl_buttons_sub">Um botão de download direto nos Stories, ao lado do curtir</string>
+    <string name="dl_select_posts">Selecionar publicações</string>
+    <string name="dl_select_count">%1$d selecionadas</string>
+    <string name="dl_select_all">Selecionar tudo</string>
+    <string name="dl_select_max">Você pode escolher até %1$d publicações</string>
+    <string name="dl_select_none">Toque nas publicações para selecioná-las</string>
 </resources>

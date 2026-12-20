@@ -13,4 +13,11 @@
     <string name="dl_hdr">Normalna jasność dla HDR</string>
     <string name="dl_hdr_sub">Pokazuj zdjęcia i filmy HDR z normalną jasnością, zamiast rozjaśniać dla nich ekran</string>
     <string name="dl_hold_reels_next">Dotyczy następnego filmu, który się zacznie</string>
+    <string name="dl_buttons">Przyciski pobierania</string>
+    <string name="dl_buttons_sub">Przycisk pobierania bezpośrednio w relacjach, obok polubienia</string>
+    <string name="dl_select_posts">Zaznacz posty</string>
+    <string name="dl_select_count">Zaznaczono: %1$d</string>
+    <string name="dl_select_all">Zaznacz wszystko</string>
+    <string name="dl_select_max">Możesz wybrać do %1$d postów</string>
+    <string name="dl_select_none">Dotknij postów, aby je zaznaczyć</string>
 </resources>

@@ -13,4 +13,11 @@
     <string name="dl_hdr">سطوع عادي لمحتوى HDR</string>
     <string name="dl_hdr_sub">عرض صور وفيديوهات HDR بسطوع عادي بدل أن تزيد الشاشة سطوعها من أجلها</string>
     <string name="dl_hold_reels_next">يُطبَّق على الفيديو التالي الذي يبدأ</string>
+    <string name="dl_buttons">أزرار التنزيل</string>
+    <string name="dl_buttons_sub">زر تنزيل مباشرة على القصص، بجانب زر الإعجاب</string>
+    <string name="dl_select_posts">تحديد منشورات</string>
+    <string name="dl_select_count">تم تحديد %1$d</string>
+    <string name="dl_select_all">تحديد الكل</string>
+    <string name="dl_select_max">يمكنك اختيار %1$d منشور كحد أقصى</string>
+    <string name="dl_select_none">اضغط على المنشورات لتحديدها</string>
 </resources>

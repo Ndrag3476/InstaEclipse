@@ -13,4 +13,11 @@
     <string name="dl_hdr">Luminosité normale pour le HDR</string>
     <string name="dl_hdr_sub">Afficher les photos et vidéos HDR avec une luminosité normale au lieu de laisser l’écran s’éclaircir</string>
     <string name="dl_hold_reels_next">S’applique à la prochaine vidéo qui démarre</string>
+    <string name="dl_buttons">Boutons de téléchargement</string>
+    <string name="dl_buttons_sub">Un bouton de téléchargement directement dans les stories, à côté du j’aime</string>
+    <string name="dl_select_posts">Sélectionner des publications</string>
+    <string name="dl_select_count">%1$d sélectionnée(s)</string>
+    <string name="dl_select_all">Tout sélectionner</string>
+    <string name="dl_select_max">Vous pouvez choisir jusqu’à %1$d publications</string>
+    <string name="dl_select_none">Touchez des publications pour les sélectionner</string>
 </resources>

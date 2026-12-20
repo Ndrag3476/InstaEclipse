@@ -13,4 +13,11 @@
     <string name="dl_hdr">Normal ljusstyrka för HDR</string>
     <string name="dl_hdr_sub">Visa HDR-foton och videor med normal ljusstyrka i stället för att skärmen ljusnar för dem</string>
     <string name="dl_hold_reels_next">Gäller nästa video som startar</string>
+    <string name="dl_buttons">Nedladdningsknappar</string>
+    <string name="dl_buttons_sub">En nedladdningsknapp direkt i stories, bredvid gilla-knappen</string>
+    <string name="dl_select_posts">Välj inlägg</string>
+    <string name="dl_select_count">%1$d valda</string>
+    <string name="dl_select_all">Välj alla</string>
+    <string name="dl_select_max">Du kan välja upp till %1$d inlägg</string>
+    <string name="dl_select_none">Tryck på inlägg för att välja dem</string>
 </resources>

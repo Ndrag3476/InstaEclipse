@@ -13,4 +13,11 @@
     <string name="dl_hdr">Обычная яркость для HDR</string>
     <string name="dl_hdr_sub">Показывать HDR-фото и видео с обычной яркостью, не повышая яркость экрана</string>
     <string name="dl_hold_reels_next">Применится к следующему видео</string>
+    <string name="dl_buttons">Кнопки загрузки</string>
+    <string name="dl_buttons_sub">Кнопка загрузки прямо в историях, рядом с лайком</string>
+    <string name="dl_select_posts">Выбрать публикации</string>
+    <string name="dl_select_count">Выбрано: %1$d</string>
+    <string name="dl_select_all">Выбрать все</string>
+    <string name="dl_select_max">Можно выбрать до %1$d публикаций</string>
+    <string name="dl_select_none">Нажмите на публикации, чтобы выбрать их</string>
 </resources>
