@@ -113,6 +113,7 @@ public final class LikeAnimationHook {
                     }
                 }
             });
+            hookHeartDrawable(view, setUp);
             FeatureStatusTracker.setHooked("LikeAnimation");
             ModuleLog.line(TAG + "✅ hooked " + VIEW + "." + bind.getName() + " (" + styles.length + " animations)");
         } catch (Throwable t) {
@@ -120,6 +121,94 @@ public final class LikeAnimationHook {
             FeatureStatusTracker.setMissing("LikeAnimation");
         }
     }
+
+    /**
+     * IG 459's home feed is Compose, and carousels/videos use a plain overlay image: neither goes
+     * through the bind method above. Both show the same gradient heart drawable (the type of
+     * LikeActionView's other Drawable field, the one with a {@code (Context)} reset method), and IG
+     * resets that drawable once per like. So on reset a hidden LikeActionView sets up the chosen
+     * animation and starts it, and the heart drawable draws that animation instead of itself.
+     */
+    private static void hookHeartDrawable(Class<?> view, Method setUp) {
+        try {
+            Class<?> heart = null;
+            Method reset = null;
+            for (java.lang.reflect.Field f : view.getDeclaredFields()) {
+                Class<?> t = f.getType();
+                if (!android.graphics.drawable.Drawable.class.isAssignableFrom(t) || t == android.graphics.drawable.Drawable.class) continue;
+                for (Method m : t.getDeclaredMethods()) {
+                    Class<?>[] p = m.getParameterTypes();
+                    if (m.getReturnType() == void.class && p.length == 1 && p[0] == android.content.Context.class
+                            && !java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
+                        heart = t;
+                        reset = m;
+                    }
+                }
+            }
+            Method play = null;
+            for (Method m : view.getDeclaredMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (m.getReturnType() == void.class && p.length == 2 && p[0] == float.class && p[1] == boolean.class) play = m;
+            }
+            if (heart == null || play == null) {
+                ModuleLog.line(TAG + "heart drawable not found");
+                return;
+            }
+            play.setAccessible(true);
+            setUp.setAccessible(true);
+            final Method playFinal = play;
+            XposedBridge.hookMethod(reset, new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    android.graphics.drawable.Drawable self = (android.graphics.drawable.Drawable) param.thisObject;
+                    if (!FeatureFlags.customLikeAnimation) {
+                        PLAYING.remove(self);
+                        return;
+                    }
+                    Enum<?> chosen = pick();
+                    if (chosen == null) return;
+                    try {
+                        View player = (View) view.getConstructor(android.content.Context.class)
+                                .newInstance((android.content.Context) param.args[0]);
+                        setUp.invoke(player, chosen);
+                        android.graphics.drawable.Drawable anim = ((android.widget.ImageView) player).getDrawable();
+                        if (anim == null) return;
+                        anim.setCallback(self.getCallback());
+                        PLAYING.put(self, anim);
+                        playFinal.invoke(player, 1f, true);
+                        self.invalidateSelf();
+                    } catch (Throwable t) {
+                        ModuleLog.line(TAG + "heart: " + t);
+                    }
+                }
+            });
+            for (Method m : heart.getDeclaredMethods()) {
+                if (!m.getName().equals("draw") || m.getParameterTypes().length != 1) continue;
+                XposedBridge.hookMethod(m, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        android.graphics.drawable.Drawable self = (android.graphics.drawable.Drawable) param.thisObject;
+                        android.graphics.drawable.Drawable anim = PLAYING.get(self);
+                        if (anim == null) return;
+                        android.graphics.Rect b = self.getBounds();
+                        // The animation is bigger than the heart: draw it centred at its own size.
+                        int w = Math.max(anim.getIntrinsicWidth(), b.width()), h = Math.max(anim.getIntrinsicHeight(), b.height());
+                        anim.setBounds(b.centerX() - w / 2, b.centerY() - h / 2, b.centerX() + w / 2, b.centerY() + h / 2);
+                        if (anim.getCallback() == null) anim.setCallback(self.getCallback());
+                        anim.draw((android.graphics.Canvas) param.args[0]);
+                        param.setResult(null);
+                    }
+                });
+            }
+            ModuleLog.line(TAG + "✅ heart drawable " + heart.getName());
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "heart drawable: " + t);
+        }
+    }
+
+    /** Heart drawable -> the animation it shows instead of itself. */
+    private static final java.util.Map<android.graphics.drawable.Drawable, android.graphics.drawable.Drawable> PLAYING =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
     /** The chosen animation, a random one, or null for Instagram's own choice. */
     private static Enum<?> pick() {
