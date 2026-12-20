@@ -59,7 +59,7 @@ public final class HideStorySuggestionsHook {
             }
         }
         ModuleLog.line(TAG + (hooked > 0 ? "✅" : "❌") + " hooked " + hooked + " midcard queries");
-        if (hooked > 0) FeatureStatusTracker.setHooked(KEY);
+        if (hooked > 0) FeatureStatusTracker.setHooked("HideStorySuggestions");
         else FeatureStatusTracker.setMissing(KEY, "the story suggestions loader was not found in this Instagram version");
     }
 }
