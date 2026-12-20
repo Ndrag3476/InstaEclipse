@@ -526,6 +526,7 @@ public final class EdgeToEdgeHook {
         java.lang.ref.WeakReference<View> content = new java.lang.ref.WeakReference<>(null);
         View bar, title, list, profile;
         boolean reels, story, ownGap, profileLogged;
+        static boolean storyLogged;
         /** Layouts left in which {@link #ownGap} may turn out wrong; -1: it did, don't try again. */
         int ownGapChecks;
         /** Looks at the same content so far, see {@link Screen#page}. */
@@ -630,6 +631,14 @@ public final class EdgeToEdgeHook {
         boolean layout(int top, int cutout, int color) {
             boolean full = bar != null;
             boolean moved = setTop(view, story ? cutout : full || ownGap(top) ? 0 : top);
+            if (story && !storyLogged && view.isLaidOut()) {
+                storyLogged = true;
+                Integer mid = ids.get("reel_viewer_media_container");
+                View media = mid == null || mid == 0 ? null : view.findViewById(mid);
+                ModuleLog.line(TAG + "story page top " + windowTop(view) + ", cutout " + cutout + ", bar " + top
+                        + ", media " + (media == null ? "-" : windowTop(media) + ".." + (windowTop(media) + media.getHeight()))
+                        + ", screen " + view.getRootView().getHeight());
+            }
             if (full != scrimOn) {
                 if (full) view.getOverlay().add(scrim); else view.getOverlay().remove(scrim);
                 scrimOn = full;
