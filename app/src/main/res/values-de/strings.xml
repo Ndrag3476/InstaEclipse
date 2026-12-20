@@ -215,6 +215,7 @@
 
     <!-- Toast: Ghost mode -->
     <string name="ig_toast_ghost_no_options">Keine Geistermodus-Optionen ausgewählt!</string>
+    <string name="ig_toast_ghost_pick">Wähle, was der Geistmodus abdeckt, und halte dann den DM-Button erneut gedrückt, um ihn ein- oder auszuschalten.</string>
     <string name="ig_toast_ghost_enabled">Geistermodus aktiviert</string>
     <string name="ig_toast_ghost_disabled">Geistermodus deaktiviert</string>
     <string name="ig_toast_seen_sent">✅ Gelesen gesendet</string>

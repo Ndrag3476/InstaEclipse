@@ -250,6 +250,7 @@
 
     <!-- Toast: Ghost mode quick toggle -->
     <string name="ig_toast_ghost_no_options">לא נבחרו אפשרויות מצב רפאים!</string>
+    <string name="ig_toast_ghost_pick">בחרו מה מצב רוח רפאים מכסה, ואז לחצו לחיצה ארוכה שוב על כפתור ההודעות כדי להפעיל או לכבות אותו.</string>
     <string name="ig_toast_ghost_enabled">מצב רפאים הופעל</string>
     <string name="ig_toast_ghost_disabled">מצב רפאים הושבת</string>
     <string name="ig_toast_seen_sent">✅ נקראה נשלחה</string>

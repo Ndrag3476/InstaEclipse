@@ -76,8 +76,12 @@ public class GhostModeUtils {
             if (activity != null) {
                 GhostEmojiManager.addGhostEmojiNextToInbox(activity, false);
             }
-            ps.reso.instaeclipse.utils.toast.IeToast.makeText(context, "❗ " + I18n.t(context, R.string.ig_toast_ghost_no_options), Toast.LENGTH_SHORT).show();
-            return; // Nothing to do
+            // nothing picked yet: open the picker right here instead of a dead end
+            ps.reso.instaeclipse.utils.toast.IeToast.makeText(context, I18n.t(context, R.string.ig_toast_ghost_pick), Toast.LENGTH_LONG).show();
+            try {
+                ps.reso.instaeclipse.utils.dialog.DialogUtils.showGhostQuickToggleOptions(activity != null ? activity : context);
+            } catch (Throwable ignored) { }
+            return;
         }
 
         boolean newState = !shouldDisable; // true = enable, false = disable

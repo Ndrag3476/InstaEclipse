@@ -217,6 +217,7 @@
 
     <!-- Toast: Ghost mode -->
     <string name="ig_toast_ghost_no_options">Опции режима призрака не выбраны!</string>
+    <string name="ig_toast_ghost_pick">Выберите, что охватывает режим призрака, затем снова удерживайте кнопку сообщений, чтобы включить или выключить его.</string>
     <string name="ig_toast_ghost_enabled">Режим призрака включён</string>
     <string name="ig_toast_ghost_disabled">Режим призрака отключён</string>
     <string name="ig_toast_seen_sent">✅ Прочтено отправлено</string>

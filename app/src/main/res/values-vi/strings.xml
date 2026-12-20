@@ -261,6 +261,7 @@
 
     <!-- Toast: Ghost mode quick toggle -->
     <string name="ig_toast_ghost_no_options">Chưa chọn tùy chọn Chế độ Ẩn danh nào!</string>
+    <string name="ig_toast_ghost_pick">Chọn những gì chế độ ẩn danh áp dụng, rồi nhấn giữ nút tin nhắn lần nữa để bật hoặc tắt.</string>
     <string name="ig_toast_ghost_enabled">Đã bật Chế độ Ẩn danh</string>
     <string name="ig_toast_ghost_disabled">Đã tắt Chế độ Ẩn danh</string>
     <string name="ig_toast_seen_sent">✅ Đã gửi trạng thái Đã xem</string>

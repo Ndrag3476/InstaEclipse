@@ -1512,7 +1512,7 @@ public class DialogUtils {
     }
 
 
-    private static void showGhostQuickToggleOptions(Context context) {
+    public static void showGhostQuickToggleOptions(Context context) {
         LinearLayout layout = createSwitchLayout(context);
 
         // Create switches for customizing what gets toggled

@@ -216,6 +216,7 @@
 
     <!-- Toast: Ghost mode -->
     <string name="ig_toast_ghost_no_options">Inga spöklägealternativ valda!</string>
+    <string name="ig_toast_ghost_pick">Välj vad spökläget ska omfatta och håll sedan in DM-knappen igen för att slå på eller av det.</string>
     <string name="ig_toast_ghost_enabled">Spökläge aktiverat</string>
     <string name="ig_toast_ghost_disabled">Spökläge inaktiverat</string>
     <string name="ig_toast_seen_sent">✅ Läst skickat</string>

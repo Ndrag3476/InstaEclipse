@@ -550,6 +550,7 @@ Stay on this screen until it finishes.</string>
 
     <!-- Toast: Ghost mode quick toggle -->
     <string name="ig_toast_ghost_no_options">No ghost mode options selected!</string>
+    <string name="ig_toast_ghost_pick">Pick what ghost mode covers, then hold the DM button again to turn it on or off.</string>
     <string name="ig_toast_ghost_enabled">Ghost mode enabled</string>
     <string name="ig_toast_ghost_disabled">Ghost mode disabled</string>
     <string name="ig_toast_seen_sent">✅ Seen sent</string>

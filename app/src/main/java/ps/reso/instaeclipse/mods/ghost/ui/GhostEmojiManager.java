@@ -2,16 +2,28 @@ package ps.reso.instaeclipse.mods.ghost.ui;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.graphics.Color;
-import android.graphics.PorterDuff;
+import android.content.res.Configuration;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 
+import java.lang.ref.WeakReference;
+
+import ps.reso.instaeclipse.R;
+
+/**
+ * Shows ghost mode's state on Instagram's DM button: a small ghost badge in the accent colour on
+ * the icon's top corner while ghost mode is on (the icon itself keeps Instagram's colour).
+ */
 public class GhostEmojiManager {
 
-    @SuppressLint("StaticFieldLeak")
-    private static ImageView sTintedView;
+    private static WeakReference<View> sBadged = new WeakReference<>(null);
+    private static Badge sBadge;
 
     @SuppressLint("DiscouragedApi")
     public static void addGhostEmojiNextToInbox(Activity activity, boolean showGhost) {
@@ -26,14 +38,39 @@ public class GhostEmojiManager {
             ImageView iv = findImageView(v);
             if (iv == null) return;
 
-            sTintedView = iv;
+            // earlier builds tinted the whole icon gold
+            iv.clearColorFilter();
+            // drawn on the button around the icon: the icon's own view is too tight for it
+            View host = v != iv ? v : (iv.getParent() instanceof View p ? p : iv);
+            View old = sBadged.get();
+            if (old != null && sBadge != null) old.getOverlay().remove(sBadge);
+            sBadged = new WeakReference<>(null);
+            if (!showGhost) return;
 
-            if (showGhost) {
-                iv.setColorFilter(Color.parseColor("#FFD700"), PorterDuff.Mode.SRC_ATOP);
-            } else {
-                iv.clearColorFilter();
-            }
-        } catch (Exception ignored) {
+            if (sBadge == null) sBadge = new Badge();
+            sBadge.setTheme(iv);
+            Runnable place = () -> {
+                if (iv.getWidth() == 0 || host.getWidth() == 0) return;
+                float d = iv.getResources().getDisplayMetrics().density;
+                int size = Math.round(15 * d);
+                // the icon's centre inside the host
+                float x = iv.getWidth() / 2f, y = iv.getHeight() / 2f;
+                for (View c = iv; c != host && c != null; c = c.getParent() instanceof View p ? p : null) {
+                    x += c.getLeft() - c.getScrollX() + c.getTranslationX();
+                    y += c.getTop() - c.getScrollY() + c.getTranslationY();
+                }
+                // its top-end corner, half outside the drawn glyph
+                boolean rtl = iv.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                int cx = Math.round(x + (rtl ? -1 : 1) * 10 * d), cy = Math.round(y - 10 * d);
+                cy = Math.max(cy, size / 2);
+                sBadge.setBounds(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2);
+                host.getOverlay().remove(sBadge);
+                host.getOverlay().add(sBadge);
+                host.invalidate();
+            };
+            if (iv.getWidth() == 0) iv.post(place); else place.run();
+            sBadged = new WeakReference<>(host);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -47,5 +84,46 @@ public class GhostEmojiManager {
             }
         }
         return null;
+    }
+
+    /** Accent circle with the module's ghost glyph, ringed in the bar's background colour. */
+    private static final class Badge extends Drawable {
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private Drawable ghost;
+
+        void setTheme(View v) {
+            boolean dark = (v.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                    == Configuration.UI_MODE_NIGHT_YES;
+            // InstaEclipse rose (DESIGN.md): primary light / dark, glyph in its on-colour
+            fill.setColor(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+            ring.setColor(dark ? 0xFF000000 : 0xFFFFFFFF);
+            ring.setStyle(Paint.Style.STROKE);
+            ring.setStrokeWidth(1.5f * v.getResources().getDisplayMetrics().density);
+            if (ghost == null) {
+                try {
+                    ghost = ps.reso.instaeclipse.compat.XModuleResources
+                            .createInstance(ps.reso.instaeclipse.Xposed.Module.moduleSourceDir, null)
+                            .getDrawable(R.drawable.ic_ghost, null).mutate();
+                } catch (Throwable ignored) { }
+            }
+            if (ghost != null) ghost.setTint(dark ? 0xFF5E1130 : 0xFFFFFFFF);
+        }
+
+        @Override public void draw(Canvas c) {
+            android.graphics.Rect b = getBounds();
+            float r = b.width() / 2f;
+            c.drawCircle(b.exactCenterX(), b.exactCenterY(), r, fill);
+            c.drawCircle(b.exactCenterX(), b.exactCenterY(), r, ring);
+            if (ghost != null) {
+                int in = Math.round(b.width() * 0.2f);
+                ghost.setBounds(b.left + in, b.top + in, b.right - in, b.bottom - in);
+                ghost.draw(c);
+            }
+        }
+
+        @Override public void setAlpha(int alpha) { fill.setAlpha(alpha); }
+        @Override public void setColorFilter(ColorFilter cf) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 }

@@ -251,6 +251,7 @@
 
     <!-- Toast: Ghost mode quick toggle -->
     <string name="ig_toast_ghost_no_options">Δεν επιλέχθηκαν επιλογές Αόρατης Λειτουργίας!</string>
+    <string name="ig_toast_ghost_pick">Διάλεξε τι καλύπτει η λειτουργία φάντασμα και μετά κράτησε πατημένο ξανά το κουμπί μηνυμάτων για να την ανοίξεις ή να την κλείσεις.</string>
     <string name="ig_toast_ghost_enabled">Αόρατη Λειτουργία Ενεργοποιήθηκε</string>
     <string name="ig_toast_ghost_disabled">Αόρατη Λειτουργία Απενεργοποιήθηκε</string>
     <string name="ig_toast_seen_sent">✅ Εστάλη Ανάγνωση</string>

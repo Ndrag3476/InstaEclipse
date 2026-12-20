@@ -344,6 +344,7 @@
 
     <!-- Toast: Ghost mode quick toggle -->
     <string name="ig_toast_ghost_no_options">Nie wybrano żadnych opcji trybu ducha!</string>
+    <string name="ig_toast_ghost_pick">Wybierz, co obejmuje tryb ducha, a potem znów przytrzymaj przycisk wiadomości, aby go włączyć lub wyłączyć.</string>
     <string name="ig_toast_ghost_enabled">Włączono tryb ducha</string>
     <string name="ig_toast_ghost_disabled">Wyłączono tryb ducha</string>
     <string name="ig_toast_seen_sent">✅ Wysłano potwierdzenie odczytania</string>

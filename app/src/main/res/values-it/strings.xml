@@ -350,6 +350,7 @@
     <string name="ig_dialog_restart_not_found">Impossibile trovare l\'app da riavviare.</string>
     <string name="ig_dialog_restart_failed">Riavvio non riuscito: %1$s</string>
     <string name="ig_toast_ghost_no_options">Nessuna opzione della Modalità Fantasma selezionata!</string>
+    <string name="ig_toast_ghost_pick">Scegli cosa copre la modalità fantasma, poi tieni premuto di nuovo il pulsante dei messaggi per attivarla o disattivarla.</string>
     <string name="ig_toast_ghost_enabled">Modalità Fantasma abilitata</string>
     <string name="ig_toast_ghost_disabled">Modalità Fantasma disabilitata</string>
     <string name="ig_toast_seen_sent">✅ Conferma di lettura inviata</string>

@@ -250,6 +250,7 @@
 
     <!-- Toast: Ghost mode quick toggle -->
     <string name="ig_toast_ghost_no_options">Tidak ada opsi Mode Hantu yang dipilih!</string>
+    <string name="ig_toast_ghost_pick">Pilih apa saja yang dicakup mode hantu, lalu tahan lagi tombol DM untuk menyalakan atau mematikannya.</string>
     <string name="ig_toast_ghost_enabled">Mode Hantu Diaktifkan</string>
     <string name="ig_toast_ghost_disabled">Mode Hantu Dinonaktifkan</string>
     <string name="ig_toast_seen_sent">✅ Tanda Baca Terkirim</string>

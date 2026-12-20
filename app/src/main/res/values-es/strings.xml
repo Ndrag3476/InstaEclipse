@@ -219,6 +219,7 @@
 
     <!-- Toast: Ghost mode -->
     <string name="ig_toast_ghost_no_options">¡No se seleccionaron opciones de Modo Fantasma!</string>
+    <string name="ig_toast_ghost_pick">Elige qué cubre el modo fantasma y luego mantén pulsado otra vez el botón de mensajes para activarlo o desactivarlo.</string>
     <string name="ig_toast_ghost_enabled">Modo Fantasma activado</string>
     <string name="ig_toast_ghost_disabled">Modo Fantasma desactivado</string>
     <string name="ig_toast_seen_sent">✅ Visto enviado</string>

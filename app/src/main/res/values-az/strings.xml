@@ -217,6 +217,7 @@
 
     <!-- Toast: Ghost mode -->
     <string name="ig_toast_ghost_no_options">Xəyal rejimi seçimi edilmədi!</string>
+    <string name="ig_toast_ghost_pick">Ghost rejiminin nələri əhatə etdiyini seçin, sonra yandırıb-söndürmək üçün DM düyməsini yenidən basıb saxlayın.</string>
     <string name="ig_toast_ghost_enabled">Xəyal rejimi aktivləşdirildi</string>
     <string name="ig_toast_ghost_disabled">Xəyal rejimi deaktivləşdirildi</string>
     <string name="ig_toast_seen_sent">✅ Oxundu göndərildi</string>

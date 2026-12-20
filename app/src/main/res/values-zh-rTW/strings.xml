@@ -216,6 +216,7 @@
 
     <!-- Toast: Ghost mode -->
     <string name="ig_toast_ghost_no_options">未選擇任何幽靈模式選項！</string>
+    <string name="ig_toast_ghost_pick">先選擇幽靈模式要涵蓋的內容，然後再次長按私訊按鈕即可開啟或關閉。</string>
     <string name="ig_toast_ghost_enabled">幽靈模式已啟用</string>
     <string name="ig_toast_ghost_disabled">幽靈模式已停用</string>
     <string name="ig_toast_seen_sent">✅ 已讀已傳送</string>

@@ -215,6 +215,7 @@
 
     <!-- Toast: Ghost mode -->
     <string name="ig_toast_ghost_no_options">لم يتم تحديد أي خيارات لوضع الشبح!</string>
+    <string name="ig_toast_ghost_pick">اختر ما يشمله وضع الشبح، ثم اضغط مطولًا على زر الرسائل مرة أخرى لتشغيله أو إيقافه.</string>
     <string name="ig_toast_ghost_enabled">تم تفعيل وضع الشبح</string>
     <string name="ig_toast_ghost_disabled">تم تعطيل وضع الشبح</string>
     <string name="ig_toast_seen_sent">✅ تم إرسال الرؤية</string>

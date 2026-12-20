@@ -250,6 +250,7 @@
 
     <!-- Toast: Ghost mode quick toggle -->
     <string name="ig_toast_ghost_no_options">Aucune option Mode Fantôme sélectionnée !</string>
+    <string name="ig_toast_ghost_pick">Choisis ce que couvre le mode fantôme, puis maintiens à nouveau le bouton des messages pour l\'activer ou le désactiver.</string>
     <string name="ig_toast_ghost_enabled">Mode Fantôme Activé</string>
     <string name="ig_toast_ghost_disabled">Mode Fantôme Désactivé</string>
     <string name="ig_toast_seen_sent">✅ Lu envoyé</string>

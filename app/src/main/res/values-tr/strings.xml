@@ -349,6 +349,7 @@
 
     <!-- Toast: Ghost mode quick toggle -->
     <string name="ig_toast_ghost_no_options">Hayalet modu seçeneği seçilmedi!</string>
+    <string name="ig_toast_ghost_pick">Hayalet modunun neleri kapsayacağını seç, sonra açıp kapatmak için DM düğmesine yeniden basılı tut.</string>
     <string name="ig_toast_ghost_enabled">Hayalet modu etkinleştirildi</string>
     <string name="ig_toast_ghost_disabled">Hayalet modu devre dışı bırakıldı</string>
     <string name="ig_toast_seen_sent">✅ Görüldü gönderildi</string>
