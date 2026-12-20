@@ -431,12 +431,7 @@ public final class GlassTopBarHook {
                     float a = liquid ? (dark ? 0.32f : 0.38f) : (dark ? 0.62f : 0.70f);
                     fill.setColor((base & 0x00FFFFFF) | (Math.round(255 * a) << 24));
                     c.drawRect(glassRect, fill);
-                    c.clipRect(glassRect);
-                    // Only the bottom edge is a glass edge: the others run off the screen.
-                    float out = 8f * density;
-                    rect.set(glassRect.left - out, glassRect.top - out, glassRect.right + out, glassRect.bottom);
-                    if (liquid) GlassLook.rim(c, rect, 1f, density, dark);
-                    else GlassLook.edge(c, rect, 0f, density, dark);
+                    // No line under the bar: it reads as a divider, not as glass.
                 }
             } catch (Throwable t) {
                 blurred = false;
@@ -463,9 +458,19 @@ public final class GlassTopBarHook {
             int w = g.width(), h = g.height();
             int m = lens ? Math.round(GlassLook.MARGIN_DP * density) : 0;
             int key = !liquid ? 0 : lens ? 1 : 2;
-            if (key != effectKey) {
+            boolean moved = false;
+            if (lens) {
                 try {
-                    if (lens && lensShader == null) lensShader = GlassLook.newLens();
+                    if (lensShader == null) lensShader = GlassLook.newLens();
+                    moved = bottomLens(lensShader, m, w, h);
+                } catch (Throwable t) {
+                    GlassLook.broken = true;
+                    ModuleLog.line(TAG + "⚠️ lens: " + t);
+                    return false;
+                }
+            }
+            if (key != effectKey || moved) {
+                try {
                     // Liquid stays clear (light blur, the lens does the work); frosted is strong.
                     blur.setRenderEffect(GlassLook.effect((liquid ? (lens ? 6f : 12f) : 26f) * density, lens ? lensShader : null));
                 } catch (Throwable t) {
@@ -475,7 +480,6 @@ public final class GlassTopBarHook {
                 }
                 effectKey = key;
             }
-            if (lens) bottomLens(lensShader, m, w, h);
             int bw = w + 2 * m, bh = h + 2 * m;
             v.getLocationInWindow(loc);
             float ox = loc[0] + g.left - m, oy = loc[1] + g.top - m;
@@ -506,14 +510,10 @@ public final class GlassTopBarHook {
          * the bar, so only the bottom edge bends what is under it.
          */
         @android.annotation.TargetApi(33)
-        private void bottomLens(Object o, int m, int w, int h) {
-            GlassLook.setUniforms(o, m, w, h, 1f, density);
-            android.graphics.RuntimeShader lens = (android.graphics.RuntimeShader) o;
+        private boolean bottomLens(Object o, int m, int w, int h) {
             float out = 64f * density;
-            lens.setFloatUniform("origin", m - out, m - out);
-            lens.setFloatUniform("size", w + 2 * out, h + out);
-            lens.setFloatUniform("band", Math.min(12f * density, h / 3f));
-            lens.setFloatUniform("amount", 12f * density);
+            return GlassLook.place(o, m - out, m - out, w + 2 * out, h + out, 1f,
+                    Math.min(20f * density, h / 2f), 0f, 0f);
         }
 
         /**

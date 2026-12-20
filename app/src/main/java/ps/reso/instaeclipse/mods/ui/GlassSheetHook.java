@@ -48,7 +48,8 @@ public final class GlassSheetHook {
     private static final Set<View> watched = Collections.newSetFromMap(new WeakHashMap<>());
     private static int hostId, sheetId;
     private static final int[] chainIds = new int[CHAIN.length];
-    private static boolean idsResolved, logged;
+    private static boolean idsResolved, logged, clearedLogged;
+    private static int dumps;
 
     private GlassSheetHook() {}
 
@@ -115,15 +116,54 @@ public final class GlassSheetHook {
                     ModuleLog.line(TAG + "✅ sheet glass on " + name(carrier));
                 }
             }
-            boolean past = false;
-            for (View v : chain) {
-                if (v == carrier) { past = true; continue; }
-                if (!past) continue;
-                int c = fillColor(v.getBackground());
-                if (c != 0 && (c | 0xFF000000) == (color | 0xFF000000)) v.setBackground(null);
+            // Inside the sheet, the screen it shows (comments, a menu) often paints the same plain
+            // fill again over the whole sheet: clear those wide fills so the glass shows through.
+            clearInner(carrier, color, carrier.getWidth(), 0);
+            if (dumps < 3 && carrier.getHeight() > 0) {
+                dumps++;
+                StringBuilder sb = new StringBuilder();
+                dump(carrier, carrier.getWidth(), 0, sb);
+                ModuleLog.line(TAG + "inside the sheet (#" + Integer.toHexString(color) + "):" + sb);
             }
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ " + t);
+        }
+    }
+
+    /**
+     * Clears plain fills in the sheet's colour on views at least 90% as wide as the sheet (the
+     * screen's root, lists, headers), a few levels down. Narrow views (buttons, chips) keep theirs.
+     */
+    private static void clearInner(View v, int color, int width, int depth) {
+        if (!(v instanceof ViewGroup g) || depth > 8 || width <= 0) return;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View ch = g.getChildAt(i);
+            if (ch.getWidth() < width * 0.9f) continue;
+            int c = fillColor(ch.getBackground());
+            if (c != 0 && Color.alpha(c) > 0 && (c | 0xFF000000) == (color | 0xFF000000)) {
+                ch.setBackground(null);
+                if (!clearedLogged) {
+                    clearedLogged = true;
+                    ModuleLog.line(TAG + "cleared inner fill on " + name(ch));
+                }
+            }
+            clearInner(ch, color, width, depth + 1);
+        }
+    }
+
+    /** Wide views inside the sheet that still paint something, for the log (first sheets only). */
+    private static void dump(View v, int width, int depth, StringBuilder sb) {
+        if (!(v instanceof ViewGroup g) || depth > 8 || sb.length() > 1500) return;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View ch = g.getChildAt(i);
+            if (ch.getWidth() < width * 0.9f) continue;
+            Drawable bg = ch.getBackground();
+            if (bg != null) {
+                int c = fillColor(bg);
+                sb.append(' ').append(depth).append(':').append(name(ch)).append('=')
+                        .append(c != 0 ? "#" + Integer.toHexString(c) : bg.getClass().getSimpleName());
+            }
+            dump(ch, width, depth + 1, sb);
         }
     }
 
@@ -256,10 +296,21 @@ public final class GlassSheetHook {
             int w = b.width(), h = b.height();
             int m = lens ? Math.round(GlassLook.MARGIN_DP * density) : 0;
             int key = !liquid ? 0 : lens ? 1 : 2;
-            if (key != effectKey) {
+            int under = Math.round(radius); // the rounded bottom is kept off screen
+            boolean moved = false;
+            if (lens) {
                 try {
-                    if (lens && lensShader == null) lensShader = GlassLook.newLens();
-                    blur.setRenderEffect(GlassLook.effect((liquid ? 10f : 28f) * density, lens ? lensShader : null));
+                    if (lensShader == null) lensShader = GlassLook.newLens();
+                    moved = GlassLook.setUniforms(lensShader, m, w, h + under, Math.max(radius, 1f), density);
+                } catch (Throwable t) {
+                    GlassLook.broken = true;
+                    ModuleLog.line(TAG + "⚠️ lens: " + t);
+                    return false;
+                }
+            }
+            if (key != effectKey || moved) {
+                try {
+                    blur.setRenderEffect(GlassLook.effect((liquid ? 16f : 28f) * density, lens ? lensShader : null));
                 } catch (Throwable t) {
                     GlassLook.broken = true;
                     ModuleLog.line(TAG + "⚠️ lens: " + t);
@@ -267,8 +318,6 @@ public final class GlassSheetHook {
                 }
                 effectKey = key;
             }
-            int under = Math.round(radius); // the rounded bottom is kept off screen
-            if (lens) GlassLook.setUniforms(lensShader, m, w, h + under, Math.max(radius, 1f), density);
             int bw = w + 2 * m, bh = h + 2 * m;
             v.getLocationInWindow(loc);
             drawnX = loc[0];

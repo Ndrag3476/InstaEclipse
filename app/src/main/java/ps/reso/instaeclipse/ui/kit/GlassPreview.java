@@ -149,9 +149,18 @@ public final class GlassPreview extends View {
         RenderNode scene = (RenderNode) sceneNode;
         RenderNode clip = (RenderNode) clipNode;
         int key = !liquid ? 0 : useLens ? 1 : 2;
-        if (key != effectKey) {
+        boolean moved = false;
+        if (useLens) {
             try {
-                if (useLens && lens == null) lens = GlassLook.newLens();
+                if (lens == null) lens = GlassLook.newLens();
+                moved = GlassLook.setUniforms(lens, m, pw, ph, pr, density);
+            } catch (Throwable t) {
+                GlassLook.broken = true;
+                return false;
+            }
+        }
+        if (key != effectKey || moved) {
+            try {
                 scene.setRenderEffect(GlassLook.effect(liquid, density, lens));
             } catch (Throwable t) {
                 GlassLook.broken = true;
@@ -159,7 +168,6 @@ public final class GlassPreview extends View {
             }
             effectKey = key;
         }
-        if (useLens) GlassLook.setUniforms(lens, m, pw, ph, pr, density);
         int bw = pw + 2 * m, bh = ph + 2 * m;
         scene.setPosition(0, 0, bw, bh);
         RecordingCanvas rc = scene.beginRecording(bw, bh);

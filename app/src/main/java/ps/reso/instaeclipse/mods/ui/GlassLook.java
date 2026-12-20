@@ -34,25 +34,25 @@ public final class GlassLook {
     /** Blur under the glass, in dp. */
     public static float blurDp(boolean liquid) {
         if (!liquid) return 20f;
-        return lensAvailable() ? 5f : 6f;
+        return lensAvailable() ? 3f : 6f;
     }
 
     /** How opaque the tint over the blurred content is (0..1 of the bar colour). */
     public static float tint(boolean liquid, boolean dark, boolean blurred) {
         if (!blurred) return liquid ? 0.62f : 0.86f; // nothing behind: keep the icons readable
         if (!liquid) return dark ? 0.55f : 0.68f;
-        if (lensAvailable()) return dark ? 0.30f : 0.38f; // a light veil over vivid colours
+        if (lensAvailable()) return 0.40f; // a veil in the bar's colour over vivid colours
         return dark ? 0.30f : 0.36f;
     }
 
     /**
-     * The liquid lens. Like iOS glass: inside a band along the edge (about 18dp) the picture is
-     * pulled inwards along the edge's normal, following a quarter-circle profile, so the edge
-     * looks like the thick rounded rim of a glass slab that magnifies what is behind it. The
-     * normal leans towards the outside of the shape for depth. Near the corners the colours
-     * split a little, as in thick glass. Colours through the glass are more vivid and a little
-     * brighter (with a soft knee so whites don't clip). The bright rim is drawn on top, see
-     * {@link #rim}.
+     * The liquid lens, the same technique as Kyant0's AndroidLiquidGlass (used by HyperSpring and
+     * InstaGlass), written here again. Inside a band along the edge the picture is pulled inwards
+     * following a quarter-circle profile; on the tab bar the band reaches nearly to the middle, so
+     * the whole pill reads as a rounded glass rod that magnifies what is behind it. The direction
+     * mixes the edge's normal with the direction from the centre ({@code depth}) so the slab looks
+     * thick. Near the corners the colours fan out into a soft rainbow (seven samples). Colours
+     * through the glass are more vivid. The rim light is drawn on top, see {@link #rim}.
      */
     private static final String LENS =
             "uniform shader content;\n"
@@ -61,40 +61,51 @@ public final class GlassLook {
             + "uniform float radius;\n"
             + "uniform float band;\n"
             + "uniform float amount;\n"
+            + "uniform float depth;\n"
             + "uniform float chroma;\n"
             + "uniform float vivid;\n"
             + "uniform float tone;\n"
-            + "float box(float2 p, float2 b, float r) {\n"
-            + "  float2 q = abs(p) - b + r;\n"
-            + "  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;\n"
+            + "float box(float2 p, float2 hs, float r) {\n"
+            + "  float2 q = abs(p) - (hs - float2(r));\n"
+            + "  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
+            + "}\n"
+            + "float2 boxGrad(float2 p, float2 hs, float r) {\n"
+            + "  float2 q = abs(p) - (hs - float2(r));\n"
+            + "  if (q.x >= 0.0 || q.y >= 0.0) return sign(p) * normalize(max(q, 0.0) + 0.0001);\n"
+            + "  float gx = step(q.y, q.x);\n"
+            + "  return sign(p) * float2(gx, 1.0 - gx);\n"
             + "}\n"
             + "half3 look(half3 c) {\n"
             + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
-            + "  c = max(mix(half3(l), c, half(vivid)), 0.0) * half(tone);\n"
-            + "  half3 over = max(c - 0.8, 0.0);\n"
-            + "  return min(c - over + over / (1.0 + over * 2.5), 1.0);\n"
+            + "  return clamp(mix(half3(l), c, half(vivid)) * half(tone), 0.0, 1.0);\n"
             + "}\n"
             + "half4 main(float2 xy) {\n"
             + "  float2 hs = size * 0.5;\n"
-            + "  float2 p = xy - origin - hs;\n"
+            + "  float2 c = xy - origin - hs;\n"
             + "  float r = min(radius, min(hs.x, hs.y));\n"
-            + "  float d = box(p, hs, r);\n"
+            + "  float sd = box(c, hs, r);\n"
             + "  float h = min(band, min(hs.x, hs.y));\n"
-            + "  if (d > 0.0 || -d >= h) { half4 c0 = content.eval(xy); return half4(look(c0.rgb), c0.a); }\n"
-            // The normal from a rounder copy of the shape, so it turns smoothly around the corners.
+            + "  if (sd > 0.0 || -sd >= h) { half4 c0 = content.eval(xy); return half4(look(c0.rgb), c0.a); }\n"
+            + "  float x = 1.0 + sd / h;\n"
+            + "  float d = (1.0 - sqrt(max(1.0 - x * x, 0.0))) * amount;\n"
             + "  float gr = min(r * 1.5, min(hs.x, hs.y));\n"
-            + "  float2 n = float2(box(p + float2(1.0, 0.0), hs, gr) - box(p - float2(1.0, 0.0), hs, gr),\n"
-            + "                    box(p + float2(0.0, 1.0), hs, gr) - box(p - float2(0.0, 1.0), hs, gr));\n"
-            + "  n = length(n) > 0.0001 ? normalize(n) : float2(0.0);\n"
-            + "  float2 away = length(p) > 0.0001 ? normalize(p) : float2(0.0);\n"
-            + "  n = length(n + away) > 0.0001 ? normalize(n + away) : n;\n"
-            + "  float x = 1.0 - (-d) / h;\n"
-            + "  float2 o = -n * (1.0 - sqrt(max(1.0 - x * x, 0.0))) * amount;\n"
-            + "  float ci = chroma * (0.4 + 0.6 * abs(p.x * p.y) / (hs.x * hs.y));\n"
-            + "  half4 g = content.eval(xy + o);\n"
-            + "  half rr = content.eval(xy + o * (1.0 + 0.35 * ci)).r;\n"
-            + "  half bb = content.eval(xy + o * (1.0 - 0.35 * ci)).b;\n"
-            + "  return half4(look(half3(rr, g.g, bb)), g.a);\n"
+            + "  float2 n = normalize(boxGrad(c, hs, gr) + depth * c / max(length(c), 0.001));\n"
+            + "  float2 q = xy - d * n;\n"
+            + "  float k = chroma * (c.x * c.y) / (hs.x * hs.y);\n"
+            + "  if (abs(k) < 0.001) { half4 g0 = content.eval(q); return half4(look(g0.rgb), g0.a); }\n"
+            + "  float2 disp = -d * n * k;\n"
+            + "  half4 s0 = content.eval(q + disp);\n"
+            + "  half4 s1 = content.eval(q + disp * 0.6667);\n"
+            + "  half4 s2 = content.eval(q + disp * 0.3333);\n"
+            + "  half4 s3 = content.eval(q);\n"
+            + "  half4 s4 = content.eval(q - disp * 0.3333);\n"
+            + "  half4 s5 = content.eval(q - disp * 0.6667);\n"
+            + "  half4 s6 = content.eval(q - disp);\n"
+            + "  half rr = (s0.r + s1.r + s2.r) / 3.5 + s6.r / 7.0;\n"
+            + "  half gg = s1.g / 7.0 + (s2.g + s3.g + s4.g) / 3.5;\n"
+            + "  half bb = (s4.b + s5.b + s6.b) / 3.0;\n"
+            + "  half aa = (s0.a + s1.a + s2.a + s3.a + s4.a + s5.a + s6.a) / 7.0;\n"
+            + "  return half4(look(half3(rr, gg, bb)), aa);\n"
             + "}\n";
 
     /**
@@ -117,8 +128,7 @@ public final class GlassLook {
             + "  float2 n = float2(box(p + float2(1.0, 0.0), hs, gr) - box(p - float2(1.0, 0.0), hs, gr),\n"
             + "                    box(p + float2(0.0, 1.0), hs, gr) - box(p - float2(0.0, 1.0), hs, gr));\n"
             + "  n = length(n) > 0.0001 ? normalize(n) : float2(0.0);\n"
-            + "  half k = half(abs(dot(n, float2(0.7071, 0.7071))));\n"
-            + "  half a = alpha * (0.25 + 0.75 * k);\n"
+            + "  half a = alpha * half(abs(dot(n, float2(0.7071, 0.7071))));\n"
             + "  return half4(a, a, a, a);\n"
             + "}\n";
 
@@ -151,18 +161,39 @@ public final class GlassLook {
                 RenderEffect.createRuntimeShaderEffect((android.graphics.RuntimeShader) lens, "content"), blur);
     }
 
-    /** Places the lens: the glass is w x h at (margin, margin) of the recorded picture. */
+    /**
+     * Places the lens: the glass is w x h at (margin, margin) of the recorded picture. Returns
+     * true when the placement changed: Android copies a shader's values when the RenderEffect is
+     * made, so the caller must make the effect again then (else the lens runs with zeros and the
+     * glass comes out black).
+     */
     @android.annotation.TargetApi(33)
-    public static void setUniforms(Object o, int margin, int w, int h, float radius, float density) {
+    public static boolean setUniforms(Object o, int margin, int w, int h, float radius, float density) {
+        float band = Math.min(28f * density, Math.min(w, h) / 2f);
+        return place(o, margin, margin, w, h, radius, band, 1f, 0.6f);
+    }
+
+    private static final java.util.Map<Object, float[]> placed = new java.util.WeakHashMap<>();
+
+    /** Sets the lens values; true when they differ from the last ones (see {@link #setUniforms}). */
+    @android.annotation.TargetApi(33)
+    public static boolean place(Object o, float x, float y, float w, float h, float radius, float band,
+                                float depth, float chroma) {
+        float[] now = {x, y, w, h, radius, band, depth, chroma};
+        float[] was = placed.get(o);
+        if (was != null && java.util.Arrays.equals(was, now)) return false;
+        placed.put(o, now);
         android.graphics.RuntimeShader lens = (android.graphics.RuntimeShader) o;
-        lens.setFloatUniform("origin", margin, margin);
+        lens.setFloatUniform("origin", x, y);
         lens.setFloatUniform("size", w, h);
         lens.setFloatUniform("radius", radius);
-        lens.setFloatUniform("band", 18f * density);
-        lens.setFloatUniform("amount", 16f * density);
-        lens.setFloatUniform("chroma", 1f);
+        lens.setFloatUniform("band", band);
+        lens.setFloatUniform("amount", band);
+        lens.setFloatUniform("depth", depth);
+        lens.setFloatUniform("chroma", chroma);
         lens.setFloatUniform("vivid", 1.5f);
-        lens.setFloatUniform("tone", 1.04f);
+        lens.setFloatUniform("tone", 1f);
+        return true;
     }
 
     private static final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -173,6 +204,8 @@ public final class GlassLook {
     private static boolean shadedDark;
 
     private static Object rimShader;
+    private static android.graphics.BlurMaskFilter rimSoft;
+    private static float rimSoftFor;
     private static boolean rimShaderFailed;
 
     /**
@@ -181,7 +214,11 @@ public final class GlassLook {
      * added to the glass; older phones get a diagonal gradient instead. Main thread only.
      */
     public static void rim(Canvas c, RectF r, float radius, float density, boolean dark) {
-        float sw = Math.max(2f, (float) Math.ceil(0.5f * density) * 2f);
+        float sw = Math.max(1f, (float) Math.ceil(0.5f * density));
+        if (rimSoft == null || rimSoftFor != density) {
+            rimSoft = new android.graphics.BlurMaskFilter(Math.max(0.5f, 0.25f * density), android.graphics.BlurMaskFilter.Blur.NORMAL);
+            rimSoftFor = density;
+        }
         tmp.set(r);
         tmp.inset(sw / 2f, sw / 2f);
         float rr = Math.max(0f, Math.min(radius, Math.min(tmp.width(), tmp.height()) / 2f));
@@ -218,8 +255,9 @@ public final class GlassLook {
         s.setFloatUniform("origin", r.left, r.top);
         s.setFloatUniform("size", r.width(), r.height());
         s.setFloatUniform("radius", Math.min(radius, Math.min(r.width(), r.height()) / 2f));
-        s.setFloatUniform("alpha", dark ? 0.55f : 0.75f);
+        s.setFloatUniform("alpha", dark ? 0.5f : 0.7f);
         if (rimPaint.getShader() != s) rimPaint.setShader(s);
+        rimPaint.setMaskFilter(rimSoft);
         rimPaint.setBlendMode(android.graphics.BlendMode.PLUS);
     }
 
@@ -281,7 +319,7 @@ public final class GlassLook {
         edgePaint.setStyle(Paint.Style.STROKE);
         edgePaint.setStrokeWidth(sw);
         edgePaint.setShader(null);
-        edgePaint.setColor(dark ? 0x26FFFFFF : 0x14000000);
+        edgePaint.setColor(dark ? 0x1FFFFFFF : 0x14000000);
         tmp.set(r);
         tmp.inset(sw / 2f, sw / 2f);
         float rr = Math.max(0f, Math.min(radius, Math.min(tmp.width(), tmp.height()) / 2f));

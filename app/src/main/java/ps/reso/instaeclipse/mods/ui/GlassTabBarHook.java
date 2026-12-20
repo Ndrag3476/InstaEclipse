@@ -625,6 +625,31 @@ public final class GlassTabBarHook {
         if (moving) bar.postInvalidateOnAnimation();
     }
 
+    private static final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final android.graphics.Path glowClip = new android.graphics.Path();
+
+    /** Liquid style: a soft light in the glass under the tab being pressed (as on iOS). */
+    static void glow(Canvas c, View bar, RectF pill, float radius, float density) {
+        if (!(bar instanceof ViewGroup g)) return;
+        LiquidMotion m = motions.get(bar);
+        float press = m == null ? 0f : m.pressAmount();
+        if (press <= 0.01f) return;
+        View at = null;
+        for (int i = 0; i < g.getChildCount(); i++) if (g.getChildAt(i).isPressed()) { at = g.getChildAt(i); break; }
+        if (at == null) at = selectedTab(g);
+        if (at == null) return;
+        float cx = (at.getLeft() + at.getRight()) / 2f, cy = (at.getTop() + at.getBottom()) / 2f;
+        float r = 64f * density;
+        glowPaint.setShader(new android.graphics.RadialGradient(cx, cy, r, 0xFFFFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+        glowPaint.setAlpha(Math.round(255 * 0.25f * Math.min(1f, press)));
+        int save = c.save();
+        glowClip.rewind();
+        glowClip.addRoundRect(pill, radius, radius, android.graphics.Path.Direction.CW);
+        c.clipPath(glowClip);
+        c.drawCircle(cx, cy, r, glowPaint);
+        c.restoreToCount(save);
+    }
+
     /** Draws the glass bubble in place of Instagram's selected-tab pill (liquid style only). */
     static final class BubbleDrawable extends android.graphics.drawable.DrawableWrapper {
         private final float density;
@@ -906,6 +931,7 @@ public final class GlassTabBarHook {
             fill.setColor((color & 0x00FFFFFF) | (a << 24));
             c.drawRoundRect(rect, radius, radius, fill);
             if (liquid) {
+                glow(c, bar, rect, radius, density);
                 GlassLook.rim(c, rect, radius, density, dark);
                 drawBubble(c, bar, density, darkMode(bar));
             } else GlassLook.edge(c, rect, radius, density, dark);
@@ -928,10 +954,20 @@ public final class GlassTabBarHook {
             boolean lens = liquid && GlassLook.lensAvailable();
             int m = lens ? Math.round(GlassLook.MARGIN_DP * density) : 0;
             int key = !liquid ? 0 : lens ? 1 : 2;
-            if (key != effectKey) {
+            boolean moved = false;
+            if (lens) {
+                try {
+                    if (lensShader == null) lensShader = GlassLook.newLens();
+                    moved = GlassLook.setUniforms(lensShader, m, w, h, radius, density);
+                } catch (Throwable t) {
+                    GlassLook.broken = true;
+                    ModuleLog.line(TAG + "⚠️ lens: " + t);
+                    return false;
+                }
+            }
+            if (key != effectKey || moved) {
                 RenderEffect fx;
                 try {
-                    if (lens && lensShader == null) lensShader = GlassLook.newLens();
                     fx = GlassLook.effect(liquid, density, lensShader);
                 } catch (Throwable t) { // shader refused on this phone: no lens from now on
                     GlassLook.broken = true;
@@ -941,7 +977,6 @@ public final class GlassTabBarHook {
                 blur.setRenderEffect(fx);
                 effectKey = key;
             }
-            if (lens) GlassLook.setUniforms(lensShader, m, w, h, radius, density);
             int bw = w + 2 * m, bh = h + 2 * m;
 
             blur.setPosition(0, 0, bw, bh);
