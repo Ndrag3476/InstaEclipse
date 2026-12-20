@@ -105,6 +105,56 @@ public final class EdgeToEdgeHook {
         return cut == null ? 0 : cut.getSafeInsetTop();
     }
 
+    /** Story toolbars given room at the bottom here, with the padding set. */
+    private static final Map<View, Integer> storyPads = new WeakHashMap<>();
+
+    /**
+     * The story picture keeps the whole screen, but its reply box, like and share buttons end above
+     * the navigation buttons (they were under them on phones with the three buttons). Returns true
+     * when something moved.
+     */
+    @SuppressLint("DiscouragedApi")
+    static boolean storyToolbar(View root, int nav) {
+        boolean moved = false;
+        try {
+            int tid = root.getResources().getIdentifier("reel_item_toolbar_container", "id", root.getContext().getPackageName());
+            int pid = root.getResources().getIdentifier("view_pager", "id", root.getContext().getPackageName());
+            if (tid == 0) return false;
+            View decor = root.getRootView();
+            if (!(decor instanceof ViewGroup d)) return false;
+            java.util.List<View> bars = new java.util.ArrayList<>();
+            View pager = pid == 0 ? null : root.findViewById(pid);
+            if (pager instanceof ViewGroup g) {
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View t = g.getChildAt(i).findViewById(tid);
+                    if (t != null) bars.add(t);
+                }
+            }
+            if (bars.isEmpty() && root.findViewById(tid) != null) bars.add(root.findViewById(tid));
+            Rect r = new Rect();
+            for (View t : bars) {
+                if (!t.isLaidOut() || t.getHeight() == 0) continue;
+                Integer ours = storyPads.get(t);
+                int pad = t.getPaddingBottom();
+                // Instagram's own padding, without ours.
+                int base = ours != null && pad == ours ? storyBase.getOrDefault(t, 0) : pad;
+                r.set(0, 0, t.getWidth(), t.getHeight());
+                d.offsetDescendantRectToMyCoords(t, r);
+                int want = base + Math.max(0, Math.min(nav, r.bottom - (d.getHeight() - nav)));
+                if (want == pad) continue;
+                storyBase.put(t, base);
+                storyPads.put(t, want);
+                t.setPadding(t.getPaddingLeft(), t.getPaddingTop(), t.getPaddingRight(), want);
+                moved = true;
+            }
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "story toolbar: " + t);
+        }
+        return moved;
+    }
+
+    private static final Map<View, Integer> storyBase = new WeakHashMap<>();
+
     @SuppressLint("DiscouragedApi")
     private static int id(Activity a, String name) {
         Integer v = ids.get(name);
@@ -183,6 +233,8 @@ public final class EdgeToEdgeHook {
                     }
                     if (window.getStatusBarColor() != Color.TRANSPARENT) window.setStatusBarColor(Color.TRANSPARENT);
                     if (window.getNavigationBarColor() != Color.TRANSPARENT) window.setNavigationBarColor(Color.TRANSPARENT);
+                    WindowInsets in = window.getDecorView().getRootWindowInsets();
+                    if (in != null && storyToolbar(main, in.getStableInsetBottom())) moved = true;
                 } else if (saved != null) {
                     lp.topMargin = saved[0];
                     lp.bottomMargin = saved[1];
@@ -349,6 +401,7 @@ public final class EdgeToEdgeHook {
                     // Stories size themselves to the whole screen: a shorter container letterboxes them.
                     if (story(a, v)) {
                         drop(v);
+                        if (storyToolbar(v, bottom)) moved = true;
                         continue;
                     }
                     v.getLocationInWindow(at);

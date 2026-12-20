@@ -24,6 +24,7 @@
     <string name="ig_glass_style">Style de verre</string>
     <string name="ig_glass_sheets">Panneaux et menus en verre</string>
     <string name="ig_glass_top_bar">Barre supérieure en verre</string>
+    <string name="ig_glass_floating">Pages derrière la barre en verre (flottante)</string>
     <string name="ig_glass_reels_behind">Reels derrière la barre en verre</string>
     <string name="ig_glass_liquid">Verre liquide</string>
     <string name="ig_glass_frosted">Verre dépoli</string>

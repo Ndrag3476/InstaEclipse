@@ -24,6 +24,7 @@
     <string name="ig_glass_style">Kiểu kính</string>
     <string name="ig_glass_sheets">Bảng và menu kính</string>
     <string name="ig_glass_top_bar">Thanh trên cùng bằng kính</string>
+    <string name="ig_glass_floating">Trang phía sau thanh kính (nổi)</string>
     <string name="ig_glass_reels_behind">Reels phía sau thanh kính</string>
     <string name="ig_glass_liquid">Kính lỏng</string>
     <string name="ig_glass_frosted">Kính mờ</string>

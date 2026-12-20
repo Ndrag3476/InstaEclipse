@@ -24,6 +24,7 @@
     <string name="ig_glass_style">Стиль стекла</string>
     <string name="ig_glass_sheets">Стеклянные панели и меню</string>
     <string name="ig_glass_top_bar">Стеклянная верхняя панель</string>
+    <string name="ig_glass_floating">Страницы под стеклянной панелью (плавающая)</string>
     <string name="ig_glass_reels_behind">Reels под стеклянной панелью</string>
     <string name="ig_glass_liquid">Жидкое стекло</string>
     <string name="ig_glass_frosted">Матовое стекло</string>

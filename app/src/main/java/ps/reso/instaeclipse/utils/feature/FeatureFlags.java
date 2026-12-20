@@ -362,6 +362,7 @@ public class FeatureFlags {
     public static volatile boolean freeAppIcons = false; // long-press the logo: our free picker of Instagram's app icons
     public static volatile boolean edgeToEdge = false; // pages run behind the status and navigation bar
     public static volatile boolean glassTabBar = false; // floating, see-through, blurred bottom tab bar (#281)
+    public static volatile boolean floatingTabBar = false; // glass bar: pages run behind the floating bar (off: every page ends above it)
     public static volatile boolean glassReelsBehind = false; // glass bar: Reels run full screen behind it (off: the reel ends above the bar)
     public static volatile boolean liquidGlass = false; // glass bar: lens edges and a rim highlight (Android 13+ for the lens)
     public static volatile boolean glassSheets = false; // bottom sheets (comments, share, menus) drawn as glass

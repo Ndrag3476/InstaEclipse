@@ -24,6 +24,7 @@
     <string name="ig_glass_style">Styl szkła</string>
     <string name="ig_glass_sheets">Szklane panele i menu</string>
     <string name="ig_glass_top_bar">Szklany górny pasek</string>
+    <string name="ig_glass_floating">Strony za szklanym paskiem (pływający)</string>
     <string name="ig_glass_reels_behind">Rolki za szklanym paskiem</string>
     <string name="ig_glass_liquid">Płynne szkło</string>
     <string name="ig_glass_frosted">Szkło matowe</string>

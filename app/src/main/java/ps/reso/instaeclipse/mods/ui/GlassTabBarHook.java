@@ -184,9 +184,10 @@ public final class GlassTabBarHook {
 
     /**
      * Reels (and other dark pages) ask for the FIXED style, which Instagram turns into a full-width
-     * bar with the page ending above it: the glass then sits on a black strip. With the glass bar
-     * on, those pages keep the floating style the rest of the app uses, so the reel runs behind the
-     * glass pill like every other tab.
+     * bar with the page ending above it. By default every page does the same with the bar in its
+     * floating place (FIXED_IN_FLOATING_POSITION), so nothing of Instagram's is hidden behind it.
+     * With "Pages behind the glass bar" on, pages keep the floating style, and with "Reels behind
+     * the glass bar" Reels do too: the reel runs behind the glass pill.
      */
     private static synchronized void hookApply(Method apply) {
         if (applyHooked) return;
@@ -209,14 +210,22 @@ public final class GlassTabBarHook {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
                 JitGuard.tick(param.method);
-                // Off: Reels keep Instagram's own bar, the reel ends above it and the glass sits on
-                // its own strip below.
-                if (!FeatureFlags.glassTabBar || !FeatureFlags.glassReelsBehind) return;
                 try {
                     Object asked = param.args[2], app = styleField.get(null);
                     if (!(asked instanceof Enum<?> a) || !(app instanceof Enum<?> g)) return;
                     String pair = a.name() + ">" + g.name();
                     if (stylesSeen.add(pair)) ModuleLog.line(TAG + "style asked " + pair);
+                    if (!behind()) {
+                        // Pages end above the bar: the pill stays where it floats, but nothing of
+                        // Instagram's (buttons, lists, its own floating views) runs behind it.
+                        if ("FLOATING".equals(a.name())) {
+                            Object fixed = fixedInFloating(a.getDeclaringClass());
+                            if (fixed != null) param.args[2] = fixed;
+                        }
+                        return;
+                    }
+                    // Reels keep Instagram's own bar unless they run behind the glass too.
+                    if (!FeatureFlags.glassReelsBehind) return;
                     // FIXED is the full-width bar; FIXED_IN_FLOATING_POSITION (newer 459 builds) looks
                     // like the floating pill but still ends the page above it. Both become floating.
                     if (a.name().startsWith("FIXED") && "FLOATING".equals(g.name())) param.args[2] = app;
@@ -224,6 +233,30 @@ public final class GlassTabBarHook {
             }
         });
         ModuleLog.line(TAG + "✅ floating on Reels " + apply.getDeclaringClass().getName() + "." + apply.getName());
+    }
+
+    /** Pages run behind the floating bar (the option, off by default). */
+    static boolean behind() { return FeatureFlags.glassTabBar && FeatureFlags.floatingTabBar; }
+
+    private static Object fixedStyle;
+    private static boolean fixedStyleLooked;
+
+    /**
+     * The style that keeps the bar in its floating place but ends the page above it (newer 459
+     * builds), else the plain full-width fixed bar. Null when neither is there.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Object fixedInFloating(Class<?> style) {
+        if (fixedStyleLooked) return fixedStyle;
+        fixedStyleLooked = true;
+        for (String name : new String[]{"FIXED_IN_FLOATING_POSITION", "FIXED"}) {
+            try {
+                fixedStyle = Enum.valueOf((Class) style, name);
+                ModuleLog.line(TAG + "pages end above the bar: " + name);
+                return fixedStyle;
+            } catch (Throwable ignored) {}
+        }
+        return null;
     }
 
     private static Method findGate(DexKitBridge bridge, ClassLoader cl) throws Throwable {
@@ -365,7 +398,7 @@ public final class GlassTabBarHook {
      */
     private static void liftReels(View bar) {
         try {
-            boolean floating = FeatureFlags.glassTabBar && FeatureFlags.glassReelsBehind && bar.isShown() && bar.getHeight() > 0
+            boolean floating = behind() && FeatureFlags.glassReelsBehind && bar.isShown() && bar.getHeight() > 0
                     && bar.getBackground() instanceof InsetDrawable;
             // Solid bar: some phones (custom ROMs with their own bottom inset) put the bottom of the
             // Reels page behind it, and the forced seek bar, drawn at the very bottom, is hidden.

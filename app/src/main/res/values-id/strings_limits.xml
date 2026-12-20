@@ -24,6 +24,7 @@
     <string name="ig_glass_style">Gaya kaca</string>
     <string name="ig_glass_sheets">Panel dan menu kaca</string>
     <string name="ig_glass_top_bar">Bilah atas kaca</string>
+    <string name="ig_glass_floating">Halaman di balik bilah kaca (mengambang)</string>
     <string name="ig_glass_reels_behind">Reels di balik bilah kaca</string>
     <string name="ig_glass_liquid">Kaca cair</string>
     <string name="ig_glass_frosted">Kaca buram</string>
