@@ -9,6 +9,7 @@ import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.Shader;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.util.TypedValue;
@@ -179,6 +180,7 @@ public final class EdgeToEdgeHook {
         int held;
         /** The window was set to draw behind the bars here, and its parent stopped keeping clear of them. */
         boolean behindBars, parentFits;
+        final StoryInsets insets = new StoryInsets();
 
         ModalStory(Activity a, View main) {
             window = a.getWindow();
@@ -212,9 +214,10 @@ public final class EdgeToEdgeHook {
                         parent.setPadding(parent.getPaddingLeft(), 0, parent.getPaddingRight(), 0);
                         moved = true;
                     }
-                    int cut = cutoutTop(window);
-                    if (lp.topMargin != cut || lp.bottomMargin != 0) {
-                        lp.topMargin = cut;
+                    // Instagram keeps the reply bar above the navigation bar by itself here.
+                    if (insets.apply(main, cutoutTop(window), 0)) moved = true;
+                    if (lp.topMargin != 0 || lp.bottomMargin != 0) {
+                        lp.topMargin = 0;
                         lp.bottomMargin = 0;
                         main.setLayoutParams(lp);
                         moved = true;
@@ -243,6 +246,7 @@ public final class EdgeToEdgeHook {
                     window.setNavigationBarColor(saved[3]);
                     View parent = (View) main.getParent();
                     parent.setPadding(parent.getPaddingLeft(), saved[4], parent.getPaddingRight(), saved[5]);
+                    insets.restore(main);
                     if (behindBars) {
                         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, true);
                         behindBars = false;
@@ -501,7 +505,7 @@ public final class EdgeToEdgeHook {
                 if (p == null) pages.put(v, p = new Page(g));
                 p.find(a, first);
             }
-            if (p.layout(top, cutout, pageColor)) moved = true;
+            if (p.layout(top, cutout, bottom, pageColor)) moved = true;
         }
 
         void follow() {
@@ -527,6 +531,7 @@ public final class EdgeToEdgeHook {
         View bar, title, list, profile;
         boolean reels, story, ownGap, profileLogged;
         static boolean storyLogged;
+        final StoryInsets storyInsets = new StoryInsets();
         /** Layouts left in which {@link #ownGap} may turn out wrong; -1: it did, don't try again. */
         int ownGapChecks;
         /** Looks at the same content so far, see {@link Screen#page}. */
@@ -628,14 +633,15 @@ public final class EdgeToEdgeHook {
             return at[1] - Math.round(v.getTranslationY());
         }
 
-        boolean layout(int top, int cutout, int color) {
+        boolean layout(int top, int cutout, int nav, int color) {
             boolean full = bar != null;
-            boolean moved = setTop(view, story ? cutout : full || ownGap(top) ? 0 : top);
+            boolean moved = setTop(view, story || full || ownGap(top) ? 0 : top);
+            moved |= story ? storyInsets.apply(view, cutout, nav) : storyInsets.restore(view);
             if (story && !storyLogged && view.isLaidOut()) {
                 storyLogged = true;
                 Integer mid = ids.get("reel_viewer_media_container");
                 View media = mid == null || mid == 0 ? null : view.findViewById(mid);
-                ModuleLog.line(TAG + "story page top " + windowTop(view) + ", cutout " + cutout + ", bar " + top
+                ModuleLog.line(TAG + "story page top " + windowTop(view) + ", cutout " + cutout + ", bar " + top + ", nav " + nav
                         + ", media " + (media == null ? "-" : windowTop(media) + ".." + (windowTop(media) + media.getHeight()))
                         + ", screen " + view.getRootView().getHeight());
             }
@@ -719,6 +725,48 @@ public final class EdgeToEdgeHook {
 
     private static ViewGroup.MarginLayoutParams margin(View v) {
         return (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+    }
+
+    /**
+     * Instagram places the story picture as if its page started below the camera cutout and ended
+     * above the navigation bar. Edge to edge keeps the page full screen but pads it by those two,
+     * in the story's own dark colour, so the picture and reply bar sit where Instagram meant them
+     * and no light page shows above or below.
+     */
+    static final class StoryInsets {
+        /** The page's padding and background before a story used it; null while none does. */
+        int[] saved;
+        Drawable background;
+
+        boolean apply(View page, int top, int bottom) {
+            if (saved == null) {
+                saved = new int[]{page.getPaddingTop(), page.getPaddingBottom()};
+                background = page.getBackground();
+            }
+            boolean moved = false;
+            if (page.getPaddingTop() != top || page.getPaddingBottom() != bottom) {
+                page.setPadding(page.getPaddingLeft(), top, page.getPaddingRight(), bottom);
+                moved = true;
+            }
+            int c = storyColor(page);
+            if (!(page.getBackground() instanceof ColorDrawable d) || d.getColor() != c) page.setBackground(new ColorDrawable(c));
+            return moved;
+        }
+
+        boolean restore(View page) {
+            if (saved == null) return false;
+            page.setPadding(page.getPaddingLeft(), saved[0], page.getPaddingRight(), saved[1]);
+            page.setBackground(background);
+            saved = null;
+            background = null;
+            return true;
+        }
+
+        private static int storyColor(View page) {
+            View root = page.findViewById(ModalStory.viewId(page, "reel_viewer_root"));
+            if (root != null && root.getBackground() instanceof ColorDrawable d && Color.alpha(d.getColor()) == 255) return d.getColor();
+            return Color.BLACK;
+        }
     }
 
     private static boolean setTop(View v, int top) {
