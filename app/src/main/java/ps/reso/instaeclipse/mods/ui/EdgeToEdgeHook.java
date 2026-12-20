@@ -92,6 +92,19 @@ public final class EdgeToEdgeHook {
         return false;
     }
 
+    /**
+     * Height of the camera cutout at the top, 0 without one. Instagram keeps the story picture a gap
+     * below the top of its page, and works that gap out as if the page started below the cutout.
+     * At the very top the picture slid under the clock on phones with a camera hole and sat off
+     * centre: there the story page starts below the cutout.
+     */
+    static int cutoutTop(Window window) {
+        if (Build.VERSION.SDK_INT < 28) return 0;
+        WindowInsets in = window.getDecorView().getRootWindowInsets();
+        android.view.DisplayCutout cut = in == null ? null : in.getDisplayCutout();
+        return cut == null ? 0 : cut.getSafeInsetTop();
+    }
+
     @SuppressLint("DiscouragedApi")
     private static int id(Activity a, String name) {
         Integer v = ids.get(name);
@@ -149,8 +162,9 @@ public final class EdgeToEdgeHook {
                         parent.setPadding(parent.getPaddingLeft(), 0, parent.getPaddingRight(), 0);
                         moved = true;
                     }
-                    if (lp.topMargin != 0 || lp.bottomMargin != 0) {
-                        lp.topMargin = 0;
+                    int cut = cutoutTop(window);
+                    if (lp.topMargin != cut || lp.bottomMargin != 0) {
+                        lp.topMargin = cut;
                         lp.bottomMargin = 0;
                         main.setLayoutParams(lp);
                         moved = true;
@@ -221,7 +235,7 @@ public final class EdgeToEdgeHook {
         final int[] at = new int[2];
         final Scrim bottomScrim = new Scrim();
         boolean bottomScrimOn, whiteIcons, lightPage;
-        int top, bottom;
+        int top, bottom, cutout;
         /** Behind the navigation buttons: see-through, or the colour of a bar that isn't floating. */
         int navColor = Color.TRANSPARENT;
         boolean failed, dirty = true, moved;
@@ -264,6 +278,7 @@ public final class EdgeToEdgeHook {
                 top = in.getStableInsetTop();
                 bottom = in.getStableInsetBottom();
                 navHeight = bottom;
+                cutout = cutoutTop(window);
                 clearBars();
                 // Instagram cuts its pages off at this padding.
                 if (coordinator instanceof ViewGroup g && g.getClipToPadding()) g.setClipToPadding(false);
@@ -433,7 +448,7 @@ public final class EdgeToEdgeHook {
                 if (p == null) pages.put(v, p = new Page(g));
                 p.find(a, first);
             }
-            if (p.layout(top, pageColor)) moved = true;
+            if (p.layout(top, cutout, pageColor)) moved = true;
         }
 
         void follow() {
@@ -486,7 +501,7 @@ public final class EdgeToEdgeHook {
             if (first == null) return;
             if (first.findViewById(id(a, "reel_viewer_root")) != null
                     || first.findViewById(id(a, "reel_viewer_media_container")) != null) {
-                // Stories run full screen by themselves and keep clear of the clock.
+                // Stories run full screen by themselves, below a camera cutout (see cutoutTop).
                 story = true;
                 return;
             }
@@ -559,9 +574,9 @@ public final class EdgeToEdgeHook {
             return at[1] - Math.round(v.getTranslationY());
         }
 
-        boolean layout(int top, int color) {
+        boolean layout(int top, int cutout, int color) {
             boolean full = bar != null;
-            boolean moved = setTop(view, full || story || ownGap(top) ? 0 : top);
+            boolean moved = setTop(view, story ? cutout : full || ownGap(top) ? 0 : top);
             if (full != scrimOn) {
                 if (full) view.getOverlay().add(scrim); else view.getOverlay().remove(scrim);
                 scrimOn = full;
