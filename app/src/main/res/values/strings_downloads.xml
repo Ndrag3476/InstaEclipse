@@ -13,11 +13,13 @@
     <string name="dl_hdr">Normal brightness for HDR</string>
     <string name="dl_hdr_sub">Show HDR photos and videos at normal brightness instead of letting the screen brighten for them</string>
     <string name="dl_hold_reels_next">Applies to the next video that starts</string>
-    <string name="dl_buttons">Download buttons</string>
+    <string name="dl_buttons">Download button on Stories</string>
     <string name="dl_buttons_sub">A download button right on Stories, next to the like button</string>
     <string name="dl_select_posts">Select posts</string>
     <string name="dl_select_count">%1$d selected</string>
     <string name="dl_select_all">Select all</string>
     <string name="dl_select_max">You can pick up to %1$d posts</string>
     <string name="dl_select_none">Tap posts to select them</string>
+    <string name="dl_profile_select">Select posts on profiles</string>
+    <string name="dl_profile_select_sub">A check button at the top of a profile to pick several posts and download them together</string>
 </resources>

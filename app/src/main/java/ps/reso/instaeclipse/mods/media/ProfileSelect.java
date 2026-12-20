@@ -35,7 +35,6 @@ import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.compat.XC_MethodHook;
 import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.core.IgModels;
-import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 import ps.reso.instaeclipse.utils.ui.ResIds;
@@ -69,11 +68,17 @@ public final class ProfileSelect {
 
     private ProfileSelect() {}
 
+    static final String KEY = "profile_select";
+
+    static boolean on() {
+        return ps.reso.instaeclipse.utils.feature.FeatureCatalog.on(KEY);
+    }
+
     static void install(ClassLoader cl) {
         try {
             XposedHelpers.findAndHookMethod(cl.loadClass("androidx.fragment.app.Fragment"), "onResume", new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam param) {
-                    if (!InlineDownloadButtons.on() || !isProfileFragment(param.thisObject)) return;
+                    if (!on() || !isProfileFragment(param.thisObject)) return;
                     View root;
                     try { root = (View) param.thisObject.getClass().getMethod("getView").invoke(param.thisObject); }
                     catch (Throwable t) { return; }
@@ -82,11 +87,12 @@ public final class ProfileSelect {
                     // IG rebuilds the action bar buttons (dropping ours): add again when missing
                     if (WATCHED.add(root))
                         root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-                            if (InlineDownloadButtons.on() && root.findViewWithTag(BTN_TAG) == null) inject(root);
+                            if (on() && root.findViewWithTag(BTN_TAG) == null) inject(root);
                         });
                 }
             });
             ModuleLog.line(TAG + "installed");
+            ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("ProfileSelect");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
         }
@@ -100,7 +106,6 @@ public final class ProfileSelect {
 
     private static void inject(View root) {
         try {
-            if (!FeatureFlags.enableProfileDownload) return;
             Context ctx = root.getContext();
             int rightId = ResIds.id(ctx, "right_action_bar_buttons");
             if (rightId == 0 || !(root.findViewById(rightId) instanceof ViewGroup bar)

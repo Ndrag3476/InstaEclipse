@@ -13,11 +13,13 @@
     <string name="dl_hdr">Κανονική φωτεινότητα για HDR</string>
     <string name="dl_hdr_sub">Εμφάνιση φωτογραφιών και βίντεο HDR με κανονική φωτεινότητα, χωρίς να φωτίζει η οθόνη γι’ αυτά</string>
     <string name="dl_hold_reels_next">Ισχύει για το επόμενο βίντεο που ξεκινά</string>
-    <string name="dl_buttons">Κουμπιά λήψης</string>
+    <string name="dl_buttons">Κουμπί λήψης στις ιστορίες</string>
     <string name="dl_buttons_sub">Κουμπί λήψης απευθείας στις ιστορίες, δίπλα στο κουμπί μου αρέσει</string>
     <string name="dl_select_posts">Επιλογή δημοσιεύσεων</string>
     <string name="dl_select_count">%1$d επιλεγμένες</string>
     <string name="dl_select_all">Επιλογή όλων</string>
     <string name="dl_select_max">Μπορείτε να επιλέξετε έως %1$d δημοσιεύσεις</string>
     <string name="dl_select_none">Πατήστε δημοσιεύσεις για να τις επιλέξετε</string>
+    <string name="dl_profile_select">Επιλογή δημοσιεύσεων σε προφίλ</string>
+    <string name="dl_profile_select_sub">Ένα κουμπί επιλογής στο πάνω μέρος του προφίλ για να διαλέξετε πολλές δημοσιεύσεις και να τις κατεβάσετε μαζί</string>
 </resources>

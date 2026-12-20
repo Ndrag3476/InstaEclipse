@@ -26,7 +26,6 @@ import ps.reso.instaeclipse.compat.XC_MethodHook;
 import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitQueryCache;
 import ps.reso.instaeclipse.utils.feature.FeatureCatalog;
-import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
@@ -88,7 +87,7 @@ public final class InlineDownloadButtons {
                 final int ia = itemArg;
                 XposedBridge.hookMethod(m, new XC_MethodHook() {
                     @Override protected void afterHookedMethod(MethodHookParam param) {
-                        if (!on() || !FeatureFlags.enableStoryDownload) return;
+                        if (!on()) return;
                         try {
                             bindStory(param.args, ia);
                         } catch (Throwable t) {

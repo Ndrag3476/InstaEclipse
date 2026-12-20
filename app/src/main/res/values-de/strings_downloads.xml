@@ -13,11 +13,13 @@
     <string name="dl_hdr">Normale Helligkeit bei HDR</string>
     <string name="dl_hdr_sub">HDR-Fotos und -Videos mit normaler Helligkeit zeigen, statt den Bildschirm dafür heller zu machen</string>
     <string name="dl_hold_reels_next">Gilt für das nächste Video, das startet</string>
-    <string name="dl_buttons">Download-Buttons</string>
+    <string name="dl_buttons">Download-Button in Stories</string>
     <string name="dl_buttons_sub">Ein Download-Button direkt in Stories, neben dem Gefällt-mir-Button</string>
     <string name="dl_select_posts">Beiträge auswählen</string>
     <string name="dl_select_count">%1$d ausgewählt</string>
     <string name="dl_select_all">Alle auswählen</string>
     <string name="dl_select_max">Du kannst bis zu %1$d Beiträge auswählen</string>
     <string name="dl_select_none">Tippe auf Beiträge, um sie auszuwählen</string>
+    <string name="dl_profile_select">Beiträge auf Profilen auswählen</string>
+    <string name="dl_profile_select_sub">Ein Auswahl-Button oben im Profil, um mehrere Beiträge auszuwählen und zusammen herunterzuladen</string>
 </resources>

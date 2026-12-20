@@ -13,11 +13,13 @@
     <string name="dl_hdr">בהירות רגילה ל־HDR</string>
     <string name="dl_hdr_sub">הצגת תמונות וסרטוני HDR בבהירות רגילה במקום שהמסך יתבהר בשבילם</string>
     <string name="dl_hold_reels_next">חל על הסרטון הבא שמתחיל</string>
-    <string name="dl_buttons">כפתורי הורדה</string>
+    <string name="dl_buttons">כפתור הורדה בסטוריז</string>
     <string name="dl_buttons_sub">כפתור הורדה ישירות בסטוריז, ליד כפתור הלייק</string>
     <string name="dl_select_posts">בחירת פוסטים</string>
     <string name="dl_select_count">%1$d נבחרו</string>
     <string name="dl_select_all">בחר הכול</string>
     <string name="dl_select_max">אפשר לבחור עד %1$d פוסטים</string>
     <string name="dl_select_none">הקש על פוסטים כדי לבחור אותם</string>
+    <string name="dl_profile_select">בחירת פוסטים בפרופילים</string>
+    <string name="dl_profile_select_sub">כפתור בחירה בראש הפרופיל כדי לבחור כמה פוסטים ולהוריד אותם יחד</string>
 </resources>

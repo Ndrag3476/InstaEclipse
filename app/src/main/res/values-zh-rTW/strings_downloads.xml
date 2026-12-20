@@ -13,11 +13,13 @@
     <string name="dl_hdr">HDR 正常亮度</string>
     <string name="dl_hdr_sub">以正常亮度顯示 HDR 相片和影片，不讓螢幕為其調亮</string>
     <string name="dl_hold_reels_next">套用到下一部開始播放的影片</string>
-    <string name="dl_buttons">下載按鈕</string>
+    <string name="dl_buttons">限時動態下載按鈕</string>
     <string name="dl_buttons_sub">在限時動態上直接顯示下載按鈕，位於按讚按鈕旁</string>
     <string name="dl_select_posts">選取貼文</string>
     <string name="dl_select_count">已選取 %1$d 則</string>
     <string name="dl_select_all">全選</string>
     <string name="dl_select_max">最多可選取 %1$d 則貼文</string>
     <string name="dl_select_none">點按貼文即可選取</string>
+    <string name="dl_profile_select">在個人檔案選取貼文</string>
+    <string name="dl_profile_select_sub">個人檔案頂端的選取按鈕，可選取多則貼文一起下載</string>
 </resources>

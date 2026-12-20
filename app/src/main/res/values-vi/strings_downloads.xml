@@ -13,11 +13,13 @@
     <string name="dl_hdr">Độ sáng thường cho HDR</string>
     <string name="dl_hdr_sub">Hiển thị ảnh và video HDR với độ sáng thường thay vì làm màn hình sáng hơn</string>
     <string name="dl_hold_reels_next">Áp dụng cho video tiếp theo bắt đầu phát</string>
-    <string name="dl_buttons">Nút tải xuống</string>
+    <string name="dl_buttons">Nút tải xuống trên tin</string>
     <string name="dl_buttons_sub">Nút tải xuống ngay trên tin, cạnh nút thích</string>
     <string name="dl_select_posts">Chọn bài viết</string>
     <string name="dl_select_count">Đã chọn %1$d</string>
     <string name="dl_select_all">Chọn tất cả</string>
     <string name="dl_select_max">Bạn có thể chọn tối đa %1$d bài viết</string>
     <string name="dl_select_none">Chạm vào bài viết để chọn</string>
+    <string name="dl_profile_select">Chọn bài viết trên trang cá nhân</string>
+    <string name="dl_profile_select_sub">Nút chọn ở đầu trang cá nhân để chọn nhiều bài viết và tải chúng cùng lúc</string>
 </resources>

@@ -13,11 +13,13 @@
     <string name="dl_hdr">HDR 正常亮度</string>
     <string name="dl_hdr_sub">以正常亮度显示 HDR 照片和视频，不让屏幕为其调亮</string>
     <string name="dl_hold_reels_next">对下一个开始播放的视频生效</string>
-    <string name="dl_buttons">下载按钮</string>
+    <string name="dl_buttons">快拍下载按钮</string>
     <string name="dl_buttons_sub">在快拍上直接显示下载按钮，位于点赞按钮旁</string>
     <string name="dl_select_posts">选择帖子</string>
     <string name="dl_select_count">已选择 %1$d 个</string>
     <string name="dl_select_all">全选</string>
     <string name="dl_select_max">最多可选择 %1$d 个帖子</string>
     <string name="dl_select_none">点按帖子即可选择</string>
+    <string name="dl_profile_select">在主页上选择帖子</string>
+    <string name="dl_profile_select_sub">主页顶部的选择按钮，可选取多个帖子一起下载</string>
 </resources>
