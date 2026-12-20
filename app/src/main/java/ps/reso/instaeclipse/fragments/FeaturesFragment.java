@@ -3623,6 +3623,9 @@ public class FeaturesFragment extends Fragment {
                         Intent broadcast = new Intent("ps.reso.instaeclipse.ACTION_IMPORT_CONFIG");
                         broadcast.setPackage(ps.reso.instaeclipse.utils.core.CommonUtils.activeInstagramPackage(requireContext()));
                         broadcast.putExtra("json_content", json);
+                        // Instagram restores its own copy: an over-the-air update may carry newer defaults than
+                        // this app. Older module code ignores the flag and takes json_content.
+                        broadcast.putExtra(ps.reso.instaeclipse.mods.devops.config.ConfigManager.EXTRA_RESTORE_DEFAULT, true);
                         ps.reso.instaeclipse.utils.core.CommonUtils.broadcastToInstagram(requireContext(), broadcast);
                         ps.reso.instaeclipse.utils.toast.IeToast.makeText(requireContext(), getString(R.string.ig_toast_default_config_restored), Toast.LENGTH_SHORT).show();
                     } catch (Exception e) {

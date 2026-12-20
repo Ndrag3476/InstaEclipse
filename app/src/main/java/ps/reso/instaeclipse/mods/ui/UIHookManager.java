@@ -365,6 +365,11 @@ public class UIHookManager {
         ps.reso.instaeclipse.utils.ipc.CompanionReceiver receiver = new ps.reso.instaeclipse.utils.ipc.CompanionReceiver() {
             @Override
             protected void onCommand(android.content.Context ctx, Intent intent) {
+                if (intent.getBooleanExtra(ConfigManager.EXTRA_RESTORE_DEFAULT, false) && ps.reso.instaeclipse.Xposed.Module.moduleSourceDir != null) {
+                    // The defaults of the code running here, which may be an over-the-air update.
+                    ConfigManager.restoreDefaultConfig(ctx, ps.reso.instaeclipse.Xposed.Module.moduleSourceDir);
+                    return;
+                }
                 String json = intent.getStringExtra("json_content");
                 try { ps.reso.instaeclipse.utils.ipc.BrokerPayload.validateConfig(json); }
                 catch (IllegalArgumentException malformed) {
@@ -407,6 +412,11 @@ public class UIHookManager {
         ps.reso.instaeclipse.utils.ipc.CompanionReceiver receiver = new ps.reso.instaeclipse.utils.ipc.CompanionReceiver() {
             @Override
             protected void onCommand(android.content.Context ctx, Intent intent) {
+                if (intent.getBooleanExtra(ConfigManager.EXTRA_RESTORE_DEFAULT, false) && ps.reso.instaeclipse.Xposed.Module.moduleSourceDir != null) {
+                    // The defaults of the code running here, which may be an over-the-air update.
+                    ConfigManager.restoreDefaultConfig(ctx, ps.reso.instaeclipse.Xposed.Module.moduleSourceDir);
+                    return;
+                }
                 String json = intent.getStringExtra("json_content");
                 try { ps.reso.instaeclipse.utils.ipc.BrokerPayload.validateConfig(json); }
                 catch (IllegalArgumentException malformed) {

@@ -20,6 +20,9 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 public class ConfigManager {
 
+    /** On the companion's config import: restore the defaults bundled with the module code running in Instagram. */
+    public static final String EXTRA_RESTORE_DEFAULT = "restore_default";
+
     /** Always restores the bundled default config. */
     public static void restoreDefaultConfig(Context context, String moduleApkPath) {
         new Thread(() -> {
