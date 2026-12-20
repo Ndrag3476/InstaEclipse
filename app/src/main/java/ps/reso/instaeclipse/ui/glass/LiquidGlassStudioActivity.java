@@ -72,9 +72,9 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
 
     private GlassPreview preview;
     private TextView darkToggleBtn;
+    private TextView surfacePreviewBtn;
     private TextView previewHint;
     private LinearLayout scopeStrip;
-    private LinearLayout previewSurfaceRow;
     private LinearLayout controlsRoot;
 
     @Override
@@ -184,19 +184,43 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         int padH = Ui.dp(this, 16);
         container.setPadding(padH, Ui.dp(this, 2), padH, Ui.dp(this, 4));
 
-        int heightDp = getResources().getConfiguration().screenHeightDp < 640 ? 142 : 168;
+        int heightDp = getResources().getConfiguration().screenHeightDp < 640 ? 148 : 172;
         preview = new GlassPreview(this, snapshot, previewSurface, true, heightDp);
         preview.setDarkOverride(previewDark);
 
         FrameLayout frame = new FrameLayout(this);
+        float cornerPx = Ui.dp(this, 18);
+        frame.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), cornerPx);
+            }
+        });
+        frame.setClipToOutline(true);
         GradientDrawable border = new GradientDrawable();
-        border.setCornerRadius(Ui.dp(this, 18));
+        border.setCornerRadius(cornerPx);
         border.setColor(Color.TRANSPARENT);
         border.setStroke(Ui.dp(this, 1), ColorUtils.setAlphaComponent(
                 Appearance.color(this, com.google.android.material.R.attr.colorOutlineVariant), 0xAA));
         frame.setForeground(border);
         frame.addView(preview, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Preview surface cycle pill at top-start (visible in Global scope so user can inspect all 4 surfaces)
+        surfacePreviewBtn = new TextView(this);
+        surfacePreviewBtn.setTextSize(12);
+        surfacePreviewBtn.setPaddingRelative(Ui.dp(this, 10), Ui.dp(this, 5), Ui.dp(this, 10), Ui.dp(this, 5));
+        surfacePreviewBtn.setOnClickListener(v -> {
+            GlassConfig.Surface[] all = GlassConfig.Surface.values();
+            previewSurface = all[(previewSurface.ordinal() + 1) % all.length];
+            preview.setSurface(previewSurface);
+            updatePreviewMeta();
+        });
+        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.START);
+        slp.setMargins(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
+        frame.addView(surfacePreviewBtn, slp);
 
         // Light / Dark preview pill overlaid cleanly at top-end of preview
         darkToggleBtn = new TextView(this);
@@ -216,54 +240,37 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
 
         container.addView(frame, Ui.matchWrap());
 
-        // Hint + Global preview surface mini-switcher
-        LinearLayout bar = new LinearLayout(this);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(Ui.dp(this, 2), Ui.dp(this, 6), Ui.dp(this, 2), 0);
-
         previewHint = Ui.text(this, R.style.TextAppearance_IE_M3_Support, getString(R.string.ig_glass_preview_hint));
         previewHint.setTextSize(12);
-        bar.addView(previewHint, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        previewSurfaceRow = new LinearLayout(this);
-        previewSurfaceRow.setOrientation(LinearLayout.HORIZONTAL);
-        bar.addView(previewSurfaceRow, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        container.addView(bar, Ui.matchWrap());
+        previewHint.setPaddingRelative(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4), 0);
+        container.addView(previewHint, Ui.matchWrap());
         updatePreviewMeta();
         return container;
     }
 
     private void updateDarkToggleStyle() {
         darkToggleBtn.setText(previewDark ? R.string.ig_glass_preview_dark : R.string.ig_glass_preview_light);
+        styleOverlayPill(darkToggleBtn);
+        if (surfacePreviewBtn != null) styleOverlayPill(surfacePreviewBtn);
+    }
+
+    private void styleOverlayPill(TextView pill) {
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(Ui.dp(this, 12));
-        bg.setColor(previewDark ? 0xB8181A20 : 0xD8FFFFFF);
+        bg.setColor(previewDark ? 0xC416181E : 0xE0FFFFFF);
         bg.setStroke(Ui.dp(this, 1), previewDark ? 0x44FFFFFF : 0x26000000);
-        darkToggleBtn.setBackground(bg);
-        darkToggleBtn.setTextColor(previewDark ? Color.WHITE : 0xFF14161A);
+        pill.setBackground(bg);
+        pill.setTextColor(previewDark ? Color.WHITE : 0xFF14161A);
     }
 
     private void updatePreviewMeta() {
-        previewHint.setVisibility(previewSurface == GlassConfig.Surface.NAV_BAR ? View.VISIBLE : View.INVISIBLE);
-        previewSurfaceRow.removeAllViews();
+        previewHint.setVisibility(previewSurface == GlassConfig.Surface.NAV_BAR ? View.VISIBLE : View.GONE);
         if (activeScope != null) {
-            previewSurfaceRow.setVisibility(View.GONE);
-            return;
-        }
-        previewSurfaceRow.setVisibility(View.VISIBLE);
-        for (GlassConfig.Surface s : GlassConfig.Surface.values()) {
-            TextView mini = makePill(getString(surfaceLabelRes(s)), s == previewSurface, true, () -> {
-                previewSurface = s;
-                preview.setSurface(s);
-                updatePreviewMeta();
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMarginStart(Ui.dp(this, 4));
-            previewSurfaceRow.addView(mini, lp);
+            surfacePreviewBtn.setVisibility(View.GONE);
+        } else {
+            surfacePreviewBtn.setVisibility(View.VISIBLE);
+            surfacePreviewBtn.setText(getString(surfaceLabelRes(previewSurface)) + " \u25BE");
+            styleOverlayPill(surfacePreviewBtn);
         }
     }
 
@@ -536,6 +543,9 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
     }
 
     private View buildStyleChips(GlassConfig.Style current, java.util.function.Consumer<GlassConfig.Style> onPick) {
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setFillViewport(true);
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         int p = Ui.dp(this, 12);
@@ -545,11 +555,14 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
             GlassConfig.Style st = styles[i];
             TextView pill = makePill(getString(ps.reso.instaeclipse.ui.kit.GlassStylePicker.styleNameRes(st)),
                     st == current, false, () -> onPick.accept(st));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             if (i > 0) lp.setMarginStart(Ui.dp(this, 6));
             row.addView(pill, lp);
         }
-        return row;
+        scroll.addView(row, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
     }
 
     private View buildChipRow(String label, String[] items, int selectedIdx, IntConsumer onPick) {
@@ -665,6 +678,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         slider.setValueFrom(0f);
         slider.setValueTo(100f);
         slider.setStepSize(1f);
+        slider.setTickVisible(false);
         slider.setValue(Math.max(0, Math.min(100, initialValue)));
         slider.setContentDescription(label);
         slider.setLabelFormatter(v -> getString(R.string.ig_glass_percent, Math.round(v)));
