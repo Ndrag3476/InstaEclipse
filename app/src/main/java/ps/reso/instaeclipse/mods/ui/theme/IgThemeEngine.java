@@ -351,8 +351,19 @@ public final class IgThemeEngine {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * Status colors Instagram uses for meaning, not decoration: close friends green (Following button,
+     * story ring, list badge), the active-now dot and success marks. A palette has no slot for them, so
+     * they keep Instagram's own value instead of falling into the generic surface slot.
+     */
+    static boolean isStockStatusColorName(String name) {
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        return n.contains("green") || n.contains("close_friend") || n.contains("closefriend")
+                || n.contains("besties") || n.contains("success") || n.contains("active_badge");
+    }
+
     static int slotForAttrName(String name) {
-        if (name == null) return -1;
+        if (name == null || isStockStatusColorName(name)) return -1;
         if (name.contains("primary_background") || name.contains("media_background") || name.contains("tab_bar_background")) return 0;
         if ((name.contains("clips_tab") && name.contains(IgThemePalette.SLOT_BACKGROUND)) || name.equals("status_bar_background")
                 || name.contains("cta_banner") || name.equals("igdsPrimaryBackground") || name.contains("actionBarBackground")
@@ -383,7 +394,7 @@ public final class IgThemeEngine {
     }
 
     static int slotForColorName(String name) {
-        if (name == null) return -1;
+        if (name == null || isStockStatusColorName(name)) return -1;
         if (name.contains("primary_text") || name.contains("text_on_color") || name.contains("text_on_white")) return 2;
         if (name.contains("secondary_text") || name.contains("text_subtitle")) return 3;
         if (name.contains(IgThemePalette.SLOT_GLYPH)) return 7;

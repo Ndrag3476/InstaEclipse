@@ -178,6 +178,8 @@ public final class IgColorRemapEngine {
         int g = (color >> 8) & 0xFF;
         int b = color & 0xFF;
         double lum = ((r * 0.299d) + (g * 0.587d) + (b * 0.114d)) / 255.0d;
+        // Saturated green means close friends / active now / success: keep Instagram's color.
+        if (isStatusGreen(r, g, b)) return color;
         int target;
         if (isAccentBlue(r, g, b)) target = fuzzyButton;
         else if (isDestructiveRed(r, g, b)) target = fuzzyDestructive;
@@ -215,6 +217,10 @@ public final class IgColorRemapEngine {
 
     private static boolean isLinkBlue(int r, int g, int b) {
         return b > 120 && b >= r && g < b && b - Math.min(r, g) > 60;
+    }
+
+    private static boolean isStatusGreen(int r, int g, int b) {
+        return g > 100 && g > r + 50 && g > b + 30;
     }
 
     private static boolean isDestructiveRed(int r, int g, int b) {
