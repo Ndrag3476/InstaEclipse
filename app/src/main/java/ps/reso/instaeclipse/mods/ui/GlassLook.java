@@ -34,7 +34,7 @@ public final class GlassLook {
     /** Blur under the glass, in dp. */
     public static float blurDp(boolean liquid) {
         if (!liquid) return 20f;
-        return lensAvailable() ? 0.8f : 6f;
+        return lensAvailable() ? 2.5f : 6f; // a touch of blur, so it reads as glass, not a hole
     }
 
     /** How opaque the tint over the blurred content is (0..1 of the bar colour). */
@@ -45,6 +45,13 @@ public final class GlassLook {
         return dark ? 0.30f : 0.36f;
     }
 
+    /**
+     * The liquid lens, modelled on how iOS draws its glass: the edge is a thick rounded rim
+     * (a circular profile, steep at the very edge) that magnifies and bends what is behind it
+     * inwards, with the colours splitting a little more at the edge. Colours behind the glass are
+     * a little more vivid, a thin bright line runs along the rim (brighter where it faces the
+     * light, top left, and on the opposite side) and a soft glow sits just inside it.
+     */
     private static final String LENS =
             "uniform shader content;\n"
             + "uniform float2 origin;\n"
@@ -53,9 +60,15 @@ public final class GlassLook {
             + "uniform float depth;\n"
             + "uniform float bend;\n"
             + "uniform float split;\n"
+            + "uniform float px;\n"
+            + "uniform float vivid;\n"
             + "float box(float2 p, float2 b, float r) {\n"
             + "  float2 q = abs(p) - b + r;\n"
             + "  return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;\n"
+            + "}\n"
+            + "half3 sat(half3 c, half s) {\n"
+            + "  half l = dot(c, half3(0.2126, 0.7152, 0.0722));\n"
+            + "  return clamp(mix(half3(l), c, s), 0.0, 1.0);\n"
             + "}\n"
             + "half4 main(float2 xy) {\n"
             + "  float2 hs = size * 0.5;\n"
@@ -67,14 +80,21 @@ public final class GlassLook {
             + "                    box(p + float2(0.0, 1.0), hs, r) - box(p - float2(0.0, 1.0), hs, r));\n"
             + "  float len = length(n);\n"
             + "  n = len > 0.0001 ? n / len : float2(0.0);\n"
-            + "  float t = clamp(1.0 + d / depth, 0.0, 1.0);\n"
-            + "  float k = t * t * sqrt(t);\n"
-            // Bends outwards: the rim shows what is just outside the glass, squeezed like a lens.
-            + "  float2 o = n * k * bend;\n"
+            // 0 deep inside, 1 at the edge; the circular profile bends hardest right at the rim.
+            + "  float x = clamp(1.0 + d / depth, 0.0, 1.0);\n"
+            + "  float k = 1.0 - sqrt(max(1.0 - x * x, 0.0));\n"
+            + "  float2 o = -n * k * bend;\n"
             + "  half4 g = content.eval(xy + o);\n"
-            + "  half rr = content.eval(xy + o * (1.0 + split)).r;\n"
-            + "  half bb = content.eval(xy + o * (1.0 - split)).b;\n"
-            + "  return half4(rr, g.g, bb, g.a);\n"
+            + "  float sp = split * (0.4 + 0.6 * k);\n"
+            + "  half rr = content.eval(xy + o * (1.0 + sp)).r;\n"
+            + "  half bb = content.eval(xy + o * (1.0 - sp)).b;\n"
+            + "  half3 c = sat(half3(rr, g.g, bb), half(vivid));\n"
+            // The bright line along the rim, and the light caught inside the thick edge.
+            + "  float line = 1.0 - smoothstep(0.0, 1.6 * px, -d);\n"
+            + "  float face = abs(dot(n, normalize(float2(-1.0, -1.4))));\n"
+            + "  c += half3(line * (0.18 + 0.55 * face * face));\n"
+            + "  c += half3(pow(x, 5.0) * (0.06 + 0.10 * face));\n"
+            + "  return half4(clamp(c, 0.0, 1.0), g.a);\n"
             + "}\n";
 
     /** A new lens shader (Android 13+), kept as Object so older phones never load the class. */
@@ -113,9 +133,12 @@ public final class GlassLook {
         lens.setFloatUniform("origin", margin, margin);
         lens.setFloatUniform("size", w, h);
         lens.setFloatUniform("radius", radius);
-        lens.setFloatUniform("depth", Math.min(14f * density, Math.min(w, h) / 3f));
-        lens.setFloatUniform("bend", 16f * density);
-        lens.setFloatUniform("split", 0.16f);
+        float depth = Math.min(26f * density, Math.min(w, h) / 2f);
+        lens.setFloatUniform("depth", depth);
+        lens.setFloatUniform("bend", depth * 0.85f);
+        lens.setFloatUniform("split", 0.22f);
+        lens.setFloatUniform("px", density);
+        lens.setFloatUniform("vivid", 1.35f);
     }
 
     private static final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -129,8 +152,10 @@ public final class GlassLook {
     /** The bright liquid rim: strong at the top left, softer at the bottom right. Main thread only. */
     public static void rim(Canvas c, RectF r, float radius, float density, boolean dark) {
         float sw = Math.max(1f, density * 1.2f);
-        int hi = dark ? 0xA6FFFFFF : 0xF2FFFFFF;
-        int lo = dark ? 0x59FFFFFF : 0x99FFFFFF;
+        // With the lens the shader draws the bright line itself; this only adds the light's direction.
+        boolean lens = lensAvailable();
+        int hi = lens ? (dark ? 0x59FFFFFF : 0x8CFFFFFF) : dark ? 0xA6FFFFFF : 0xF2FFFFFF;
+        int lo = lens ? (dark ? 0x26FFFFFF : 0x40FFFFFF) : dark ? 0x59FFFFFF : 0x99FFFFFF;
         int mid = dark ? 0x1FFFFFFF : 0x26FFFFFF;
         rimPaint.setStyle(Paint.Style.STROKE);
         rimPaint.setStrokeWidth(sw);
