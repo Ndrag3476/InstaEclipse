@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">כפתור הורדה בסרגל של כל פוסט, משמאל לשמירה</string>
     <string name="dl_button_reels">כפתור הורדה בריילס</string>
     <string name="dl_button_reels_sub">כפתור הורדה מעל כפתור הלייק בכל ריל</string>
+    <string name="dl_collections">אוספים</string>
+    <string name="dl_collections_sub">שמירה לאוסף מחלון ההורדה: הקבצים נשמרים בתיקייה משלהם ובאותו אוסף במרכז המדיה</string>
+    <string name="dl_coll_pick">שמירה לאוסף</string>
+    <string name="dl_coll_title">הורדה אל %1$s</string>
+    <string name="dl_coll_new">אוסף חדש</string>
+    <string name="dl_coll_name">שם האוסף</string>
+    <string name="dl_coll_bad_name">הקלד שם בלי / או \\</string>
 </resources>

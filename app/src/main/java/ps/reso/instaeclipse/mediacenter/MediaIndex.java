@@ -22,6 +22,7 @@ public final class MediaIndex {
     static final String SAVED = "saved";
     static final String FAILED = "failed";
     static final String NOTE = "note";
+    static final String COLLECT = "collect";
 
     /** The downloading account in Instagram's process (set by the module; null in the companion). */
     public interface Account { String id(); String name(); }
@@ -85,6 +86,21 @@ public final class MediaIndex {
         b.putString("author", author);
         b.putString("pic", pictureLink(pic));
         send(ctx, NOTE, b);
+    }
+
+    /**
+     * The next saves of these posts (media numbers) go to collection {@code name}: kept here for
+     * saves Instagram makes itself, and sent to the companion for the ones it makes.
+     */
+    public static void collect(Context ctx, java.util.List<String> pks, String name) {
+        String n = DownloadCollections.cleanName(name);
+        if (ctx == null || n == null || pks == null || pks.isEmpty()) return;
+        DownloadCollections.assign(pks, n);
+        if (inCompanion(ctx)) return;
+        Bundle b = new Bundle();
+        b.putString("name", n);
+        b.putString("pks", String.join(",", pks.subList(0, Math.min(pks.size(), 50))));
+        send(ctx, COLLECT, b);
     }
 
     /** {@code url} when it is an https link to Instagram's own picture servers, else null. */

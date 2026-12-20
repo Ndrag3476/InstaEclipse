@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">زر تنزيل في شريط أزرار كل منشور، يسار زر الحفظ</string>
     <string name="dl_button_reels">زر التنزيل في ريلز</string>
     <string name="dl_button_reels_sub">زر تنزيل فوق زر الإعجاب في كل ريل</string>
+    <string name="dl_collections">المجموعات</string>
+    <string name="dl_collections_sub">حفظ في مجموعة من نافذة التنزيل: تذهب الملفات إلى مجلد خاص بها وإلى نفس المجموعة في مركز الوسائط</string>
+    <string name="dl_coll_pick">حفظ في مجموعة</string>
+    <string name="dl_coll_title">تنزيل إلى %1$s</string>
+    <string name="dl_coll_new">مجموعة جديدة</string>
+    <string name="dl_coll_name">اسم المجموعة</string>
+    <string name="dl_coll_bad_name">اكتب اسمًا بدون / أو \\</string>
 </resources>

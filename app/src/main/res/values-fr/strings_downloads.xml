@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">Un bouton de téléchargement dans la barre de chaque publication, à gauche d’Enregistrer</string>
     <string name="dl_button_reels">Bouton de téléchargement sur les Reels</string>
     <string name="dl_button_reels_sub">Un bouton de téléchargement au-dessus du j’aime sur chaque Reel</string>
+    <string name="dl_collections">Collections</string>
+    <string name="dl_collections_sub">Enregistrer dans une collection depuis la fenêtre de téléchargement : les fichiers vont dans leur propre dossier et dans la même collection du Media Center</string>
+    <string name="dl_coll_pick">Enregistrer dans une collection</string>
+    <string name="dl_coll_title">Télécharger dans %1$s</string>
+    <string name="dl_coll_new">Nouvelle collection</string>
+    <string name="dl_coll_name">Nom de la collection</string>
+    <string name="dl_coll_bad_name">Saisissez un nom sans / ni \\</string>
 </resources>

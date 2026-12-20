@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">En nedladdningsknapp i varje inläggs knapprad, till vänster om Spara</string>
     <string name="dl_button_reels">Nedladdningsknapp på Reels</string>
     <string name="dl_button_reels_sub">En nedladdningsknapp ovanför gilla-knappen på varje Reel</string>
+    <string name="dl_collections">Samlingar</string>
+    <string name="dl_collections_sub">Spara i samling från nedladdningsrutan: filerna hamnar i en egen mapp och i samma samling i Media Center</string>
+    <string name="dl_coll_pick">Spara i samling</string>
+    <string name="dl_coll_title">Ladda ner till %1$s</string>
+    <string name="dl_coll_new">Ny samling</string>
+    <string name="dl_coll_name">Samlingens namn</string>
+    <string name="dl_coll_bad_name">Skriv ett namn utan / eller \\</string>
 </resources>

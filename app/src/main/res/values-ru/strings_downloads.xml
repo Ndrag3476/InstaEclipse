@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">Кнопка загрузки на панели каждой публикации, слева от «Сохранить»</string>
     <string name="dl_button_reels">Кнопка загрузки в Reels</string>
     <string name="dl_button_reels_sub">Кнопка загрузки над лайком в каждом Reels</string>
+    <string name="dl_collections">Коллекции</string>
+    <string name="dl_collections_sub">Сохранение в коллекцию из окна загрузки: файлы попадают в отдельную папку и в ту же коллекцию в Медиацентре</string>
+    <string name="dl_coll_pick">Сохранить в коллекцию</string>
+    <string name="dl_coll_title">Скачать в %1$s</string>
+    <string name="dl_coll_new">Новая коллекция</string>
+    <string name="dl_coll_name">Название коллекции</string>
+    <string name="dl_coll_bad_name">Введите название без / и \\</string>
 </resources>

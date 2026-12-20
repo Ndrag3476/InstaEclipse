@@ -69,8 +69,11 @@ public final class DownloadPublisher {
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
         values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
         values.put(MediaStore.MediaColumns.RELATIVE_PATH,
-                mediaStorePath(customPath, Environment.getExternalStorageDirectory().getAbsolutePath(),
-                        DownloadFiles.segment(owner, 64), usernameFolder) + typeSuffix(ctx, filename));
+                collectionFolder(ctx, filename) != null
+                        ? mediaStorePath(customPath, Environment.getExternalStorageDirectory().getAbsolutePath(), null, false)
+                                + "/Collections/" + collectionFolder(ctx, filename)
+                        : mediaStorePath(customPath, Environment.getExternalStorageDirectory().getAbsolutePath(),
+                                DownloadFiles.segment(owner, 64), usernameFolder) + typeSuffix(ctx, filename));
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri uri = ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
         if (uri == null) throw new IOException("Cannot create gallery item");
@@ -100,10 +103,15 @@ public final class DownloadPublisher {
 
     private static void saveRaw(Context ctx, File source, File dir, String filename, String mime,
             String owner, boolean usernameFolder, DownloadEngine.Cancellation cancellation) throws IOException {
-        if (usernameFolder && owner != null && !owner.isEmpty())
-            dir = new File(dir, DownloadFiles.segment(owner, 64));
-        String type = typeFolder(filename, splitByType(ctx));
-        if (type != null) dir = new File(dir, type);
+        String collection = collectionFolder(ctx, filename);
+        if (collection != null) {
+            dir = new File(new File(dir, "Collections"), collection);
+        } else {
+            if (usernameFolder && owner != null && !owner.isEmpty())
+                dir = new File(dir, DownloadFiles.segment(owner, 64));
+            String type = typeFolder(filename, splitByType(ctx));
+            if (type != null) dir = new File(dir, type);
+        }
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create download folder");
         File temp = File.createTempFile(".ie_pending_", ".tmp", dir);
         try {
@@ -169,6 +177,11 @@ public final class DownloadPublisher {
         DocumentFile dir = DocumentFile.fromTreeUri(ctx, Uri.parse(saveUri));
         if (dir == null || !dir.canWrite())
             throw new IOException("SAF folder not writable: was the permission revoked?");
+        String collection = collectionFolder(ctx, filename);
+        if (collection != null) {
+            dir = subFolder(subFolder(dir, "Collections"), collection);
+            usernameFolder = false;
+        }
         if (usernameFolder && owner != null && !owner.isEmpty()) {
             String folder = DownloadFiles.segment(owner, 64);
             DocumentFile sub = dir.findFile(folder);
@@ -176,7 +189,7 @@ public final class DownloadPublisher {
             if (sub == null) throw new IOException("Cannot create username sub-folder");
             dir = sub;
         }
-        String type = typeFolder(filename, splitByType(ctx));
+        String type = collection != null ? null : typeFolder(filename, splitByType(ctx));
         if (type != null) {
             DocumentFile sub = dir.findFile(type);
             if (sub == null || !sub.isDirectory()) sub = dir.createDirectory(type);
@@ -204,7 +217,26 @@ public final class DownloadPublisher {
         }
     }
 
+    /** The folder of the collection chosen for this file ("Save to collection"), or null. */
+    static String collectionFolder(Context ctx, String filename) {
+        if (!setting(ctx, COLLECTIONS_KEY)) return null;
+        String name = ps.reso.instaeclipse.mediacenter.DownloadCollections.forFile(filename);
+        if (name == null) return null;
+        // Any language is fine in a folder name; only characters some file systems refuse are replaced.
+        String folder = name.replaceAll("[:*?\"<>|]", "_").trim();
+        if (folder.startsWith(".")) folder = "_" + folder.substring(1); // never a hidden folder
+        return folder.isEmpty() ? null : folder;
+    }
+
+    private static DocumentFile subFolder(DocumentFile dir, String name) throws IOException {
+        DocumentFile sub = dir.findFile(name);
+        if (sub == null || !sub.isDirectory()) sub = dir.createDirectory(name);
+        if (sub == null) throw new IOException("Cannot create collection folder");
+        return sub;
+    }
+
     static final String SPLIT_KEY = "split_media_by_type";
+    static final String COLLECTIONS_KEY = "download_collections";
     static final String POST_DATE_KEY = "keep_post_date";
 
     /** A catalog switch: Instagram's process has the catalog loaded, the companion reads its cache. */

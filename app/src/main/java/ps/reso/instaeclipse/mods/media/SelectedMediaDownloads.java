@@ -30,7 +30,10 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
 /** All chooser callbacks close over these detached values, never Instagram models or Views. */
 final class SelectedMediaDownloads {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
-    enum Choice { PHOTO, VIDEO, FRAME, AUDIO }
+    enum Choice { PHOTO, VIDEO, FRAME, AUDIO, COLLECTION }
+
+    /** Downloader switch: "Save to collection" in the download dialog. */
+    static final String COLLECTIONS_KEY = "download_collections";
 
     static final class Captured {
         final SelectedMediaSnapshot media;
@@ -158,9 +161,12 @@ final class SelectedMediaDownloads {
         labels.add(I18n.t(ctx, R.string.ig_dl_carousel_all, n));
         labels.add(I18n.t(ctx, R.string.ie_download_select_item));
         int offset = known ? 1 : 0;
-        IeDialog dialog = new IeDialog(ctx).title(I18n.t(ctx, R.string.ig_dl_title));
+        boolean collections = collectionsOn();
+        if (collections) labels.add(I18n.t(ctx, R.string.dl_coll_pick));
+        IeDialog dialog = new IeDialog(ctx).title(title(ctx, captured));
         dialog.choices(labels.toArray(new CharSequence[0]), -1, which -> {
-            if (known && which == 0) showItemChoices(ctx, captured.children.get(current));
+            if (collections && which == labels.size() - 1) pickCollection(ctx, captured, () -> showPost(ctx, captured, current));
+            else if (known && which == 0) showItemChoices(ctx, captured.children.get(current));
             else if (which == offset) startAll(ctx, captured);
             else showItemList(ctx, captured);
         });
@@ -203,15 +209,95 @@ final class SelectedMediaDownloads {
             labels.add(I18n.t(ctx, R.string.ig_download_choice_audio));
             choices.add(Choice.AUDIO);
         }
+        if (choices.isEmpty()) { unavailable(ctx, null); return; }
+        if (collectionsOn()) {
+            labels.add(I18n.t(ctx, R.string.dl_coll_pick));
+            choices.add(Choice.COLLECTION);
+        }
         // Nothing to choose (a photo): download it right away, in the quality of the Downloader setting.
         if (choices.size() == 1) { startChoice(ctx, captured, choices.get(0)); return; }
-        if (choices.isEmpty()) { unavailable(ctx, null); return; }
         if (!canShow(ctx)) return;
-        IeDialog dialog = new IeDialog(ctx).title(I18n.t(ctx, R.string.ig_dl_title));
-        dialog.choices(labels.toArray(new CharSequence[0]), -1,
-                which -> startChoice(ctx, captured, choices.get(which)));
+        IeDialog dialog = new IeDialog(ctx).title(title(ctx, captured));
+        dialog.choices(labels.toArray(new CharSequence[0]), -1, which -> {
+            if (choices.get(which) == Choice.COLLECTION) pickCollection(ctx, captured, () -> showItemChoices(ctx, captured));
+            else startChoice(ctx, captured, choices.get(which));
+        });
         dialog.secondary(modeLabel(ctx, captured), () -> showItemChoices(ctx, switchMode(captured)));
         dialog.show();
+    }
+
+    static boolean collectionsOn() {
+        return ps.reso.instaeclipse.utils.feature.FeatureCatalog.on(COLLECTIONS_KEY);
+    }
+
+    /** "Download", or "Download to <collection>" once one is chosen for this post. */
+    private static String title(Context ctx, Captured captured) {
+        String coll = collectionsOn() ? ps.reso.instaeclipse.mediacenter.DownloadCollections.forPk(
+                ps.reso.instaeclipse.mediacenter.MediaName.pk(captured.media.id)) : null;
+        return coll == null ? I18n.t(ctx, R.string.ig_dl_title) : I18n.t(ctx, R.string.dl_coll_title, coll);
+    }
+
+    private static final String COLL_PREFS = "ie_download_collections";
+
+    /** Collection names used from Instagram, most recent first (the companion's list isn't readable here). */
+    private static List<String> collectionNames(Context ctx) {
+        List<String> out = new ArrayList<>();
+        String saved = ctx.getSharedPreferences(COLL_PREFS, Context.MODE_PRIVATE).getString("names", "");
+        for (String n : saved.split("\n")) {
+            String c = ps.reso.instaeclipse.mediacenter.DownloadCollections.cleanName(n);
+            if (c != null && !out.contains(c)) out.add(c);
+        }
+        return out;
+    }
+
+    private static void rememberCollection(Context ctx, String name) {
+        List<String> names = collectionNames(ctx);
+        names.remove(name);
+        names.add(0, name);
+        if (names.size() > 30) names = names.subList(0, 30);
+        ctx.getSharedPreferences(COLL_PREFS, Context.MODE_PRIVATE).edit().putString("names", String.join("\n", names)).apply();
+    }
+
+    /** Pick or make a collection for this post, then {@code then} (back to the download choices). */
+    private static void pickCollection(Context ctx, Captured captured, Runnable then) {
+        if (!canShow(ctx)) return;
+        List<String> names = collectionNames(ctx);
+        CharSequence[] labels = new CharSequence[names.size() + 1];
+        for (int i = 0; i < names.size(); i++) labels[i] = names.get(i);
+        labels[names.size()] = I18n.t(ctx, R.string.dl_coll_new);
+        IeDialog dialog = new IeDialog(ctx).title(I18n.t(ctx, R.string.dl_coll_pick));
+        dialog.choices(labels, -1, which -> {
+            if (which < names.size()) useCollection(ctx, captured, names.get(which), then);
+            else newCollection(ctx, captured, then);
+        });
+        dialog.show();
+    }
+
+    private static void newCollection(Context ctx, Captured captured, Runnable then) {
+        if (!canShow(ctx)) return;
+        IeDialog dialog = new IeDialog(ctx).title(I18n.t(ctx, R.string.dl_coll_new));
+        android.widget.EditText field = dialog.input(I18n.t(ctx, R.string.dl_coll_name));
+        dialog.secondary(ctx.getString(android.R.string.cancel), () -> { });
+        dialog.primary(ctx.getString(android.R.string.ok), () -> {
+            String name = ps.reso.instaeclipse.mediacenter.DownloadCollections.cleanName(field.getText().toString());
+            if (name == null) { toast(ctx, I18n.t(ctx, R.string.dl_coll_bad_name)); return; }
+            useCollection(ctx, captured, name, then);
+        });
+        dialog.show();
+    }
+
+    private static void useCollection(Context ctx, Captured captured, String name, Runnable then) {
+        List<String> pks = new ArrayList<>();
+        addPk(pks, captured);
+        for (Captured child : captured.children) addPk(pks, child);
+        rememberCollection(ctx, name);
+        ps.reso.instaeclipse.mediacenter.MediaIndex.collect(ctx, pks, name);
+        then.run();
+    }
+
+    private static void addPk(List<String> pks, Captured c) {
+        String pk = c == null || c.media == null ? null : ps.reso.instaeclipse.mediacenter.MediaName.pk(c.media.id);
+        if (pk != null && !pks.contains(pk)) pks.add(pk);
     }
 
     static String modeLabel(Context ctx, Captured captured) {
@@ -231,6 +317,7 @@ final class SelectedMediaDownloads {
             case PHOTO -> start(ctx, captured, false);
             case VIDEO -> start(ctx, captured, true);
             case FRAME -> startFrame(ctx, captured.video);
+            case COLLECTION -> { }
             case AUDIO -> {
                 OriginalMediaSelection.Audio audio = captured.media.separateAudio;
                 if (captured.offersAudio()) FeedVideoDownloadHook.downloadAudio(ctx, audio.url,

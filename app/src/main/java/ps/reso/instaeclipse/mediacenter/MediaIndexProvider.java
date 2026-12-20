@@ -50,6 +50,13 @@ public class MediaIndexProvider extends ContentProvider {
             if (!local) AnalyzerStore.get(ctx).receive(method, b, ps.reso.instaeclipse.analyzer.AnalyzerSettings.capture(ctx));
             return;
         }
+        if (MediaIndex.COLLECT.equals(method)) {
+            // Folder choice for the next saves; works with the Media Center off too.
+            String name = DownloadCollections.cleanName(text(b, "name", DownloadCollections.MAX_NAME, null));
+            String pks = text(b, "pks", 50 * 41, "\\d{1,40}(,\\d{1,40})*");
+            if (name != null && pks != null) DownloadCollections.assign(java.util.Arrays.asList(pks.split(",")), name);
+            return;
+        }
         if (!ps.reso.instaeclipse.utils.core.CommonUtils.companionCache(ctx).getBoolean("mediaCenter", true)) return;
         MediaIndexDb db = MediaIndexDb.get(ctx);
         String account = text(b, "account", 32, "\\d+");
@@ -95,7 +102,11 @@ public class MediaIndexProvider extends ContentProvider {
                         it.retryUntil = b.getLong("retryUntil", 0);
                     }
                 }
-                db.put(it);
+                long id = db.put(it);
+                String coll = it.status == MediaItem.SAVED && ps.reso.instaeclipse.utils.core.CommonUtils.companionCache(ctx)
+                        .getBoolean("download_collections", false) ? DownloadCollections.forFile(it.name) : null;
+                long collId = coll != null && id >= 0 ? db.collectionNamed(coll) : -1;
+                if (collId >= 0) db.addToCollection(collId, java.util.Collections.singletonList(id));
                 try { ctx.getContentResolver().notifyChange(URI, null); } catch (Throwable ignored) { }
                 return;
             }

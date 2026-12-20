@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">Hər paylaşımın düymə panelində, Yadda saxla düyməsinin solunda yükləmə düyməsi</string>
     <string name="dl_button_reels">Reels-də yükləmə düyməsi</string>
     <string name="dl_button_reels_sub">Hər Reel-də bəyən düyməsinin üstündə yükləmə düyməsi</string>
+    <string name="dl_collections">Kolleksiyalar</string>
+    <string name="dl_collections_sub">Yükləmə pəncərəsində kolleksiyaya saxla: fayllar öz qovluğuna və Media Mərkəzində eyni kolleksiyaya düşür</string>
+    <string name="dl_coll_pick">Kolleksiyaya saxla</string>
+    <string name="dl_coll_title">%1$s kolleksiyasına yüklə</string>
+    <string name="dl_coll_new">Yeni kolleksiya</string>
+    <string name="dl_coll_name">Kolleksiya adı</string>
+    <string name="dl_coll_bad_name">/ və ya \\ olmadan ad yazın</string>
 </resources>

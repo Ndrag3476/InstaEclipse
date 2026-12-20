@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">在每則貼文的操作列中、儲存按鈕左側顯示下載按鈕</string>
     <string name="dl_button_reels">Reels 下載按鈕</string>
     <string name="dl_button_reels_sub">在每則 Reel 的按讚按鈕上方顯示下載按鈕</string>
+    <string name="dl_collections">收藏集</string>
+    <string name="dl_collections_sub">在下載對話框中儲存到收藏集：檔案存入獨立資料夾，並加入媒體中心的同名收藏集</string>
+    <string name="dl_coll_pick">儲存到收藏集</string>
+    <string name="dl_coll_title">下載到 %1$s</string>
+    <string name="dl_coll_new">新增收藏集</string>
+    <string name="dl_coll_name">收藏集名稱</string>
+    <string name="dl_coll_bad_name">請輸入不含 / 或 \\ 的名稱</string>
 </resources>

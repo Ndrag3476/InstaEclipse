@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">Un pulsante di download nella barra di ogni post, a sinistra di Salva</string>
     <string name="dl_button_reels">Pulsante di download nei Reel</string>
     <string name="dl_button_reels_sub">Un pulsante di download sopra il mi piace di ogni Reel</string>
+    <string name="dl_collections">Raccolte</string>
+    <string name="dl_collections_sub">Salva in una raccolta dalla finestra di download: i file vanno in una cartella a parte e nella stessa raccolta del Media Center</string>
+    <string name="dl_coll_pick">Salva in una raccolta</string>
+    <string name="dl_coll_title">Scarica in %1$s</string>
+    <string name="dl_coll_new">Nuova raccolta</string>
+    <string name="dl_coll_name">Nome della raccolta</string>
+    <string name="dl_coll_bad_name">Scrivi un nome senza / o \\</string>
 </resources>

@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">Tombol unduh di bilah tiap postingan, di kiri tombol Simpan</string>
     <string name="dl_button_reels">Tombol unduh di Reels</string>
     <string name="dl_button_reels_sub">Tombol unduh di atas tombol suka pada tiap Reel</string>
+    <string name="dl_collections">Koleksi</string>
+    <string name="dl_collections_sub">Simpan ke koleksi dari dialog unduh: file masuk ke foldernya sendiri dan ke koleksi yang sama di Media Center</string>
+    <string name="dl_coll_pick">Simpan ke koleksi</string>
+    <string name="dl_coll_title">Unduh ke %1$s</string>
+    <string name="dl_coll_new">Koleksi baru</string>
+    <string name="dl_coll_name">Nama koleksi</string>
+    <string name="dl_coll_bad_name">Ketik nama tanpa / atau \\</string>
 </resources>

@@ -221,6 +221,14 @@ public final class MediaIndexDb extends SQLiteOpenHelper {
         return getWritableDatabase().insert("collections", null, v);
     }
 
+    /** The collection with this name (case ignored), made when there is none. */
+    public synchronized long collectionNamed(String name) {
+        Cursor c = getReadableDatabase().rawQuery("SELECT id FROM collections WHERE name = ? COLLATE NOCASE"
+                + " ORDER BY created LIMIT 1", new String[]{name.trim()});
+        try { if (c.moveToFirst()) return c.getLong(0); } finally { c.close(); }
+        return newCollection(name);
+    }
+
     public synchronized void renameCollection(long id, String name) {
         if (name == null || name.trim().isEmpty()) return;
         ContentValues v = new ContentValues();

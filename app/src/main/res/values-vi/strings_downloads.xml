@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">Nút tải xuống trên thanh nút của mỗi bài viết, bên trái nút Lưu</string>
     <string name="dl_button_reels">Nút tải xuống trên Reels</string>
     <string name="dl_button_reels_sub">Nút tải xuống phía trên nút thích trên mỗi Reel</string>
+    <string name="dl_collections">Bộ sưu tập</string>
+    <string name="dl_collections_sub">Lưu vào bộ sưu tập từ hộp thoại tải xuống: tệp được lưu vào thư mục riêng và vào cùng bộ sưu tập trong Media Center</string>
+    <string name="dl_coll_pick">Lưu vào bộ sưu tập</string>
+    <string name="dl_coll_title">Tải xuống vào %1$s</string>
+    <string name="dl_coll_new">Bộ sưu tập mới</string>
+    <string name="dl_coll_name">Tên bộ sưu tập</string>
+    <string name="dl_coll_bad_name">Nhập tên không có / hoặc \\</string>
 </resources>

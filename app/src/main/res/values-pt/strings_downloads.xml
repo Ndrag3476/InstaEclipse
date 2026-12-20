@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">Um botão de download na barra de cada publicação, à esquerda de Salvar</string>
     <string name="dl_button_reels">Botão de download nos Reels</string>
     <string name="dl_button_reels_sub">Um botão de download acima do curtir em cada Reel</string>
+    <string name="dl_collections">Coleções</string>
+    <string name="dl_collections_sub">Salvar em coleção na janela de download: os arquivos vão para uma pasta própria e para a mesma coleção no Media Center</string>
+    <string name="dl_coll_pick">Salvar em coleção</string>
+    <string name="dl_coll_title">Baixar em %1$s</string>
+    <string name="dl_coll_new">Nova coleção</string>
+    <string name="dl_coll_name">Nome da coleção</string>
+    <string name="dl_coll_bad_name">Digite um nome sem / ou \\</string>
 </resources>

@@ -22,7 +22,8 @@ final class CatalogEntries {
                 hook("PostDownload",
                         bool("split_media_by_type", S_DOWNLOADS, R.string.dl_split_type, R.string.dl_split_type_sub, R.drawable.ic_folder),
                         bool("keep_post_date", S_DOWNLOADS, R.string.dl_post_date, R.string.dl_post_date_sub, R.drawable.ic_timer),
-                        bool("quick_carousel_download", S_DOWNLOADS, R.string.dl_quick_carousel, R.string.dl_quick_carousel_sub, R.drawable.ic_download)),
+                        bool("quick_carousel_download", S_DOWNLOADS, R.string.dl_quick_carousel, R.string.dl_quick_carousel_sub, R.drawable.ic_download),
+                        bool("download_collections", S_DOWNLOADS, R.string.dl_collections, R.string.dl_collections_sub, R.drawable.ic_folder)),
                 // Playback: the Reels quality hook picks the version Instagram plays.
                 hook("ForceReelQuality",
                         bool("data_saver_mobile", S_DOWNLOADS, R.string.dl_data_saver, R.string.dl_data_saver_sub, R.drawable.ic_tune),

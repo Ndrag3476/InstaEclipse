@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">Her gönderinin düğme çubuğunda, Kaydet\'in solunda bir indirme düğmesi</string>
     <string name="dl_button_reels">Reels\'te indirme düğmesi</string>
     <string name="dl_button_reels_sub">Her Reel\'de beğen düğmesinin üstünde bir indirme düğmesi</string>
+    <string name="dl_collections">Koleksiyonlar</string>
+    <string name="dl_collections_sub">İndirme penceresinde koleksiyona kaydet: dosyalar kendi klasörüne ve Medya Merkezi\'ndeki aynı koleksiyona gider</string>
+    <string name="dl_coll_pick">Koleksiyona kaydet</string>
+    <string name="dl_coll_title">%1$s koleksiyonuna indir</string>
+    <string name="dl_coll_new">Yeni koleksiyon</string>
+    <string name="dl_coll_name">Koleksiyon adı</string>
+    <string name="dl_coll_bad_name">/ veya \\ içermeyen bir ad yazın</string>
 </resources>

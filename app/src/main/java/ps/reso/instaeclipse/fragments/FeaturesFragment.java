@@ -3452,7 +3452,8 @@ public class FeaturesFragment extends Fragment {
                 {R.string.dl_files, "downloaderUsernameFolder", R.string.dl_folder_each, 0,
                         "split_media_by_type", R.string.dl_split_type, R.string.dl_split_type_sub,
                         "downloaderAddTimestamp", R.string.dl_date, 0,
-                        "keep_post_date", R.string.dl_post_date, R.string.dl_post_date_sub},
+                        "keep_post_date", R.string.dl_post_date, R.string.dl_post_date_sub,
+                        "download_collections", R.string.dl_collections, R.string.dl_collections_sub},
                 {R.string.dl_keep, "saveInstants", R.string.dl_instants, R.string.dl_instants_sub,
                         "keepInstantHistory", R.string.dl_instants_history, R.string.dl_instants_history_sub,
                         "cacheStories", R.string.dl_stories_kept, R.string.dl_stories_kept_sub}};

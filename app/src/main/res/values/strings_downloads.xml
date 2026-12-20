@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">A download button in the action bar of each post, left of Save</string>
     <string name="dl_button_reels">Download button on Reels</string>
     <string name="dl_button_reels_sub">A download button above the like button on each Reel</string>
+    <string name="dl_collections">Collections</string>
+    <string name="dl_collections_sub">Save to collection in the download dialog: the files go to their own folder and the same collection in Media Center</string>
+    <string name="dl_coll_pick">Save to collection</string>
+    <string name="dl_coll_title">Download to %1$s</string>
+    <string name="dl_coll_new">New collection</string>
+    <string name="dl_coll_name">Collection name</string>
+    <string name="dl_coll_bad_name">Type a name without / or \\</string>
 </resources>

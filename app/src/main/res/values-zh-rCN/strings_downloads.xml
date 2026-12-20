@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">在每个帖子的操作栏中、收藏按钮左侧显示下载按钮</string>
     <string name="dl_button_reels">Reels 下载按钮</string>
     <string name="dl_button_reels_sub">在每个 Reel 的点赞按钮上方显示下载按钮</string>
+    <string name="dl_collections">收藏夹</string>
+    <string name="dl_collections_sub">在下载对话框中保存到收藏夹：文件存入单独的文件夹，并加入媒体中心的同名收藏夹</string>
+    <string name="dl_coll_pick">保存到收藏夹</string>
+    <string name="dl_coll_title">下载到 %1$s</string>
+    <string name="dl_coll_new">新建收藏夹</string>
+    <string name="dl_coll_name">收藏夹名称</string>
+    <string name="dl_coll_bad_name">请输入不含 / 或 \\ 的名称</string>
 </resources>

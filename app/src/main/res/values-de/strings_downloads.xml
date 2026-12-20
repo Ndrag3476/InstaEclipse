@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">Ein Download-Button in der Leiste jedes Beitrags, links von Speichern</string>
     <string name="dl_button_reels">Download-Button bei Reels</string>
     <string name="dl_button_reels_sub">Ein Download-Button über dem Gefällt-mir-Button jedes Reels</string>
+    <string name="dl_collections">Sammlungen</string>
+    <string name="dl_collections_sub">In Sammlung speichern im Download-Dialog: Die Dateien landen in einem eigenen Ordner und in derselben Sammlung im Media Center</string>
+    <string name="dl_coll_pick">In Sammlung speichern</string>
+    <string name="dl_coll_title">In %1$s herunterladen</string>
+    <string name="dl_coll_new">Neue Sammlung</string>
+    <string name="dl_coll_name">Name der Sammlung</string>
+    <string name="dl_coll_bad_name">Gib einen Namen ohne / oder \\ ein</string>
 </resources>

@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">Κουμπί λήψης στη γραμμή κάθε δημοσίευσης, αριστερά από την Αποθήκευση</string>
     <string name="dl_button_reels">Κουμπί λήψης στα Reels</string>
     <string name="dl_button_reels_sub">Κουμπί λήψης πάνω από το μου αρέσει σε κάθε Reel</string>
+    <string name="dl_collections">Συλλογές</string>
+    <string name="dl_collections_sub">Αποθήκευση σε συλλογή από το παράθυρο λήψης: τα αρχεία πάνε σε δικό τους φάκελο και στην ίδια συλλογή στο Media Center</string>
+    <string name="dl_coll_pick">Αποθήκευση σε συλλογή</string>
+    <string name="dl_coll_title">Λήψη σε %1$s</string>
+    <string name="dl_coll_new">Νέα συλλογή</string>
+    <string name="dl_coll_name">Όνομα συλλογής</string>
+    <string name="dl_coll_bad_name">Γράψτε όνομα χωρίς / ή \\</string>
 </resources>

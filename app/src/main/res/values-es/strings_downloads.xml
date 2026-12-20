@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">Un botón de descarga en la barra de cada publicación, a la izquierda de Guardar</string>
     <string name="dl_button_reels">Botón de descarga en Reels</string>
     <string name="dl_button_reels_sub">Un botón de descarga encima del me gusta en cada Reel</string>
+    <string name="dl_collections">Colecciones</string>
+    <string name="dl_collections_sub">Guardar en colección desde el diálogo de descarga: los archivos van a su propia carpeta y a la misma colección del Media Center</string>
+    <string name="dl_coll_pick">Guardar en colección</string>
+    <string name="dl_coll_title">Descargar en %1$s</string>
+    <string name="dl_coll_new">Nueva colección</string>
+    <string name="dl_coll_name">Nombre de la colección</string>
+    <string name="dl_coll_bad_name">Escribe un nombre sin / ni \\</string>
 </resources>

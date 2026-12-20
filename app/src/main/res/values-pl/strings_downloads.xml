@@ -26,4 +26,11 @@
     <string name="dl_button_posts_sub">Przycisk pobierania na pasku każdego posta, na lewo od Zapisz</string>
     <string name="dl_button_reels">Przycisk pobierania w Rolkach</string>
     <string name="dl_button_reels_sub">Przycisk pobierania nad polubieniem w każdej Rolce</string>
+    <string name="dl_collections">Kolekcje</string>
+    <string name="dl_collections_sub">Zapisz w kolekcji z okna pobierania: pliki trafiają do własnego folderu i do tej samej kolekcji w Media Center</string>
+    <string name="dl_coll_pick">Zapisz w kolekcji</string>
+    <string name="dl_coll_title">Pobierz do %1$s</string>
+    <string name="dl_coll_new">Nowa kolekcja</string>
+    <string name="dl_coll_name">Nazwa kolekcji</string>
+    <string name="dl_coll_bad_name">Wpisz nazwę bez / ani \\</string>
 </resources>
