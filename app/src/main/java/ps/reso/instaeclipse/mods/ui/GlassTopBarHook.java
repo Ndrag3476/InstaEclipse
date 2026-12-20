@@ -512,8 +512,8 @@ public final class GlassTopBarHook {
             float out = 64f * density;
             lens.setFloatUniform("origin", m - out, m - out);
             lens.setFloatUniform("size", w + 2 * out, h + out);
-            lens.setFloatUniform("depth", Math.min(12f * density, h / 3f));
-            lens.setFloatUniform("bend", 12f * density);
+            lens.setFloatUniform("band", Math.min(12f * density, h / 3f));
+            lens.setFloatUniform("amount", 12f * density);
         }
 
         /**
