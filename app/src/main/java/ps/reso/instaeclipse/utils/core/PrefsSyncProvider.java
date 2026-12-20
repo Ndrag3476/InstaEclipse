@@ -62,6 +62,9 @@ public class PrefsSyncProvider extends ContentProvider {
         int updated = InstagramCopies.received(ctx, caller, extras);
         Bundle result = new Bundle();
         result.putInt(RESULT_UPDATED, updated);
+        // A patched copy with an older InstaEclipse inside says so at the top of its menu.
+        result.putBoolean(ps.reso.instaeclipse.utils.patcher.OutdatedCopies.RESULT_REPATCH,
+                ps.reso.instaeclipse.utils.patcher.OutdatedCopies.outdated(ctx, caller));
         return result;
     }
 

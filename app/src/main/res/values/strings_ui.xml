@@ -265,6 +265,15 @@
     <string name="clone_shared_allowed">Allowed (less safe). Tap to stop allowing it.</string>
     <string name="clone_shared_key_dialog">This copy was patched with LSPatch\'s default key. Anyone can sign an app with that key, so it doesn\'t prove who made this copy, and InstaEclipse won\'t sync settings or save downloads for it.\n\nPatch it again here: it gets this phone\'s own InstaEclipse key (made automatically, nothing to set up) and is trusted right away.</string>
     <string name="clone_shared_allowed_dialog">You allowed this copy anyway, although it still has LSPatch\'s default key. Any app signed with that key could replace it and keep its access to InstaEclipse.\n\nPatching it again gives it this phone\'s own key, which is safe.</string>
+    <!-- A patched Instagram with an older InstaEclipse inside (OutdatedCopies) -->
+    <string name="home_repatch_one">%1$s has an older InstaEclipse inside</string>
+    <string name="home_repatch_many">Instagram copies with an older InstaEclipse inside: %1$d</string>
+    <string name="home_repatch_body">Patch it again to get everything in this version. You stay signed in, and until then it keeps working as it is.</string>
+    <string name="home_repatch_pick">Patch these again: %1$s</string>
+    <string name="home_repatch_sub">Put this version of InstaEclipse into your patched Instagram</string>
+    <string name="clone_outdated">Older InstaEclipse inside: patch it again</string>
+    <string name="menu_repatch_title">This Instagram runs an older InstaEclipse</string>
+    <string name="menu_repatch_sub">The InstaEclipse app is newer. Patch this Instagram again from it; until then everything keeps working as it is.</string>
     <string name="clone_patch_again">Patch it again</string>
     <string name="clone_patch_again_recommended">Patch again with this phone\'s key (recommended)</string>
     <string name="clone_repatch_warning">InstaEclipse patches this copy again with this phone\'s own key. The old key hands over to the new one, so Android normally updates the copy in place and you stay signed in.\n\nIf Android still refuses the update because the signature changed, InstaEclipse asks to uninstall the old copy first. That copy is then logged out and you sign in to it again.</string>

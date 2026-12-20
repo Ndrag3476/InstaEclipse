@@ -696,4 +696,12 @@
     <string name="supporters_empty">Chưa có tên nào</string>
     <string name="supporters_open">Ủng hộ trên Ko-fi</string>
     <string name="supporters_how">Muốn có tên bạn ở đây? Hãy ghi tên trong tin nhắn Ko-fi. Tên sẽ xuất hiện ở bản cập nhật ứng dụng tiếp theo. Không ghi tên thì bạn được ẩn danh.</string>
+    <string name="home_repatch_one">%1$s đang chứa InstaEclipse cũ hơn</string>
+    <string name="home_repatch_many">Bản sao Instagram có InstaEclipse cũ hơn: %1$d</string>
+    <string name="home_repatch_body">Hãy vá lại để có mọi thứ trong phiên bản này. Bạn vẫn đăng nhập, và trước đó nó vẫn hoạt động như cũ.</string>
+    <string name="home_repatch_pick">Hãy vá lại các bản này: %1$s</string>
+    <string name="home_repatch_sub">Đưa phiên bản InstaEclipse này vào Instagram đã vá</string>
+    <string name="clone_outdated">Bên trong là InstaEclipse cũ hơn: hãy vá lại</string>
+    <string name="menu_repatch_title">Instagram này đang chạy InstaEclipse cũ hơn</string>
+    <string name="menu_repatch_sub">Ứng dụng InstaEclipse mới hơn. Hãy vá lại Instagram này từ ứng dụng đó; trước đó mọi thứ vẫn hoạt động như cũ.</string>
 </resources>

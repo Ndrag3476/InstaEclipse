@@ -701,4 +701,12 @@
     <string name="supporters_empty">Aún no hay nombres</string>
     <string name="supporters_open">Apoyar en Ko-fi</string>
     <string name="supporters_how">¿Quieres que aparezca tu nombre? Escríbelo en tu mensaje de Ko-fi. Saldrá en la próxima actualización de la app. Sin nombre, sigues en el anonimato.</string>
+    <string name="home_repatch_one">%1$s lleva dentro un InstaEclipse más antiguo</string>
+    <string name="home_repatch_many">Copias de Instagram con un InstaEclipse más antiguo: %1$d</string>
+    <string name="home_repatch_body">Vuelve a parchearlo para tener todo lo de esta versión. Tu sesión sigue iniciada y, mientras tanto, sigue funcionando igual.</string>
+    <string name="home_repatch_pick">Vuelve a parchear estas: %1$s</string>
+    <string name="home_repatch_sub">Pon esta versión de InstaEclipse en tu Instagram parcheado</string>
+    <string name="clone_outdated">InstaEclipse más antiguo dentro: vuelve a parchearlo</string>
+    <string name="menu_repatch_title">Este Instagram usa un InstaEclipse más antiguo</string>
+    <string name="menu_repatch_sub">La app InstaEclipse es más reciente. Vuelve a parchear este Instagram desde ella; mientras tanto, todo sigue funcionando igual.</string>
 </resources>

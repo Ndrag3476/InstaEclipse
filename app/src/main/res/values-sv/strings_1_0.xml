@@ -916,4 +916,12 @@
     <string name="supporters_empty">Inga namn än</string>
     <string name="supporters_open">Stöd på Ko-fi</string>
     <string name="supporters_how">Vill du ha ditt namn här? Skriv det i ditt meddelande på Ko-fi. Det visas i nästa appuppdatering. Utan namn är du anonym.</string>
+    <string name="home_repatch_one">%1$s har en äldre InstaEclipse inuti</string>
+    <string name="home_repatch_many">Instagram-kopior med en äldre InstaEclipse: %1$d</string>
+    <string name="home_repatch_body">Patcha igen för att få allt i den här versionen. Du förblir inloggad, och tills dess fungerar allt som vanligt.</string>
+    <string name="home_repatch_pick">Patcha dessa igen: %1$s</string>
+    <string name="home_repatch_sub">Lägg in den här versionen av InstaEclipse i ditt patchade Instagram</string>
+    <string name="clone_outdated">Äldre InstaEclipse inuti: patcha igen</string>
+    <string name="menu_repatch_title">Det här Instagram kör en äldre InstaEclipse</string>
+    <string name="menu_repatch_sub">InstaEclipse-appen är nyare. Patcha det här Instagram igen därifrån; tills dess fungerar allt som vanligt.</string>
 </resources>

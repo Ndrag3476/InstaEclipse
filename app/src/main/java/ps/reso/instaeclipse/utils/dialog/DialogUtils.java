@@ -150,6 +150,8 @@ public class DialogUtils {
         top.addView(close);
         outer.addView(top);
         outer.addView(statusChips(context));
+        View repatch = repatchBar(context);
+        if (repatch != null) outer.addView(repatch);
 
         LinearLayout mainLayout = buildMainMenu(context);
         ScrollView scrollView = new ScrollView(context);
@@ -353,25 +355,7 @@ public class DialogUtils {
         text.setTextColor(C_TEXT);
         text.setTextSize(BODY_SP);
         bar.addView(text, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView restart = new TextView(context);
-        restart.setText(I18n.t(context, R.string.menu_restart_button));
-        restart.setTextColor(onAccent());
-        restart.setTextSize(BODY_SP);
-        restart.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
-        restart.setGravity(Gravity.CENTER);
-        restart.setMinHeight(dp(context, 48));
-        restart.setPadding(dp(context, 20), 0, dp(context, 20), 0);
-        restart.setBackground(roundedColor(accent(), dp(context, 24)));
-        restart.setForeground(rowRipple(context, dp(context, 24)));
-        restart.setClickable(true);
-        restart.setFocusable(true);
-        restart.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName("android.widget.Button");
-            }
-        });
-        restart.setOnClickListener(v -> restartApp(context));
+        TextView restart = pillButton(context, I18n.t(context, R.string.menu_restart_button), () -> restartApp(context));
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         rlp.setMarginStart(dp(context, 12));
@@ -381,6 +365,81 @@ public class DialogUtils {
         lp.setMargins(dp(context, 16), dp(context, 8), dp(context, 16), dp(context, 12));
         bar.setLayoutParams(lp);
         return bar;
+    }
+
+    /** Filled accent button, as on the restart bar. */
+    private static TextView pillButton(Context context, String label, Runnable onClick) {
+        TextView button = new TextView(context);
+        button.setText(label);
+        button.setTextColor(onAccent());
+        button.setTextSize(BODY_SP);
+        button.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+        button.setGravity(Gravity.CENTER);
+        button.setMinHeight(dp(context, 48));
+        button.setPadding(dp(context, 20), 0, dp(context, 20), 0);
+        button.setBackground(roundedColor(accent(), dp(context, 24)));
+        button.setForeground(rowRipple(context, dp(context, 24)));
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName("android.widget.Button");
+            }
+        });
+        button.setOnClickListener(v -> onClick.run());
+        return button;
+    }
+
+    /**
+     * This is a patched Instagram with an older InstaEclipse inside than the app (the app says so
+     * on the settings push). Only a notice: Instagram keeps working as it is. Null otherwise.
+     */
+    private static View repatchBar(Context context) {
+        if (!ps.reso.instaeclipse.utils.core.CompanionSync.repatchSuggested()) return null;
+        LinearLayout bar = new LinearLayout(context);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setBackground(roundedColor(C_HIGH, dp(context, 24)));
+        bar.setPadding(dp(context, 20), dp(context, 14), dp(context, 20), dp(context, 14));
+        TextView title = new TextView(context);
+        title.setText(I18n.t(context, R.string.menu_repatch_title));
+        title.setTextColor(C_TEXT);
+        title.setTextSize(BODY_SP);
+        title.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        title.setAccessibilityHeading(true);
+        bar.addView(title);
+        TextView body = new TextView(context);
+        body.setText(I18n.t(context, R.string.menu_repatch_sub));
+        body.setTextColor(C_TEXT2);
+        body.setTextSize(LABEL_SP);
+        body.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        blp.topMargin = dp(context, 4);
+        bar.addView(body, blp);
+        TextView patch = pillButton(context, I18n.t(context, R.string.clone_patch_again), () -> openRepatch(context));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        plp.gravity = Gravity.END;
+        plp.topMargin = dp(context, 10);
+        bar.addView(patch, plp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(context, 16), dp(context, 8), dp(context, 16), dp(context, 4));
+        bar.setLayoutParams(lp);
+        return bar;
+    }
+
+    /** Opens the InstaEclipse app at "patch again" for this Instagram (the app takes the caller's package). */
+    private static void openRepatch(Context context) {
+        Activity activity = UIHookManager.getCurrentActivity();
+        Intent intent = new Intent().setComponent(new ComponentName(
+                ps.reso.instaeclipse.utils.core.CommonUtils.MY_PACKAGE_NAME,
+                ps.reso.instaeclipse.utils.ipc.BrokerPayload.PATCHER));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ps.reso.instaeclipse.utils.ipc.CompanionBridge.launchActivity(
+                activity != null && !activity.isFinishing() ? activity : context, intent);
     }
 
     /** A counted string, found by name because ids can differ from the loaded resource table. */

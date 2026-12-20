@@ -24,4 +24,6 @@
     <exclude domain="sharedpref" path="instaeclipse_prefs.xml" />
     <!-- Each Instagram on this phone reports its settings again when it starts (InstagramCopies). -->
     <exclude domain="sharedpref" path="instagram_copies.xml" />
+    <!-- Which InstaEclipse each patched Instagram runs (OutdatedCopies): per phone. -->
+    <exclude domain="sharedpref" path="instagram_builds.xml" />
 </full-backup-content>

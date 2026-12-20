@@ -699,4 +699,12 @@
     <string name="supporters_empty">لا توجد أسماء بعد</string>
     <string name="supporters_open">الدعم عبر Ko-fi</string>
     <string name="supporters_how">تريد ظهور اسمك هنا؟ اكتبه في رسالتك على Ko-fi، وسيظهر في تحديث التطبيق القادم. من دون اسم تبقى مجهول الهوية.</string>
+    <string name="home_repatch_one">يحتوي %1$s على نسخة أقدم من InstaEclipse</string>
+    <string name="home_repatch_many">نسخ Instagram التي تحتوي على InstaEclipse أقدم: %1$d</string>
+    <string name="home_repatch_body">أعد ترقيعه لتحصل على كل ما في هذا الإصدار. يبقى تسجيل دخولك قائمًا، ويستمر في العمل كما هو حتى ذلك الحين.</string>
+    <string name="home_repatch_pick">أعد ترقيع هذه: %1$s</string>
+    <string name="home_repatch_sub">ضع هذا الإصدار من InstaEclipse في Instagram المرقّع</string>
+    <string name="clone_outdated">يحتوي على InstaEclipse أقدم: أعد ترقيعه</string>
+    <string name="menu_repatch_title">يعمل Instagram هذا بنسخة أقدم من InstaEclipse</string>
+    <string name="menu_repatch_sub">تطبيق InstaEclipse أحدث. أعد ترقيع Instagram هذا منه؛ وحتى ذلك الحين يستمر كل شيء في العمل كما هو.</string>
 </resources>

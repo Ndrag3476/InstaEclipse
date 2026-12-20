@@ -698,4 +698,12 @@
     <string name="supporters_empty">Belum ada nama</string>
     <string name="supporters_open">Dukung di Ko-fi</string>
     <string name="supporters_how">Ingin namamu ada di sini? Tulis di pesan Ko-fi. Namamu muncul di pembaruan aplikasi berikutnya. Tanpa nama, kamu tetap anonim.</string>
+    <string name="home_repatch_one">%1$s berisi InstaEclipse yang lebih lama</string>
+    <string name="home_repatch_many">Salinan Instagram dengan InstaEclipse yang lebih lama: %1$d</string>
+    <string name="home_repatch_body">Patch lagi untuk mendapatkan semua yang ada di versi ini. Anda tetap masuk, dan sampai saat itu tetap berfungsi seperti biasa.</string>
+    <string name="home_repatch_pick">Patch ulang ini: %1$s</string>
+    <string name="home_repatch_sub">Masukkan versi InstaEclipse ini ke Instagram yang di-patch</string>
+    <string name="clone_outdated">Berisi InstaEclipse lama: patch ulang</string>
+    <string name="menu_repatch_title">Instagram ini menjalankan InstaEclipse yang lebih lama</string>
+    <string name="menu_repatch_sub">Aplikasi InstaEclipse lebih baru. Patch ulang Instagram ini dari sana; sampai saat itu semuanya tetap berfungsi seperti biasa.</string>
 </resources>

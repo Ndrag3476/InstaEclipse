@@ -704,4 +704,12 @@
     <string name="supporters_empty">Noch keine Namen</string>
     <string name="supporters_open">Auf Ko-fi unterstützen</string>
     <string name="supporters_how">Soll dein Name hier stehen? Schreib ihn in deine Ko-fi-Nachricht. Er erscheint mit dem nächsten App-Update. Ohne Namen bleibst du anonym.</string>
+    <string name="home_repatch_one">In %1$s steckt ein älteres InstaEclipse</string>
+    <string name="home_repatch_many">Instagram-Kopien mit älterem InstaEclipse: %1$d</string>
+    <string name="home_repatch_body">Patche erneut, um alles aus dieser Version zu bekommen. Du bleibst angemeldet, und bis dahin funktioniert alles wie bisher.</string>
+    <string name="home_repatch_pick">Diese erneut patchen: %1$s</string>
+    <string name="home_repatch_sub">Diese InstaEclipse-Version in dein gepatchtes Instagram bringen</string>
+    <string name="clone_outdated">Älteres InstaEclipse darin: erneut patchen</string>
+    <string name="menu_repatch_title">Dieses Instagram nutzt ein älteres InstaEclipse</string>
+    <string name="menu_repatch_sub">Die InstaEclipse-App ist neuer. Patche dieses Instagram dort erneut; bis dahin funktioniert alles wie bisher.</string>
 </resources>

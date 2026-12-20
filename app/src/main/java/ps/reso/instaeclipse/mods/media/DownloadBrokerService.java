@@ -73,6 +73,13 @@ public final class DownloadBrokerService extends Service {
                             BrokerPayload.coordinate(item.getValue(), item.getKey().equals("lat") ? 90 : 180));
                     else target.putExtra(item.getKey(), item.getValue());
                 }
+                // "Patch again" from a copy's menu: always that copy, as the verified caller.
+                if (BrokerPayload.PATCHER.equals(name)) {
+                    String caller = CompanionBridge.trustedCallerPackage(DownloadBrokerService.this, Binder.getCallingUid());
+                    if (caller == null) throw new IllegalArgumentException("Invalid companion request");
+                    target.putExtra(ps.reso.instaeclipse.utils.patcher.PatcherActivity.EXTRA_USE_INSTALLED, true)
+                            .putExtra(ps.reso.instaeclipse.utils.patcher.PatcherActivity.EXTRA_PACKAGE, caller);
+                }
             }
             if (data.dataAvail() != 0) throw new IllegalArgumentException("Invalid companion request");
             target.setData(new Uri.Builder().scheme("instaeclipse-broker").authority("job")

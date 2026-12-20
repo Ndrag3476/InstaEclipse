@@ -687,4 +687,12 @@
     <string name="supporters_empty">אין שמות עדיין</string>
     <string name="supporters_open">תמיכה ב-Ko-fi</string>
     <string name="supporters_how">רוצה שהשם שלך יופיע כאן? אפשר לכתוב אותו בהודעה ב-Ko-fi. הוא יופיע בעדכון הבא של האפליקציה. בלי שם, התמיכה נשארת אנונימית.</string>
+    <string name="home_repatch_one">בתוך %1$s יש InstaEclipse ישן יותר</string>
+    <string name="home_repatch_many">עותקי Instagram עם InstaEclipse ישן יותר: %1$d</string>
+    <string name="home_repatch_body">תקן אותה שוב כדי לקבל את כל מה שבגרסה הזו. תישאר מחובר, ועד אז היא ממשיכה לעבוד כרגיל.</string>
+    <string name="home_repatch_pick">תקן שוב את אלה: %1$s</string>
+    <string name="home_repatch_sub">הכנס את הגרסה הזו של InstaEclipse ל-Instagram המתוקנת</string>
+    <string name="clone_outdated">InstaEclipse ישן יותר בפנים: תקן שוב</string>
+    <string name="menu_repatch_title">Instagram הזו מריצה InstaEclipse ישן יותר</string>
+    <string name="menu_repatch_sub">אפליקציית InstaEclipse חדשה יותר. תקן שוב את Instagram הזו דרכה; עד אז הכול ממשיך לעבוד כרגיל.</string>
 </resources>

@@ -697,4 +697,12 @@
     <string name="supporters_empty">Hələ ad yoxdur</string>
     <string name="supporters_open">Ko-fi-də dəstəklə</string>
     <string name="supporters_how">Adınız burada olsun? Onu Ko-fi mesajınızda yazın. Növbəti tətbiq yeniləməsində görünəcək. Ad yazmasanız, anonim qalırsınız.</string>
+    <string name="home_repatch_one">%1$s daxilində köhnə InstaEclipse var</string>
+    <string name="home_repatch_many">Daxilində köhnə InstaEclipse olan Instagram nüsxələri: %1$d</string>
+    <string name="home_repatch_body">Bu versiyadakı hər şeyi almaq üçün yenidən patch edin. Hesabınızdan çıxmırsınız və o vaxta qədər olduğu kimi işləməyə davam edir.</string>
+    <string name="home_repatch_pick">Bunları yenidən patch edin: %1$s</string>
+    <string name="home_repatch_sub">InstaEclipse-in bu versiyasını patch edilmiş Instagram-a qoyun</string>
+    <string name="clone_outdated">Daxilində köhnə InstaEclipse var: yenidən patch edin</string>
+    <string name="menu_repatch_title">Bu Instagram köhnə InstaEclipse ilə işləyir</string>
+    <string name="menu_repatch_sub">InstaEclipse tətbiqi daha yenidir. Bu Instagram-ı oradan yenidən patch edin; o vaxta qədər hər şey olduğu kimi işləyir.</string>
 </resources>

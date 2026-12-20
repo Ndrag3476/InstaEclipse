@@ -41,6 +41,7 @@ public final class SupportMemory {
     /** In the companion: keeps what {@code pkg} said. True when that changed the list. */
     public static boolean remember(@NonNull Context companion, @Nullable String pkg, @Nullable Bundle message) {
         if (pkg == null || message == null || !CommonUtils.SUPPORTED_PACKAGES.contains(pkg)) return false;
+        ps.reso.instaeclipse.utils.patcher.OutdatedCopies.remember(companion, pkg, message.getString(EXTRA_BUILD));
         SharedPreferences seen = seen(companion);
         String before = seen.getString(pkg, null);
         String after = merge(before, message.getString(EXTRA_BUILD), message.getString(EXTRA_UNSUPPORTED));

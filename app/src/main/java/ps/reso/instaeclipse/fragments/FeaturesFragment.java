@@ -2256,7 +2256,8 @@ public class FeaturesFragment extends Fragment {
         List<Object> clones = new ArrayList<>();
         for (String pkg : ps.reso.instaeclipse.utils.ipc.CloneTrust.installedClones(requireContext())) {
             FeatureItem clone = createNav(appLabel(pkg), () -> showCloneTrustDialog(pkg));
-            clone.subtitle = getString(cloneStatus(requireContext(), pkg));
+            clone.subtitle = ps.reso.instaeclipse.utils.patcher.OutdatedCopies.outdated(requireContext(), pkg)
+                    ? getString(R.string.clone_outdated) : getString(cloneStatus(requireContext(), pkg));
             clones.add(clone);
         }
         if (!clones.isEmpty()) {
@@ -2336,12 +2337,18 @@ public class FeaturesFragment extends Fragment {
         String sha = ps.reso.instaeclipse.utils.ipc.CloneTrust.signerSha256(ctx, pkg);
         String message = getString(R.string.ie_clone_dialog, pkg, ps.reso.instaeclipse.utils.ipc.CloneTrust.pretty(sha));
         if (ownKey) message = getString(R.string.clone_own_key_dialog) + "\n\n" + message;
+        if (ps.reso.instaeclipse.utils.patcher.OutdatedCopies.outdated(ctx, pkg)) message = getString(R.string.clone_outdated) + "\n\n" + message;
         MaterialAlertDialogBuilder b = GlassDialogs.builder(ctx)
                 .setTitle(appLabel(pkg))
                 .setMessage(message)
                 .setNegativeButton(ownKey ? android.R.string.ok : android.R.string.cancel, null);
         if (ownKey) {
-            // Nothing to approve: this phone's own key made it.
+            // Nothing to approve: this phone's own key made it. It can still be patched again,
+            // to get the InstaEclipse of this app into it.
+            b.setPositiveButton(R.string.clone_patch_again, (d, w) -> startActivity(
+                    new Intent(ctx, ps.reso.instaeclipse.utils.patcher.PatcherActivity.class)
+                            .putExtra(ps.reso.instaeclipse.utils.patcher.PatcherActivity.EXTRA_USE_INSTALLED, true)
+                            .putExtra(ps.reso.instaeclipse.utils.patcher.PatcherActivity.EXTRA_PACKAGE, pkg)));
         } else if (trusted) {
             b.setPositiveButton(R.string.ie_clone_untrust, (d, w) -> {
                 ps.reso.instaeclipse.utils.ipc.CloneTrust.untrust(ctx, pkg);

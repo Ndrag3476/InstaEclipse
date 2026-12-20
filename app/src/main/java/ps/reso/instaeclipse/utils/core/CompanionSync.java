@@ -206,6 +206,16 @@ public final class CompanionSync {
     private static final java.util.concurrent.atomic.AtomicBoolean PUSH_PENDING =
             new java.util.concurrent.atomic.AtomicBoolean();
 
+    private static volatile boolean repatch;
+
+    /**
+     * The InstaEclipse app said this Instagram carries an older InstaEclipse than the app: it is a
+     * patched copy that should be patched again. Known after the first push of this start.
+     */
+    public static boolean repatchSuggested() {
+        return repatch;
+    }
+
     private static void push(Context context) {
         try {
             if (!genuineProvider(context)) return;
@@ -224,6 +234,7 @@ public final class CompanionSync {
             android.os.Bundle r = context.getContentResolver()
                     .call(PrefsSyncProvider.URI, PrefsSyncProvider.METHOD_PUSH, null, b);
             int n = r != null ? r.getInt(PrefsSyncProvider.RESULT_UPDATED, 0) : 0;
+            repatch = r != null && r.getBoolean(ps.reso.instaeclipse.utils.patcher.OutdatedCopies.RESULT_REPATCH, false);
             if (n > 0) ModuleLog.line("(InstaEclipse) Sync: updated " + n + " setting(s) in the companion app");
         } catch (SecurityException denied) {
             refused(context, denied, "send settings to");

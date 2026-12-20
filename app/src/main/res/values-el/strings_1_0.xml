@@ -698,4 +698,12 @@
     <string name="supporters_empty">Δεν υπάρχουν ονόματα ακόμα</string>
     <string name="supporters_open">Υποστήριξη στο Ko-fi</string>
     <string name="supporters_how">Θέλεις το όνομά σου εδώ; Γράψε το στο μήνυμά σου στο Ko-fi. Θα εμφανιστεί στην επόμενη ενημέρωση της εφαρμογής. Χωρίς όνομα μένεις ανώνυμος.</string>
+    <string name="home_repatch_one">Το %1$s έχει μέσα παλαιότερο InstaEclipse</string>
+    <string name="home_repatch_many">Αντίγραφα Instagram με παλαιότερο InstaEclipse: %1$d</string>
+    <string name="home_repatch_body">Κάντε ξανά patch για να πάρετε όλα όσα φέρνει αυτή η έκδοση. Παραμένετε συνδεδεμένοι και μέχρι τότε λειτουργεί όπως πριν.</string>
+    <string name="home_repatch_pick">Κάντε ξανά patch σε αυτά: %1$s</string>
+    <string name="home_repatch_sub">Βάλτε αυτή την έκδοση του InstaEclipse στο Instagram με patch</string>
+    <string name="clone_outdated">Παλαιότερο InstaEclipse μέσα: κάντε ξανά patch</string>
+    <string name="menu_repatch_title">Αυτό το Instagram τρέχει παλαιότερο InstaEclipse</string>
+    <string name="menu_repatch_sub">Η εφαρμογή InstaEclipse είναι νεότερη. Κάντε ξανά patch σε αυτό το Instagram από εκεί· μέχρι τότε όλα λειτουργούν όπως πριν.</string>
 </resources>

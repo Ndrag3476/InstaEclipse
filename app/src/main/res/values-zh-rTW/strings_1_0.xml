@@ -696,4 +696,12 @@
     <string name="supporters_empty">還沒有名字</string>
     <string name="supporters_open">在 Ko-fi 上支持</string>
     <string name="supporters_how">想讓名字出現在這裡？請寫在 Ko-fi 留言中，它會在下次應用程式更新時顯示。不留名字則保持匿名。</string>
+    <string name="home_repatch_one">%1$s 內建的 InstaEclipse 較舊</string>
+    <string name="home_repatch_many">內建舊版 InstaEclipse 的 Instagram 副本：%1$d</string>
+    <string name="home_repatch_body">重新修補即可取得此版本的全部內容。你不需要重新登入，在此之前它仍照常運作。</string>
+    <string name="home_repatch_pick">請重新修補：%1$s</string>
+    <string name="home_repatch_sub">將此版本的 InstaEclipse 放入已修補的 Instagram</string>
+    <string name="clone_outdated">內建舊版 InstaEclipse：請重新修補</string>
+    <string name="menu_repatch_title">此 Instagram 執行的是舊版 InstaEclipse</string>
+    <string name="menu_repatch_sub">InstaEclipse 應用程式較新。請在應用程式中重新修補此 Instagram；在此之前一切照常運作。</string>
 </resources>

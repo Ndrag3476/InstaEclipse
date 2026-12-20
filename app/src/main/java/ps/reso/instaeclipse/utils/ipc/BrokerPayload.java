@@ -26,6 +26,8 @@ public final class BrokerPayload {
     public static final String FRAME = "ps.reso.instaeclipse.mods.media.VideoFramePickerActivity";
     public static final String MEDIA_CENTER = "ps.reso.instaeclipse.ui.mediacenter.MediaCenterActivity";
     public static final String ANALYZER = "ps.reso.instaeclipse.ui.analyzer.AnalyzerActivity";
+    /** Patch the asking Instagram again; the broker fills in which one, the caller can't name another. */
+    public static final String PATCHER = "ps.reso.instaeclipse.utils.patcher.PatcherActivity";
     public static final String FRAME_REQUEST = "selectedDownloadRequest";
     public static final int MAX_PARCEL_BYTES = 600 * 1024;
     public static final int MAX_CONFIG_CHARS = 200_000;
@@ -77,7 +79,7 @@ public final class BrokerPayload {
         else if (DATA_IMPORT.equals(target)) allowed = set("target_package");
         else if (EXPORT.equals(target)) allowed = set("json_content", "file_name");
         else if (LOCATION.equals(target)) allowed = set("lat", "lng");
-        else if (THEME.equals(target) || PROFILE_PHOTO.equals(target)) allowed = Collections.emptySet();
+        else if (THEME.equals(target) || PROFILE_PHOTO.equals(target) || PATCHER.equals(target)) allowed = Collections.emptySet();
         else if (FRAME.equals(target)) allowed = set(FRAME_REQUEST);
         else if (MEDIA_CENTER.equals(target) || ANALYZER.equals(target)) allowed = set("account");
         else { invalid(); return Collections.emptyMap(); }

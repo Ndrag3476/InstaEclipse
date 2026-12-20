@@ -704,4 +704,12 @@
     <string name="supporters_empty">Имён пока нет</string>
     <string name="supporters_open">Поддержать на Ko-fi</string>
     <string name="supporters_how">Хотите видеть здесь своё имя? Укажите его в сообщении на Ko-fi. Оно появится в следующем обновлении приложения. Без имени вы останетесь анонимны.</string>
+    <string name="home_repatch_one">Внутри %1$s старая версия InstaEclipse</string>
+    <string name="home_repatch_many">Копии Instagram со старым InstaEclipse: %1$d</string>
+    <string name="home_repatch_body">Пропатчьте заново, чтобы получить всё из этой версии. Вы останетесь в аккаунте, а до тех пор всё работает как раньше.</string>
+    <string name="home_repatch_pick">Пропатчьте заново: %1$s</string>
+    <string name="home_repatch_sub">Встроить эту версию InstaEclipse в пропатченный Instagram</string>
+    <string name="clone_outdated">Внутри старый InstaEclipse: пропатчьте заново</string>
+    <string name="menu_repatch_title">В этом Instagram старая версия InstaEclipse</string>
+    <string name="menu_repatch_sub">Приложение InstaEclipse новее. Пропатчьте этот Instagram заново в нём; до тех пор всё работает как раньше.</string>
 </resources>

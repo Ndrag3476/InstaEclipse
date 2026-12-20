@@ -78,8 +78,10 @@ public final class InstalledInstagram {
             boolean meta = InstagramSignature.PACKAGE.equals(pkg) && CompanionBridge.isOfficialHostSigner(ctx);
             Maker maker = maker(meta, CloneTrust.signerSha256(ctx, pkg), mine);
             long self = pm.getPackageInfo(ctx.getPackageName(), 0).lastUpdateTime;
-            return new InstalledInstagram(pkg, maker, info.versionName, info.getLongVersionCode(),
+            // What InstaEclipse inside it said it runs, else whether this app came after it.
+            boolean older = OutdatedCopies.older(OutdatedCopies.reported(ctx, pkg, info.lastUpdateTime),
                     self > info.lastUpdateTime);
+            return new InstalledInstagram(pkg, maker, info.versionName, info.getLongVersionCode(), older);
         } catch (PackageManager.NameNotFoundException e) {
             return new InstalledInstagram(pkg, Maker.NONE, null, -1, false);
         }

@@ -95,6 +95,8 @@ public class BrokerPayloadTest {
         rejects(() -> BrokerPayload.activity(BrokerPayload.THEME, entry("target_package", BrokerPayload.HOST)));
         rejects(() -> BrokerPayload.activity(BrokerPayload.EXPORT, entry("unknown", "value")));
         assertTrue(BrokerPayload.activity(BrokerPayload.THEME, Collections.emptyMap()).isEmpty());
+        assertTrue(BrokerPayload.activity(BrokerPayload.PATCHER, Collections.emptyMap()).isEmpty());
+        rejects(() -> BrokerPayload.activity(BrokerPayload.PATCHER, entry("package", BrokerPayload.HOST)));
     }
     @Test public void locationRequiresFiniteBoundedCoordinates() {
         assertEquals("90", BrokerPayload.activity(BrokerPayload.LOCATION, entry("lat", "90")).get("lat"));

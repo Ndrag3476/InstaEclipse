@@ -58,6 +58,8 @@ import ps.reso.instaeclipse.utils.feature.FeatureCatalog;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.ipc.ModuleReplies;
 import ps.reso.instaeclipse.utils.links.AppLinks;
+import ps.reso.instaeclipse.utils.patcher.OutdatedCopies;
+import ps.reso.instaeclipse.utils.patcher.PatcherActivity;
 import ps.reso.instaeclipse.utils.update.UpdateManagerActivity;
 import ps.reso.instaeclipse.utils.update.UpdateSource;
 
@@ -161,8 +163,12 @@ public class HomeFragment extends Fragment {
     private MaterialButton open;
     private LinearLayout broken;
     private TextView brokenTitle;
+    /** Patched copies with an older InstaEclipse inside, and the notice about them. */
+    private LinearLayout stale;
+    private TextView staleTitle;
+    private List<String> outdated = new ArrayList<>(), patchedCopies = new ArrayList<>();
     private RowGroup quick;
-    private Row downloader, links, which, trust;
+    private Row downloader, links, which, trust, repatch;
 
     private List<String> installed = new ArrayList<>();
     private String instagram, version;
@@ -183,6 +189,7 @@ public class HomeFragment extends Fragment {
         screen = page.screen;
         buildStatus(ctx);
         buildBroken(ctx);
+        buildStale(ctx);
         if (BuildConfig.VERBOSE_LOG) { // for testers
             Ui.section(screen, null).addView(new Row(ctx).icon(R.drawable.m3_share).title(R.string.home_send_log)
                     .support(BuildConfig.VERSION_NAME).tap(this::sendLog));
@@ -302,6 +309,34 @@ public class HomeFragment extends Fragment {
         screen.addView(broken, lp);
     }
 
+    private void buildStale(Context ctx) {
+        stale = new LinearLayout(ctx);
+        stale.setOrientation(LinearLayout.VERTICAL);
+        int p = Ui.dp(ctx, 18);
+        stale.setPadding(p, p, p, p);
+        RowGroup.shape(stale, Appearance.color(ctx, com.google.android.material.R.attr.colorTertiaryContainer),
+                0, true, true);
+        int onColor = Appearance.color(ctx, com.google.android.material.R.attr.colorOnTertiaryContainer);
+        staleTitle = Ui.text(ctx, R.style.TextAppearance_IE_M3_Status, "");
+        staleTitle.setTextColor(onColor);
+        ViewCompat.setAccessibilityHeading(staleTitle, true);
+        stale.addView(staleTitle, Ui.matchWrap());
+        TextView body = Ui.text(ctx, R.style.TextAppearance_IE_M3_Note, getString(R.string.home_repatch_body));
+        body.setTextColor(onColor);
+        LinearLayout.LayoutParams blp = Ui.matchWrap();
+        blp.topMargin = Ui.dp(ctx, 6);
+        stale.addView(body, blp);
+        LinearLayout.LayoutParams bt = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bt.topMargin = Ui.dp(ctx, 14);
+        bt.gravity = Gravity.END;
+        stale.addView(Ui.button(ctx, getString(R.string.clone_patch_again), true, () -> patchAgain(outdated)), bt);
+        LinearLayout.LayoutParams lp = Ui.matchWrap();
+        lp.topMargin = Ui.dp(ctx, 16);
+        stale.setVisibility(View.GONE);
+        screen.addView(stale, lp);
+    }
+
     private void buildQuick(Context ctx) {
         LinearLayout header = new LinearLayout(ctx);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -323,6 +358,12 @@ public class HomeFragment extends Fragment {
 
     private void buildSetup(Context ctx) {
         RowGroup setup = Ui.section(screen, getString(R.string.home_setup));
+        // Only with a patched Instagram: put this InstaEclipse into it, outdated or not.
+        repatch = new Row(ctx).icon(R.drawable.m3_restart).title(R.string.setup_again).support(R.string.home_repatch_sub);
+        repatch.button(getString(R.string.clone_patch_again), true,
+                () -> patchAgain(outdated.isEmpty() ? patchedCopies : outdated));
+        repatch.setVisibility(View.GONE);
+        setup.addView(repatch);
         // Only with more than one Instagram on the phone.
         which = new Row(ctx).icon(R.drawable.m3_phone).title(R.string.home_which).opens(this::explainStatus);
         which.setVisibility(View.GONE);
@@ -383,9 +424,14 @@ public class HomeFragment extends Fragment {
                     : found.contains(CommonUtils.IG_PACKAGE_NAME) ? CommonUtils.IG_PACKAGE_NAME : found.get(0);
             String v = active == null ? null : versionOf(pm, active);
             Map<String, Boolean> hosts = active == null ? null : AppLinks.state(app, active);
+            List<String> old = OutdatedCopies.find(app);
+            List<String> mine = OutdatedCopies.patched(app);
             view.post(() -> {
                 if (!isAdded() || getView() != view) return;
                 installed = found;
+                outdated = old;
+                patchedCopies = mine;
+                showStale();
                 if (active == null || !active.equals(instagram)) {
                     confirmed = false;
                     health = null;
@@ -402,6 +448,38 @@ public class HomeFragment extends Fragment {
                 if (isResumed()) askInstagram();
             });
         }, "ie-home-status").start();
+    }
+
+    /** The notice about outdated copies, and the "patch again" row. */
+    private void showStale() {
+        stale.setVisibility(outdated.isEmpty() ? View.GONE : View.VISIBLE);
+        if (outdated.size() == 1) {
+            staleTitle.setText(getString(R.string.home_repatch_one, CommonUtils.getVariantLabel(outdated.get(0))));
+        } else if (!outdated.isEmpty()) {
+            staleTitle.setText(getString(R.string.home_repatch_many, outdated.size()));
+        }
+        repatch.setVisibility(patchedCopies.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * One copy: straight to patching it again. Several: the list of Instagram copies, where each
+     * one can be patched again, and a note of which ones need it.
+     */
+    private void patchAgain(List<String> copies) {
+        Context ctx = requireContext();
+        if (copies.size() == 1) {
+            startActivity(new Intent(ctx, PatcherActivity.class)
+                    .putExtra(PatcherActivity.EXTRA_USE_INSTALLED, true)
+                    .putExtra(PatcherActivity.EXTRA_PACKAGE, copies.get(0)));
+            return;
+        }
+        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).openFeatureSection("app");
+        if (!outdated.isEmpty()) {
+            List<String> names = new ArrayList<>();
+            for (String pkg : outdated) names.add(CommonUtils.getVariantLabel(pkg));
+            ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
+                    getString(R.string.home_repatch_pick, String.join(", ", names)), android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     @Nullable
