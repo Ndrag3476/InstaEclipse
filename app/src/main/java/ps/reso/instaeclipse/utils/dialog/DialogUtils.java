@@ -4136,7 +4136,7 @@ public class DialogUtils {
                 .view(ps.reso.instaeclipse.ui.kit.ThemePresetPicker.build(context, values, FeatureFlags.themePresetId,
                         id -> darkModeLabel(context, id),
                         id -> ps.reso.instaeclipse.mods.ui.theme.ThemeSettingsHelper.resolveEffectivePalette(
-                                id, FeatureFlags.themePaletteJson), id -> {
+                                id, FeatureFlags.themePaletteJson), sheet.text, id -> {
                     sheet.dismiss();
                     FeatureFlags.themePresetId = id;
                     SettingsManager.saveAllFlags();
@@ -4154,16 +4154,14 @@ public class DialogUtils {
     /** Light-mode behaviour of the custom theme (#251): same theme, stock Instagram, or a preset. */
     private static void pickLightModeTheme(Context context) {
         final int[] values = ps.reso.instaeclipse.mods.ui.theme.ThemePresets.lightModeChoices();
-        String[] labels = new String[values.length];
-        int sel = 0;
-        for (int i = 0; i < values.length; i++) {
-            labels[i] = lightModeLabel(context, values[i]);
-            if (values[i] == FeatureFlags.themeLightPresetId) sel = i;
-        }
-        new IeDialog(context)
-                .title(I18n.t(context, R.string.theme_light_mode))
-                .choices(labels, sel, which -> {
-                    FeatureFlags.themeLightPresetId = values[which];
+        IeDialog sheet = new IeDialog(context);
+        sheet.title(I18n.t(context, R.string.theme_light_mode))
+                .view(ps.reso.instaeclipse.ui.kit.ThemePresetPicker.build(context, values, FeatureFlags.themeLightPresetId,
+                        id -> lightModeLabel(context, id),
+                        id -> ps.reso.instaeclipse.ui.kit.ThemePresetPicker.lightModePalette(id,
+                                FeatureFlags.themePresetId, FeatureFlags.themePaletteJson), sheet.text, id -> {
+                    sheet.dismiss();
+                    FeatureFlags.themeLightPresetId = id;
                     SettingsManager.saveAllFlags();
                     if (currentDialog != null) {
                         try { currentDialog.dismiss(); } catch (Exception ignored) {}
@@ -4172,7 +4170,7 @@ public class DialogUtils {
                     ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.invalidate();
                     ps.reso.instaeclipse.mods.ui.theme.IgThemeHook.ensureInstalled();
                     ps.reso.instaeclipse.mods.ui.theme.IgThemeHook.refreshCurrentActivity();
-                })
+                }))
                 .show();
     }
 

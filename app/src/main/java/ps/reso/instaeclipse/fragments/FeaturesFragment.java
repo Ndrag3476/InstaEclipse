@@ -2825,20 +2825,33 @@ public class FeaturesFragment extends Fragment {
         } else {
             values = presets;
         }
-        Context c = requireContext();
         String customJson = localCache.getString("themePaletteJson", "");
-        androidx.appcompat.app.AlertDialog[] shown = new androidx.appcompat.app.AlertDialog[1];
-        // Many themes: the cards scroll inside the dialog.
-        android.widget.ScrollView scroll = new android.widget.ScrollView(c);
-        scroll.addView(ps.reso.instaeclipse.ui.kit.ThemePresetPicker.build(c, values, current, this::darkModeLabel,
+        showThemeCards(R.string.theme_dark_mode, values, current, this::darkModeLabel,
                 id -> ps.reso.instaeclipse.mods.ui.theme.ThemeSettingsHelper.resolveEffectivePalette(id, customJson),
                 id -> {
                     putIntPref("themePresetId", id);
-                    if (shown[0] != null) shown[0].dismiss();
                     loadThemeMenu();
+                });
+    }
+
+    /** Theme choice as preview cards (shared with the menu in Instagram); a tap picks and closes. */
+    private void showThemeCards(int title, int[] values, int current, java.util.function.IntFunction<String> label,
+                                java.util.function.IntFunction<ps.reso.instaeclipse.mods.ui.theme.IgThemePalette> palette,
+                                java.util.function.IntConsumer onPick) {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder builder = GlassDialogs.builder(requireContext());
+        Context dc = builder.getContext();
+        int textColor = com.google.android.material.color.MaterialColors.getColor(dc,
+                com.google.android.material.R.attr.colorOnSurface, 0xFF888888);
+        androidx.appcompat.app.AlertDialog[] shown = new androidx.appcompat.app.AlertDialog[1];
+        // Many themes: the cards scroll inside the dialog.
+        android.widget.ScrollView scroll = new android.widget.ScrollView(dc);
+        scroll.addView(ps.reso.instaeclipse.ui.kit.ThemePresetPicker.build(dc, values, current, label, palette,
+                textColor, id -> {
+                    if (shown[0] != null) shown[0].dismiss();
+                    onPick.accept(id);
                 }));
-        shown[0] = GlassDialogs.builder(c)
-                .setTitle(getString(R.string.theme_dark_mode))
+        shown[0] = builder
+                .setTitle(getString(title))
                 .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
@@ -2849,16 +2862,11 @@ public class FeaturesFragment extends Fragment {
         int current = localCache.getInt("themeLightPresetId", -1);
         final int[] values = ps.reso.instaeclipse.ui.theme.CuratedPresets.filter(
                 ps.reso.instaeclipse.mods.ui.theme.ThemePresets.lightModeChoices(), current);
-        String[] labels = new String[values.length];
-        int sel = 0;
-        for (int i = 0; i < values.length; i++) {
-            labels[i] = lightModeLabel(values[i]);
-            if (values[i] == current) sel = i;
-        }
-        GlassDialogs.builder(requireContext())
-                .setTitle(getString(R.string.theme_light_mode))
-                .setSingleChoiceItems(labels, sel, (dialog, which) -> {
-                    int value = values[which];
+        int darkId = localCache.getInt("themePresetId", 1);
+        String customJson = localCache.getString("themePaletteJson", "");
+        showThemeCards(R.string.theme_light_mode, values, current, this::lightModeLabel,
+                id -> ps.reso.instaeclipse.ui.kit.ThemePresetPicker.lightModePalette(id, darkId, customJson),
+                value -> {
                     SharedPreferences.Editor ed = localCache.edit();
                     ed.putInt("themeLightPresetId", value);
                     ed.commit();
@@ -2869,11 +2877,8 @@ public class FeaturesFragment extends Fragment {
                     b.putExtra("value", value);
                     ps.reso.instaeclipse.utils.core.CommonUtils.broadcastToInstagram(requireContext(), b);
 
-                    dialog.dismiss();
                     loadThemeMenu();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                });
     }
 
     private String qualityLabel(int h) {

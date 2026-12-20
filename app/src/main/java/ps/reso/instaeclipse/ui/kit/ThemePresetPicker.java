@@ -18,9 +18,11 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 
 import ps.reso.instaeclipse.mods.ui.theme.IgThemePalette;
+import ps.reso.instaeclipse.mods.ui.theme.ThemePresets;
+import ps.reso.instaeclipse.mods.ui.theme.ThemeSettingsHelper;
 
 /**
- * The dark mode theme choice: a small mock screen in each theme's own colours, two per row, tap
+ * The dark and light mode theme choice: a small mock screen in each theme's own colours, two per row, tap
  * one to use it. Looks like {@link GlassStylePicker} and is used by the settings in the app and by
  * the menu inside Instagram, so both look the same.
  */
@@ -32,10 +34,11 @@ public final class ThemePresetPicker {
      * @param current the id in use now (marked)
      * @param label   name shown under each card
      * @param palette colours of each id
+     * @param textColor colour of the names, the dialog's own text colour so they read on any ROM
      * @param onPick  runs with the tapped id
      */
     public static LinearLayout build(Context c, int[] values, int current, IntFunction<String> label,
-                                     IntFunction<IgThemePalette> palette, IntConsumer onPick) {
+                                     IntFunction<IgThemePalette> palette, int textColor, IntConsumer onPick) {
         float d = c.getResources().getDisplayMetrics().density;
         int accent = 0xFF0A84FF;
         LinearLayout column = new LinearLayout(c);
@@ -72,6 +75,7 @@ public final class ThemePresetPicker {
             inner.addView(new Mock(c, palette.apply(id)));
             TextView name = new TextView(c);
             name.setText(label.apply(id));
+            name.setTextColor(textColor);
             name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             name.setTypeface(Typeface.DEFAULT_BOLD);
             name.setSingleLine(true);
@@ -102,6 +106,24 @@ public final class ThemePresetPicker {
         }
         mark.run();
         return column;
+    }
+
+    /**
+     * Colours shown for a light mode choice: -1 is stock Instagram (its own white look), 0 keeps
+     * the dark mode theme, anything else is that preset.
+     */
+    public static IgThemePalette lightModePalette(int id, int darkId, String customJson) {
+        if (id == -1) {
+            IgThemePalette p = ThemePresets.getById(1).palette.copy();
+            p.background = 0xFFFFFFFF;
+            p.surface = 0xFFEFEFEF;
+            p.primaryText = 0xFF000000;
+            p.secondaryText = 0xFF737373;
+            p.accent = 0xFF0095F6;
+            return p;
+        }
+        if (id == 0) return ThemeSettingsHelper.resolveEffectivePalette(darkId, customJson);
+        return ThemeSettingsHelper.resolveEffectivePalette(id, customJson);
     }
 
     /** A tiny screen in the theme's colours: top bar, two posts with text lines, an accent button. */
