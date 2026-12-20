@@ -2825,19 +2825,21 @@ public class FeaturesFragment extends Fragment {
         } else {
             values = presets;
         }
-        String[] labels = new String[values.length];
-        int sel = 0;
-        for (int i = 0; i < values.length; i++) {
-            labels[i] = darkModeLabel(values[i]);
-            if (values[i] == current) sel = i;
-        }
-        GlassDialogs.builder(requireContext())
-                .setTitle(getString(R.string.theme_dark_mode))
-                .setSingleChoiceItems(labels, sel, (dialog, which) -> {
-                    putIntPref("themePresetId", values[which]);
-                    dialog.dismiss();
+        Context c = requireContext();
+        String customJson = localCache.getString("themePaletteJson", "");
+        androidx.appcompat.app.AlertDialog[] shown = new androidx.appcompat.app.AlertDialog[1];
+        // Many themes: the cards scroll inside the dialog.
+        android.widget.ScrollView scroll = new android.widget.ScrollView(c);
+        scroll.addView(ps.reso.instaeclipse.ui.kit.ThemePresetPicker.build(c, values, current, this::darkModeLabel,
+                id -> ps.reso.instaeclipse.mods.ui.theme.ThemeSettingsHelper.resolveEffectivePalette(id, customJson),
+                id -> {
+                    putIntPref("themePresetId", id);
+                    if (shown[0] != null) shown[0].dismiss();
                     loadThemeMenu();
-                })
+                }));
+        shown[0] = GlassDialogs.builder(c)
+                .setTitle(getString(R.string.theme_dark_mode))
+                .setView(scroll)
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
