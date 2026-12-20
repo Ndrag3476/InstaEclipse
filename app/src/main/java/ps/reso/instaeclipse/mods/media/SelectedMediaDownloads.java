@@ -318,19 +318,26 @@ final class SelectedMediaDownloads {
         DownloadEngine.Cancellation cancel = new DownloadEngine.Cancellation();
         Context app = ctx.getApplicationContext();
         if (!batch) toast(ctx, I18n.t(ctx, R.string.ig_toast_downloading_photo));
+        LocalDownloadJob job = LocalDownloadJob.queue(app, captured.photoFilename, captured.media.owner, "image/jpeg",
+                cancel, () -> start(ctx, captured, false, true, true));
         WORKER.submit(() -> {
+            job.begin();
             File temp = null;
             try {
                 temp = File.createTempFile("ie_photo_", ".bin", app.getCacheDir());
-                String mime = DownloadEngine.fetch(app, captured.photoUrl, temp, "image/jpeg", cancel, NO_PROGRESS);
+                String mime = DownloadEngine.fetch(app, captured.photoUrl, temp, "image/jpeg", cancel, job::update);
                 MediaTypeDetector.Result detected = MediaTypeDetector.verified(mime, captured.photoFilename);
-                DownloadPublisher.save(app, temp, detected.filename, detected.mimeType, captured.media.owner, cancel);
+                job.step(R.string.ie_dl_saving);
+                android.net.Uri saved = DownloadPublisher.save(app, temp, detected.filename, detected.mimeType,
+                        captured.media.owner, cancel);
+                job.saved(saved, detected.mimeType);
                 if (!batch) toast(ctx, I18n.t(ctx, R.string.ig_toast_file_saved, detected.filename));
             } catch (Throwable error) {
-                String reason = error instanceof DownloadEngine.Failure failure ? failure.getMessage() : "Photo download failed";
+                String message = job.failed(error, "Photo download failed");
                 if (!cancel.isCancelled())
-                    ps.reso.instaeclipse.mediacenter.MediaIndex.failed(app, captured.photoFilename, captured.media.owner, reason, null, 0);
-                failed(ctx, cancel.isCancelled() ? I18n.t(ctx, R.string.ie_download_cancelled) : reason);
+                    ps.reso.instaeclipse.mediacenter.MediaIndex.failed(app, captured.photoFilename, captured.media.owner,
+                            DownloadNotifier.reason(app, error, false, "Photo download failed"), null, 0);
+                toast(ctx, message);
             } finally { if (temp != null) temp.delete(); }
         });
     }
@@ -374,29 +381,38 @@ final class SelectedMediaDownloads {
         DownloadEngine.Cancellation cancel = new DownloadEngine.Cancellation();
         Context app = ctx.getApplicationContext();
         if (!batch) toast(ctx, I18n.t(ctx, R.string.ig_toast_downloading_video));
+        LocalDownloadJob job = LocalDownloadJob.queue(app, request.filename, request.owner, "video/mp4", cancel,
+                () -> startVideo(ctx, request, true, true));
         WORKER.submit(() -> {
-            try (DownloadEngine.Result result = DownloadEngine.execute(app, request, cancel, NO_PROGRESS)) {
-                DownloadPublisher.save(app, result.file, request.filename, result.mime, request.owner, cancel);
+            job.begin();
+            try (DownloadEngine.Result result = DownloadEngine.execute(app, request, cancel, job::update)) {
+                job.step(R.string.ie_dl_saving);
+                android.net.Uri saved = DownloadPublisher.save(app, result.file, request.filename, result.mime,
+                        request.owner, cancel);
+                job.saved(saved, result.mime);
                 if (!batch || result.lowerFallback)
                     toast(ctx, I18n.t(ctx, result.lowerFallback ? R.string.ie_download_fallback_used
                             : R.string.ie_download_verified, result.summary));
                 ModuleLog.line("(InstaEclipse | Download) published " + result.summary);
             } catch (DownloadEngine.Failure failure) {
-                if (cancel.isCancelled()) toast(ctx, I18n.t(ctx, R.string.ie_download_cancelled));
+                if (cancel.isCancelled()) toast(ctx, job.failed(failure, null));
                 else if (failure.canOfferFallback && !request.options.allowFallback && canShow(ctx)) {
+                    job.failed(failure, failure.getMessage());
                     // Occupy this serial worker until the prompt is dismissed, so a later item
                     // of a batch cannot cover a decision about this one.
                     if (offerFallbackAndWait(ctx, failure.getMessage(), cancel))
                         startVideo(ctx, allowFallback(request), batch, local);
                 } else {
-                    ps.reso.instaeclipse.mediacenter.MediaIndex.failed(app, request.filename, request.owner, failure.getMessage(), null, 0);
-                    failed(ctx, failure.getMessage());
+                    String message = job.failed(failure, failure.getMessage());
+                    ps.reso.instaeclipse.mediacenter.MediaIndex.failed(app, request.filename, request.owner,
+                            DownloadNotifier.reason(app, failure, false, failure.getMessage()), null, 0);
+                    toast(ctx, message);
                 }
             } catch (Throwable error) {
+                String message = job.failed(error, "Could not save verified video");
                 if (!cancel.isCancelled())
                     ps.reso.instaeclipse.mediacenter.MediaIndex.failed(app, request.filename, request.owner, "Could not save verified video", null, 0);
-                failed(ctx, cancel.isCancelled() ? I18n.t(ctx, R.string.ie_download_cancelled)
-                        : "Could not save verified video");
+                toast(ctx, message);
             }
         });
     }
@@ -435,9 +451,6 @@ final class SelectedMediaDownloads {
             });
         }
     }
-
-    /** Downloads run quietly behind a toast at the start and one at the end. */
-    private static final DownloadEngine.Progress NO_PROGRESS = (phase, done, total) -> { };
 
     static DownloadRequest allowFallback(DownloadRequest original) {
         return new DownloadRequest(original.mediaId, original.owner, original.filename,

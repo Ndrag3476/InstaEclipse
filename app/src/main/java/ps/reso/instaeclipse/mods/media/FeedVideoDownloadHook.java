@@ -2552,6 +2552,26 @@ public class FeedVideoDownloadHook {
             else delegateUrlToCompanionApp(ctx, url, null, null, filename, isVideo, username, saveLocally);
             return true;
         }
+        // Saved here, in Instagram: the same notification as the app's own saves, with Retry.
+        LocalDownloadJob job = LocalDownloadJob.queue(ctx, filename, username, isVideo ? "video/mp4" : "image/jpeg",
+                new DownloadEngine.Cancellation(), () -> executor.submit(() -> {
+                    try {
+                        downloadCapturedOriginal(ctx, url, filename, isVideo, username, dash, quiet, true);
+                    } catch (Throwable ignored) {
+                        // The retried save posts its own failure notice.
+                    }
+                }));
+        job.begin();
+        try {
+            return saveCapturedLocally(ctx, url, filename, isVideo, username, dash, job);
+        } catch (Throwable failure) {
+            job.failed(failure, String.valueOf(failure.getMessage()));
+            throw failure;
+        }
+    }
+
+    private static boolean saveCapturedLocally(Context ctx, String url, String filename, boolean isVideo,
+            String username, String[] dash, LocalDownloadJob job) throws Exception {
         if (dash != null) {
             File tv = File.createTempFile("ie_dv_", ".mp4", ctx.getCacheDir());
             File ta = dash[1] != null ? File.createTempFile("ie_da_", ".mp4", ctx.getCacheDir()) : null;
@@ -2559,11 +2579,15 @@ public class FeedVideoDownloadHook {
             try {
                 // Verified fetches + the engine join (Mp4Join for VP9/AV1, which MediaMuxer can't
                 // write; interleaved native mux with rotation otherwise), then output inspection.
-                DownloadEngine.fetch(ctx, dash[0], tv, "video/mp4", null, null);
-                if (ta != null) DownloadEngine.fetch(ctx, dash[1], ta, "audio/mp4", null, null);
-                DownloadEngine.joinVerified(tv, ta, merged, null);
-                LegacyMediaSave.publish(ctx, merged, MediaTypeDetector.withCorrectExtension(
+                DownloadEngine.fetch(ctx, dash[0], tv, "video/mp4", job.cancellation(), job::update);
+                if (ta != null) DownloadEngine.fetch(ctx, dash[1], ta, "audio/mp4", job.cancellation(), (phase, done, total) -> job.update(
+                        DownloadEngine.PHASE_RETRYING.equals(phase) ? phase : DownloadEngine.PHASE_AUDIO, done, total));
+                job.update(DownloadEngine.PHASE_JOINING, 0, -1);
+                DownloadEngine.joinVerified(tv, ta, merged, job.cancellation());
+                job.step(R.string.ie_dl_saving);
+                android.net.Uri saved = LegacyMediaSave.publish(ctx, merged, MediaTypeDetector.withCorrectExtension(
                         filename, MediaTypeDetector.Kind.VIDEO), "video/mp4", username);
+                job.saved(saved, "video/mp4");
                 return false;
             } catch (Throwable t) {
                 ModuleLog.line("(InstaEclipse | DL) DASH download failed, saving the progressive file: "
@@ -2583,11 +2607,14 @@ public class FeedVideoDownloadHook {
         // text alone is not reliable on recent Instagram versions.
         File temp = File.createTempFile("ie_dl_", ".bin", ctx.getCacheDir());
         try {
-            String verifiedMime = LegacyMediaSave.fetch(ctx, url, temp, isVideo ? "video/mp4" : "image/jpeg");
+            String verifiedMime = LegacyMediaSave.fetch(ctx, url, temp, isVideo ? "video/mp4" : "image/jpeg",
+                    job.cancellation(), job::update);
             MediaTypeDetector.Result detected = MediaTypeDetector.verified(verifiedMime, filename);
             ModuleLog.line("(InstaEclipse | DL | Type) requested=" + (isVideo ? "video" : "image")
                     + " verified=" + verifiedMime + " file=" + ps.reso.instaeclipse.utils.log.LogRedact.id(detected.filename));
-            LegacyMediaSave.publish(ctx, temp, detected.filename, detected.mimeType, username);
+            job.step(R.string.ie_dl_saving);
+            android.net.Uri saved = LegacyMediaSave.publish(ctx, temp, detected.filename, detected.mimeType, username);
+            job.saved(saved, detected.mimeType);
             if (dash != null) notifyOriginalFallback(ctx, detected.filename);
         } finally {
             //noinspection ResultOfMethodCallIgnored

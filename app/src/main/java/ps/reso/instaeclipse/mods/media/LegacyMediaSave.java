@@ -30,13 +30,19 @@ final class LegacyMediaSave {
      * once with that kind. Anything else that is not a verified image/video is refused.
      */
     static String fetch(Context ctx, String url, File dest, String requestedMime) throws DownloadEngine.Failure {
+        return fetch(ctx, url, dest, requestedMime, null, null);
+    }
+
+    /** The same, telling [progress] how it goes. */
+    static String fetch(Context ctx, String url, File dest, String requestedMime,
+            DownloadEngine.Cancellation cancellation, DownloadEngine.Progress progress) throws DownloadEngine.Failure {
         try {
-            return DownloadEngine.fetch(ctx, url, dest, requestedMime, null, null);
+            return DownloadEngine.fetch(ctx, url, dest, requestedMime, cancellation, progress);
         } catch (DownloadEngine.Failure failure) {
             String alternate = alternateMime(requestedMime, failure.status);
             if (alternate == null) throw failure;
             ModuleLog.line("(InstaEclipse | DL) legacy fetch refused as " + requestedMime + ", retrying as " + alternate);
-            return DownloadEngine.fetch(ctx, url, dest, alternate, null, null);
+            return DownloadEngine.fetch(ctx, url, dest, alternate, cancellation, progress);
         }
     }
 
@@ -53,17 +59,17 @@ final class LegacyMediaSave {
      * else a SAF tree Instagram itself holds, else MediaStore Downloads (or the legacy folder
      * before API 29). Every route removes its own partial output and never overwrites a file.
      */
-    static void publish(Context ctx, File source, String filename, String mime, String owner) throws Exception {
+    /** Answers what the saved file can be opened as, or null. */
+    static android.net.Uri publish(Context ctx, File source, String filename, String mime, String owner) throws Exception {
         if (useInProcessSaf(FeatureFlags.downloaderCustomPath, FeatureFlags.downloaderCustomUri)) {
             try {
-                DownloadPublisher.saveToSaf(ctx, source, filename, mime, FeatureFlags.downloaderCustomUri,
+                return DownloadPublisher.saveToSaf(ctx, source, filename, mime, FeatureFlags.downloaderCustomUri,
                         owner, FeatureFlags.downloaderUsernameFolder, null);
-                return;
             } catch (Exception e) {
                 ModuleLog.line("(InstaEclipse | DL) SAF save failed, falling back to MediaStore: " + e.getClass().getSimpleName());
             }
         }
-        DownloadPublisher.save(ctx, source, filename, mime, owner, null);
+        return DownloadPublisher.save(ctx, source, filename, mime, owner, null);
     }
 
     /**

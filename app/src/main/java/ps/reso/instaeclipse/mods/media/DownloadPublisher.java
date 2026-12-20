@@ -29,9 +29,10 @@ public final class DownloadPublisher {
     private static final Set<String> MEDIA_ROOTS = new HashSet<>(Arrays.asList("Download", "Downloads",
             "Pictures", "DCIM", "Movies", "Music", "Ringtones", "Alarms", "Notifications", "Podcasts", "Audiobooks"));
 
-    static void save(Context ctx, File source, String filename, String mime, String owner,
+    /** Answers the gallery entry when the file went through MediaStore, else null. */
+    static Uri save(Context ctx, File source, String filename, String mime, String owner,
             DownloadEngine.Cancellation cancellation) throws Exception {
-        save(ctx, source, filename, mime, owner, FeatureFlags.downloaderCustomPath,
+        return save(ctx, source, filename, mime, owner, FeatureFlags.downloaderCustomPath,
                 FeatureFlags.downloaderUsernameFolder, cancellation);
     }
 
@@ -49,20 +50,20 @@ public final class DownloadPublisher {
                 settings.getString("downloaderCustomPath", ""), usernameFolder, cancellation);
     }
 
-    static void save(Context ctx, File source, String filename, String mime, String owner,
+    static Uri save(Context ctx, File source, String filename, String mime, String owner,
             String customPath, boolean usernameFolder, DownloadEngine.Cancellation cancellation) throws Exception {
         DownloadFiles.check(cancellation);
         stampSource(ctx, source, filename, mime);
         if (!customPath.isEmpty() && !customPath.startsWith("content://")) {
             try {
                 saveRaw(ctx, source, new File(customPath), filename, mime, owner, usernameFolder, cancellation);
-                return;
+                return null;
             } catch (IOException failure) { DownloadFiles.check(cancellation); /* existing MediaStore path fallback */ }
         }
         if (Build.VERSION.SDK_INT < 29) {
             saveRaw(ctx, source, new File(Environment.getExternalStorageDirectory(), "InstaEclipse"),
                     filename, mime, owner, usernameFolder, cancellation);
-            return;
+            return null;
         }
         ContentValues values = new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
@@ -91,6 +92,7 @@ public final class DownloadPublisher {
                 if (c != null && c.moveToFirst() && c.getString(0) != null) shown = c.getString(0);
             } catch (RuntimeException ignored) { }
             ps.reso.instaeclipse.mediacenter.MediaIndex.saved(ctx, shown, uri, mime, source.length(), owner, false);
+            return uri;
         } finally {
             if (!published) ctx.getContentResolver().delete(uri, null, null);
         }
