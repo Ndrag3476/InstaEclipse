@@ -180,6 +180,7 @@ public final class GlassTabBarHook {
     }
 
     private static boolean applyHooked;
+    private static final Set<String> stylesSeen = Collections.synchronizedSet(new java.util.HashSet<>());
 
     /**
      * Reels (and other dark pages) ask for the FIXED style, which Instagram turns into a full-width
@@ -211,8 +212,12 @@ public final class GlassTabBarHook {
                 if (!FeatureFlags.glassTabBar) return;
                 try {
                     Object asked = param.args[2], app = styleField.get(null);
-                    if (asked instanceof Enum<?> a && app instanceof Enum<?> g
-                            && "FIXED".equals(a.name()) && "FLOATING".equals(g.name())) param.args[2] = app;
+                    if (!(asked instanceof Enum<?> a) || !(app instanceof Enum<?> g)) return;
+                    String pair = a.name() + ">" + g.name();
+                    if (stylesSeen.add(pair)) ModuleLog.line(TAG + "style asked " + pair);
+                    // FIXED is the full-width bar; FIXED_IN_FLOATING_POSITION (newer 459 builds) looks
+                    // like the floating pill but still ends the page above it. Both become floating.
+                    if (a.name().startsWith("FIXED") && "FLOATING".equals(g.name())) param.args[2] = app;
                 } catch (Throwable ignored) {}
             }
         });
