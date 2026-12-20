@@ -19,6 +19,7 @@
     <string name="ig_voice_you">Ty</string>
     <string name="ig_dialog_clean_feed_hide_paid">Ukryj płatne partnerstwa i posty sponsorowane</string>
     <string name="ig_dialog_clean_feed_hide_suggested_reels">Ukryj sugestie w Rolkach</string>
+    <string name="ig_dialog_clean_feed_hide_suggested_stories">Ukryj sugestie w relacjach</string>
     <string name="ig_dialog_extras_reels_blur_bars">Rozmyj paski wokół Reels</string>
     <string name="ig_dialog_extras_reels_hide_comment_bar">Ukryj pasek komentarza</string>
     <string name="ig_dialog_extras_reels_hide_follow">Ukryj przycisk Obserwuj</string>

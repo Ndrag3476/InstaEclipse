@@ -354,6 +354,12 @@ public class IGNetworkInterceptor {
                                         shouldDrop |= uri.getPath().contains("/dynamic_onboarding/get_direct_empty_state/");
                                         markHookedOnce("HideDmSuggestions");
                                     }
+                                    // The netego copy of the "Suggested for you" page between stories
+                                    // comes with the injected story units (the midcard queries are
+                                    // stopped in HideStorySuggestionsHook).
+                                    if (FeatureFlags.hideStorySuggestions) {
+                                        shouldDrop |= uri.getPath().contains("/feed/injected_reels_media/");
+                                    }
                                     if (FeatureFlags.disableComments) {
                                         shouldDrop |= uri.getPath().contains("/api/v1/media/") && uri.getPath().contains("comments/");
                                     }

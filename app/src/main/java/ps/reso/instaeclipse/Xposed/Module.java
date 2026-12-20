@@ -811,6 +811,13 @@ public class Module {
                         ModuleLog.line("(InstaEclipse | Reels): ❌ Failed to hook: " + t);
                     }
 
+                    // "Suggested for you" page between stories
+                    try {
+                        if (!skip("HideStorySuggestionsHook")) ps.reso.instaeclipse.mods.feed.HideStorySuggestionsHook.install(hostClassLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | HideStorySuggestions): ❌ Failed to hook: " + t);
+                    }
+
                     // Suggested accounts and filtered reels out of the Reels tab (#298)
                     try {
                         if (!skip("HideReelsItemsHook")) new ps.reso.instaeclipse.mods.feed.HideReelsItemsHook().install(dexKitBridge, hostClassLoader);

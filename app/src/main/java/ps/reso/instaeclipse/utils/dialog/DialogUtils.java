@@ -999,7 +999,7 @@ public class DialogUtils {
                 sectionCount(context, "reels", "reelsLimitByCount", "reelsLimitByTime", "reelsAutoScroll", "reelsLockScroll", "forceReelScrubber", "holdLeftSlowMotion", "disableRepost", "keepVideoPlayingBackground", "videoPictureInPicture", "reelsBlurBars", "roundReelCorners", "reelsHideFollow", "reelsHideMetaAi", "reelsHidePills", "reelsHideCommentBar", "hideReelsByCaption", "hideReelsByLanguage", "hideLowViewReels")),
                 sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_REELS)));
         appearance.addView(menuRow(context, R.drawable.m3_story, R.string.menu_stories, "stories", () -> showStoriesOptions(context),
-                sectionCount(context, "stories", "disableStoryFlipping", "enableStoryMentions", "storyLinks", "storyInfo", "storyViewerSearch")));
+                sectionCount(context, "stories", "disableStoryFlipping", "enableStoryMentions", "storyLinks", "storyInfo", "storyViewerSearch", "hideStorySuggestions")));
         list.addView(sectionHeader(context, I18n.t(context, R.string.feat_group_appearance)));
         list.addView(appearance);
 
@@ -3260,7 +3260,8 @@ public class DialogUtils {
                 flagSwitch(context, R.drawable.ic_at, A_APPEARANCE, R.string.ig_dialog_misc_view_story_mentions, "enableStoryMentions"),
                 flagSwitch(context, R.drawable.ic_link, A_APPEARANCE, R.string.ig_dialog_misc_story_links, "storyLinks"),
                 flagSwitch(context, R.drawable.ic_info, A_APPEARANCE, R.string.ig_dialog_misc_story_info, "storyInfo"),
-                flagSwitch(context, R.drawable.ic_search, A_APPEARANCE, R.string.ig_dialog_misc_viewer_search, "storyViewerSearch")));
+                flagSwitch(context, R.drawable.ic_search, A_APPEARANCE, R.string.ig_dialog_misc_viewer_search, "storyViewerSearch"),
+                flagSwitch(context, R.drawable.ic_ui_person, A_APPEARANCE, R.string.ig_dialog_clean_feed_hide_suggested_stories, "hideStorySuggestions")));
 
         // Story tray filter and ring size (Piko ports)
         // Story tray size + ring color (Ports)

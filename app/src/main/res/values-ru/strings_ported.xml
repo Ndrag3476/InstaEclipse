@@ -19,6 +19,7 @@
     <string name="ig_voice_you">Вы</string>
     <string name="ig_dialog_clean_feed_hide_paid">Скрывать платное партнёрство и рекламные публикации</string>
     <string name="ig_dialog_clean_feed_hide_suggested_reels">Скрыть предложения в Reels</string>
+    <string name="ig_dialog_clean_feed_hide_suggested_stories">Скрыть рекомендации в историях</string>
     <string name="ig_dialog_extras_reels_blur_bars">Размыть полосы вокруг Reels</string>
     <string name="ig_dialog_extras_reels_hide_comment_bar">Скрыть строку комментария</string>
     <string name="ig_dialog_extras_reels_hide_follow">Скрыть кнопку «Подписаться»</string>

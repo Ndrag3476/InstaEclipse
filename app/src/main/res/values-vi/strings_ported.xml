@@ -19,6 +19,7 @@
     <string name="ig_voice_you">Bạn</string>
     <string name="ig_dialog_clean_feed_hide_paid">Ẩn bài hợp tác có trả phí và bài được tài trợ</string>
     <string name="ig_dialog_clean_feed_hide_suggested_reels">Ẩn gợi ý trong Reels</string>
+    <string name="ig_dialog_clean_feed_hide_suggested_stories">Ẩn gợi ý trong tin</string>
     <string name="ig_dialog_extras_reels_blur_bars">Làm mờ các dải quanh Reels</string>
     <string name="ig_dialog_extras_reels_hide_comment_bar">Ẩn thanh bình luận</string>
     <string name="ig_dialog_extras_reels_hide_follow">Ẩn nút Theo dõi</string>

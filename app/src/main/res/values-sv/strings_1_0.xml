@@ -479,6 +479,7 @@
     <string name="ig_call_block_title">Blockera inkommande samtal</string>
     <string name="ig_dialog_clean_feed_hide_paid">Dölj betalda partnerskap och sponsrade inlägg</string>
     <string name="ig_dialog_clean_feed_hide_suggested_reels">Dölj förslag i Reels</string>
+    <string name="ig_dialog_clean_feed_hide_suggested_stories">Dölj förslag i berättelser</string>
     <string name="ig_dialog_extras_reels_blur_bars">Gör fälten runt Reels suddiga</string>
     <string name="ig_dialog_extras_reels_hide_comment_bar">Dölj kommentarsfältet</string>
     <string name="ig_dialog_extras_reels_hide_follow">Dölj knappen Följ</string>

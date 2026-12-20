@@ -81,6 +81,7 @@ final class MenuSearchIndex {
         {R.string.ig_dialog_clean_feed_hide_suggested, "hideSuggestionsInFeed", "showFeedOptions"},
         {R.string.ig_dialog_clean_feed_hide_threads, "hideThreadsSuggestions", "showFeedOptions"},
         {R.string.ig_dialog_clean_feed_hide_suggested_reels, "hideSuggestionsInReels", "showFeedOptions"},
+        {R.string.ig_dialog_clean_feed_hide_suggested_stories, "hideStorySuggestions", "showStoriesOptions"},
         {R.string.ig_dialog_clean_feed_hide_paid, "hidePaidPartnerships", "showFeedOptions"},
         {R.string.ig_dialog_clean_feed_hide_liked, "hideLikedPosts", "showFeedOptions"},
         {R.string.ig_dialog_clean_feed_hide_community_notes, "hideCommunityNotes", "showFeedOptions"},

@@ -113,7 +113,7 @@ public class HomeFragment extends Fragment {
             "isDevEnabled", "removeBuildExpiredPopup",
             // Brought over from 0.8.3
             "keepVideoPlayingBackground", "videoPictureInPicture", "hideReelsByCaption", "hideReelsByLanguage", "hideLowViewReels",
-            "hideSuggestionsInReels", "hidePaidPartnerships", "hideFeedFollowButton", "feedVideoSeekBar", "feedVideoHold2x",
+            "hideSuggestionsInReels", "hideStorySuggestions", "hidePaidPartnerships", "hideFeedFollowButton", "feedVideoSeekBar", "feedVideoHold2x",
             "feedVideoDoubleTapSkip", "hideExploreGrid", "exploreNoPersonalization", "hideSearchSuggestions", "hideUnsentLabel",
             "markSeenReadLocally", "voiceMessagesList", "stopBackgroundHeartbeat", "stopUploadAlarm", "stopBackgroundPrefetch",
             "groupNotifications", "groupNotificationsByType", "hideProfileHighlights", "hideProfileBanners", "freeAppIcons",

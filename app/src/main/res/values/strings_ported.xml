@@ -25,6 +25,7 @@
     <string name="ig_call_block_title">Block incoming calls</string>
     <string name="ig_dialog_clean_feed_hide_paid">Hide paid partnerships &amp; sponsored posts</string>
     <string name="ig_dialog_clean_feed_hide_suggested_reels">Hide suggestions in Reels</string>
+    <string name="ig_dialog_clean_feed_hide_suggested_stories">Hide suggestions in stories</string>
     <string name="ig_dialog_extras_reels_blur_bars">Blur the bars around Reels</string>
     <string name="ig_dialog_extras_reels_hide_comment_bar">Hide comment bar</string>
     <string name="ig_dialog_extras_reels_hide_follow">Hide Follow button</string>

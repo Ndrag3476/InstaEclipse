@@ -3081,6 +3081,7 @@ public class FeaturesFragment extends Fragment {
                 createSwitch(R.drawable.ic_link, A_GREEN, getString(R.string.ig_dialog_misc_story_links), "storyLinks"),
                 createSwitch(R.drawable.ic_info, A_GREEN, getString(R.string.ig_dialog_misc_story_info), "storyInfo"),
                 createSwitch(R.drawable.ic_ui_person, A_GREEN, getString(R.string.ig_dialog_misc_viewer_search), "storyViewerSearch"),
+                createSwitch(R.drawable.ic_ui_person, A_GREEN, getString(R.string.ig_dialog_clean_feed_hide_suggested_stories), "hideStorySuggestions"),
                 createExtrasSwitch(A_GREEN, "hideStoriesTray")
         ));
         defs.add(Arrays.asList(

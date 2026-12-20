@@ -135,6 +135,7 @@ public final class FeatureSupport {
             new Entry("keepVideoPlayingBackground", "KeepVideoPlayingBackground", R.string.ig_background_play_title),
             new Entry("videoPictureInPicture", "VideoPictureInPicture", R.string.ig_video_pip_title),
             new Entry("hideSuggestionsInReels", "HideSuggestionsInReels", R.string.ig_dialog_clean_feed_hide_suggested_reels),
+            new Entry("hideStorySuggestions", "HideStorySuggestions", R.string.ig_dialog_clean_feed_hide_suggested_stories),
             new Entry("hidePaidPartnerships", "HidePaidPartnerships", R.string.ig_dialog_clean_feed_hide_paid),
             new Entry("hideExploreGrid", "HideExploreGrid", R.string.ig_explore_hide_grid),
             new Entry("exploreNoPersonalization", "ExploreNoPersonalization", R.string.ig_explore_no_personalization),

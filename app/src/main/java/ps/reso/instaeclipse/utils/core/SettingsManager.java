@@ -278,6 +278,7 @@ public class SettingsManager {
         editor.putInt("reelMinViews", FeatureFlags.reelMinViews);
         editor.putInt("reelMinLikes", FeatureFlags.reelMinLikes);
         editor.putBoolean("hideSuggestionsInReels", FeatureFlags.hideSuggestionsInReels);
+        editor.putBoolean("hideStorySuggestions", FeatureFlags.hideStorySuggestions);
         editor.putBoolean("hidePaidPartnerships", FeatureFlags.hidePaidPartnerships);
         editor.putBoolean("hideFeedFollowButton", FeatureFlags.hideFeedFollowButton);
         editor.putBoolean("hideFeedLikeButton", FeatureFlags.hideFeedLikeButton);
@@ -576,6 +577,7 @@ public class SettingsManager {
         FeatureFlags.reelMinViews = prefs.getInt("reelMinViews", 0);
         FeatureFlags.reelMinLikes = prefs.getInt("reelMinLikes", 0);
         FeatureFlags.hideSuggestionsInReels = prefs.getBoolean("hideSuggestionsInReels", false);
+        FeatureFlags.hideStorySuggestions = prefs.getBoolean("hideStorySuggestions", false);
         FeatureFlags.hidePaidPartnerships = prefs.getBoolean("hidePaidPartnerships", false);
         FeatureFlags.hideFeedFollowButton = prefs.getBoolean("hideFeedFollowButton", false);
         FeatureFlags.hideFeedLikeButton = prefs.getBoolean("hideFeedLikeButton", false);

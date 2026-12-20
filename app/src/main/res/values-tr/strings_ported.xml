@@ -19,6 +19,7 @@
     <string name="ig_voice_you">Sen</string>
     <string name="ig_dialog_clean_feed_hide_paid">Ücretli Ortaklıkları ve Sponsorlu Gönderileri Gizle</string>
     <string name="ig_dialog_clean_feed_hide_suggested_reels">Reels Önerilerini Gizle</string>
+    <string name="ig_dialog_clean_feed_hide_suggested_stories">Hikayelerdeki önerileri gizle</string>
     <string name="ig_dialog_extras_reels_blur_bars">Reels etrafındaki şeritleri bulanıklaştır</string>
     <string name="ig_dialog_extras_reels_hide_comment_bar">Yorum çubuğunu gizle</string>
     <string name="ig_dialog_extras_reels_hide_follow">Takip et düğmesini gizle</string>

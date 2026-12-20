@@ -19,6 +19,7 @@
     <string name="ig_voice_you">Du</string>
     <string name="ig_dialog_clean_feed_hide_paid">Bezahlte Partnerschaften &amp; gesponserte Beiträge ausblenden</string>
     <string name="ig_dialog_clean_feed_hide_suggested_reels">Vorschläge in Reels ausblenden</string>
+    <string name="ig_dialog_clean_feed_hide_suggested_stories">Vorschläge in Storys ausblenden</string>
     <string name="ig_dialog_extras_reels_blur_bars">Balken um Reels weichzeichnen</string>
     <string name="ig_dialog_extras_reels_hide_comment_bar">Kommentarleiste ausblenden</string>
     <string name="ig_dialog_extras_reels_hide_follow">Folgen-Button ausblenden</string>

@@ -19,6 +19,7 @@
     <string name="ig_voice_you">Você</string>
     <string name="ig_dialog_clean_feed_hide_paid">Ocultar parcerias pagas e posts patrocinados</string>
     <string name="ig_dialog_clean_feed_hide_suggested_reels">Ocultar sugestões nos Reels</string>
+    <string name="ig_dialog_clean_feed_hide_suggested_stories">Ocultar sugestões nos stories</string>
     <string name="ig_dialog_extras_reels_blur_bars">Desfocar as barras em volta dos Reels</string>
     <string name="ig_dialog_extras_reels_hide_comment_bar">Ocultar barra de comentários</string>
     <string name="ig_dialog_extras_reels_hide_follow">Ocultar botão Seguir</string>

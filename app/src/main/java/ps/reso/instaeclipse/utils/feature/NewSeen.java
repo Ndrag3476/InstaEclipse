@@ -21,7 +21,7 @@ public final class NewSeen {
      */
     public static final Set<String> NEW_FLAGS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(
             java.util.Arrays.asList("confirmCalls", "confirmLikes", "confirmFollows", "confirmFeedRefresh",
-                    "backLeavesHome", "disableSearchHistory", "hideInstants", "hideDmSuggestions",
+                    "backLeavesHome", "disableSearchHistory", "hideInstants", "hideDmSuggestions", "hideStorySuggestions",
                     "enableStickerDownload", "profileSpoofer", "profileMenuTools", "postCountSpoof",
                     "profileAnalyzer", "profileFollowsYouLabel", "confirmFollow", "confirmUnfollow")));
 

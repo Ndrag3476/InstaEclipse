@@ -19,6 +19,7 @@
     <string name="ig_voice_you">你</string>
     <string name="ig_dialog_clean_feed_hide_paid">隱藏付費合作與贊助貼文</string>
     <string name="ig_dialog_clean_feed_hide_suggested_reels">隱藏 Reels 中的推薦內容</string>
+    <string name="ig_dialog_clean_feed_hide_suggested_stories">隱藏限時動態中的建議</string>
     <string name="ig_dialog_extras_reels_blur_bars">模糊 Reels 周圍的黑邊</string>
     <string name="ig_dialog_extras_reels_hide_comment_bar">隱藏留言列</string>
     <string name="ig_dialog_extras_reels_hide_follow">隱藏追蹤按鈕</string>

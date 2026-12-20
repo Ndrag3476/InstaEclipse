@@ -19,6 +19,7 @@
     <string name="ig_voice_you">Tu</string>
     <string name="ig_dialog_clean_feed_hide_paid">Nascondi partnership a pagamento e post sponsorizzati</string>
     <string name="ig_dialog_clean_feed_hide_suggested_reels">Nascondi suggerimenti nei Reels</string>
+    <string name="ig_dialog_clean_feed_hide_suggested_stories">Nascondi suggerimenti nelle storie</string>
     <string name="ig_dialog_extras_reels_blur_bars">Sfoca le bande intorno ai Reels</string>
     <string name="ig_dialog_extras_reels_hide_comment_bar">Nascondi la barra dei commenti</string>
     <string name="ig_dialog_extras_reels_hide_follow">Nascondi il pulsante Segui</string>

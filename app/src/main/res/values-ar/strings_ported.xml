@@ -19,6 +19,7 @@
     <string name="ig_voice_you">أنت</string>
     <string name="ig_dialog_clean_feed_hide_paid">إخفاء الشراكات المدفوعة والمنشورات الممولة</string>
     <string name="ig_dialog_clean_feed_hide_suggested_reels">إخفاء الاقتراحات في الريلز</string>
+    <string name="ig_dialog_clean_feed_hide_suggested_stories">إخفاء الاقتراحات في القصص</string>
     <string name="ig_dialog_extras_reels_blur_bars">تمويه الأشرطة حول الريلز</string>
     <string name="ig_dialog_extras_reels_hide_comment_bar">إخفاء شريط التعليق</string>
     <string name="ig_dialog_extras_reels_hide_follow">إخفاء زر المتابعة</string>

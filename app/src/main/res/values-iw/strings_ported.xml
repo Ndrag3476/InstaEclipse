@@ -19,6 +19,7 @@
     <string name="ig_voice_you">את/ה</string>
     <string name="ig_dialog_clean_feed_hide_paid">הסתר שותפויות בתשלום ופוסטים ממומנים</string>
     <string name="ig_dialog_clean_feed_hide_suggested_reels">הסתר הצעות ב-Reels</string>
+    <string name="ig_dialog_clean_feed_hide_suggested_stories">הסתרת הצעות בסטוריז</string>
     <string name="ig_dialog_extras_reels_blur_bars">טשטוש הפסים סביב ה-Reels</string>
     <string name="ig_dialog_extras_reels_hide_comment_bar">הסתרת שורת התגובה</string>
     <string name="ig_dialog_extras_reels_hide_follow">הסתרת כפתור המעקב</string>

@@ -307,6 +307,7 @@ public class FeatureFlags {
     public static volatile boolean hideLowViewReels = false;     // hide reels under the view / like thresholds
     public static volatile int     reelMinViews = 0;             // minimum play/view count; 0 = ignore views
     public static volatile int     reelMinLikes = 0;             // minimum like count; 0 = ignore likes
+    public static volatile boolean hideStorySuggestions = false; // no "Suggested for you" page between stories
     public static volatile boolean hideSuggestionsInReels = false; // drop suggested-account (netego) units from the Reels tab (#298)
     public static volatile boolean hidePaidPartnerships = false; // drop paid partnership / sponsored posts and reels at parse time (#275)
 
