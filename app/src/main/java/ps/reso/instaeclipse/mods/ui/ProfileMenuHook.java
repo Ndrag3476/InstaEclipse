@@ -228,12 +228,18 @@ public final class ProfileMenuHook {
         }
     }
 
+    private static volatile boolean loggedUnresolved;
+
     private static void screenAfter(XC_MethodHook.MethodHookParam param) {
         // Reflection reads are thread-safe; view work below is marshalled to main.
         Object screen = resolveScreen(param);
         Object barObj = screen != null ? fieldValueOfType(screen, PROFILE_ACTION_BAR) : null;
         if (!(barObj instanceof View bar)) {
-            ModuleLog.line(TAG + "screen: resolved=" + (screen != null) + " bar=" + (barObj != null));
+            // Instagram calls this about twice a second on some screens: say it once.
+            if (!loggedUnresolved) {
+                loggedUnresolved = true;
+                ModuleLog.line(TAG + "screen: resolved=" + (screen != null) + " bar=" + (barObj != null) + " (logged once)");
+            }
             return;
         }
         Object model = fieldValueOfType(screen, USER_DETAIL_MODEL);
