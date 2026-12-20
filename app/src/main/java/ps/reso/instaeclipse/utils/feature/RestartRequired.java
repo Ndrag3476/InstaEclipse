@@ -20,6 +20,7 @@ public final class RestartRequired {
             "customStoryRingSize",  // StoryRingSizeHook.install returns when off
             "glassTabBar",          // GlassTabBarHook: installed at startup only
             "edgeToEdge",           // EdgeToEdgeHook: installed at startup only
+            "holdLeftSlowMotion",   // PlaybackSpeedHook: its text hint hooks only when on at startup
             "savedOnProfile",       // label already says so
             "expandCaptions")));    // label already says so
 

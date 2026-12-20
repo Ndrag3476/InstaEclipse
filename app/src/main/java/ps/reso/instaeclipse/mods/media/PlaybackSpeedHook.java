@@ -154,10 +154,14 @@ public class PlaybackSpeedHook {
                     param.args[0] = out;
                 }
             };
-            XposedBridge.hookMethod(TextView.class.getDeclaredMethod("setText", CharSequence.class, TextView.BufferType.class), hint);
-            XposedBridge.hookAllMethods(android.text.StaticLayout.Builder.class, "obtain", hint);
-            XposedBridge.hookAllMethods(android.text.BoringLayout.class, "make", hint);
-            XposedBridge.hookAllMethods(android.text.BoringLayout.class, "replaceOrMake", hint);
+            // These run for every text Instagram lays out (DMs lay out a lot of text), so they go
+            // in only when the slow hold is on at startup (RestartRequired: holdLeftSlowMotion).
+            if (FeatureFlags.holdLeftSlowMotion) {
+                XposedBridge.hookMethod(TextView.class.getDeclaredMethod("setText", CharSequence.class, TextView.BufferType.class), hint);
+                XposedBridge.hookAllMethods(android.text.StaticLayout.Builder.class, "obtain", hint);
+                XposedBridge.hookAllMethods(android.text.BoringLayout.class, "make", hint);
+                XposedBridge.hookAllMethods(android.text.BoringLayout.class, "replaceOrMake", hint);
+            }
             FeatureStatusTracker.setHooked("HoldSlowMotion");
             ModuleLog.line(TAG + "✅ hold side tracking");
         } catch (Throwable t) {
