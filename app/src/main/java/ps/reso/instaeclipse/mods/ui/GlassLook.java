@@ -366,18 +366,25 @@ public final class GlassLook {
     }
 
     /**
-     * Draws a view behind a glass into the blur, like {@link View#draw}, but leaves out video
-     * surfaces (a reel playing under the comments sheet). Drawing a SurfaceView's node a second
-     * time, inside the blur, moves its hole to the blur's place: the video stops showing and only
-     * the reel's cover is left. The canvas is already at the view's position with its scroll applied.
+     * Draws a view behind a glass into the blur's {@link android.graphics.RecordingCanvas} without
+     * going through {@link ViewGroup#dispatchDraw}. Calling {@link View#draw} on a ViewGroup with
+     * a hardware RecordingCanvas records its children's live RenderNodes a second time:
+     *  - a SurfaceView's RenderNode moves its video hole into the blur and freezes the reel;
+     *  - a child RenderNode with a backwards-projected RippleDrawable can crash RenderThread
+     *    (RenderNodeDrawable::drawBackwardsProjectedNodes SIGSEGV) on Android 13+.
+     * Walking ViewGroups manually and calling {@link View#draw} only on leaf views (and Compose
+     * hosts, which draw their own canvas content) avoids double-recording any View RenderNode and
+     * lets us skip SurfaceViews and cull off-screen children.
      */
+    @android.annotation.TargetApi(31)
     static void drawSkippingVideo(Canvas rc, View v) {
         drawSkippingVideo(rc, v, 0);
     }
 
+    @android.annotation.TargetApi(31)
     private static void drawSkippingVideo(Canvas rc, View v, int depth) {
         if (v instanceof android.view.SurfaceView) return;
-        if (!(v instanceof ViewGroup g) || depth > 24 || !hasSurface(g, 0)) {
+        if (!(v instanceof ViewGroup g) || depth > 24 || isComposeCanvas(v)) {
             v.draw(rc);
             return;
         }
@@ -385,28 +392,64 @@ public final class GlassLook {
         if (bg != null) {
             int save = rc.save();
             rc.translate(g.getScrollX(), g.getScrollY());
-            bg.draw(rc);
+            drawBgSafe(rc, bg);
             rc.restoreToCount(save);
+        }
+        int clipSave = rc.save();
+        if (g.getClipChildren()) {
+            rc.clipRect(g.getScrollX(), g.getScrollY(), g.getScrollX() + g.getWidth(), g.getScrollY() + g.getHeight());
+        }
+        if (g.getClipToPadding()) {
+            rc.clipRect(g.getScrollX() + g.getPaddingLeft(), g.getScrollY() + g.getPaddingTop(),
+                    g.getScrollX() + g.getWidth() - g.getPaddingRight(),
+                    g.getScrollY() + g.getHeight() - g.getPaddingBottom());
         }
         // Views lifted below the others (negative Z, like the blurred reel backdrop) go first.
         for (int pass = 0; pass < 2; pass++) for (int i = 0; i < g.getChildCount(); i++) {
             View c = g.getChildAt(i);
             if ((c.getZ() < 0f) != (pass == 0)) continue;
-            if (c.getVisibility() != View.VISIBLE || c.getAlpha() <= 0f || c.getWidth() == 0) continue;
+            if (c.getVisibility() != View.VISIBLE || c.getAlpha() <= 0f
+                    || c.getWidth() <= 0 || c.getHeight() <= 0) continue;
+            if (c instanceof android.view.SurfaceView) continue;
+            boolean idMatrix = c.getMatrix().isIdentity();
+            if (idMatrix && rc.quickReject(c.getLeft(), c.getTop(), c.getRight(), c.getBottom())) continue;
             int save = rc.save();
             rc.translate(c.getLeft(), c.getTop());
-            if (!c.getMatrix().isIdentity()) rc.concat(c.getMatrix());
+            if (!idMatrix) rc.concat(c.getMatrix());
+            android.graphics.Rect cb = c.getClipBounds();
+            if (cb != null) rc.clipRect(cb);
             rc.translate(-c.getScrollX(), -c.getScrollY());
             drawSkippingVideo(rc, c, depth + 1);
             rc.restoreToCount(save);
         }
+        rc.restoreToCount(clipSave);
+        if (Build.VERSION.SDK_INT >= 23) {
+            Drawable fg = g.getForeground();
+            if (fg != null) {
+                int save = rc.save();
+                rc.translate(g.getScrollX(), g.getScrollY());
+                drawBgSafe(rc, fg);
+                rc.restoreToCount(save);
+            }
+        }
     }
 
-    private static boolean hasSurface(View v, int depth) {
-        if (v instanceof android.view.SurfaceView) return v.getVisibility() == View.VISIBLE;
-        if (!(v instanceof ViewGroup g) || depth > 24 || v.getVisibility() != View.VISIBLE) return false;
-        for (int i = 0; i < g.getChildCount(); i++) if (hasSurface(g.getChildAt(i), depth + 1)) return true;
-        return false;
+    private static boolean isComposeCanvas(View v) {
+        return v.getClass().getName().contains("AndroidComposeView");
+    }
+
+    /** Draws a background/foreground; for a RippleDrawable, draws its non-mask content layers only. */
+    private static void drawBgSafe(Canvas rc, Drawable d) {
+        if (d instanceof android.graphics.drawable.RippleDrawable rd) {
+            for (int i = 0; i < rd.getNumberOfLayers(); i++) {
+                if (rd.getId(i) != android.R.id.mask) {
+                    Drawable layer = rd.getDrawable(i);
+                    if (layer != null) layer.draw(rc);
+                }
+            }
+            return;
+        }
+        d.draw(rc);
     }
 
 }
