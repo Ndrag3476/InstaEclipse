@@ -567,7 +567,8 @@ public class StoryDownloadHook {
             XC_MethodHook injector = new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                    if (!FeatureFlags.enableStoryDownload && !FeatureFlags.isGhostStory && !FeatureFlags.offerPlaybackSpeed) return;
+                    boolean download = storyMenuDownload(param.method);
+                    if (!download && !FeatureFlags.isGhostStory && !FeatureFlags.offerPlaybackSpeed) return;
                     if (!(param.getResult() instanceof CharSequence[] original) || original == null) return;
 
                     ModuleLog.line("(InstaEclipse | Story | DEBUG) builder fired method=" + param.method
@@ -578,7 +579,7 @@ public class StoryDownloadHook {
                             + ",speed:" + FeatureFlags.offerPlaybackSpeed);
 
                     java.util.List<CharSequence> add = new java.util.ArrayList<>();
-                    if (FeatureFlags.enableStoryDownload)
+                    if (download)
                         add.add(I18n.t(AndroidAppHelper.currentApplication(), R.string.ig_dl_title));
                     // Selective "Mark as seen" (#226): only meaningful while Hide Story Views is on.
                     // Not on your own story (its menu comes from the static builder): you can't
@@ -625,6 +626,18 @@ public class StoryDownloadHook {
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | Story) ❌ Button builder DexKit: " + t);
         }
+    }
+
+    /**
+     * Whether the story menu offers Download: with story download on, or, on your own story,
+     * with the download buttons on too. Your own story gets no footer button (its footer has
+     * no room), so its menu keeps a way to download. Own-story menus are built and dispatched
+     * by static helpers; others' stories by instance methods.
+     */
+    private static boolean storyMenuDownload(java.lang.reflect.Member method) {
+        if (FeatureFlags.enableStoryDownload) return true;
+        return InlineDownloadButtons.on() && method != null
+                && java.lang.reflect.Modifier.isStatic(method.getModifiers());
     }
 
     private static String describeArgs(Object[] args) {
@@ -729,7 +742,7 @@ public class StoryDownloadHook {
         XC_MethodHook clickHook = new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                if (!FeatureFlags.enableStoryDownload && !FeatureFlags.isGhostStory && !FeatureFlags.offerPlaybackSpeed) return;
+                if (!storyMenuDownload(param.method) && !FeatureFlags.isGhostStory && !FeatureFlags.offerPlaybackSpeed) return;
 
                 // 1. Find which button was tapped
                 CharSequence tapped = null;
@@ -787,7 +800,7 @@ public class StoryDownloadHook {
                     return;
                 }
 
-                if (!FeatureFlags.enableStoryDownload) return;
+                if (!storyMenuDownload(param.method)) return;
                 String dlLabel = I18n.t(AndroidAppHelper.currentApplication(), R.string.ig_dl_title);
                 if (!dlLabel.contentEquals(tapped)) return;
 
