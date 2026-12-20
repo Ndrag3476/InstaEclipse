@@ -750,6 +750,14 @@ public class FeedVideoControlsHook {
                     resumeAfterDrag = false;
                 }
             });
+            // In a scrolling parent a SeekBar only claims the drag after some movement; by then
+            // Instagram's Home/Reels pager has taken a leftward drag. Claim it on the first touch.
+            bar.setOnTouchListener((v, ev) -> {
+                if (ev.getActionMasked() == MotionEvent.ACTION_DOWN && v.getParent() != null) {
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                return false;
+            });
             frame.addView(bar, frame.indexOfChild(cover) + 1, lp);
             barRef = new WeakReference<>(bar);
             barPlayer = new WeakReference<>(fp);
