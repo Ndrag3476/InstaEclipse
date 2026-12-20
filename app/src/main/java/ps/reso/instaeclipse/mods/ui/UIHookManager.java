@@ -283,7 +283,8 @@ public class UIHookManager {
                     (activity, param) -> activity.runOnUiThread(() -> {
                         try {
                             setupHooks(activity);
-                        } catch (Exception ignored) {
+                        } catch (Exception e) {
+                            ModuleLog.line("(InstaEclipse) modal UI error: " + e);
                         }
                     }));
         } catch (Throwable t) {

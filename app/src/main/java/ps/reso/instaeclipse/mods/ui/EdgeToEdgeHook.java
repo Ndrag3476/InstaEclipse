@@ -59,6 +59,8 @@ public final class EdgeToEdgeHook {
             View coordinator = a.findViewById(id(a, "layout_container_center_right_coordinator_layout"));
             View panel = a.findViewById(id(a, "layout_container_main_panel"));
             if (coordinator == null || panel == null) {
+                // Highlights and stories opened from a profile come in a modal activity.
+                if (ModalStory.watch(a)) return;
                 FeatureStatusTracker.setMissing("EdgeToEdge", "Main screen layout not found");
                 return;
             }
@@ -98,6 +100,113 @@ public final class EdgeToEdgeHook {
             ids.put(name, v);
         }
         return v == 0 ? View.NO_ID - 1 : v;
+    }
+
+    /**
+     * Instagram's modal activity (highlights, stories opened from a profile, chats) keeps its page
+     * out of both bars, which letterboxes a story. While a story is open there it gets the whole
+     * screen, as in the main activity; other pages keep Instagram's gaps.
+     */
+    private static final class ModalStory {
+        private static final Map<View, ModalStory> watched = new WeakHashMap<>();
+        final Window window;
+        final View main;
+        /** Instagram's margins, its parent's padding and the bar colours, kept while a story uses the whole screen. */
+        int[] saved;
+        int held;
+        /** The window was set to draw behind the bars here, and its parent stopped keeping clear of them. */
+        boolean behindBars, parentFits;
+
+        ModalStory(Activity a, View main) {
+            window = a.getWindow();
+            this.main = main;
+        }
+
+        static boolean watch(Activity a) {
+            View main = a.findViewById(id(a, "layout_container_main"));
+            if (main == null || a.findViewById(id(a, "layout_container_parent")) == null) return false;
+            if (watched.containsKey(main)) return true;
+            ModalStory m = new ModalStory(a, main);
+            watched.put(main, m);
+            main.getViewTreeObserver().addOnPreDrawListener(m::beforeDraw);
+            main.requestLayout();
+            ModuleLog.line(TAG + "✅ modal " + a.getClass().getSimpleName());
+            return true;
+        }
+
+        boolean beforeDraw() {
+            try {
+                if (!(main.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp)) return true;
+                boolean story = FeatureFlags.edgeToEdge && main.findViewById(viewId(main, "reel_viewer_root")) != null;
+                boolean moved = false;
+                if (story) {
+                    View parent = (View) main.getParent();
+                    if (saved == null) saved = new int[]{lp.topMargin, lp.bottomMargin,
+                            window.getStatusBarColor(), window.getNavigationBarColor(),
+                            parent.getPaddingTop(), parent.getPaddingBottom()};
+                    // Newer Android: Instagram pads the parent instead.
+                    if (parent.getPaddingTop() != 0 || parent.getPaddingBottom() != 0) {
+                        parent.setPadding(parent.getPaddingLeft(), 0, parent.getPaddingRight(), 0);
+                        moved = true;
+                    }
+                    if (lp.topMargin != 0 || lp.bottomMargin != 0) {
+                        lp.topMargin = 0;
+                        lp.bottomMargin = 0;
+                        main.setLayoutParams(lp);
+                        moved = true;
+                    }
+                    if (!behindBars && (window.getDecorView().getSystemUiVisibility() & View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN) == 0) {
+                        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false);
+                        behindBars = true;
+                        moved = true;
+                    }
+                    // The page's parent lays it out between the bars by itself.
+                    if (main.getParent() instanceof ViewGroup p && p.getFitsSystemWindows()) {
+                        p.setFitsSystemWindows(false);
+                        p.requestApplyInsets();
+                        parentFits = true;
+                        moved = true;
+                    }
+                    if (window.getStatusBarColor() != Color.TRANSPARENT) window.setStatusBarColor(Color.TRANSPARENT);
+                    if (window.getNavigationBarColor() != Color.TRANSPARENT) window.setNavigationBarColor(Color.TRANSPARENT);
+                } else if (saved != null) {
+                    lp.topMargin = saved[0];
+                    lp.bottomMargin = saved[1];
+                    main.setLayoutParams(lp);
+                    window.setStatusBarColor(saved[2]);
+                    window.setNavigationBarColor(saved[3]);
+                    View parent = (View) main.getParent();
+                    parent.setPadding(parent.getPaddingLeft(), saved[4], parent.getPaddingRight(), saved[5]);
+                    if (behindBars) {
+                        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, true);
+                        behindBars = false;
+                    }
+                    if (parentFits && main.getParent() instanceof ViewGroup p) {
+                        p.setFitsSystemWindows(true);
+                        p.requestApplyInsets();
+                        parentFits = false;
+                    }
+                    saved = null;
+                    moved = true;
+                }
+                // Skip the frame with the old size, but never hold drawing for long.
+                if (moved && held++ < 3) return false;
+                held = 0;
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "❌ modal " + t);
+            }
+            return true;
+        }
+
+        @SuppressLint("DiscouragedApi")
+        private static int viewId(View v, String name) {
+            Integer r = ids.get(name);
+            if (r == null) {
+                r = v.getResources().getIdentifier(name, "id", v.getContext().getPackageName());
+                ids.put(name, r);
+            }
+            return r == 0 ? View.NO_ID - 1 : r;
+        }
     }
 
     private static final class Screen {
