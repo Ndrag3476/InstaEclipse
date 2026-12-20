@@ -65,6 +65,7 @@ public final class CompanionSync {
             SharedPreferences.Editor e = ig.edit();
             int applied = 0;
             boolean airplaneChanged = false;
+            boolean themeChanged = false;
             for (Map.Entry<String, ?> entry : all.entrySet()) {
                 String tsKey = entry.getKey();
                 if (!tsKey.startsWith(TS) || !(entry.getValue() instanceof Long)) continue;
@@ -87,6 +88,7 @@ public final class CompanionSync {
                 else continue;
                 e.putLong(APPLIED + key, ts);
                 if ("airplaneMode".equals(key)) airplaneChanged = true;
+                if ("customThemeEnabled".equals(key) || key.startsWith("theme")) themeChanged = true;
                 applied++;
             }
             if (applied == 0) return false;
@@ -95,6 +97,20 @@ public final class CompanionSync {
             FeatureManager.refreshFeatureStatus();
             // Airplane mode stops / restarts the live connection right away, as in the menu.
             if (airplaneChanged) ps.reso.instaeclipse.mods.extras.AirplaneModeHook.apply();
+            // A theme change the live broadcast missed: apply it the same way the broadcast does,
+            // or Instagram keeps the old (or stock) colours until the theme is set again.
+            if (themeChanged) {
+                ModuleLog.line("(InstaEclipse | Theme): theme setting synced from the app, applying it");
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    try {
+                        ps.reso.instaeclipse.mods.ui.theme.IgThemeHook.ensureInstalled();
+                        ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.invalidate();
+                        ps.reso.instaeclipse.mods.ui.theme.IgThemeHook.refreshCurrentActivity();
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse) Sync: theme refresh failed: " + t);
+                    }
+                });
+            }
             ModuleLog.line("(InstaEclipse) Sync: applied " + applied + " setting(s) changed in the companion app");
             return true;
         } catch (Throwable t) {
