@@ -544,7 +544,10 @@ public final class EdgeToEdgeHook {
         final Scrim scrim = new Scrim();
         boolean scrimOn;
 
-        Page(ViewGroup v) { view = v; }
+        Page(ViewGroup v) {
+            view = v;
+            scrim.host = new java.lang.ref.WeakReference<>(v);
+        }
 
         void find(Activity a, View first) {
             if (content.get() != first) {
@@ -810,6 +813,8 @@ public final class EdgeToEdgeHook {
         /** Reels: the colour Instagram's own shade starts with, at the top of its bar. */
         private int joint;
         private float joined;
+        /** The page the strip lies over, for the glass top bar's strip. */
+        java.lang.ref.WeakReference<View> host;
 
         void set(int width, int strip, int color, boolean shadeOnly) {
             if (width == getBounds().width() && strip == this.strip && color == this.color && light == shadeOnly) return;
@@ -876,6 +881,9 @@ public final class EdgeToEdgeHook {
             Rect b = getBounds();
             if (b.isEmpty()) return;
             if (!light) {
+                // Home with the glass top bar: the strip is glass too, joined to the bar.
+                View page = host == null ? null : host.get();
+                if (page != null && GlassTopBarHook.strip(c, page, b, strip, solid)) return;
                 fill.setColor(color | 0xFF000000);
                 c.drawRect(b.left, b.top, b.right, b.top + strip, fill);
                 if (solid < 1f) {

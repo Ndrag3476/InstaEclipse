@@ -8,7 +8,9 @@ import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
-import android.graphics.RectF;
+import android.graphics.LinearGradient;
+import android.graphics.RenderEffect;
+import android.graphics.Shader;
 import android.graphics.RecordingCanvas;
 import android.graphics.RenderNode;
 import android.graphics.drawable.ColorDrawable;
@@ -116,6 +118,32 @@ public final class GlassTopBarHook {
         }
     }
 
+    /**
+     * The strip behind the clock on Home (edge to edge): drawn as the same glass as the bar under
+     * it, so strip and bar read as one piece. While the bar slides away the glass reaches a little
+     * further down and fades into the feed. Returns false when Home has no glass bar here; the
+     * strip then stays solid.
+     */
+    static boolean strip(Canvas c, View page, Rect b, int strip, float solid) {
+        if (!on() || page == null || !c.isHardwareAccelerated() || bars.isEmpty()) return false;
+        try {
+            for (Bar bar : bars.values()) {
+                View carrier = bar.carrierRef.get();
+                if (carrier == null || bar.restored || !carrier.isAttachedToWindow()
+                        || carrier.getBackground() != bar.glass || !inside(carrier, page)) continue;
+                return bar.strip(c, page, b, strip, solid);
+            }
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "⚠️ strip: " + t);
+        }
+        return false;
+    }
+
+    private static boolean inside(View v, View parent) {
+        for (Object p = v.getParent(); p instanceof View q; p = q.getParent()) if (q == parent) return true;
+        return false;
+    }
+
     /** The plain colour a background paints, or 0 when it isn't a plain fill. */
     private static int fillColor(Drawable d) {
         if (d instanceof ColorDrawable cd) return cd.getColor();
@@ -150,6 +178,10 @@ public final class GlassTopBarHook {
         /** Inner views whose fill (the same colour) was cleared so the glass shows through. */
         final Map<View, Drawable> cleared = new java.util.WeakHashMap<>();
         final TopGlass glass;
+        /** The glass of the strip behind the clock, made when edge to edge first asks for it. */
+        TopGlass stripGlass;
+        WeakReference<View> stripHost = new WeakReference<>(null);
+        private final Rect stripRect = new Rect();
         final WeakReference<View> topRef;
         boolean listClipped, dividerHidden, raised;
         float topZ;
@@ -259,7 +291,11 @@ public final class GlassTopBarHook {
             pre = this::beforeDraw;
             scroll = () -> {
                 View v = carrierRef.get();
-                if (v != null && on() && !restored && v.getBackground() == glass && v.isShown()) v.invalidate();
+                if (v != null && on() && !restored && v.getBackground() == glass && v.isShown()) {
+                    v.invalidate();
+                    View page = stripHost.get();
+                    if (page != null && page.isAttachedToWindow()) page.invalidate();
+                }
             };
             carrier.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View view) { listen(view, true); }
@@ -278,6 +314,18 @@ public final class GlassTopBarHook {
                 o.removeOnPreDrawListener(pre);
                 o.removeOnScrollChangedListener(scroll);
             }
+        }
+
+        boolean strip(Canvas c, View page, Rect b, int strip, float solid) {
+            View top = topRef.get();
+            if (top == null) return false;
+            if (stripGlass == null || stripHost.get() != page) {
+                stripGlass = new TopGlass(page, top, null, glass.color, null, glass.density);
+                stripHost = new WeakReference<>(page);
+            }
+            int more = Math.round((b.height() - strip) * Math.max(0f, 1f - solid));
+            stripRect.set(b.left, b.top, b.right, b.top + strip + more);
+            return stripGlass.paint(c, page, stripRect, more > 0 ? b.top + strip : stripRect.bottom, 1f);
         }
 
         private void hideDivider() {
@@ -330,6 +378,8 @@ public final class GlassTopBarHook {
                     sigBarY = barY;
                     sigTitleY = titleY;
                     carrier.invalidate();
+                    View page = stripHost.get();
+                    if (page != null && page.isAttachedToWindow()) page.invalidate();
                 }
             } catch (Throwable t) {
                 ModuleLog.line(TAG + "⚠️ " + t);
@@ -363,19 +413,23 @@ public final class GlassTopBarHook {
         }
     }
 
-    /** The glass background of the top bar. */
+    /**
+     * The glass background of the top bar, and of the strip behind the clock above it. Like the top
+     * edge of iOS glass bars: a vivid, lightly blurred copy of the feed under a veil, without an
+     * edge line; the lower part fades into the feed so the bar has no hard bottom edge.
+     */
     static final class TopGlass extends Drawable {
         final int color;
+        final float density;
         private final WeakReference<View> host, branch, row;
-        private final float density;
         private final Drawable original;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF rect = new RectF();
+        private final Paint fade = new Paint();
         private final Rect glassRect = new Rect();
         private final int[] loc = new int[2];
         private final int[] other = new int[2];
-        private Object clipNode, blurNode, lensShader;
-        private int effectKey = -1;
+        private Object clipNode, blurNode;
+        private int effectKey = -1, fadeFrom = -1, fadeTo = -1;
         private boolean drawing, failedLogged;
 
         TopGlass(View host, View branch, View row, int color, Drawable original, float density) {
@@ -385,6 +439,7 @@ public final class GlassTopBarHook {
             this.color = color;
             this.original = original;
             this.density = density;
+            fade.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT));
         }
 
         @Override
@@ -414,24 +469,46 @@ public final class GlassTopBarHook {
                     rowAlpha *= q.getVisibility() == View.VISIBLE ? q.getAlpha() : 0f;
                 if (rowAlpha <= 0f) return;
             }
+            // The lower part of the bar fades into the feed. Icons and the logo are drawn over the
+            // background, so they stay sharp.
+            int from = glassRect.bottom - Math.round(glassRect.height() * 0.42f);
+            if (!paint(c, v, glassRect, from, rowAlpha) && original != null) original.draw(c);
+        }
+
+        /**
+         * Draws the glass over {@code area} (in {@code v}'s coordinates), fading out from
+         * {@code from} down to the bottom of the area. False when it couldn't be drawn.
+         */
+        boolean paint(Canvas c, View v, Rect area, int from, float alpha) {
+            if (drawing || area.isEmpty()) return false;
             int base = color;
             if (IgThemeEngine.isActive()) {
                 try { base = IgColorRemapEngine.remap(base); } catch (Throwable ignored) {}
             }
             boolean dark = luminance(base) < 0.5f;
             boolean liquid = FeatureFlags.liquidGlass;
-            boolean blurred;
+            boolean blurred = false;
             drawing = true;
             int save = c.save();
             try {
-                if (rowAlpha < 1f) c.saveLayerAlpha(glassRect.left, glassRect.top, glassRect.right, glassRect.bottom, Math.round(255 * rowAlpha));
-                blurred = blur(c, glassRect, v, base | 0xFF000000, liquid);
+                c.saveLayerAlpha(area.left, area.top, area.right, area.bottom, Math.round(255 * alpha));
+                blurred = blur(c, area, v, base | 0xFF000000, liquid);
                 if (blurred) {
-                    // Icons and the logo sit on the bar: keep enough tint to read them.
-                    float a = liquid ? (dark ? 0.32f : 0.38f) : (dark ? 0.62f : 0.70f);
+                    // Icons and the logo sit on the bar: keep enough veil to read them.
+                    float a = liquid ? (dark ? 0.56f : 0.62f) : (dark ? 0.66f : 0.72f);
                     fill.setColor((base & 0x00FFFFFF) | (Math.round(255 * a) << 24));
-                    c.drawRect(glassRect, fill);
-                    // No line under the bar: it reads as a divider, not as glass.
+                    c.drawRect(area, fill);
+                    if (from < area.bottom) {
+                        if (from != fadeFrom || area.bottom != fadeTo) {
+                            // Eased: most of the glass is kept near the top of the fade.
+                            fade.setShader(new LinearGradient(0, from, 0, area.bottom,
+                                    new int[]{0x00000000, 0x30000000, 0xA0000000, 0xFF000000},
+                                    new float[]{0f, 0.35f, 0.75f, 1f}, Shader.TileMode.CLAMP));
+                            fadeFrom = from;
+                            fadeTo = area.bottom;
+                        }
+                        c.drawRect(area.left, Math.max(from, area.top), area.right, area.bottom, fade);
+                    }
                 }
             } catch (Throwable t) {
                 blurred = false;
@@ -443,7 +520,7 @@ public final class GlassTopBarHook {
                 c.restoreToCount(save);
                 drawing = false;
             }
-            if (!blurred && original != null) original.draw(c);
+            return blurred;
         }
 
         @android.annotation.TargetApi(31)
@@ -454,30 +531,21 @@ public final class GlassTopBarHook {
             }
             RenderNode clip = (RenderNode) clipNode;
             RenderNode blur = (RenderNode) blurNode;
-            boolean lens = liquid && GlassLook.lensAvailable();
             int w = g.width(), h = g.height();
-            int m = lens ? Math.round(GlassLook.MARGIN_DP * density) : 0;
-            int key = !liquid ? 0 : lens ? 1 : 2;
-            boolean moved = false;
-            if (lens) {
-                try {
-                    if (lensShader == null) lensShader = GlassLook.newLens();
-                    moved = bottomLens(lensShader, m, w, h);
-                } catch (Throwable t) {
-                    GlassLook.broken = true;
-                    ModuleLog.line(TAG + "⚠️ lens: " + t);
-                    return false;
+            // A margin of feed around the area, so the blur doesn't fade at the edges.
+            int m = Math.round(24 * density);
+            int key = liquid ? 1 : 0;
+            if (key != effectKey) {
+                // Liquid: little blur and vivid colours, like iOS bars; frosted: strong blur.
+                float r = (liquid ? 10f : 26f) * density;
+                RenderEffect e = RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP);
+                if (liquid) {
+                    android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+                    cm.setSaturation(1.5f);
+                    e = RenderEffect.createChainEffect(
+                            RenderEffect.createColorFilterEffect(new android.graphics.ColorMatrixColorFilter(cm)), e);
                 }
-            }
-            if (key != effectKey || moved) {
-                try {
-                    // Liquid stays clear (light blur, the lens does the work); frosted is strong.
-                    blur.setRenderEffect(GlassLook.effect((liquid ? (lens ? 6f : 12f) : 26f) * density, lens ? lensShader : null));
-                } catch (Throwable t) {
-                    GlassLook.broken = true;
-                    ModuleLog.line(TAG + "⚠️ lens: " + t);
-                    return false;
-                }
+                blur.setRenderEffect(e);
                 effectKey = key;
             }
             int bw = w + 2 * m, bh = h + 2 * m;
@@ -496,24 +564,16 @@ public final class GlassTopBarHook {
             clip.setClipToBounds(true);
             RecordingCanvas cc = clip.beginRecording(w, h);
             try {
-                if (m != 0) cc.translate(-m, -m);
+                // A video (SurfaceView) punches a clear hole into the copy: the page colour
+                // under it keeps the glass from turning see-through there.
+                cc.drawColor(opaque);
+                cc.translate(-m, -m);
                 cc.drawRenderNode(blur);
             } finally {
                 clip.endRecording();
             }
             c.drawRenderNode(clip);
             return true;
-        }
-
-        /**
-         * The lens along the bottom edge only: its box reaches well past the top and the sides of
-         * the bar, so only the bottom edge bends what is under it.
-         */
-        @android.annotation.TargetApi(33)
-        private boolean bottomLens(Object o, int m, int w, int h) {
-            float out = 64f * density;
-            return GlassLook.place(o, m - out, m - out, w + 2 * out, h + out, 1f,
-                    Math.min(20f * density, h / 2f), 0f, 0f);
         }
 
         /**
