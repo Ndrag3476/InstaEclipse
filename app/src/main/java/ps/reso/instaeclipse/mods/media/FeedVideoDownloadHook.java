@@ -2631,8 +2631,13 @@ public class FeedVideoDownloadHook {
         ModuleLog.line("(InstaEclipse | DL) Submitted companion download request");
     }
 
+    /** For the exports: see {@link SelectedMediaDownloads#companionUnreachable}. */
+    public static boolean saveLocallyInstead(String error) {
+        return SelectedMediaDownloads.companionUnreachable(error);
+    }
+
     /**
-     * A companion download's result: when the app can't be reached, {@code saveLocally} (if any)
+     * A companion download's result: when the app can't be reached or refused it, {@code saveLocally} (if any)
      * saves it from Instagram instead; any other error is shown.
      */
     private static void companionResult(Context ctx, String error, Runnable saveLocally) {

@@ -296,8 +296,23 @@ public class ChatExportHook {
                             it.putExtra("mediaNames", mNames.toArray(new String[0]));
                             it.putExtra("mediaMimes", mMimes.toArray(new String[0]));
                         }
+                        final String page = html.toString();
                         ps.reso.instaeclipse.utils.ipc.CompanionBridge.downloadLegacy(a, it, error -> {
-                            if (error != null) new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                            if (error == null) return;
+                            if (ps.reso.instaeclipse.mods.media.FeedVideoDownloadHook.saveLocallyInstead(error)) {
+                                ModuleLog.line(TAG + "companion: " + error + "; writing locally");
+                                new Thread(() -> {
+                                    try {
+                                        writeLocally(a, folder, file, page, count, mUrls, mNames, mMimes);
+                                    } catch (Throwable t) {
+                                        ModuleLog.line(TAG + "❌ local export: " + t);
+                                        new Handler(Looper.getMainLooper()).post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(a,
+                                                I18n.t(a, R.string.ig_toast_download_failed, String.valueOf(t.getMessage())), Toast.LENGTH_SHORT).show());
+                                    }
+                                }, "IE-ChatExport").start();
+                                return;
+                            }
+                            new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
                                     ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, error, android.widget.Toast.LENGTH_LONG).show());
                         });
                         delegated = true;
@@ -308,55 +323,62 @@ public class ChatExportHook {
                     }
                 }
 
-                if (!delegated) {
-                    // No SAF folder set: write in-process via MediaStore (lands in Download/… and is
-                    // only reachable via the gallery or a PC, but at least the data is saved).
-                    int saved = 0;
-                    List<String> missing = new ArrayList<>();
-                    for (int i = 0; i < mUrls.size(); i++) {
-                        File tmp = null;
-                        try {
-                            tmp = File.createTempFile("ie_chat_media", null, a.getCacheDir());
-                            boolean ok;
-                            try (OutputStream fout = new FileOutputStream(tmp)) { ok = httpGet(mUrls.get(i), fout); }
-                            if (ok && tmp.length() > 0) {
-                                try (InputStream in = new FileInputStream(tmp);
-                                     OutputStream mout = ps.reso.instaeclipse.mods.media.FeedVideoDownloadHook
-                                             .openChatExportFile(a, folder, mNames.get(i), mMimes.get(i))) {
-                                    byte[] buf = new byte[32768];
-                                    int rd;
-                                    while ((rd = in.read(buf)) != -1) mout.write(buf, 0, rd);
-                                }
-                                saved++;
-                            } else missing.add(mNames.get(i));
-                        } catch (Throwable failed) {
-                            missing.add(mNames.get(i));
-                        } finally {
-                            //noinspection ResultOfMethodCallIgnored
-                            if (tmp != null) tmp.delete();
-                        }
-                    }
-                    try (OutputStream out = ps.reso.instaeclipse.mods.media.FeedVideoDownloadHook.openChatExportFile(a, folder, file, "text/html")) {
-                        out.write(ps.reso.instaeclipse.utils.text.ExportMedia.markMissing(html.toString(), missing,
-                                I18n.t(a, R.string.ig_export_media_missing)).getBytes(StandardCharsets.UTF_8));
-                    }
-                    final int fsaved = saved, lost = missing.size();
-                    ModuleLog.line(TAG + "exported locally " + count + " messages, " + fsaved + " media, " + lost + " missing");
-                    new Handler(Looper.getMainLooper()).post(() -> {
-                        if (lost > 0)
-                            ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_export_media_partly, fsaved, lost), Toast.LENGTH_LONG).show();
-                        else if (fsaved > 0)
-                            ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_chat_export_done_media, count, fsaved, folder), Toast.LENGTH_LONG).show();
-                        else
-                            ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_chat_export_done, count, file), Toast.LENGTH_LONG).show();
-                    });
-                }
+                if (!delegated) writeLocally(a, folder, file, html.toString(), count, mUrls, mNames, mMimes);
             } catch (Throwable t) {
                 ModuleLog.line(TAG + "❌ export: " + t);
                 new Handler(Looper.getMainLooper()).post(() ->
                         ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_toast_download_failed, String.valueOf(t.getMessage())), Toast.LENGTH_SHORT).show());
             }
         }).start();
+    }
+
+    /**
+     * Writes the export from Instagram itself through MediaStore (lands in Download/…): with no
+     * SAF folder set, or when the installed app can't take it (one older than this code refuses
+     * what it doesn't know), so an over-the-air update never depends on the app's own checks.
+     */
+    private static void writeLocally(Activity a, String folder, String file, String html, int count,
+                                     List<String> mUrls, List<String> mNames, List<String> mMimes) throws Exception {
+        // Only reachable via the gallery or a PC, but at least the data is saved.
+        int saved = 0;
+        List<String> missing = new ArrayList<>();
+        for (int i = 0; i < mUrls.size(); i++) {
+            File tmp = null;
+            try {
+                tmp = File.createTempFile("ie_chat_media", null, a.getCacheDir());
+                boolean ok;
+                try (OutputStream fout = new FileOutputStream(tmp)) { ok = httpGet(mUrls.get(i), fout); }
+                if (ok && tmp.length() > 0) {
+                    try (InputStream in = new FileInputStream(tmp);
+                         OutputStream mout = ps.reso.instaeclipse.mods.media.FeedVideoDownloadHook
+                                 .openChatExportFile(a, folder, mNames.get(i), mMimes.get(i))) {
+                        byte[] buf = new byte[32768];
+                        int rd;
+                        while ((rd = in.read(buf)) != -1) mout.write(buf, 0, rd);
+                    }
+                    saved++;
+                } else missing.add(mNames.get(i));
+            } catch (Throwable failed) {
+                missing.add(mNames.get(i));
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                if (tmp != null) tmp.delete();
+            }
+        }
+        try (OutputStream out = ps.reso.instaeclipse.mods.media.FeedVideoDownloadHook.openChatExportFile(a, folder, file, "text/html")) {
+            out.write(ps.reso.instaeclipse.utils.text.ExportMedia.markMissing(html, missing,
+                    I18n.t(a, R.string.ig_export_media_missing)).getBytes(StandardCharsets.UTF_8));
+        }
+        final int fsaved = saved, lost = missing.size();
+        ModuleLog.line(TAG + "exported locally " + count + " messages, " + fsaved + " media, " + lost + " missing");
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (lost > 0)
+                ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_export_media_partly, fsaved, lost), Toast.LENGTH_LONG).show();
+            else if (fsaved > 0)
+                ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_chat_export_done_media, count, fsaved, folder), Toast.LENGTH_LONG).show();
+            else
+                ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_chat_export_done, count, file), Toast.LENGTH_LONG).show();
+        });
     }
 
     /** Downloads a URL straight into {@code out}. Returns false (leaving {@code out} to the caller) on any error. */

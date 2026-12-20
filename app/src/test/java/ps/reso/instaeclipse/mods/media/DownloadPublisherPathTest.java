@@ -26,11 +26,13 @@ public class DownloadPublisherPathTest {
         assertFalse(DownloadPublisher.reachesChosenFolder(null, root));
     }
 
-    @Test public void onlyAConnectionProblemFallsBackToSavingInInstagram() {
+    /** A refused request also falls back: an app older than an over-the-air update may not know what it sends. */
+    @Test public void aConnectionProblemOrARefusalFallsBackToSavingInInstagram() {
         for (String error : new String[]{"Companion connection timed out", "Companion connection unavailable",
-                "Companion connection closed", "Companion unavailable", "Companion disconnected", "Companion is busy; try again"})
+                "Companion connection closed", "Companion unavailable", "Companion disconnected", "Companion is busy; try again",
+                "Companion request failed"})
             assertTrue(error, SelectedMediaDownloads.companionUnreachable(error));
-        for (String error : new String[]{"Companion request denied", "Companion request failed", "Invalid download request", "", null})
+        for (String error : new String[]{"Companion request denied", "Invalid download request", "", null})
             assertFalse(String.valueOf(error), SelectedMediaDownloads.companionUnreachable(error));
     }
 

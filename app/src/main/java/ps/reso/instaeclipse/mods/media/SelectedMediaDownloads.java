@@ -265,9 +265,17 @@ final class SelectedMediaDownloads {
      * some phones, or the app missing). The file is saved by Instagram itself instead, to
      * Download/InstaEclipse, since the folder chosen in the companion is only writable there.
      */
+    /**
+     * Whether a download the app didn't take should be saved by Instagram itself: the app can't be
+     * reached, or it refused the request. The installed app checks requests with its own copy of
+     * the rules, so one older than an over-the-air update may refuse what the update sends (a new
+     * field, media host or type); Instagram then saves it with the update's rules. Never on
+     * "denied", which is the caller check.
+     */
     static boolean companionUnreachable(String error) {
         return error != null && (error.startsWith("Companion connection") || error.startsWith("Companion unavailable")
-                || error.startsWith("Companion disconnected") || error.startsWith("Companion is busy"));
+                || error.startsWith("Companion disconnected") || error.startsWith("Companion is busy")
+                || error.startsWith("Companion request failed"));
     }
 
     /** Instagram saves it itself; a warning only when that can't be the chosen folder. */
