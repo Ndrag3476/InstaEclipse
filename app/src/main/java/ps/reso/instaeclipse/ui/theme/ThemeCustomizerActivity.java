@@ -299,7 +299,7 @@ public class ThemeCustomizerActivity extends AppCompatActivity implements Advanc
         paletteIntent.putExtra("value", paletteJson);
         ps.reso.instaeclipse.utils.core.CommonUtils.broadcastToInstagram(this, paletteIntent);
 
-        ps.reso.instaeclipse.utils.toast.IeToast.makeText(this, R.string.theme_saved, Toast.LENGTH_SHORT).show();
+        showRestartCard();
     }
 
     /** Light mode: only the enable switch and the light theme id; the dark theme is left as is. */
@@ -321,7 +321,21 @@ public class ThemeCustomizerActivity extends AppCompatActivity implements Advanc
             presetIntent.putExtra("value", selectedPresetId);
             ps.reso.instaeclipse.utils.core.CommonUtils.broadcastToInstagram(this, presetIntent);
         }
-        ps.reso.instaeclipse.utils.toast.IeToast.makeText(this, R.string.theme_saved, Toast.LENGTH_SHORT).show();
+        showRestartCard();
+    }
+
+    /**
+     * A card asking to restart Instagram, with a Restart button that restarts Instagram from here so the new theme
+     * shows: screens Instagram already built keep their old colours until it starts again.
+     */
+    private void showRestartCard() {
+        String pkg = ps.reso.instaeclipse.utils.core.CommonUtils.activeInstagramPackage(this);
+        ps.reso.instaeclipse.utils.toast.IeToast.hideAction(this);
+        ps.reso.instaeclipse.utils.toast.IeToast.withAction(this,
+                getString(R.string.theme_restart_prompt),
+                getString(R.string.theme_restart_button),
+                () -> ps.reso.instaeclipse.utils.ipc.HostCommands.restart(getApplicationContext(), pkg, false, null),
+                null).show();
     }
 
     private void makeCacheWorldReadable() {
