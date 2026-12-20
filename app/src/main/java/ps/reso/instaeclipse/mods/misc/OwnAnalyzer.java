@@ -514,7 +514,11 @@ public final class OwnAnalyzer {
             String id = user != null ? FollowListExportHook.idOf(user) : null;
             String self = ProfileSpoofHook.selfId();
             if (id != null && id.equals(self)) return false;
-            if (!FeatureFlags.profileAnalyzer) return false;
+            if (!FeatureFlags.profileAnalyzer) {
+                // Profile analyzer was turned off: not your Analyzer either, the button just goes
+                v.setVisibility(View.GONE);
+                return true;
+            }
             ProfileAnalyzer.start(a, user, name);
             return true;
         } catch (Throwable t) {

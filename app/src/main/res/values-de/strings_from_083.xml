@@ -83,6 +83,8 @@
     <string name="ig_pa_ev_gained">Folgt jetzt @%1$s</string>
     <string name="ig_pa_ev_lost">Folgt @%1$s nicht mehr</string>
     <string name="ig_pa_first">Erster Stand gespeichert: %1$d Follower, %2$d gefolgt. Analysiere später erneut, um Änderungen zu sehen.</string>
+    <string name="ig_pa_hidden_followers">Instagram zeigt %1$d von %2$d Followern. Den Rest blendet es aus (oft inaktive oder eingeschränkte Konten), daher können sie nicht geprüft werden.</string>
+    <string name="ig_pa_hidden_following">Instagram zeigt %1$d von %2$d gefolgten Konten. Den Rest blendet es aus (oft inaktive oder eingeschränkte Konten), daher können sie nicht geprüft werden.</string>
     <string name="ig_pa_followers">Follower</string>
     <string name="ig_pa_following">Gefolgt</string>
     <string name="ig_pa_left">Analyse gestoppt: Die Liste wurde geschlossen.</string>

@@ -88,6 +88,8 @@
     <string name="ig_pa_ev_gained">Empezó a seguir a @%1$s</string>
     <string name="ig_pa_ev_lost">Dejó de seguir a @%1$s</string>
     <string name="ig_pa_first">Primera instantánea guardada: %1$d seguidores, %2$d seguidos. Analiza de nuevo más tarde para ver qué cambió.</string>
+    <string name="ig_pa_hidden_followers">Instagram muestra %1$d de %2$d seguidores. Oculta el resto (a menudo cuentas inactivas o restringidas), así que no se pueden comprobar.</string>
+    <string name="ig_pa_hidden_following">Instagram muestra %1$d de %2$d cuentas seguidas. Oculta el resto (a menudo cuentas inactivas o restringidas), así que no se pueden comprobar.</string>
     <string name="ig_pa_followers">Seguidores</string>
     <string name="ig_pa_following">Seguidos</string>
     <string name="ig_pa_left">Análisis detenido: se cerró la lista.</string>

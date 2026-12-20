@@ -88,6 +88,8 @@
     <string name="ig_pa_ev_gained">Đã bắt đầu theo dõi @%1$s</string>
     <string name="ig_pa_ev_lost">Đã bỏ theo dõi @%1$s</string>
     <string name="ig_pa_first">Đã lưu bản chụp đầu tiên: %1$d người theo dõi, %2$d đang theo dõi. Hãy phân tích lại sau để xem thay đổi.</string>
+    <string name="ig_pa_hidden_followers">Instagram hiển thị %1$d trên %2$d người theo dõi. Phần còn lại bị ẩn (thường là tài khoản không hoạt động hoặc bị hạn chế), nên không thể kiểm tra.</string>
+    <string name="ig_pa_hidden_following">Instagram hiển thị %1$d trên %2$d tài khoản đang theo dõi. Phần còn lại bị ẩn (thường là tài khoản không hoạt động hoặc bị hạn chế), nên không thể kiểm tra.</string>
     <string name="ig_pa_followers">Người theo dõi</string>
     <string name="ig_pa_following">Đang theo dõi</string>
     <string name="ig_pa_left">Đã dừng phân tích: danh sách đã bị đóng.</string>

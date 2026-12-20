@@ -88,6 +88,8 @@
     <string name="ig_pa_ev_gained">开始关注 @%1$s</string>
     <string name="ig_pa_ev_lost">取消关注 @%1$s</string>
     <string name="ig_pa_first">已保存首个快照：%1$d 位粉丝，%2$d 位已关注。稍后再次分析即可查看变化。</string>
+    <string name="ig_pa_hidden_followers">Instagram 只列出了 %2$d 位粉丝中的 %1$d 位。其余的被 Instagram 隐藏（通常是不活跃或受限的账号），因此无法检查。</string>
+    <string name="ig_pa_hidden_following">Instagram 只列出了 %2$d 个关注账号中的 %1$d 个。其余的被 Instagram 隐藏（通常是不活跃或受限的账号），因此无法检查。</string>
     <string name="ig_pa_followers">粉丝</string>
     <string name="ig_pa_following">已关注</string>
     <string name="ig_pa_left">分析已停止：列表已关闭。</string>

@@ -68,6 +68,8 @@ public final class ProfileAnalyzer {
         long lastSeen, warmSince, nextTabAt;
         boolean seen, busy, hinted;
         int tabTries;
+        /** The profile's own counts (header), -1 when unknown. */
+        int headerFollowers = -1, headerFollowing = -1;
         Map<String, String[]> followers, following;
         Context ctx;
 
@@ -99,11 +101,18 @@ public final class ProfileAnalyzer {
         if (self != null) new Thread(() -> WatchlistStore.add(app, self, id, username)).start();
         ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("ProfileAnalyzer");
         Session s = begin(a, id, username, true);
+        s.headerFollowers = count(user, "follower_count");
+        s.headerFollowing = count(user, "following_count");
         if (!openFollowers(a)) {
             ModuleLog.line(TAG + "followers count not found / not tappable on " + ps.reso.instaeclipse.utils.log.LogRedact.id(username));
             end(s);
             cantOpen(a, s.name());
         }
+    }
+
+    private static int count(Object user, String field) {
+        Object v = ps.reso.instaeclipse.utils.core.IgModels.read(user, field);
+        return v instanceof Number n ? n.intValue() : -1;
     }
 
     private static Session begin(Context ctx, String id, String username, boolean fromMenu) {
@@ -297,7 +306,7 @@ public final class ProfileAnalyzer {
             ModuleLog.line(TAG + ps.reso.instaeclipse.utils.log.LogRedact.id(s.name()) + ": lists read, "
                     + r.added.size() + " changes" + (r.first ? " (first)" : ""));
             final String err = error, me = self;
-            H.post(() -> showResult(ctx, me, p, r, err));
+            H.post(() -> showResult(ctx, me, p, r, err, hiddenNote(ctx, s)));
         }).start();
     }
 
@@ -363,7 +372,27 @@ public final class ProfileAnalyzer {
 
     // ---- result, change log, watchlist ----
 
-    private static void showResult(Context ctx, String self, WatchlistStore.Profile p, WatchlistStore.Result r, String error) {
+    /**
+     * Instagram's lists leave out some accounts (inactive, restricted, spam) that its header
+     * counts: say so when the lists came out clearly short of the header, so it isn't taken for
+     * a list that didn't load. Null when they match.
+     */
+    private static String hiddenNote(Context ctx, Session s) {
+        StringBuilder b = new StringBuilder();
+        int fr = s.followers != null ? s.followers.size() : 0, fg = s.following != null ? s.following.size() : 0;
+        if (short_(fr, s.headerFollowers)) b.append(I18n.t(ctx, R.string.ig_pa_hidden_followers, fr, s.headerFollowers));
+        if (short_(fg, s.headerFollowing)) {
+            if (b.length() > 0) b.append('\n');
+            b.append(I18n.t(ctx, R.string.ig_pa_hidden_following, fg, s.headerFollowing));
+        }
+        return b.length() > 0 ? b.toString() : null;
+    }
+
+    private static boolean short_(int listed, int header) {
+        return header > 0 && header - listed >= Math.max(10, header / 50);
+    }
+
+    private static void showResult(Context ctx, String self, WatchlistStore.Profile p, WatchlistStore.Result r, String error, String note) {
         try {
             DateFormat df = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT);
             String name = p.username != null ? p.username : p.id;
@@ -375,6 +404,7 @@ public final class ProfileAnalyzer {
                         + "\n" + I18n.t(ctx, R.string.ig_pa_counts, r.followers, r.following);
                 if (r.added.isEmpty()) head += "\n\n" + I18n.t(ctx, R.string.ig_pa_no_changes);
             }
+            if (note != null) head += "\n\n" + note;
             if (error != null) head += "\n⚠️ " + error;
             dlg.message(head);
             if (!r.first && !r.added.isEmpty()) {

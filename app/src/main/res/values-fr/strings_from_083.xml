@@ -85,6 +85,8 @@
     <string name="ig_pa_ev_gained">S\'est abonné à @%1$s</string>
     <string name="ig_pa_ev_lost">S\'est désabonné de @%1$s</string>
     <string name="ig_pa_first">Premier relevé enregistré : %1$d abonnés, %2$d abonnements. Analysez à nouveau plus tard pour voir ce qui a changé.</string>
+    <string name="ig_pa_hidden_followers">Instagram affiche %1$d abonnés sur %2$d. Il masque les autres (souvent des comptes inactifs ou restreints), ils ne peuvent donc pas être vérifiés.</string>
+    <string name="ig_pa_hidden_following">Instagram affiche %1$d abonnements sur %2$d. Il masque les autres (souvent des comptes inactifs ou restreints), ils ne peuvent donc pas être vérifiés.</string>
     <string name="ig_pa_followers">Abonnés</string>
     <string name="ig_pa_following">Abonnements</string>
     <string name="ig_pa_left">Analyse arrêtée : la liste a été fermée.</string>

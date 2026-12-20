@@ -87,6 +87,8 @@
     <string name="ig_pa_ev_gained">@%1$s izləməyə başladı</string>
     <string name="ig_pa_ev_lost">@%1$s izləməyi dayandırdı</string>
     <string name="ig_pa_first">İlk görüntü saxlanıldı: %1$d izləyici, %2$d izlənilən. Nəyin dəyişdiyini görmək üçün sonra yenidən analiz edin.</string>
+    <string name="ig_pa_hidden_followers">Instagram %2$d izləyicidən %1$d-ni göstərir. Qalanlarını gizlədir (adətən aktiv olmayan və ya məhdudlaşdırılmış hesablar), ona görə onları yoxlamaq olmur.</string>
+    <string name="ig_pa_hidden_following">Instagram %2$d izlənilən hesabdan %1$d-ni göstərir. Qalanlarını gizlədir (adətən aktiv olmayan və ya məhdudlaşdırılmış hesablar), ona görə onları yoxlamaq olmur.</string>
     <string name="ig_pa_followers">İzləyicilər</string>
     <string name="ig_pa_following">İzlənilənlər</string>
     <string name="ig_pa_left">Analiz dayandı: siyahı bağlandı.</string>

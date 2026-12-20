@@ -88,6 +88,8 @@
     <string name="ig_pa_ev_gained">Подписался на @%1$s</string>
     <string name="ig_pa_ev_lost">Отписался от @%1$s</string>
     <string name="ig_pa_first">Первый снимок сохранён: %1$d подписчиков, %2$d подписок. Проанализируйте снова позже, чтобы увидеть изменения.</string>
+    <string name="ig_pa_hidden_followers">Instagram показывает %1$d из %2$d подписчиков. Остальных он скрывает (часто это неактивные или ограниченные аккаунты), поэтому их нельзя проверить.</string>
+    <string name="ig_pa_hidden_following">Instagram показывает %1$d из %2$d подписок. Остальные он скрывает (часто это неактивные или ограниченные аккаунты), поэтому их нельзя проверить.</string>
     <string name="ig_pa_followers">Подписчики</string>
     <string name="ig_pa_following">Подписки</string>
     <string name="ig_pa_left">Анализ остановлен: список закрыт.</string>

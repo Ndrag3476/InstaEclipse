@@ -87,6 +87,8 @@
     <string name="ig_pa_ev_gained">Zaczął obserwować @%1$s</string>
     <string name="ig_pa_ev_lost">Przestał obserwować @%1$s</string>
     <string name="ig_pa_first">Zapisano pierwszy stan: %1$d obserwujących, %2$d obserwowanych. Przeanalizuj ponownie później, aby zobaczyć zmiany.</string>
+    <string name="ig_pa_hidden_followers">Instagram pokazuje %1$d z %2$d obserwujących. Resztę ukrywa (często nieaktywne lub ograniczone konta), więc nie da się ich sprawdzić.</string>
+    <string name="ig_pa_hidden_following">Instagram pokazuje %1$d z %2$d obserwowanych kont. Resztę ukrywa (często nieaktywne lub ograniczone konta), więc nie da się ich sprawdzić.</string>
     <string name="ig_pa_followers">Obserwujący</string>
     <string name="ig_pa_following">Obserwowani</string>
     <string name="ig_pa_left">Analiza zatrzymana: lista została zamknięta.</string>

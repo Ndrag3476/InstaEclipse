@@ -263,7 +263,10 @@ public class FollowListExportHook {
         Handler h = new Handler(Looper.getMainLooper());
         ps.reso.instaeclipse.utils.dialog.IeDialog dlg = progressDialog(root.getContext(), title);
         new Runnable() {
-            int idle = 0;
+            int idle = 0, ticks = 0;
+            long idleSince = 0;
+            int lastN = -1;
+            final long t0 = android.os.SystemClock.uptimeMillis();
             boolean first = true;
             boolean stopped = false;
             @Override public void run() {
@@ -279,19 +282,27 @@ public class FollowListExportHook {
                     loading = false;
                     stopped = true;
                 }
-                idle = more ? 0 : idle + 1;
+                // the end: no next page for a full second (the pager can clear it for a moment)
+                long now = android.os.SystemClock.uptimeMillis();
+                if (more) idleSince = 0; else if (idleSince == 0) idleSince = now;
+                idle = idleSince != 0 && now - idleSince >= 1000 ? 2 : 0;
+                ticks++;
                 AbsListView lv = findList(root);
                 int n = lv != null && lv.getAdapter() != null ? lv.getAdapter().getCount() : 0;
-                if (dlg != null) dlg.message(I18n.t(root.getContext(), R.string.ig_follow_export_loading, n));
+                if (dlg != null && n != lastN) dlg.message(I18n.t(root.getContext(), R.string.ig_follow_export_loading, n));
+                lastN = n;
                 if (!loading || idle >= 2 || !root.isAttachedToWindow()) {
                     // complete = the pager ran out of pages on its own (not stopped, still on screen)
                     boolean complete = loading && idle >= 2 && !stopped && root.isAttachedToWindow();
+                    ModuleLog.line(TAG + "loadAll: rows=" + n + " ticks=" + ticks + " ms=" + (android.os.SystemClock.uptimeMillis() - t0) + " complete=" + complete);
                     loading = false;
                     try { if (dlg != null) dlg.dismiss(); } catch (Throwable ignored) {}
                     done.accept(complete);
                     return;
                 }
-                h.postDelayed(this, 500);
+                // ask again soon: the pager skips the call while a page is still on its way, so
+                // the next page goes out right after the last one arrives (like a fast scroll)
+                h.postDelayed(this, 150);
             }
         }.run();
     }

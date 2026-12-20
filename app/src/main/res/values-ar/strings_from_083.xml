@@ -85,6 +85,8 @@
     <string name="ig_pa_ev_gained">بدأ بمتابعة @%1$s</string>
     <string name="ig_pa_ev_lost">توقف عن متابعة @%1$s</string>
     <string name="ig_pa_first">حُفظت أول لقطة: %1$d متابِع، %2$d متابَع. حلّل مرة أخرى لاحقًا لترى ما تغيّر.</string>
+    <string name="ig_pa_hidden_followers">يعرض إنستغرام %1$d من أصل %2$d متابِع. يُخفي الباقي (غالبًا حسابات غير نشطة أو مقيّدة)، لذلك لا يمكن فحصها.</string>
+    <string name="ig_pa_hidden_following">يعرض إنستغرام %1$d من أصل %2$d حساب متابَع. يُخفي الباقي (غالبًا حسابات غير نشطة أو مقيّدة)، لذلك لا يمكن فحصها.</string>
     <string name="ig_pa_followers">المتابِعون</string>
     <string name="ig_pa_following">المتابَعون</string>
     <string name="ig_pa_left">توقف التحليل: أُغلقت القائمة.</string>

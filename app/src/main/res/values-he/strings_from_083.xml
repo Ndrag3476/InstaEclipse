@@ -85,6 +85,8 @@
     <string name="ig_pa_ev_gained">התחיל/ה לעקוב אחרי @%1$s</string>
     <string name="ig_pa_ev_lost">הפסיק/ה לעקוב אחרי @%1$s</string>
     <string name="ig_pa_first">תמונת מצב ראשונה נשמרה: %1$d עוקבים, %2$d במעקב. נתחו שוב מאוחר יותר כדי לראות מה השתנה.</string>
+    <string name="ig_pa_hidden_followers">אינסטגרם מציג %1$d מתוך %2$d עוקבים. את השאר הוא מסתיר (לרוב חשבונות לא פעילים או מוגבלים), ולכן אי אפשר לבדוק אותם.</string>
+    <string name="ig_pa_hidden_following">אינסטגרם מציג %1$d מתוך %2$d חשבונות במעקב. את השאר הוא מסתיר (לרוב חשבונות לא פעילים או מוגבלים), ולכן אי אפשר לבדוק אותם.</string>
     <string name="ig_pa_followers">עוקבים</string>
     <string name="ig_pa_following">במעקב</string>
     <string name="ig_pa_left">הניתוח נעצר: הרשימה נסגרה.</string>

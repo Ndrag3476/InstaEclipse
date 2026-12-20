@@ -87,6 +87,8 @@
     <string name="ig_pa_ev_gained">Mulai mengikuti @%1$s</string>
     <string name="ig_pa_ev_lost">Berhenti mengikuti @%1$s</string>
     <string name="ig_pa_first">Cuplikan pertama disimpan: %1$d pengikut, %2$d mengikuti. Analisis lagi nanti untuk melihat perubahannya.</string>
+    <string name="ig_pa_hidden_followers">Instagram menampilkan %1$d dari %2$d pengikut. Sisanya disembunyikan (sering akun tidak aktif atau dibatasi), jadi tidak bisa diperiksa.</string>
+    <string name="ig_pa_hidden_following">Instagram menampilkan %1$d dari %2$d akun yang diikuti. Sisanya disembunyikan (sering akun tidak aktif atau dibatasi), jadi tidak bisa diperiksa.</string>
     <string name="ig_pa_followers">Pengikut</string>
     <string name="ig_pa_following">Mengikuti</string>
     <string name="ig_pa_left">Analisis dihentikan: daftar ditutup.</string>

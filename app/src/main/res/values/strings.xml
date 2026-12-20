@@ -830,6 +830,8 @@ Stay on this screen until it finishes.</string>
     <string name="ig_pa_ev_gained">Started following @%1$s</string>
     <string name="ig_pa_ev_lost">Stopped following @%1$s</string>
     <string name="ig_pa_first">First snapshot saved: %1$d followers, %2$d following. Analyze again later to see what changed.</string>
+    <string name="ig_pa_hidden_followers">Instagram lists %1$d of %2$d followers. It hides the rest (often inactive or restricted accounts), so they can\'t be checked.</string>
+    <string name="ig_pa_hidden_following">Instagram lists %1$d of %2$d followed accounts. It hides the rest (often inactive or restricted accounts), so they can\'t be checked.</string>
     <string name="ig_pa_followers">Followers</string>
     <string name="ig_pa_following">Following</string>
     <string name="ig_pa_left">Analysis stopped: the list was closed.</string>

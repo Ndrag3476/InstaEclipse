@@ -88,6 +88,8 @@
     <string name="ig_pa_ev_gained">@%1$s takip etmeye başladı</string>
     <string name="ig_pa_ev_lost">@%1$s takibini bıraktı</string>
     <string name="ig_pa_first">İlk anlık görüntü kaydedildi: %1$d takipçi, %2$d takip edilen. Neyin değiştiğini görmek için daha sonra tekrar analiz edin.</string>
+    <string name="ig_pa_hidden_followers">Instagram %2$d takipçiden %1$d tanesini listeliyor. Kalanları gizliyor (çoğunlukla etkin olmayan veya kısıtlanmış hesaplar), bu yüzden kontrol edilemiyorlar.</string>
+    <string name="ig_pa_hidden_following">Instagram %2$d takip edilen hesaptan %1$d tanesini listeliyor. Kalanları gizliyor (çoğunlukla etkin olmayan veya kısıtlanmış hesaplar), bu yüzden kontrol edilemiyorlar.</string>
     <string name="ig_pa_followers">Takipçiler</string>
     <string name="ig_pa_following">Takip edilenler</string>
     <string name="ig_pa_left">Analiz durdu: liste kapatıldı.</string>

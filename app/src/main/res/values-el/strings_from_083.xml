@@ -86,6 +86,8 @@
     <string name="ig_pa_ev_gained">Άρχισε να ακολουθεί τον/την @%1$s</string>
     <string name="ig_pa_ev_lost">Σταμάτησε να ακολουθεί τον/την @%1$s</string>
     <string name="ig_pa_first">Αποθηκεύτηκε το πρώτο στιγμιότυπο: %1$d ακόλουθοι, %2$d ακολουθεί. Αναλύστε ξανά αργότερα για να δείτε τι άλλαξε.</string>
+    <string name="ig_pa_hidden_followers">Το Instagram δείχνει %1$d από %2$d ακολούθους. Κρύβει τους υπόλοιπους (συχνά ανενεργούς ή περιορισμένους λογαριασμούς), οπότε δεν μπορούν να ελεγχθούν.</string>
+    <string name="ig_pa_hidden_following">Το Instagram δείχνει %1$d από %2$d λογαριασμούς που ακολουθεί. Κρύβει τους υπόλοιπους (συχνά ανενεργούς ή περιορισμένους λογαριασμούς), οπότε δεν μπορούν να ελεγχθούν.</string>
     <string name="ig_pa_followers">Ακόλουθοι</string>
     <string name="ig_pa_following">Ακολουθεί</string>
     <string name="ig_pa_left">Η ανάλυση σταμάτησε: η λίστα έκλεισε.</string>

@@ -269,6 +269,8 @@
     <string name="ig_pa_ev_gained">Började följa @%1$s</string>
     <string name="ig_pa_ev_lost">Slutade följa @%1$s</string>
     <string name="ig_pa_first">Första ögonblicksbilden sparad: %1$d följare, %2$d följer. Analysera igen senare för att se vad som ändrats.</string>
+    <string name="ig_pa_hidden_followers">Instagram visar %1$d av %2$d följare. Resten döljs (ofta inaktiva eller begränsade konton), så de kan inte kontrolleras.</string>
+    <string name="ig_pa_hidden_following">Instagram visar %1$d av %2$d följda konton. Resten döljs (ofta inaktiva eller begränsade konton), så de kan inte kontrolleras.</string>
     <string name="ig_pa_followers">Följare</string>
     <string name="ig_pa_following">Följer</string>
     <string name="ig_pa_left">Analysen avbröts: listan stängdes.</string>
