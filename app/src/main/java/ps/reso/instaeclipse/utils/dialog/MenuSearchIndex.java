@@ -153,6 +153,7 @@ final class MenuSearchIndex {
         {R.string.ig_glass_tab_bar, "glassTabBar", "showThemeOptions"},
         {R.string.ig_glass_sheets, "glassSheets", "showThemeOptions"},
         {R.string.ig_glass_top_bar, "glassTopBar", "showThemeOptions"},
+        {R.string.ig_glass_chats, "glassChats", "showThemeOptions"},
         {R.string.ig_glass_floating, "floatingTabBar", "showThemeOptions"},
         {R.string.ig_glass_reels_behind, "glassReelsBehind", "showThemeOptions"},
         {R.string.ig_glass_style, "liquidGlass", "showThemeOptions"},

@@ -137,6 +137,8 @@ public class UIHookManager {
         ps.reso.instaeclipse.mods.ui.GlassSheetHook.watchActivity(activity);
         // Glass top bar: Home's feed scrolls under a glass logo row.
         ps.reso.instaeclipse.mods.ui.GlassTopBarHook.watchActivity(activity);
+        // Glass chats: DM header with round glass buttons, glass message bar.
+        ps.reso.instaeclipse.mods.ui.GlassChatHook.watchActivity(activity);
 
         // Edge to edge: pages run behind the status bar and the navigation bar.
         ps.reso.instaeclipse.mods.ui.EdgeToEdgeHook.watchActivity(activity);

@@ -366,6 +366,7 @@ public class FeatureFlags {
     public static volatile boolean glassReelsBehind = false; // glass bar: Reels run full screen behind it (off: the reel ends above the bar)
     public static volatile boolean liquidGlass = false; // glass bar: lens edges and a rim highlight (Android 13+ for the lens)
     public static volatile boolean glassSheets = false; // bottom sheets (comments, share, menus) drawn as glass
+    public static volatile boolean glassChats = false; // DM chats: glass header with round buttons, glass message bar
     public static volatile boolean glassTopBar = false; // Home: the feed scrolls under a glass top action bar
     // Advanced Theme Extras - layer on top of the custom-theme engine; all default off.
     public static volatile boolean themeDynamicAccent = false; // Material You: accent follows the Android system/wallpaper colors (API 31+)

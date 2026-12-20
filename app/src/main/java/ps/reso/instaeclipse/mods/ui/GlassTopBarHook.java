@@ -439,6 +439,10 @@ public final class GlassTopBarHook {
         /** The strip on its own: blur harder ({@code heavy}) and add {@code veil} (0..1) of extra veil. */
         boolean heavy;
         float veil;
+        /** Whether the glass is on; Home's top bar by default, chats set their own. */
+        java.util.function.BooleanSupplier gate = GlassTopBarHook::on;
+        /** The veil's opacity (0..1) when set; below 0 the bar's own. */
+        float veilAlpha = -1f;
 
         TopGlass(View host, View branch, View row, int color, Drawable original, float density) {
             this.host = new WeakReference<>(host);
@@ -459,7 +463,7 @@ public final class GlassTopBarHook {
         public void draw(Canvas c) {
             View v = host.get();
             Rect b = getBounds();
-            if (!on() || v == null || b.isEmpty() || drawing || !c.isHardwareAccelerated()) {
+            if (!gate.getAsBoolean() || v == null || b.isEmpty() || drawing || !c.isHardwareAccelerated()) {
                 if (original != null) original.draw(c);
                 return;
             }
@@ -505,6 +509,7 @@ public final class GlassTopBarHook {
                     // Icons and the logo sit on the bar: keep enough veil to read them.
                     float a = liquid ? (dark ? 0.56f : 0.62f) : (dark ? 0.66f : 0.72f);
                     a += (0.84f - a) * veil;
+                    if (veilAlpha >= 0f) a = veilAlpha;
                     fill.setColor((base & 0x00FFFFFF) | (Math.round(255 * a) << 24));
                     c.drawRect(area, fill);
                     if (from < area.bottom) {

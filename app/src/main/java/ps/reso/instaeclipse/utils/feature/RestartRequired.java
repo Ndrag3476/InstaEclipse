@@ -22,6 +22,7 @@ public final class RestartRequired {
             "floatingTabBar",       // GlassTabBarHook: the bar style is chosen at startup
             "glassSheets",          // GlassSheetHook: watches the sheets from the next start
             "glassTopBar",          // GlassTopBarHook: watches Home from the next start
+            "glassChats",           // GlassChatHook: watches chats from the next start
             "edgeToEdge",           // EdgeToEdgeHook: installed at startup only
             "holdLeftSlowMotion",   // PlaybackSpeedHook: its text hint hooks only when on at startup
             "savedOnProfile",       // label already says so

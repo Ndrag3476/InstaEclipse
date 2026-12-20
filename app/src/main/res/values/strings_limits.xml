@@ -24,6 +24,7 @@
     <string name="ig_glass_style">Glass style</string>
     <string name="ig_glass_sheets">Glass sheets and menus</string>
     <string name="ig_glass_top_bar">Glass top bar</string>
+    <string name="ig_glass_chats">Glass in chats</string>
     <string name="ig_glass_floating">Pages behind the glass bar (floating)</string>
     <string name="ig_glass_reels_behind">Reels behind the glass bar</string>
     <string name="ig_glass_liquid">Liquid glass</string>

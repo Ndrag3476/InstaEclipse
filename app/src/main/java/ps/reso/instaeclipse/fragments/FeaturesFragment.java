@@ -2809,13 +2809,14 @@ public class FeaturesFragment extends Fragment {
         defs.add(getString(R.string.ig_glass_liquid));
         FeatureItem glassStyle = createClickable(R.drawable.ic_sparkle, "#FF375F", glassStyleText(), null);
         glassStyle.onClick = () -> chooseGlassStyle(glassStyle);
-        glassStyle.requiresAnyOf = Arrays.asList("glassTabBar", "glassSheets", "glassTopBar");
+        glassStyle.requiresAnyOf = Arrays.asList("glassTabBar", "glassSheets", "glassTopBar", "glassChats");
         defs.add(Arrays.asList(
                 createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_tab_bar), "glassTabBar"),
                 createSwitchWithDependency(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_floating), "floatingTabBar", "glassTabBar"),
                 createSwitchWithDependency(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_reels_behind), "glassReelsBehind", "floatingTabBar"),
                 createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_sheets), "glassSheets"),
                 createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_top_bar), "glassTopBar"),
+                createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_chats), "glassChats"),
                 glassStyle));
 
         defs.add(getString(R.string.ig_glass_tab_bar_section));

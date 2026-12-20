@@ -318,6 +318,7 @@ public class SettingsManager {
         editor.putBoolean("liquidGlass", FeatureFlags.liquidGlass);
         editor.putBoolean("glassSheets", FeatureFlags.glassSheets);
         editor.putBoolean("glassTopBar", FeatureFlags.glassTopBar);
+        editor.putBoolean("glassChats", FeatureFlags.glassChats);
         editor.putBoolean("edgeToEdge", FeatureFlags.edgeToEdge);
         editor.putBoolean("themeDynamicAccent", FeatureFlags.themeDynamicAccent);
         editor.putBoolean("themeOledSurfaces", FeatureFlags.themeOledSurfaces);
@@ -618,6 +619,7 @@ public class SettingsManager {
         FeatureFlags.liquidGlass = prefs.getBoolean("liquidGlass", false);
         FeatureFlags.glassSheets = prefs.getBoolean("glassSheets", false);
         FeatureFlags.glassTopBar = prefs.getBoolean("glassTopBar", false);
+        FeatureFlags.glassChats = prefs.getBoolean("glassChats", false);
         FeatureFlags.edgeToEdge = prefs.getBoolean("edgeToEdge", false);
         FeatureFlags.themeDynamicAccent = prefs.getBoolean("themeDynamicAccent", false);
         FeatureFlags.themeOledSurfaces = prefs.getBoolean("themeOledSurfaces", false);
