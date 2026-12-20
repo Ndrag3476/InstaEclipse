@@ -206,7 +206,7 @@ On top of those, DexKit's native library now comes from the update, which matter
 |---|---|---|---|---|
 | Dev options (DevOptions) | isDevEnabled | DexKit, class, MobileConfig ids | `"is_employee"`, `MobileConfigUnsafeContext` | OTA |
 | MobileConfig overrides: import, export, restore default | – | Instagram file path, bundled asset | `files/mobileconfig/mc_overrides.json`, `default_mc_overrides.json` | **Fixed now** (restore from the app) |
-| Remove build-expired popup (RemoveBuildExpiredPopup) | removeBuildExpiredPopup | DexKit | `"lockout_active"` | OTA |
+| Remove build-expired popup (RemoveBuildExpiredPopup) | removeBuildExpiredPopup | Framework + DexKit | `ModalActivity` (`dogfooding_lockout`), `"com.instagram.release.lockout.expired_build"`, `"lockout_active"`, `"snooze_expiration_lockout_manager"` | OTA |
 | Analytics blocking | isAnalyticsBlocked | Hosts, URL paths | `graph.instagram.com`, `/logging_client_events` | OTA |
 | Disable tracking links / share domain (DisableTrackingLinks) | disableTrackingLinks, customShareDomain | Framework hooks, URL pattern | `ClipboardManager.setPrimaryClip` | OTA |
 | Explore without personalization (ExploreNoPersonalization) | exploreNoPersonalization | DexKit | `"is_nonpersonalized_explore"` | OTA |

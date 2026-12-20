@@ -589,6 +589,15 @@ public class Module {
                     } catch (Throwable ignored) {
                     }
 
+                    // Build-expired lockout runs inside InstagramMainActivity.onCreate, before the
+                    // background DexKit sweep finishes. Install the modal-intent guard and any
+                    // cached lockout hooks now so cold and warm launches both block it in time.
+                    try {
+                        if (!skip("BuildExpiredPopupHook")) BuildExpiredPopupHook.installEarly(lpparam.classLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | BuildExpired early): ❌ " + t);
+                    }
+
                     FeatureManager.refreshFeatureStatus(); // Update internal feature states
 
 
