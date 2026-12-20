@@ -22,6 +22,7 @@
     <string name="ig_minutes_unit">minuti</string>
     <string name="ig_edge_to_edge">Da bordo a bordo</string>
     <string name="ig_glass_style">Stile vetro</string>
+    <string name="ig_glass_sheets">Pannelli e menu in vetro</string>
     <string name="ig_glass_liquid">Vetro liquido</string>
     <string name="ig_glass_frosted">Vetro smerigliato</string>
     <string name="ig_glass_style_note">Tocca uno per usarlo. La barra cambia subito.</string>

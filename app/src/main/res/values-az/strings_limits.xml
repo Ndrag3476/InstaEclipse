@@ -22,6 +22,7 @@
     <string name="ig_minutes_unit">dəqiqə</string>
     <string name="ig_edge_to_edge">Kənardan kənara</string>
     <string name="ig_glass_style">Şüşə üslubu</string>
+    <string name="ig_glass_sheets">Şüşə panellər və menyular</string>
     <string name="ig_glass_liquid">Maye şüşə</string>
     <string name="ig_glass_frosted">Buzlu şüşə</string>
     <string name="ig_glass_style_note">İstifadə etmək üçün birinə toxunun. Panel dərhal dəyişir.</string>

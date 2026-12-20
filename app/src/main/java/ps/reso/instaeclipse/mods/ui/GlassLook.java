@@ -92,6 +92,14 @@ public final class GlassLook {
         return chain(lens, blur);
     }
 
+    /** A blur of {@code blurPx}, then the lens over it when one is given (sheets and menus). */
+    @android.annotation.TargetApi(31)
+    public static RenderEffect effect(float blurPx, Object lens) {
+        RenderEffect blur = RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP);
+        if (lens == null || !lensAvailable()) return blur;
+        return chain(lens, blur);
+    }
+
     @android.annotation.TargetApi(33)
     private static RenderEffect chain(Object lens, RenderEffect blur) {
         return RenderEffect.createChainEffect(

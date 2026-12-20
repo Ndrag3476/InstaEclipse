@@ -22,6 +22,7 @@
     <string name="ig_minutes_unit">dakika</string>
     <string name="ig_edge_to_edge">Kenardan kenara</string>
     <string name="ig_glass_style">Cam stili</string>
+    <string name="ig_glass_sheets">Cam paneller ve menüler</string>
     <string name="ig_glass_liquid">Sıvı cam</string>
     <string name="ig_glass_frosted">Buzlu cam</string>
     <string name="ig_glass_style_note">Kullanmak için birine dokunun. Çubuk hemen değişir.</string>

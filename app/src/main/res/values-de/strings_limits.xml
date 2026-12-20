@@ -22,6 +22,7 @@
     <string name="ig_minutes_unit">Minuten</string>
     <string name="ig_edge_to_edge">Randlos bis an die Kanten</string>
     <string name="ig_glass_style">Glasstil</string>
+    <string name="ig_glass_sheets">Glas-Blätter und Menüs</string>
     <string name="ig_glass_liquid">Flüssiges Glas</string>
     <string name="ig_glass_frosted">Milchglas</string>
     <string name="ig_glass_style_note">Tippe auf eins, um es zu verwenden. Die Leiste ändert sich sofort.</string>

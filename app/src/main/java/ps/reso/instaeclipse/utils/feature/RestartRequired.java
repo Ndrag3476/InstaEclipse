@@ -19,6 +19,7 @@ public final class RestartRequired {
             "disableVideoAutoPlay", // DisableVideoAutoPlayHook: overlay lifecycle hooks only when on
             "customStoryRingSize",  // StoryRingSizeHook.install returns when off
             "glassTabBar",          // GlassTabBarHook: installed at startup only
+            "glassSheets",          // GlassSheetHook: watches the sheets from the next start
             "edgeToEdge",           // EdgeToEdgeHook: installed at startup only
             "holdLeftSlowMotion",   // PlaybackSpeedHook: its text hint hooks only when on at startup
             "savedOnProfile",       // label already says so

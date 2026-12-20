@@ -22,6 +22,7 @@
     <string name="ig_minutes_unit">minuty</string>
     <string name="ig_edge_to_edge">Od krawędzi do krawędzi</string>
     <string name="ig_glass_style">Styl szkła</string>
+    <string name="ig_glass_sheets">Szklane panele i menu</string>
     <string name="ig_glass_liquid">Płynne szkło</string>
     <string name="ig_glass_frosted">Szkło matowe</string>
     <string name="ig_glass_style_note">Stuknij jedno, aby go użyć. Pasek zmienia się od razu.</string>

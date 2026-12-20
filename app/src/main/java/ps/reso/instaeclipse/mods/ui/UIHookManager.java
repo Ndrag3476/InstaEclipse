@@ -133,6 +133,8 @@ public class UIHookManager {
 
         // Glass navigation bar: draw Instagram's floating tab bar as blurred glass.
         ps.reso.instaeclipse.mods.ui.GlassTabBarHook.watchActivity(activity);
+        // Glass sheets: comments, share and the menus that slide up.
+        ps.reso.instaeclipse.mods.ui.GlassSheetHook.watchActivity(activity);
 
         // Edge to edge: pages run behind the status bar and the navigation bar.
         ps.reso.instaeclipse.mods.ui.EdgeToEdgeHook.watchActivity(activity);

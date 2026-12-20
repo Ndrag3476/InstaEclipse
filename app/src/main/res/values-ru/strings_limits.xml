@@ -22,6 +22,7 @@
     <string name="ig_minutes_unit">минуты</string>
     <string name="ig_edge_to_edge">От края до края</string>
     <string name="ig_glass_style">Стиль стекла</string>
+    <string name="ig_glass_sheets">Стеклянные панели и меню</string>
     <string name="ig_glass_liquid">Жидкое стекло</string>
     <string name="ig_glass_frosted">Матовое стекло</string>
     <string name="ig_glass_style_note">Нажмите на один, чтобы включить его. Панель меняется сразу.</string>
