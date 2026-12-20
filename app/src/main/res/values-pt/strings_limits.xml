@@ -24,6 +24,7 @@
     <string name="ig_glass_style">Estilo de vidro</string>
     <string name="ig_glass_sheets">Painéis e menus de vidro</string>
     <string name="ig_glass_top_bar">Barra superior de vidro</string>
+    <string name="ig_glass_reels_behind">Reels atrás da barra de vidro</string>
     <string name="ig_glass_liquid">Vidro líquido</string>
     <string name="ig_glass_frosted">Vidro fosco</string>
     <string name="ig_glass_style_note">Toque em um para usá-lo. A barra muda na hora.</string>

@@ -2812,6 +2812,7 @@ public class FeaturesFragment extends Fragment {
         glassStyle.requiresAnyOf = Arrays.asList("glassTabBar", "glassSheets", "glassTopBar");
         defs.add(Arrays.asList(
                 createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_tab_bar), "glassTabBar"),
+                createSwitchWithDependency(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_reels_behind), "glassReelsBehind", "glassTabBar"),
                 createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_sheets), "glassSheets"),
                 createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_top_bar), "glassTopBar"),
                 glassStyle));

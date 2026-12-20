@@ -24,6 +24,7 @@
     <string name="ig_glass_style">玻璃风格</string>
     <string name="ig_glass_sheets">玻璃面板和菜单</string>
     <string name="ig_glass_top_bar">玻璃顶栏</string>
+    <string name="ig_glass_reels_behind">Reels 显示在玻璃导航栏后面</string>
     <string name="ig_glass_liquid">液态玻璃</string>
     <string name="ig_glass_frosted">磨砂玻璃</string>
     <string name="ig_glass_style_note">点按其中一个即可使用，导航栏会立即改变。</string>

@@ -24,6 +24,7 @@
     <string name="ig_glass_style">نمط الزجاج</string>
     <string name="ig_glass_sheets">قوائم ولوحات زجاجية</string>
     <string name="ig_glass_top_bar">شريط علوي زجاجي</string>
+    <string name="ig_glass_reels_behind">الريلز خلف الشريط الزجاجي</string>
     <string name="ig_glass_liquid">زجاج سائل</string>
     <string name="ig_glass_frosted">زجاج مصنفر</string>
     <string name="ig_glass_style_note">اضغط على أحدهما لاستخدامه. يتغير الشريط فورًا.</string>

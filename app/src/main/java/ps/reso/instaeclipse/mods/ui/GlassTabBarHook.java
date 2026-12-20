@@ -209,7 +209,9 @@ public final class GlassTabBarHook {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
                 JitGuard.tick(param.method);
-                if (!FeatureFlags.glassTabBar) return;
+                // Off: Reels keep Instagram's own bar, the reel ends above it and the glass sits on
+                // its own strip below.
+                if (!FeatureFlags.glassTabBar || !FeatureFlags.glassReelsBehind) return;
                 try {
                     Object asked = param.args[2], app = styleField.get(null);
                     if (!(asked instanceof Enum<?> a) || !(app instanceof Enum<?> g)) return;
@@ -363,7 +365,7 @@ public final class GlassTabBarHook {
      */
     private static void liftReels(View bar) {
         try {
-            boolean floating = FeatureFlags.glassTabBar && bar.isShown() && bar.getHeight() > 0
+            boolean floating = FeatureFlags.glassTabBar && FeatureFlags.glassReelsBehind && bar.isShown() && bar.getHeight() > 0
                     && bar.getBackground() instanceof InsetDrawable;
             // Solid bar: some phones (custom ROMs with their own bottom inset) put the bottom of the
             // Reels page behind it, and the forced seek bar, drawn at the very bottom, is hidden.

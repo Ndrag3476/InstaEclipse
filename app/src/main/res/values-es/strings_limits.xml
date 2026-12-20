@@ -24,6 +24,7 @@
     <string name="ig_glass_style">Estilo de cristal</string>
     <string name="ig_glass_sheets">Paneles y menús de cristal</string>
     <string name="ig_glass_top_bar">Barra superior de cristal</string>
+    <string name="ig_glass_reels_behind">Reels detrás de la barra de cristal</string>
     <string name="ig_glass_liquid">Cristal líquido</string>
     <string name="ig_glass_frosted">Cristal esmerilado</string>
     <string name="ig_glass_style_note">Toca uno para usarlo. La barra cambia al instante.</string>

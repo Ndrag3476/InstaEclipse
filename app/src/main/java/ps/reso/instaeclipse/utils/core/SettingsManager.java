@@ -312,6 +312,7 @@ public class SettingsManager {
         editor.putBoolean("hideProfileBanners", FeatureFlags.hideProfileBanners);
         editor.putBoolean("freeAppIcons", FeatureFlags.freeAppIcons);
         editor.putBoolean("glassTabBar", FeatureFlags.glassTabBar);
+        editor.putBoolean("glassReelsBehind", FeatureFlags.glassReelsBehind);
         editor.putBoolean("liquidGlass", FeatureFlags.liquidGlass);
         editor.putBoolean("glassSheets", FeatureFlags.glassSheets);
         editor.putBoolean("glassTopBar", FeatureFlags.glassTopBar);
@@ -609,6 +610,7 @@ public class SettingsManager {
         FeatureFlags.hideProfileBanners = prefs.getBoolean("hideProfileBanners", false);
         FeatureFlags.freeAppIcons = prefs.getBoolean("freeAppIcons", false);
         FeatureFlags.glassTabBar = prefs.getBoolean("glassTabBar", false);
+        FeatureFlags.glassReelsBehind = prefs.getBoolean("glassReelsBehind", false);
         FeatureFlags.liquidGlass = prefs.getBoolean("liquidGlass", false);
         FeatureFlags.glassSheets = prefs.getBoolean("glassSheets", false);
         FeatureFlags.glassTopBar = prefs.getBoolean("glassTopBar", false);

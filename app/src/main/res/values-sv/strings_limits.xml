@@ -24,6 +24,7 @@
     <string name="ig_glass_style">Glasstil</string>
     <string name="ig_glass_sheets">Glaspaneler och menyer</string>
     <string name="ig_glass_top_bar">Glasfält upptill</string>
+    <string name="ig_glass_reels_behind">Reels bakom glasfältet</string>
     <string name="ig_glass_liquid">Flytande glas</string>
     <string name="ig_glass_frosted">Frostat glas</string>
     <string name="ig_glass_style_note">Tryck på ett för att använda det. Fältet ändras direkt.</string>

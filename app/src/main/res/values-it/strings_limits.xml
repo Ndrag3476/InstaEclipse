@@ -24,6 +24,7 @@
     <string name="ig_glass_style">Stile vetro</string>
     <string name="ig_glass_sheets">Pannelli e menu in vetro</string>
     <string name="ig_glass_top_bar">Barra superiore in vetro</string>
+    <string name="ig_glass_reels_behind">Reels dietro la barra di vetro</string>
     <string name="ig_glass_liquid">Vetro liquido</string>
     <string name="ig_glass_frosted">Vetro smerigliato</string>
     <string name="ig_glass_style_note">Tocca uno per usarlo. La barra cambia subito.</string>
