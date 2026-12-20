@@ -67,7 +67,10 @@ public final class DownloadBrokerService extends Service {
                         extras.put("target_package", caller);
                     }
                 }
-                target = new Intent().setClassName(DownloadBrokerService.this, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                // A screen opened from Instagram gets a task of its own: Back closes it and lands in
+                // Instagram again, never in the InstaEclipse app that may sit in the usual task.
+                target = new Intent().setClassName(DownloadBrokerService.this, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_NEW_DOCUMENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
                 for (Map.Entry<String, String> item : extras.entrySet()) {
                     if (BrokerPayload.LOCATION.equals(name)) target.putExtra(item.getKey(),
                             BrokerPayload.coordinate(item.getValue(), item.getKey().equals("lat") ? 90 : 180));
