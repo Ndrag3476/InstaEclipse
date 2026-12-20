@@ -313,6 +313,7 @@ public final class GlassTabBarHook {
             // changes, without a layout pass: check the five tabs before each frame.
             bar.getViewTreeObserver().addOnPreDrawListener(() -> {
                 bubbleTabs(bar);
+                noticeTabs(bar);
                 return true;
             });
             bar.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
@@ -526,6 +527,69 @@ public final class GlassTabBarHook {
         }
     }
 
+    /** Night mode of the view's resources (the bubble follows the app's mode, like Instagram's pill). */
+    static boolean darkMode(View v) {
+        int night = (v != null ? v.getResources() : Resources.getSystem()).getConfiguration().uiMode;
+        return (night & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** When a bar last drew the sliding bubble (uptime ms). */
+    private static volatile long barBubbleAt;
+    /** Per bar: the selected tab index and whether a tab is pressed, as last drawn. */
+    private static final Map<View, int[]> tabState = new WeakHashMap<>();
+    private static final Map<View, LiquidMotion> motions = new WeakHashMap<>();
+    private static final RectF tabRect = new RectF();
+
+    /** The selected tab (Instagram marks it selected, or its pill background is in the selected state). */
+    private static View selectedTab(ViewGroup g) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View t = g.getChildAt(i);
+            if (t.getVisibility() != View.VISIBLE || t.getWidth() == 0) continue;
+            if (t.isSelected()) return t;
+            Drawable bg = t.getBackground();
+            if (bg != null) for (int st : bg.getState()) if (st == android.R.attr.state_selected) return t;
+        }
+        return null;
+    }
+
+    /** Redraws the bar when the selected tab or the pressed state changes, so the bubble can move. */
+    private static void noticeTabs(View bar) {
+        if (!FeatureFlags.glassTabBar || !FeatureFlags.liquidGlass || !(bar instanceof ViewGroup g)) return;
+        View sel = selectedTab(g);
+        int idx = sel == null ? -1 : g.indexOfChild(sel);
+        int pressed = 0;
+        for (int i = 0; i < g.getChildCount(); i++) if (g.getChildAt(i).isPressed()) pressed = i + 1;
+        int[] was = tabState.get(bar);
+        if (was == null) { tabState.put(bar, new int[]{idx, pressed}); return; }
+        if (was[0] != idx || was[1] != pressed) {
+            was[0] = idx;
+            was[1] = pressed;
+            bar.invalidate();
+        }
+    }
+
+    /**
+     * Liquid style: the glass bubble under the selected tab, moved by {@link LiquidMotion} (slides
+     * with a stretch, swells while pressed). Drawn by the bar, in the bar's coordinates, over the
+     * glass and under the tab icons. Asks for the next frame while it moves.
+     */
+    static void drawBubble(Canvas c, View bar, float density, boolean dark) {
+        if (!(bar instanceof ViewGroup g)) return;
+        View sel = selectedTab(g);
+        if (sel == null) return;
+        // Same room as Instagram's pill: a little in from the tab's top and bottom.
+        float v = 4f * density, h = 2f * density;
+        tabRect.set(sel.getLeft() + h, sel.getTop() + v, sel.getRight() - h, sel.getBottom() - v);
+        boolean pressed = false;
+        for (int i = 0; i < g.getChildCount(); i++) if (g.getChildAt(i).isPressed()) { pressed = true; break; }
+        LiquidMotion m = motions.get(bar);
+        if (m == null) { m = new LiquidMotion(); motions.put(bar, m); }
+        boolean moving = m.step(tabRect, pressed, density);
+        GlassLook.bubble(c, m.out, density, dark, m.pressAmount());
+        barBubbleAt = android.os.SystemClock.uptimeMillis();
+        if (moving) bar.postInvalidateOnAnimation();
+    }
+
     /** Draws the glass bubble in place of Instagram's selected-tab pill (liquid style only). */
     static final class BubbleDrawable extends android.graphics.drawable.DrawableWrapper {
         private final float density;
@@ -544,14 +608,14 @@ public final class GlassTabBarHook {
             }
             Rect b = getBounds();
             if (b.isEmpty() || !selected()) return;
+            // The bar draws one bubble that slides between the tabs; this static one is only the
+            // fallback for a bar whose glass isn't ours (then nothing would mark the tab).
+            if (android.os.SystemClock.uptimeMillis() - barBubbleAt < 1500) return;
             // Same room as Instagram's pill: a little in from the tab's top and bottom.
             float v = 4f * density, h = 2f * density;
             r.set(b.left + h, b.top + v, b.right - h, b.bottom - v);
-            int night = Resources.getSystem().getConfiguration().uiMode;
             View host = getCallback() instanceof View cv ? cv : null;
-            if (host != null) night = host.getResources().getConfiguration().uiMode;
-            boolean dark = (night & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            GlassLook.bubble(canvas, r, density, dark);
+            GlassLook.bubble(canvas, r, density, darkMode(host));
         }
 
         /** Instagram's pill is a state list: it only shows on the selected tab. */
@@ -644,6 +708,8 @@ public final class GlassTabBarHook {
                 canvas.drawRoundRect(r, radius, radius, fill);
                 if (FeatureFlags.liquidGlass) {
                     GlassLook.rim(canvas, r, radius, density, dark);
+                    View bar = host.get();
+                    if (bar != null) drawBubble(canvas, bar, density, darkMode(bar));
                     return;
                 }
                 // Faint edge to define the glass against the moving video.
@@ -804,8 +870,10 @@ public final class GlassTabBarHook {
             int a = Math.round(Color.alpha(color) * alpha);
             fill.setColor((color & 0x00FFFFFF) | (a << 24));
             c.drawRoundRect(rect, radius, radius, fill);
-            if (liquid) GlassLook.rim(c, rect, radius, density, dark);
-            else GlassLook.edge(c, rect, radius, density, dark);
+            if (liquid) {
+                GlassLook.rim(c, rect, radius, density, dark);
+                drawBubble(c, bar, density, darkMode(bar));
+            } else GlassLook.edge(c, rect, radius, density, dark);
         }
 
         /** Blurs what is drawn behind the bar (its earlier siblings) into the pill. */

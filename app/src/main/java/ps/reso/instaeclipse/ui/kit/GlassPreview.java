@@ -185,23 +185,30 @@ public final class GlassPreview extends View {
         return true;
     }
 
-    /** Five simple tab icons, the first one selected. */
+    private static final int[] HOPS = {0, 2, 1, 4, 3};
+    private final ps.reso.instaeclipse.mods.ui.LiquidMotion motion = new ps.reso.instaeclipse.mods.ui.LiquidMotion();
+    private final RectF target = new RectF();
+
+    /** Five simple tab icons; the selected one hops to another tab every 1.6 s to show the motion. */
     private void drawIcons(Canvas c, boolean dark) {
         int ink = dark ? Color.WHITE : 0xFF111111;
         float cy = pill.centerY(), slot = pill.width() / 5f, s = 9 * density;
+        int sel = HOPS[(int) ((android.os.SystemClock.uptimeMillis() / 1600) % HOPS.length)];
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
-        r.set(pill.left + 6 * density, pill.top + 6 * density, pill.left + slot - 2 * density, pill.bottom - 6 * density);
+        target.set(pill.left + slot * sel + 6 * density, pill.top + 6 * density,
+                pill.left + slot * (sel + 1) - 6 * density, pill.bottom - 6 * density);
         if (liquid) {
-            GlassLook.bubble(c, r, density, dark);
+            motion.step(target, false, density);
+            GlassLook.bubble(c, motion.out, density, dark);
         } else {
             paint.setColor(dark ? 0x33FFFFFF : 0x1F000000);
-            c.drawRoundRect(r, r.height() / 2f, r.height() / 2f, paint);
+            c.drawRoundRect(target, target.height() / 2f, target.height() / 2f, paint);
         }
         paint.setColor(ink);
         for (int i = 0; i < 5; i++) {
             float cx = pill.left + slot * (i + 0.5f);
-            paint.setStyle(i == 0 ? Paint.Style.FILL : Paint.Style.STROKE);
+            paint.setStyle(i == sel ? Paint.Style.FILL : Paint.Style.STROKE);
             paint.setStrokeWidth(2 * density);
             if (i == 4) c.drawCircle(cx, cy, s, paint);
             else {

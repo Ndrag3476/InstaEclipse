@@ -166,6 +166,11 @@ public final class GlassLook {
      * own bright rim and a sheen on top, drawn over the bar and under the icon. Main thread only.
      */
     public static void bubble(Canvas c, RectF r, float density, boolean dark) {
+        bubble(c, r, density, dark, 0f);
+    }
+
+    /** As above; {@code press} 0..1 lights the drop up while a finger is on it. */
+    public static void bubble(Canvas c, RectF r, float density, boolean dark, float press) {
         float radius = Math.min(r.width(), r.height()) / 2f;
         boolean fresh = bubbleRim.getShader() == null || !bubbleFor.equals(r) || bubbleDark != dark;
         if (fresh) {
@@ -185,6 +190,10 @@ public final class GlassLook {
         c.drawRoundRect(r, radius, radius, bubbleFill);
         if (!dark) { // a faint grey so the drop shows on a white bar too
             bubbleFill.setColor(0x0F000000);
+            c.drawRoundRect(r, radius, radius, bubbleFill);
+        }
+        if (press > 0.01f) { // pressed: the drop lights up
+            bubbleFill.setColor(((int) (press * (dark ? 0x26 : 0x4D)) << 24) | 0x00FFFFFF);
             c.drawRoundRect(r, radius, radius, bubbleFill);
         }
         bubbleSheen.setStyle(Paint.Style.FILL);
