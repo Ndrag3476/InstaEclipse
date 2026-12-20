@@ -41,6 +41,10 @@ import ps.reso.instaeclipse.utils.ui.ResIds;
  * ({@code toolbar_like_container}). The holder is reused for the next story, so the button
  * always downloads the item it was bound to last.
  *
+ * <p>Not on your own story: its footer (Activity, Share to, Mention, More) has no room for it,
+ * and the button got squeezed between Mention and More. Your own story still has Download under
+ * More, which the story menu hook adds there.
+ *
  * <p>The approach (where the buttons go, which icons) follows what MyInsta does; the code is ours.
  */
 public final class InlineDownloadButtons {
@@ -122,7 +126,7 @@ public final class InlineDownloadButtons {
                 if (likeId == 0) return;
                 View like = root.findViewById(likeId);
                 if (like == null) continue;
-                placeStoryButton(like, item);
+                placeStoryButton(like, item, isOwnStory(item, args));
                 return;
             }
         }
@@ -147,11 +151,17 @@ public final class InlineDownloadButtons {
         return out;
     }
 
-    private static void placeStoryButton(View like, Object item) {
+    private static void placeStoryButton(View like, Object item, boolean own) {
         if (!(like.getParent() instanceof LinearLayout row)
                 || row.getOrientation() != LinearLayout.HORIZONTAL) return;
         Context ctx = like.getContext();
         ImageView button = row.findViewWithTag(STORY_TAG);
+        // The holder is reused between your story and others': hide it again, never just skip.
+        if (own) {
+            if (button != null) button.setVisibility(View.GONE);
+            return;
+        }
+        if (button != null) button.setVisibility(View.VISIBLE);
         if (button == null) {
             int icon = ResIds.drawable(ctx, "instagram_download_pano_outline_24");
             if (icon == 0) icon = ResIds.drawable(ctx, "instagram_download_outline_24");
@@ -176,6 +186,39 @@ public final class InlineDownloadButtons {
         }
         final java.lang.ref.WeakReference<Object> current = new java.lang.ref.WeakReference<>(item);
         button.setOnClickListener(v -> downloadStory(activityOf(v), current.get()));
+    }
+
+    /** The story is one of the signed-in account's own: its Media's owner is the account in use. */
+    private static boolean isOwnStory(Object item, Object[] args) {
+        try {
+            String self = sessionUserId(args);
+            if (self == null) self = ps.reso.instaeclipse.mods.ui.ProfileSpoofHook.selfId();
+            if (self == null) return false; // can't tell: keep the button as before
+            Object media = SelectedMediaAdapter.mediaOfReelItem(item);
+            if (media == null) return false;
+            // Media id is "<media pk>_<owner pk>".
+            String id = SelectedMediaAdapter.idOf(media);
+            if (id != null) {
+                int cut = id.lastIndexOf('_');
+                if (cut > 0 && cut < id.length() - 1) return self.equals(id.substring(cut + 1));
+            }
+            Object user = ps.reso.instaeclipse.utils.core.IgModels.read(media, "user");
+            return user != null && self.equals(ps.reso.instaeclipse.mods.misc.FollowListExportHook.idOf(user));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** The account in use, from a UserSession among the binder's arguments. */
+    private static String sessionUserId(Object[] args) {
+        for (Object a : args) {
+            if (a == null || !a.getClass().getName().equals("com.instagram.common.session.UserSession")) continue;
+            try {
+                Object id = a.getClass().getMethod("getUserId").invoke(a);
+                if (id instanceof String s && !s.isEmpty()) return s;
+            } catch (Throwable ignored) {}
+        }
+        return null;
     }
 
     /** The Activity behind a view; story views can carry a plain themed context. */
