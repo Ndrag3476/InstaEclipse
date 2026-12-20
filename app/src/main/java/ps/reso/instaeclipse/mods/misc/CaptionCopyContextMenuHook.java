@@ -1156,6 +1156,22 @@ public class CaptionCopyContextMenuHook {
         showCopyPopup(ctx, caption.trim());
     }
 
+    /** Translate action for rows we add ourselves (reels-tab sheet). */
+    public static void translateCaptionFor(Context ctx, Object media) {
+        String caption = media == null ? null : extractCaptionText(media);
+        if (caption == null || caption.trim().isEmpty()) {
+            ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_caption_copy_none), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        translateCaption(ctx, caption.trim());
+    }
+
+    /** True for the options this hook borrows for its own rows (copy, translate, select text). */
+    public static boolean isOwnCarrier(Object option) {
+        return option != null && (option == copyCaptionOptionValue
+                || option == translateCaptionOptionValue || option == selectTextOptionValue);
+    }
+
     /** Select-text action for rows we add ourselves (457+ reels-tab sheet). */
     public static void selectCaptionFor(Context ctx, Object media) {
         String caption = media == null ? null : extractCaptionText(media);

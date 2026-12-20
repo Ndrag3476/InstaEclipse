@@ -374,8 +374,10 @@ public class ReelDownloadHook {
                             // our own rows are in this sheet already: drop the native Download and the
                             // Media info row that the options list brings along
                             String option = ((Enum<?>) param.args[optIdx]).name();
+                            // (and the caption rows, which ours already cover at the top)
                             if (("DOWNLOAD".equals(option) || (FeatureFlags.offerMediaInfo
-                                    && PostDownloadContextMenuHook.MEDIA_INFO_CARRIER.equals(option)))
+                                    && PostDownloadContextMenuHook.MEDIA_INFO_CARRIER.equals(option))
+                                    || ps.reso.instaeclipse.mods.misc.CaptionCopyContextMenuHook.isOwnCarrier(param.args[optIdx]))
                                     && ROWS_ADDED.contains(param.args[holderIdx])) param.setResult(null);
                         }
                         @Override
@@ -963,8 +965,12 @@ public class ReelDownloadHook {
      * the feed post menu gets (Copy caption, Media info, Copy media link) are added here too.
      */
     private static void addExtraReelRows(Method add, Object holder, Activity act, Object media, Object controller) {
-        if (FeatureFlags.enableCaptionCopy) tryRow(add, holder, act, R.string.ig_caption_copy_menu_item, "COPY_LINK",
+        if (FeatureFlags.enableCaptionCopy) namedIconRow(add, holder, act, R.string.ig_caption_copy_menu_item,
+                "instagram_copy_pano_outline_24", "COPY_LINK",
                 v -> ps.reso.instaeclipse.mods.misc.CaptionCopyContextMenuHook.copyCaptionFor(act, media));
+        if (FeatureFlags.enableCaptionCopy) namedIconRow(add, holder, act, R.string.ig_caption_translate_menu_item,
+                "instagram_translate_pano_outline_24", "COPY_LINK",
+                v -> ps.reso.instaeclipse.mods.misc.CaptionCopyContextMenuHook.translateCaptionFor(act, media));
         if (ps.reso.instaeclipse.utils.feature.FeatureCatalog.on("select_text")) tryRow(add, holder, act, R.string.feed_select_text, "USE_TEXT",
                 v -> ps.reso.instaeclipse.mods.misc.CaptionCopyContextMenuHook.selectCaptionFor(act, media));
         if (FeatureFlags.offerMediaInfo) tryRow(add, holder, act, R.string.ig_media_info_title, "WHY_AM_I_SEEING_THIS",
@@ -991,6 +997,19 @@ public class ReelDownloadHook {
     private static void tryRow(Method add, Object holder, Activity act, int title, String iconOf, View.OnClickListener click) {
         try {
             invokeRowAdder(add, holder, act, I18n.t(act, title), optionIcon(act, iconOf), click);
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | Reel) ⚠️ extra row failed: " + t);
+        }
+    }
+
+    /** A row with one of Instagram's drawables by name, or a MediaOption's icon when it is missing. */
+    @android.annotation.SuppressLint("DiscouragedApi")
+    private static void namedIconRow(Method add, Object holder, Activity act, int title, String drawable,
+                                     String fallbackOption, View.OnClickListener click) {
+        try {
+            int icon = act.getResources().getIdentifier(drawable, "drawable", act.getPackageName());
+            if (icon == 0) icon = optionIcon(act, fallbackOption);
+            invokeRowAdder(add, holder, act, I18n.t(act, title), icon, click);
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | Reel) ⚠️ extra row failed: " + t);
         }
