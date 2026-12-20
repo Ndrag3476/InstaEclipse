@@ -577,6 +577,7 @@ public final class GlassTabBarHook {
                 refresh(bar);
             });
             bar.getViewTreeObserver().addOnPreDrawListener(() -> {
+                if (!lifted.isEmpty() || (behind() && FeatureFlags.glassReelsBehind && reelOnScreen(bar))) liftReels(bar);
                 bubbleTabs(bar);
                 if (noticeTabs(bar)) controller.onTabChanged();
                 controller.applyNow();
@@ -611,13 +612,14 @@ public final class GlassTabBarHook {
         reelVideoId = a.getResources().getIdentifier("clips_viewer_video_layout", "id", pkg);
         reelVideoBoxId = a.getResources().getIdentifier("clips_video_container", "id", pkg);
         reelScrubberId = a.getResources().getIdentifier("scrubber", "id", pkg);
+        reelFooterId = a.getResources().getIdentifier("clips_footer_mask_container", "id", pkg);
         reelLiftIds = new int[names.length];
         for (int i = 0; i < names.length; i++) reelLiftIds[i] = a.getResources().getIdentifier(names[i], "id", pkg);
         idsResolved = true;
     }
 
     private static int lastSolidGap = Integer.MIN_VALUE;
-    private static int reelPagerId, reelVideoId, reelVideoBoxId, reelShadeId, reelScrubberId;
+    private static int reelPagerId, reelVideoId, reelVideoBoxId, reelShadeId, reelScrubberId, reelFooterId;
     private static final Map<View, Float> stretched = new WeakHashMap<>();
     private static final Map<View, Float> filled = new WeakHashMap<>();
     private static int[] reelLiftIds = new int[0];
@@ -642,9 +644,8 @@ public final class GlassTabBarHook {
                     View host = scrubberHost(item);
                     View sb = host == null ? null : item.findViewById(reelScrubberId);
                     if (sb == null || !sb.isShown() || sb.getHeight() <= 0) continue;
-                    Float ours = lifted.get(host);
                     sb.getLocationInWindow(at);
-                    int gap = at[1] + sb.getHeight() - Math.round(ours != null ? ours : 0f) - barTop;
+                    int gap = at[1] + sb.getHeight() - Math.round(host.getTranslationY() - own(host)) - barTop;
                     if (gap != lastSolidGap && Math.abs(gap) < bar.getHeight() * 2) {
                         lastSolidGap = gap;
                         ModuleLog.line(TAG + "reel seek bar bottom vs solid tab bar: " + gap + " px");
@@ -675,21 +676,67 @@ public final class GlassTabBarHook {
                         View v = item.findViewById(id);
                         if (v == null) continue;
                         seen.add(v);
-                        lift(v, -gap);
+                        lift(v, -still(v, gap));
                     }
                     View host = scrubberHost(item);
                     if (host != null) {
                         seen.add(host);
-                        lift(host, -gap);
+                        lift(host, -still(host, gap));
                     }
                 }
             }
+            if (floating) liftFooter(bar, pager, seen);
             for (View v : new ArrayList<>(lifted.keySet())) if (v != null && !seen.contains(v)) lift(v, 0);
             for (View v : new ArrayList<>(filled.keySet())) if (v != null && !seen.contains(v)) scale(v, 1f);
             for (View v : new ArrayList<>(stretched.keySet())) if (v != null && !seen.contains(v)) stretch(v, 1f);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ reels lift: " + t);
         }
+    }
+
+    private static boolean ownLiftSeen;
+
+    /**
+     * How far a reel's caption or buttons still have to go up to clear the bar. Some Instagram
+     * builds already move them up themselves for the floating bar; lifting by the whole gap on
+     * top of that left an empty band between the caption and the bar.
+     */
+    private static int still(View v, int gap) {
+        float own = own(v);
+        if (own >= -1f) return gap;
+        if (!ownLiftSeen) {
+            ownLiftSeen = true;
+            ModuleLog.line(TAG + "reel overlay already lifted by Instagram: " + Math.round(-own) + " of " + gap + " px");
+        }
+        return Math.max(0, gap + Math.round(own));
+    }
+
+    private static int lastFooterOver = Integer.MIN_VALUE;
+
+    /**
+     * Rows Instagram shows under a reel (Not interested / Interested, follow requests, the pause
+     * and long-press controls) live in one footer at the bottom of the Reels page. With the reel
+     * running behind the floating bar that footer sits under the glass, so it goes up to end
+     * right above the bar.
+     */
+    private static void liftFooter(View bar, View pager, Set<View> seen) {
+        if (reelFooterId == 0 || pager == null || !pager.isShown()) return;
+        View root = bar.getRootView();
+        View footer = root == null ? null : root.findViewById(reelFooterId);
+        if (footer == null || !footer.isShown() || footer.getHeight() <= 0) return;
+        int[] at = new int[2];
+        bar.getLocationInWindow(at);
+        int barTop = at[1] - Math.round(bar.getTranslationY());
+        footer.getLocationInWindow(at);
+        int bottom = at[1] + footer.getHeight() - Math.round(footer.getTranslationY() - own(footer));
+        int over = bottom - barTop;
+        if (over != lastFooterOver) {
+            lastFooterOver = over;
+            ModuleLog.line(TAG + "reel footer " + footer.getHeight() + "px, under the bar by " + over + " px");
+        }
+        if (over <= 0 || over > bar.getHeight() * 2) return;
+        seen.add(footer);
+        lift(footer, -over);
     }
 
     private static View scrubberHost(View item) {
@@ -702,6 +749,11 @@ public final class GlassTabBarHook {
 
     private static WeakReference<View> reelPager = new WeakReference<>(null);
     private static long reelPagerLookedAt;
+
+    private static boolean reelOnScreen(View bar) {
+        View p = reelPager.get();
+        return p != null && p.isShown();
+    }
 
     private static View reelPager(View bar) {
         View p = reelPager.get();
@@ -744,12 +796,26 @@ public final class GlassTabBarHook {
         if (to == 1f) stretched.remove(v); else stretched.put(v, to);
     }
 
+    private static final Map<View, Float> liftedTo = new WeakHashMap<>();
+
+    /** The view's own translation without ours; Instagram may have moved it since we set it. */
+    private static float own(View v) {
+        float cur = v.getTranslationY();
+        Float ours = lifted.get(v), set = liftedTo.get(v);
+        if (ours == null || set == null || Math.abs(cur - set) > 0.5f) return cur;
+        return cur - ours;
+    }
+
     private static void lift(View v, float to) {
-        Float ours = lifted.get(v);
-        float base = v.getTranslationY() - (ours != null ? ours : 0f);
-        if (ours != null && ours == to) return;
+        float cur = v.getTranslationY();
+        Float ours = lifted.get(v), set = liftedTo.get(v);
+        boolean still = ours != null && set != null && Math.abs(cur - set) <= 0.5f;
+        if (still && ours == to) return;
+        if (!still && ours == null && to == 0f) return;
+        float base = own(v);
         v.setTranslationY(base + to);
-        if (to == 0f) lifted.remove(v); else lifted.put(v, to);
+        if (to == 0f) { lifted.remove(v); liftedTo.remove(v); }
+        else { lifted.put(v, to); liftedTo.put(v, base + to); }
     }
 
     // ---------------------------------------------------------------------------------------------
