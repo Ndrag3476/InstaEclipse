@@ -325,12 +325,13 @@ public final class GlassTabBarHook {
         reelShadeId = a.getResources().getIdentifier("clips_bottom_legibility_gradient_component", "id", pkg);
         reelVideoId = a.getResources().getIdentifier("clips_viewer_video_layout", "id", pkg);
         reelVideoBoxId = a.getResources().getIdentifier("clips_video_container", "id", pkg);
+        reelScrubberId = a.getResources().getIdentifier("scrubber", "id", pkg);
         reelLiftIds = new int[names.length];
         for (int i = 0; i < names.length; i++) reelLiftIds[i] = a.getResources().getIdentifier(names[i], "id", pkg);
         idsResolved = true;
     }
 
-    private static int reelPagerId, reelVideoId, reelVideoBoxId, reelShadeId;
+    private static int reelPagerId, reelVideoId, reelVideoBoxId, reelShadeId, reelScrubberId;
     /** The dark shade under the caption, stretched up (not moved: its edge would show as a line). */
     private static final Map<View, Float> stretched = new WeakHashMap<>();
     /** Reel videos scaled to fill the page, with the scale given. */
@@ -376,6 +377,11 @@ public final class GlassTabBarHook {
                         seen.add(v);
                         lift(v, -gap);
                     }
+                    View host = scrubberHost(item);
+                    if (host != null) {
+                        seen.add(host);
+                        lift(host, -gap);
+                    }
                 }
             }
             for (View v : new ArrayList<>(lifted.keySet())) if (v != null && !seen.contains(v)) lift(v, 0);
@@ -384,6 +390,19 @@ public final class GlassTabBarHook {
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ reels lift: " + t);
         }
+    }
+
+    /**
+     * The reel's seek bar sits at the very bottom of the reel, so with the reel behind the bar it
+     * ends up under the gesture handle. Its Litho host (the seek bar's frame's parent) is what moves:
+     * the frame alone would be clipped by that host.
+     */
+    private static View scrubberHost(View item) {
+        if (reelScrubberId == 0) return null;
+        View sb = item.findViewById(reelScrubberId);
+        if (sb == null || !(sb.getParent() instanceof View frame) || !(frame.getParent() instanceof View host)
+                || host == item) return null;
+        return host;
     }
 
     private static WeakReference<View> reelPager = new WeakReference<>(null);
