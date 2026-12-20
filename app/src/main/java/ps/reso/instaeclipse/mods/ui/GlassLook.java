@@ -316,6 +316,42 @@ public final class GlassLook {
         c.drawRoundRect(tmp, rr, rr, bubbleRim);
     }
 
+    private static final Paint dropFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint dropSheen = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint dropRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    /**
+     * A liquid glass drop or capsule pill on a chat header (back, call, video, title pill): more
+     * translucent than the tab bar's selected bubble so the blurred chat behind shines through,
+     * with a soft sheen and a crisp diagonal specular rim like iOS. Main thread only.
+     */
+    public static void chatDrop(Canvas c, RectF r, float radius, float density, boolean dark) {
+        float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
+        dropFill.setStyle(Paint.Style.FILL);
+        dropFill.setColor(dark ? 0x1CFFFFFF : 0x59FFFFFF);
+        c.drawRoundRect(r, rad, rad, dropFill);
+        if (!dark) { // a faint shade so the glass reads on a plain white chat too
+            dropFill.setColor(0x0C000000);
+            c.drawRoundRect(r, rad, rad, dropFill);
+        }
+        dropSheen.setStyle(Paint.Style.FILL);
+        dropSheen.setShader(new LinearGradient(0, r.top, 0, r.bottom,
+                new int[]{dark ? 0x1AFFFFFF : 0x4DFFFFFF, 0x00FFFFFF, 0x00000000, dark ? 0x14000000 : 0x0D000000},
+                new float[]{0f, 0.45f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRoundRect(r, rad, rad, dropSheen);
+        float sw = Math.max(1f, density * 1.0f);
+        dropRim.setStyle(Paint.Style.STROKE);
+        dropRim.setStrokeWidth(sw);
+        dropRim.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom,
+                new int[]{dark ? 0xA6FFFFFF : 0xFFFFFFFF, dark ? 0x24FFFFFF : 0x38FFFFFF,
+                        dark ? 0x1AFFFFFF : 0x16000000, dark ? 0x73FFFFFF : 0x38000000},
+                new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+        tmp.set(r);
+        tmp.inset(sw / 2f, sw / 2f);
+        float rr = Math.max(0f, rad - sw / 2f);
+        c.drawRoundRect(tmp, rr, rr, dropRim);
+    }
+
     /** The thin frosted edge. */
     public static void edge(Canvas c, RectF r, float radius, float density, boolean dark) {
         float sw = Math.max(1f, density * 0.75f);

@@ -443,6 +443,8 @@ public final class GlassTopBarHook {
         java.util.function.BooleanSupplier gate = GlassTopBarHook::on;
         /** The veil's opacity (0..1) when set; below 0 the bar's own. */
         float veilAlpha = -1f;
+        /** Fraction of the glass height at the bottom that fades into the content behind it. */
+        float fadeFraction = 0.42f;
 
         TopGlass(View host, View branch, View row, int color, Drawable original, float density) {
             this.host = new WeakReference<>(host);
@@ -483,7 +485,7 @@ public final class GlassTopBarHook {
             }
             // The lower part of the bar fades into the feed. Icons and the logo are drawn over the
             // background, so they stay sharp.
-            int from = glassRect.bottom - Math.round(glassRect.height() * 0.42f);
+            int from = glassRect.bottom - Math.round(glassRect.height() * fadeFraction);
             if (!paint(c, v, glassRect, from, rowAlpha) && original != null) original.draw(c);
         }
 

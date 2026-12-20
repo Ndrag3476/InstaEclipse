@@ -354,7 +354,6 @@ public final class IgColorRemapEngine {
         put(exact, rgb, 872415231, IgThemePalette.withAlpha(palette.primaryText, 0.2f));
         put(exact, rgb, -7434610, palette.secondaryText);
         put(exact, rgb, -6710887, palette.secondaryText);
-        put(exact, rgb, -13882324, palette.secondaryText);
     }
 
     private static void mapResourceNames(SparseIntArray exact, SparseIntArray rgb, Resources res, String pkg, IgThemePalette palette) {

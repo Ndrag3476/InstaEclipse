@@ -173,8 +173,10 @@ final class ThreadHeaderMenu {
 
         android.widget.ImageView btn = new android.widget.ImageView(a);
         btn.setTag(TAG);
+        boolean night = (a.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         android.graphics.drawable.Drawable icon =
-                ps.reso.instaeclipse.utils.dialog.DialogUtils.moduleIcon(R.drawable.ic_tune, Color.WHITE);
+                ps.reso.instaeclipse.utils.dialog.DialogUtils.moduleIcon(R.drawable.ic_tune, night ? Color.WHITE : Color.BLACK);
         if (icon != null) btn.setImageDrawable(icon);
         btn.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
         float d = a.getResources().getDisplayMetrics().density;

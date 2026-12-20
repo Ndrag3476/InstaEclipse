@@ -638,7 +638,7 @@ public final class EdgeToEdgeHook {
 
         boolean layout(int top, int cutout, int nav, int color) {
             boolean full = bar != null;
-            boolean moved = setTop(view, story || full || ownGap(top) ? 0 : top);
+            boolean moved = setTop(view, story || full || ownGap(top) || GlassChatHook.ownsContainer(view) ? 0 : top);
             moved |= story ? storyInsets.apply(view, cutout, nav) : storyInsets.restore(view);
             if (story && !storyLogged && view.isLaidOut()) {
                 storyLogged = true;
