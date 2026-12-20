@@ -4,8 +4,11 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 
 import org.luckypray.dexkit.DexKitBridge;
+import org.luckypray.dexkit.query.FindClass;
 import org.luckypray.dexkit.query.FindMethod;
+import org.luckypray.dexkit.query.matchers.ClassMatcher;
 import org.luckypray.dexkit.query.matchers.MethodMatcher;
+import org.luckypray.dexkit.result.ClassData;
 import org.luckypray.dexkit.result.FieldData;
 import org.luckypray.dexkit.result.MethodData;
 import org.luckypray.dexkit.result.UsingFieldData;
@@ -94,7 +97,7 @@ public final class FeedUfiButtonsHook {
         }
         ModuleLog.line(TAG + "bar render " + renderMethod.getDeclaringClass().getName() + "." + renderMethod.getName());
 
-        installSave(render, renderMethod, cl);
+        installSave(bridge, render, renderMethod, cl, context);
         installRepost(bridge, cl, context, renderMethod);
     }
 
@@ -102,10 +105,20 @@ public final class FeedUfiButtonsHook {
 
     private static MethodData findBarRender(DexKitBridge bridge) {
         try {
+            // Pre-460: both strings live inside the 1-arg render method itself.
             for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
                     .usingStrings("getShareComponent", "onUfiVisible").paramCount(1)))) {
                 if (md.isMethod() && !Modifier.isStatic(md.getModifiers())
                         && !"void".equals(md.getReturnTypeName())) return md;
+            }
+            // 460+: getShareComponent was split into a private helper on the same component class.
+            for (ClassData cd : DexKitQueryCache.findClass(bridge, FindClass.create().matcher(ClassMatcher.create()
+                    .usingStrings("getShareComponent", "onUfiVisible")))) {
+                for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                        .declaredClass(cd.getName()).usingStrings("onUfiVisible").paramCount(1)))) {
+                    if (md.isMethod() && !Modifier.isStatic(md.getModifiers())
+                            && !"void".equals(md.getReturnTypeName())) return md;
+                }
             }
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ bar render query: " + t);
@@ -140,7 +153,6 @@ public final class FeedUfiButtonsHook {
                 if (e.getValue() > best) { best = e.getValue(); model = e.getKey(); }
             }
             if (model == null || best < 6) {
-                ModuleLog.line(TAG + "⚠️ bar model not found (boolean reads " + best + ")");
                 return null;
             }
             List<FieldData> m = new ArrayList<>();
@@ -153,7 +165,6 @@ public final class FeedUfiButtonsHook {
                 }
             }
             if (hits.size() != 1) {
-                ModuleLog.line(TAG + "⚠️ save flag not found in " + model + " (matches " + hits.size() + ")");
                 return null;
             }
             FieldData hit = hits.values().iterator().next();
@@ -168,9 +179,11 @@ public final class FeedUfiButtonsHook {
 
     // ---- save ---------------------------------------------------------------
 
-    private void installSave(MethodData render, Method renderMethod, ClassLoader cl) {
+    private void installSave(DexKitBridge bridge, MethodData render, Method renderMethod, ClassLoader cl, Context context) {
         saveFlag = findSaveFlag(render, cl);
         if (saveFlag == null) {
+            if (installSaveHelper(bridge, cl, context, renderMethod)) return;
+            ModuleLog.line(TAG + "⚠️ save flag and save helper not found");
             FeatureStatusTracker.setMissing("FeedUfiSave", "the save button switch was not found in this Instagram version");
             return;
         }
@@ -248,6 +261,60 @@ public final class FeedUfiButtonsHook {
             Boolean orig = SAVE_ORIGINAL.remove(model);
             if (orig != null && orig) saveFlag.setBoolean(model, true);
         }
+    }
+
+    /**
+     * 460+: the bar component delegates the save button to a private helper method on itself
+     * referencing {@code drawable/ufi_save_icon} that returns {@code null} when hidden.
+     */
+    @SuppressLint("DiscouragedApi")
+    private boolean installSaveHelper(DexKitBridge bridge, ClassLoader cl, Context context, Method barRender) {
+        int iconId = 0;
+        try {
+            if (context != null) {
+                iconId = context.getResources().getIdentifier("ufi_save_icon", "drawable", context.getPackageName());
+            }
+        } catch (Throwable ignored) {
+        }
+        if (iconId == 0) return false;
+        int hooked = 0;
+        try {
+            for (MethodData md : DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                    .declaredClass(barRender.getDeclaringClass().getName()).usingNumbers(iconId)))) {
+                try {
+                    if (!md.isMethod()) continue;
+                    Method m = md.getMethodInstance(cl);
+                    if (Modifier.isStatic(m.getModifiers()) || m.getReturnType() == void.class) continue;
+                    m.setAccessible(true);
+                    XposedBridge.hookMethod(m, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                            boolean home = FeatureCatalog.on(SAVE_HOME), other = FeatureCatalog.on(SAVE_OTHER);
+                            if (!home && !other) return;
+                            try {
+                                String module = moduleName(param.thisObject);
+                                if (isHome(module) ? home : other) {
+                                    param.setResult(null);
+                                    logOnce("save hidden on " + module);
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+                    hooked++;
+                    ModuleLog.line(TAG + "✅ save helper: " + m.getDeclaringClass().getName() + "." + m.getName());
+                } catch (Throwable t) {
+                    ModuleLog.line(TAG + "⚠️ save helper candidate: " + t);
+                }
+            }
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "⚠️ save helper query: " + t);
+        }
+        if (hooked > 0) {
+            FeatureStatusTracker.setHooked("FeedUfiSave");
+            return true;
+        }
+        return false;
     }
 
     // ---- repost -------------------------------------------------------------

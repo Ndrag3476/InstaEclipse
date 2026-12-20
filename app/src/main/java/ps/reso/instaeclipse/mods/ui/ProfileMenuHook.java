@@ -131,9 +131,10 @@ public final class ProfileMenuHook {
     }
 
     private static boolean hookProfileBar(DexKitBridge bridge, ClassLoader cl) {
-        // Row filler shape: static void(Activity, Context, UserSession, IgLinearLayout,
-        // IgLinearLayout, <obfuscated model type>, List, Function1). The 6th parameter type
-        // is an obfuscated per-build name, so that slot is a wildcard (null matcher).
+        // Row filler shape:
+        // Pre-460: static void(Activity, Context, UserSession, IgLinearLayout, IgLinearLayout, <model>, List, Function1)
+        // 460+:    static void(Activity, Context, UserSession, IgLinearLayout, IgLinearLayout, <model>, List)
+        // The 6th parameter type is an obfuscated per-build name, so that slot is a wildcard (null matcher).
         List<MethodData> fills = DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
                 .returnType("void")
                 .params(ParametersMatcher.create().params(java.util.Arrays.asList(
@@ -145,6 +146,18 @@ public final class ProfileMenuHook {
                         null,
                         ParameterMatcher.create().type("java.util.List"),
                         ParameterMatcher.create().type("kotlin.jvm.functions.Function1"))))));
+        if (fills.isEmpty()) {
+            fills = DexKitQueryCache.findMethod(bridge, FindMethod.create().matcher(MethodMatcher.create()
+                    .returnType("void")
+                    .params(ParametersMatcher.create().params(java.util.Arrays.asList(
+                            ParameterMatcher.create().type("android.app.Activity"),
+                            ParameterMatcher.create().type("android.content.Context"),
+                            ParameterMatcher.create().type("com.instagram.common.session.UserSession"),
+                            ParameterMatcher.create().type("com.instagram.common.ui.base.IgLinearLayout"),
+                            ParameterMatcher.create().type("com.instagram.common.ui.base.IgLinearLayout"),
+                            null,
+                            ParameterMatcher.create().type("java.util.List"))))));
+        }
         if (fills.isEmpty()) {
             ModuleLog.line(TAG + "❌ row filler not found");
             return false;

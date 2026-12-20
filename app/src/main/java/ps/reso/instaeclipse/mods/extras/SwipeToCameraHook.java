@@ -2,10 +2,12 @@ package ps.reso.instaeclipse.mods.extras;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
 import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
@@ -59,7 +61,14 @@ public class SwipeToCameraHook {
 
         final Field target = position;
         final Method current = clamped;
-        XposedHelpers.findAndHookMethod(container, "setInternalPosition", config, new XC_MethodHook() {
+        Method setInternalPos = findSetInternalPosition(container, config);
+        if (setInternalPos == null) {
+            ModuleLog.line(TAG + "❌ setInternalPosition not found");
+            FeatureStatusTracker.setMissing("disableSwipeToCamera");
+            return;
+        }
+        setInternalPos.setAccessible(true);
+        XposedBridge.hookMethod(setInternalPos, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) throws Throwable { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                 if (ps.reso.instaeclipse.utils.feature.FeatureCatalog.on(FeedGesturesHook.K_TABS)) holdDirect(param, target, current, strings);
@@ -73,7 +82,33 @@ public class SwipeToCameraHook {
         });
         FeatureStatusTracker.setHooked("disableSwipeToCamera");
         FeatureStatusTracker.setHooked("SwipeNavigate");
-        ModuleLog.line(TAG + "✅ hooked");
+        ModuleLog.line(TAG + "✅ hooked " + setInternalPos.getName());
+    }
+
+    /**
+     * Pre-460: {@code setInternalPosition(PositionConfig)}.
+     * 460+:    gained a default boolean parameter, obfuscated to {@code A03(PositionConfig, boolean)}.
+     */
+    private static Method findSetInternalPosition(Class<?> container, Class<?> config) {
+        try {
+            return container.getDeclaredMethod("setInternalPosition", config);
+        } catch (NoSuchMethodException ignored) {
+        }
+        try {
+            return container.getDeclaredMethod("setInternalPosition", config, boolean.class);
+        } catch (NoSuchMethodException ignored) {
+        }
+        Method match = null;
+        int hits = 0;
+        for (Method m : container.getDeclaredMethods()) {
+            if (Modifier.isStatic(m.getModifiers()) || m.getReturnType() != void.class) continue;
+            Class<?>[] p = m.getParameterTypes();
+            if (p.length == 2 && p[0] == config && p[1] == boolean.class) {
+                match = m;
+                hits++;
+            }
+        }
+        return hits == 1 ? match : null;
     }
 
     /** Swipes don't open Direct, and don't leave it once open (back and the buttons still do). */

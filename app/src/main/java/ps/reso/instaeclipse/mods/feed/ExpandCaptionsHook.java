@@ -78,20 +78,30 @@ public class ExpandCaptionsHook {
                     .usingStrings(" [...]").paramCount(7)))) {
                 Method b = md.getMethodInstance(Module.hostClassLoader);
                 if (!Modifier.isStatic(b.getModifiers()) || b.getReturnType() == void.class) continue;
+                Method instanceMatch = null;
                 for (MethodData inv : md.getInvokes()) {
                     try {
                         if (!inv.isMethod()) continue;
                         Method h = inv.getMethodInstance(Module.hostClassLoader);
                         Class<?>[] p = h.getParameterTypes();
-                        if (Modifier.isStatic(h.getModifiers()) && h.getReturnType() == CharSequence.class
+                        if (h.getReturnType() == CharSequence.class
                                 && p.length == 6 && p[1] == CharSequence.class && p[2] == CharSequence.class
                                 && p[3] == CharSequence.class && p[4] == int.class && p[5] == boolean.class) {
-                            List<Method> out = new ArrayList<>();
-                            out.add(b);
-                            out.add(h);
-                            return out;
+                            if (Modifier.isStatic(h.getModifiers())) {
+                                List<Method> out = new ArrayList<>();
+                                out.add(b);
+                                out.add(h);
+                                return out;
+                            }
+                            if (instanceMatch == null) instanceMatch = h;
                         }
                     } catch (Throwable ignored) {}
+                }
+                if (instanceMatch != null) {
+                    List<Method> out = new ArrayList<>();
+                    out.add(b);
+                    out.add(instanceMatch);
+                    return out;
                 }
             }
             ModuleLog.line(TAG + "❌ caption builder / truncation helper not found");

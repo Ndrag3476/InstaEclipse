@@ -439,8 +439,13 @@ public class FeedVideoControlsHook {
                         .usingStrings("seekTo: seekTimeMsWithPreview: %d, jumpSeek: %s").returnType("void")))) {
                     Method c = md.getMethodInstance(cl);
                     Class<?>[] p = c.getParameterTypes();
-                    if (Modifier.isStatic(c.getModifiers()) && p.length == 4 && p[1] == int.class
-                            && p[2] == boolean.class && p[3] == boolean.class) {
+                    if (!Modifier.isStatic(c.getModifiers())) continue;
+                    // Pre-460: (groot, int ms, boolean, boolean)
+                    // 460+:    (groot, String source, int ms, boolean, boolean)
+                    boolean v4 = p.length == 4 && p[1] == int.class && p[2] == boolean.class && p[3] == boolean.class;
+                    boolean v5 = p.length == 5 && p[1] == String.class && p[2] == int.class
+                            && p[3] == boolean.class && p[4] == boolean.class;
+                    if (v4 || v5) {
                         m = c;
                         break;
                     }
@@ -490,7 +495,15 @@ public class FeedVideoControlsHook {
         if (grootSeek == null) return false;
         Object groot = reachGroot(feedPlayer, 0, Collections.newSetFromMap(new IdentityHashMap<>()));
         if (groot == null) return false;
-        try { grootSeek.invoke(null, groot, Math.max(0, ms), false, false); return true; }
+        try {
+            int target = Math.max(0, ms);
+            if (grootSeek.getParameterCount() == 5) {
+                grootSeek.invoke(null, groot, "", target, false, false);
+            } else {
+                grootSeek.invoke(null, groot, target, false, false);
+            }
+            return true;
+        }
         catch (Throwable t) { ModuleLog.line(TAG + "seek: " + t); return false; }
     }
 

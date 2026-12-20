@@ -220,6 +220,8 @@ public final class StoryTrayOrderHook {
             Method filter = null;
             Method trayRead = null;
             int trayReads = 0;
+            Method trayReadSub = null;
+            int trayReadSubs = 0;
             for (Method m : storeClass.getDeclaredMethods()) {
                 Class<?>[] p = m.getParameterTypes();
                 if (Modifier.isStatic(m.getModifiers()) && m.getReturnType() == ArrayList.class
@@ -227,14 +229,19 @@ public final class StoryTrayOrderHook {
                     if (filter != null) return new ArrayList<>(); // ambiguous
                     filter = m;
                 }
-                if (!Modifier.isStatic(m.getModifiers()) && m.getReturnType() == List.class
-                        && p.length == 2 && p[0] == boolean.class && p[1] == boolean.class) {
-                    trayRead = m;
-                    trayReads++;
+                if (!Modifier.isStatic(m.getModifiers()) && p.length == 2
+                        && p[0] == boolean.class && p[1] == boolean.class) {
+                    if (m.getReturnType() == List.class) {
+                        trayRead = m;
+                        trayReads++;
+                    } else if (List.class.isAssignableFrom(m.getReturnType())) {
+                        trayReadSub = m;
+                        trayReadSubs++;
+                    }
                 }
             }
             if (filter == null) return new ArrayList<>();
-            if (trayReads != 1) trayRead = null;
+            if (trayReads != 1) trayRead = (trayReads == 0 && trayReadSubs == 1) ? trayReadSub : null;
 
             // Instagram's own seen-last split: the instance (List) -> ArrayList method that calls
             // exactly one boolean (UserSession) check on the reel.

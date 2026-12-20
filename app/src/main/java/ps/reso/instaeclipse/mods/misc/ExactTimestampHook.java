@@ -91,17 +91,22 @@ public class ExactTimestampHook {
         FeatureStatusTracker.setHooked("ExactTimestamps");
     }
 
-    /** static String m(Resources, Enum, ownClass, Integer, double, double, boolean, boolean, boolean, boolean) */
+    /**
+     * Pre-460: static String m(Resources, Enum, ownClass, Integer, double, double, boolean×4).
+     * 460+:    static String m(Resources, Enum, Enum, ownClass, double, double, boolean×4).
+     */
     private static Method findFormatter(Class<?> c) {
+        Method fallback = null;
         for (Method m : c.getDeclaredMethods()) {
             Class<?>[] p = m.getParameterTypes();
             if (!Modifier.isStatic(m.getModifiers()) || m.getReturnType() != String.class || p.length != 10) continue;
-            if (p[0] != Resources.class || p[3] != Integer.class
-                    || p[4] != double.class || p[5] != double.class) continue;
+            if (p[0] != Resources.class || p[4] != double.class || p[5] != double.class) continue;
             boolean flags = true;
             for (int i = 6; i < 10; i++) flags &= p[i] == boolean.class;
-            if (flags) return m;
+            if (!flags) continue;
+            if (p[3] == Integer.class) return m;
+            if (p[3] == c && fallback == null) fallback = m;
         }
-        return null;
+        return fallback;
     }
 }
