@@ -28,6 +28,8 @@ public final class HideStorySuggestionsHook {
             "com.instagram.reels.midcards.suggestedusers.data.StorySuggestedUsersMidcardsApi";
     private static final String KEY = "HideStorySuggestions";
 
+    private static volatile boolean loggedSkip;
+
     private HideStorySuggestionsHook() {}
 
     public static void install(ClassLoader cl) {
@@ -43,7 +45,12 @@ public final class HideStorySuggestionsHook {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
                 ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                if (FeatureFlags.hideStorySuggestions) param.setResult(null);
+                if (!FeatureFlags.hideStorySuggestions) return;
+                param.setResult(null);
+                if (!loggedSkip) {
+                    loggedSkip = true;
+                    ModuleLog.line(TAG + "skipped the story suggestions page");
+                }
             }
         };
         int hooked = 0;
