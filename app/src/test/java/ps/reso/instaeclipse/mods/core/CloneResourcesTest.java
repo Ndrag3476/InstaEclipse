@@ -16,4 +16,13 @@ public class CloneResourcesTest {
         assertFalse(CloneResources.askAgain(0, null, CLONE));
         assertFalse("never in the official Instagram", CloneResources.askAgain(0, IG, IG));
     }
+
+    @Test public void cachesOnlyInstagramsOwnNames() {
+        assertTrue(CloneResources.cacheable(new Object[]{"tab_bar", "id", CLONE}, CLONE));
+        assertTrue(CloneResources.cacheable(new Object[]{"tab_bar", "id", IG}, CLONE));
+        assertTrue("full name, no package", CloneResources.cacheable(new Object[]{IG + ":id/tab_bar", null, null}, CLONE));
+        assertFalse("ids of other packages can differ per table", CloneResources.cacheable(new Object[]{"title", "id", "android"}, CLONE));
+        assertFalse(CloneResources.cacheable(new Object[]{"tab_bar", "id", null}, CLONE));
+        assertFalse(CloneResources.cacheable(new Object[]{null, null, null}, CLONE));
+    }
 }
