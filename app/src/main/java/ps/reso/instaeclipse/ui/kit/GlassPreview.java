@@ -22,9 +22,11 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
 
+import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.mods.ui.GlassConfig;
 import ps.reso.instaeclipse.mods.ui.GlassLook;
 import ps.reso.instaeclipse.mods.ui.LiquidMotion;
+import ps.reso.instaeclipse.ui.glass.Motion;
 
 /**
  * Interactive live optical preview for the global Liquid Glass system, rendered through the exact
@@ -32,8 +34,9 @@ import ps.reso.instaeclipse.mods.ui.LiquidMotion;
  *
  * <p>Supports all four surfaces ({@link GlassConfig.Surface#NAV_BAR}, {@link GlassConfig.Surface#TOP_BAR},
  * {@link GlassConfig.Surface#SHEETS}, {@link GlassConfig.Surface#CHATS}), live Adaptive / Expanded /
- * Compact / Classic nav modes, Top / Bottom nav positioning, light / dark preview toggle, and
- * direct tap/drag interaction with the animated liquid selection lens.
+ * Compact / Classic nav modes, Top / Bottom nav positioning, light / dark preview toggle,
+ * direct tap/drag interaction with the animated liquid selection lens, and direct vertical drag
+ * to scroll the background content behind the glass on every surface.
  */
 public final class GlassPreview extends View {
     private static final int[][] POSTS = {
@@ -46,32 +49,38 @@ public final class GlassPreview extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fadePaint = new Paint();
     private final RectF r = new RectF();
     private final RectF pill = new RectF();
     private final RectF subRect = new RectF();
     private final RectF target = new RectF();
     private final Path clipPath = new Path();
+    private final Path iconPath = new Path();
     private final LiquidMotion motion = new LiquidMotion();
 
     private GlassConfig.Snapshot snapshot;
     private GlassConfig.Surface surface = GlassConfig.Surface.NAV_BAR;
     private Boolean darkOverride; // null = follow system
+    private int accentColorOverride;
     private boolean interactive;
     private int previewHeightDp = 156;
 
     private float scroll;
-    private float prevScroll;
+    private float manualScrollOffset;
     private ValueAnimator anim;
     private Object sceneNode, clipNode, lens;
-    private Object sceneNode2, clipNode2, lens2; // second surface (e.g. chat composer + header)
+    private Object sceneNode2, clipNode2, lens2;
     private int effectKey = Integer.MIN_VALUE;
     private int effectKey2 = Integer.MIN_VALUE;
 
-    // Interactive tab selection & adaptive preview state
+    // Interactive tab selection, vertical drag scrolling & adaptive preview state
     private int selectedTab = 0;
     private boolean tabPressed;
-    private float touchX, touchY;
+    private boolean draggingScene;
+    private float touchX, touchY, lastDragY;
     private long lastInteractionMs;
+    private long lastScrollDragMs;
+    private boolean manualAdaptiveCompact;
     private float adaptiveCompact;
 
     public GlassPreview(Context context, boolean liquid) {
@@ -94,6 +103,7 @@ public final class GlassPreview extends View {
         this.interactive = interactive;
         this.previewHeightDp = heightDp;
         textPaint.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+        fadePaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT));
     }
 
     public void setSnapshot(GlassConfig.Snapshot snap) {
@@ -121,6 +131,19 @@ public final class GlassPreview extends View {
         invalidate();
     }
 
+    public void setAccentColor(int accentRgb) {
+        this.accentColorOverride = accentRgb;
+        invalidate();
+    }
+
+    /** Triggers an immediate smooth tab hop so the user sees selection lens bounce live. */
+    public void pulseLensBounce() {
+        if (surface != GlassConfig.Surface.NAV_BAR) return;
+        selectedTab = (selectedTab + 2) % 5;
+        lastInteractionMs = SystemClock.uptimeMillis();
+        invalidate();
+    }
+
     public boolean isPreviewDark() {
         if (darkOverride != null) return darkOverride;
         return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
@@ -136,13 +159,20 @@ public final class GlassPreview extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        boolean reduce = false;
+        try { reduce = Motion.reduceMotion(); } catch (Throwable ignored) {}
+        if (reduce) {
+            scroll = 0.12f;
+            return;
+        }
         anim = ValueAnimator.ofFloat(0f, 1f);
-        anim.setDuration(9500);
+        anim.setDuration(11000);
         anim.setRepeatCount(ValueAnimator.INFINITE);
         anim.setInterpolator(new LinearInterpolator());
         anim.addUpdateListener(a -> {
-            prevScroll = scroll;
-            scroll = (float) a.getAnimatedValue();
+            if (!draggingScene && SystemClock.uptimeMillis() - lastScrollDragMs > 2400) {
+                scroll = (float) a.getAnimatedValue();
+            }
             invalidate();
         });
         anim.start();
@@ -158,13 +188,15 @@ public final class GlassPreview extends View {
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (!interactive || surface != GlassConfig.Surface.NAV_BAR) return super.onTouchEvent(event);
+        if (!interactive) return super.onTouchEvent(event);
         int action = event.getActionMasked();
         float x = event.getX(), y = event.getY();
         if (action == MotionEvent.ACTION_DOWN) {
-            if (!pill.isEmpty() && y >= pill.top - 16 * density && y <= pill.bottom + 16 * density) {
-                getParent().requestDisallowInterceptTouchEvent(true);
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            if (surface == GlassConfig.Surface.NAV_BAR
+                    && !pill.isEmpty() && y >= pill.top - 16 * density && y <= pill.bottom + 16 * density) {
                 tabPressed = true;
+                draggingScene = false;
                 touchX = x;
                 touchY = y;
                 lastInteractionMs = SystemClock.uptimeMillis();
@@ -172,19 +204,37 @@ public final class GlassPreview extends View {
                 invalidate();
                 return true;
             }
-            return false;
-        } else if (action == MotionEvent.ACTION_MOVE && tabPressed) {
-            touchX = x;
-            touchY = y;
-            lastInteractionMs = SystemClock.uptimeMillis();
-            selectTabAt(x);
-            invalidate();
+            draggingScene = true;
+            tabPressed = false;
+            lastDragY = y;
+            lastScrollDragMs = SystemClock.uptimeMillis();
             return true;
-        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+        } else if (action == MotionEvent.ACTION_MOVE) {
             if (tabPressed) {
-                tabPressed = false;
+                touchX = x;
+                touchY = y;
                 lastInteractionMs = SystemClock.uptimeMillis();
-                getParent().requestDisallowInterceptTouchEvent(false);
+                selectTabAt(x);
+                invalidate();
+                return true;
+            }
+            if (draggingScene) {
+                float dy = lastDragY - y; // >0 = scrolling down (finger moves up)
+                lastDragY = y;
+                manualScrollOffset += dy;
+                lastScrollDragMs = SystemClock.uptimeMillis();
+                if (dy > 2f * density) manualAdaptiveCompact = true;
+                else if (dy < -2f * density) manualAdaptiveCompact = false;
+                invalidate();
+                return true;
+            }
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            if (tabPressed || draggingScene) {
+                boolean wasTab = tabPressed;
+                tabPressed = false;
+                draggingScene = false;
+                if (wasTab) lastInteractionMs = SystemClock.uptimeMillis();
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
                 invalidate();
                 return true;
             }
@@ -203,11 +253,17 @@ public final class GlassPreview extends View {
         return !"true".equals(System.getProperty("instaeclipse.softBlur"));
     }
 
+    private float effectiveOffset(float cycleLength) {
+        float raw = scroll * cycleLength + manualScrollOffset;
+        float mod = raw % cycleLength;
+        return mod < 0 ? mod + cycleLength : mod;
+    }
+
     /** Scrolling colourful feed scene used behind Nav Bar, Top Bar, and Sheets. */
     private void drawFeedScene(Canvas c, int w, int h, boolean dark) {
         c.drawColor(dark ? 0xFF0E1014 : 0xFFF7F8FA);
-        float post = 112 * density, gap = 38 * density, step = post + gap;
-        float off = scroll * step * POSTS.length;
+        float post = 112 * density, gap = 36 * density, step = post + gap;
+        float off = effectiveOffset(step * POSTS.length);
         int first = (int) (off / step);
         float base = first * step - off;
         float side = 12 * density;
@@ -224,9 +280,9 @@ public final class GlassPreview extends View {
             paint.setColor(0x44000000);
             c.drawCircle(w * 0.28f, top + post * 0.65f, post * 0.16f, paint);
             paint.setColor(dark ? 0xFF353842 : 0xFFD5D8E0);
-            r.set(side, top + post + 10 * density, side + w * 0.56f, top + post + 17 * density);
+            r.set(side, top + post + 9 * density, side + w * 0.56f, top + post + 16 * density);
             c.drawRoundRect(r, 4 * density, 4 * density, paint);
-            r.set(side, top + post + 22 * density, side + w * 0.34f, top + post + 29 * density);
+            r.set(side, top + post + 21 * density, side + w * 0.34f, top + post + 27 * density);
             c.drawRoundRect(r, 4 * density, 4 * density, paint);
         }
     }
@@ -234,26 +290,27 @@ public final class GlassPreview extends View {
     /** Scrolling DM conversation scene used behind Chat header & message bar capsule. */
     private void drawChatScene(Canvas c, int w, int h, boolean dark) {
         c.drawColor(dark ? 0xFF0E1015 : 0xFFFFFFFF);
-        float step = 58 * density;
-        float off = scroll * step * 6f;
+        float step = 56 * density;
+        float off = effectiveOffset(step * 6f);
         int first = (int) (off / step);
         float base = first * step - off;
+        boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         for (int i = 0; base + i * step < h + step; i++) {
             float top = base + i * step;
             int idx = (first + i) % 6;
             boolean mine = idx % 2 == 1;
+            boolean onRight = rtl ? !mine : mine;
             int[] g = POSTS[idx % POSTS.length];
             if (idx == 2 || idx == 5) {
-                // Media bubble
-                float bw = w * 0.44f, bh = 46 * density;
-                float left = mine ? w - 14 * density - bw : 14 * density;
+                float bw = w * 0.44f, bh = 44 * density;
+                float left = onRight ? w - 14 * density - bw : 14 * density;
                 paint.setShader(new LinearGradient(left, top, left + bw, top + bh, g[0], g[1], Shader.TileMode.CLAMP));
                 r.set(left, top, left + bw, top + bh);
                 c.drawRoundRect(r, 14 * density, 14 * density, paint);
                 paint.setShader(null);
             } else {
-                float bw = w * (mine ? 0.54f : 0.48f), bh = 36 * density;
-                float left = mine ? w - 14 * density - bw : 14 * density;
+                float bw = w * (mine ? 0.54f : 0.48f), bh = 34 * density;
+                float left = onRight ? w - 14 * density - bw : 14 * density;
                 if (mine) {
                     paint.setShader(new LinearGradient(left, top, left + bw, top + bh, 0xFF7B2FF7, 0xFFF107A3, Shader.TileMode.CLAMP));
                 } else {
@@ -261,10 +318,10 @@ public final class GlassPreview extends View {
                     paint.setColor(dark ? 0xFF262A34 : 0xFFEAECEF);
                 }
                 r.set(left, top, left + bw, top + bh);
-                c.drawRoundRect(r, 18 * density, 18 * density, paint);
+                c.drawRoundRect(r, 17 * density, 17 * density, paint);
                 paint.setShader(null);
                 paint.setColor(mine ? 0x88FFFFFF : (dark ? 0x55FFFFFF : 0x44000000));
-                r.set(left + 12 * density, top + 14 * density, left + bw - 18 * density, top + 21 * density);
+                r.set(left + 12 * density, top + 13 * density, left + bw - 18 * density, top + 20 * density);
                 c.drawRoundRect(r, 4 * density, 4 * density, paint);
             }
         }
@@ -275,7 +332,7 @@ public final class GlassPreview extends View {
         int w = getWidth(), h = getHeight();
         if (w == 0 || h == 0) return;
         boolean dark = isPreviewDark();
-        float radius = 18 * density;
+        float radius = 26 * density;
         int save = canvas.save();
         r.set(0, 0, w, h);
         clipPath.reset();
@@ -306,23 +363,39 @@ public final class GlassPreview extends View {
         boolean topPos = snapshot.navPosition == GlassConfig.NavPosition.TOP;
         boolean classic = snapshot.navMode == GlassConfig.NavMode.CLASSIC;
 
-        // Adaptive demo cycles smoothly between expanded (first 40%) and compact (middle 40%)
-        // while scrolling, and always expands when the user taps/drags a tab.
         float targetCompact = 0f;
         if (snapshot.navMode == GlassConfig.NavMode.COMPACT) {
             targetCompact = 1f;
         } else if (snapshot.navMode == GlassConfig.NavMode.ADAPTIVE) {
-            boolean recentTouch = SystemClock.uptimeMillis() - lastInteractionMs < 2200;
-            targetCompact = (!recentTouch && !tabPressed && scroll > 0.25f && scroll < 0.72f) ? 1f : 0f;
+            long now = SystemClock.uptimeMillis();
+            boolean recentDrag = now - lastScrollDragMs < 2400;
+            boolean recentTab = now - lastInteractionMs < 2200;
+            if (tabPressed || recentTab) {
+                targetCompact = 0f;
+            } else if (draggingScene || recentDrag) {
+                targetCompact = manualAdaptiveCompact ? 1f : 0f;
+            } else {
+                targetCompact = (scroll > 0.28f && scroll < 0.72f) ? 1f : 0f;
+            }
         }
-        adaptiveCompact += (targetCompact - adaptiveCompact) * 0.14f;
-        if (Math.abs(targetCompact - adaptiveCompact) < 0.005f) adaptiveCompact = targetCompact;
+        boolean reduce = false;
+        try { reduce = Motion.reduceMotion(); } catch (Throwable ignored) {}
+        if (reduce) {
+            adaptiveCompact = targetCompact;
+        } else {
+            adaptiveCompact += (targetCompact - adaptiveCompact) * 0.16f;
+            if (Math.abs(targetCompact - adaptiveCompact) < 0.005f) {
+                adaptiveCompact = targetCompact;
+            } else {
+                postInvalidateOnAnimation();
+            }
+        }
 
         float scale = classic ? 1f : (1f - 0.14f * adaptiveCompact);
         float barH = (classic ? 54f : 56f) * density * scale;
         float baseW = classic ? w : (w - 28f * density) * scale;
         float left = (w - baseW) / 2f;
-        float marginV = classic ? 0f : 12f * density;
+        float marginV = classic ? 0f : 14f * density;
         if (topPos) {
             pill.set(left, marginV, left + baseW, marginV + barH);
         } else {
@@ -331,14 +404,14 @@ public final class GlassPreview extends View {
         float pr = classic ? 0f : barH / 2f;
 
         int baseColor = dark ? 0xFF101216 : Color.WHITE;
-        int tintRgb = GlassLook.resolveTintColor(baseColor, dark, p);
+        int tintRgb = GlassLook.resolveTintColor(baseColor, dark, p, accentColorOverride);
         boolean solid = p.style == GlassConfig.Style.SOLID;
 
         if (p.shadow > 0 && !classic) GlassLook.shadow(canvas, pill, pr, density, dark, p);
 
         boolean blurred = false;
         if (!solid && GlassLook.needsBackdrop(p) && canUseHardwareBackdrop(canvas)) {
-            blurred = drawBackdrop(canvas, w, h, dark, pill, pr, p, false, true);
+            blurred = drawBackdrop(canvas, w, h, dark, pill, pr, p, false, true, true);
         }
         float alpha = p.tintAlpha(dark, !solid && (blurred || !GlassLook.needsBackdrop(p)));
         fill.setColor((tintRgb & 0x00FFFFFF) | (Math.round(255 * alpha) << 24));
@@ -354,61 +427,82 @@ public final class GlassPreview extends View {
         drawNavIcons(canvas, dark, p);
     }
 
+    /** Matches real seamless single-piece GlassTopBarHook (no seam, soft bottom fade). */
     private void drawTopBarPreview(Canvas canvas, int w, int h, boolean dark) {
         drawFeedScene(canvas, w, h, dark);
         GlassConfig.Params p = snapshot.forSurface(GlassConfig.Surface.TOP_BAR);
         float barH = 68 * density;
         pill.set(0, 0, w, barH);
         int baseColor = dark ? 0xFF0E1014 : Color.WHITE;
-        int tintRgb = GlassLook.resolveTintColor(baseColor, dark, p);
+        int tintRgb = GlassLook.resolveTintColor(baseColor, dark, p, accentColorOverride);
         boolean solid = p.style == GlassConfig.Style.SOLID;
 
+        int layer = canvas.saveLayer(0, 0, w, barH, null);
         boolean blurred = false;
         if (!solid && GlassLook.needsBackdrop(p) && canUseHardwareBackdrop(canvas)) {
-            blurred = drawBackdrop(canvas, w, h, dark, pill, 0f, p, false, true);
+            blurred = drawBackdrop(canvas, w, h, dark, pill, 0f, p, false, true, false);
         }
         float a = p.tintAlpha(dark, !solid && (blurred || !GlassLook.needsBackdrop(p)));
         if (!solid && p.style != GlassConfig.Style.CLEAR) a = Math.min(0.92f, a + 0.14f);
         fill.setColor((tintRgb & 0x00FFFFFF) | (Math.round(255 * a) << 24));
         canvas.drawRect(pill, fill);
-        if (p.glassGlow > 0 && !solid) GlassLook.glow(canvas, pill, 0f, density, dark, p);
-        if (p.edgeHighlight > 0) GlassLook.rim(canvas, pill, 1f, density, dark, p);
+        if (!solid) {
+            float fadeStart = barH * 0.62f;
+            fadePaint.setShader(new LinearGradient(0, fadeStart, 0, barH,
+                    new int[]{0x00000000, 0x35000000, 0xA8000000, 0xFF000000},
+                    new float[]{0f, 0.35f, 0.75f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, fadeStart, w, barH, fadePaint);
+        } else if (p.edgeHighlight > 0) {
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, density * 0.75f));
+            paint.setColor((Math.round(255 * (dark ? 0.18f : 0.12f) * p.edgeFactor()) << 24)
+                    | (dark ? 0x00FFFFFF : 0x00000000));
+            canvas.drawLine(0, barH - 0.5f, w, barH - 0.5f, paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
+        canvas.restoreToCount(layer);
 
-        // Status time + Instagram wordmark + heart / DM icons
+        // Clean IG header: + on start, Instagram wordmark centered, heart on end
+        boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         int ink = dark ? Color.WHITE : 0xFF14161A;
-        textPaint.setColor(ink);
-        textPaint.setAlpha(185);
-        textPaint.setTextSize(10f * density);
-        canvas.drawText("9:41", 16 * density, 18 * density, textPaint);
-        textPaint.setAlpha(255);
-        textPaint.setTextSize(18f * density);
-        canvas.drawText("Instagram", 16 * density, 48 * density, textPaint);
+        float cy = 36 * density;
+        float edgePad = 22 * density;
+        float plusX = rtl ? w - edgePad : edgePad;
+        float heartX = rtl ? edgePad : w - edgePad;
 
         paint.setShader(null);
         paint.setColor(ink);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(2f * density);
-        float cy = 42 * density;
-        canvas.drawCircle(w - 54 * density, cy, 8 * density, paint);
-        r.set(w - 30 * density, cy - 8 * density, w - 14 * density, cy + 8 * density);
-        canvas.drawRoundRect(r, 4 * density, 4 * density, paint);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        float ps = 7.5f * density;
+        canvas.drawLine(plusX - ps, cy, plusX + ps, cy, paint);
+        canvas.drawLine(plusX, cy - ps, plusX, cy + ps, paint);
+        drawHeartIcon(canvas, heartX, cy, 8f * density, ink);
+
+        textPaint.setColor(ink);
+        textPaint.setAlpha(255);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setTextSize(17.5f * density);
+        canvas.drawText("Instagram", w / 2f, cy + 6f * density, textPaint);
+        textPaint.setTextAlign(Paint.Align.LEFT);
         paint.setStyle(Paint.Style.FILL);
     }
 
+    /** Matches real GlassSheetHook (rounded top sheet over feed, no fake shadow). */
     private void drawSheetPreview(Canvas canvas, int w, int h, boolean dark) {
         drawFeedScene(canvas, w, h, dark);
         GlassConfig.Params p = snapshot.forSurface(GlassConfig.Surface.SHEETS);
         float sr = 24 * density;
-        pill.set(0, h * 0.28f, w, h + sr);
+        pill.set(0, h * 0.24f, w, h + sr);
         int baseColor = dark ? 0xFF181A20 : Color.WHITE;
-        int tintRgb = GlassLook.resolveTintColor(baseColor, dark, p);
+        int tintRgb = GlassLook.resolveTintColor(baseColor, dark, p, accentColorOverride);
         boolean solid = p.style == GlassConfig.Style.SOLID;
-
-        if (p.shadow > 0) GlassLook.shadow(canvas, pill, sr, density, dark, p);
 
         boolean blurred = false;
         if (!solid && GlassLook.needsBackdrop(p) && canUseHardwareBackdrop(canvas)) {
-            blurred = drawBackdrop(canvas, w, h, dark, pill, sr, p, false, true);
+            blurred = drawBackdrop(canvas, w, h, dark, pill, sr, p, false, true, true);
         }
         float a = p.tintAlpha(dark, !solid && (blurred || !GlassLook.needsBackdrop(p)));
         if (!solid && p.style != GlassConfig.Style.CLEAR && p.tint > 5) a = Math.min(0.95f, a + 0.14f);
@@ -417,7 +511,8 @@ public final class GlassPreview extends View {
         if (p.glassGlow > 0 && !solid) GlassLook.glow(canvas, pill, sr, density, dark, p);
         if (p.edgeHighlight > 0) GlassLook.rim(canvas, pill, sr, density, dark, p);
 
-        // Grab handle + mock comments inside the sheet
+        // Grab handle + mock comments with heart icons
+        boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         int ink = dark ? Color.WHITE : 0xFF1A1C20;
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
@@ -427,15 +522,25 @@ public final class GlassPreview extends View {
         canvas.drawRoundRect(r, 2 * density, 2 * density, paint);
 
         for (int i = 0; i < 2; i++) {
-            float ry = top + (26 + i * 38) * density;
+            float ry = top + (24 + i * 38) * density;
+            float avX = rtl ? w - 26 * density : 26 * density;
+            float heartX = rtl ? 24 * density : w - 24 * density;
+            paint.setStyle(Paint.Style.FILL);
             paint.setColor(POSTS[i % POSTS.length][0]);
-            canvas.drawCircle(26 * density, ry + 12 * density, 11 * density, paint);
+            canvas.drawCircle(avX, ry + 12 * density, 11 * density, paint);
+
+            float line1W = w * (i == 0 ? 0.36f : 0.28f);
+            float line2W = w * (i == 0 ? 0.56f : 0.46f);
+            float startX = rtl ? w - 46 * density : 46 * density;
             paint.setColor((ink & 0x00FFFFFF) | 0xCC000000);
-            r.set(46 * density, ry + 4 * density, 46 * density + w * (i == 0 ? 0.42f : 0.30f), ry + 11 * density);
+            r.set(rtl ? startX - line1W : startX, ry + 4 * density,
+                    rtl ? startX : startX + line1W, ry + 11 * density);
             canvas.drawRoundRect(r, 4 * density, 4 * density, paint);
             paint.setColor((ink & 0x00FFFFFF) | 0x55000000);
-            r.set(46 * density, ry + 16 * density, 46 * density + w * (i == 0 ? 0.62f : 0.50f), ry + 22 * density);
+            r.set(rtl ? startX - line2W : startX, ry + 16 * density,
+                    rtl ? startX : startX + line2W, ry + 22 * density);
             canvas.drawRoundRect(r, 3 * density, 3 * density, paint);
+            drawHeartIcon(canvas, heartX, ry + 13 * density, 5.5f * density, (ink & 0x00FFFFFF) | 0x77000000);
         }
     }
 
@@ -443,47 +548,81 @@ public final class GlassPreview extends View {
         drawChatScene(canvas, w, h, dark);
         GlassConfig.Params p = snapshot.forSurface(GlassConfig.Surface.CHATS);
         int baseColor = dark ? 0xFF0E1015 : Color.WHITE;
-        int tintRgb = GlassLook.resolveTintColor(baseColor, dark, p);
+        int tintRgb = GlassLook.resolveTintColor(baseColor, dark, p, accentColorOverride);
         boolean solid = p.style == GlassConfig.Style.SOLID;
         boolean hw = canUseHardwareBackdrop(canvas);
+        boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
 
-        // 1) Chat header glass backdrop
-        float headH = 52 * density;
+        // 1) Seamless glass chat header with soft fade into messages
+        float headH = 54 * density;
         pill.set(0, 0, w, headH);
+        int layer = canvas.saveLayer(0, 0, w, headH, null);
         boolean headBlur = false;
         if (!solid && GlassLook.needsBackdrop(p) && hw) {
-            headBlur = drawBackdrop(canvas, w, h, dark, pill, 0f, p, true, true);
+            headBlur = drawBackdrop(canvas, w, h, dark, pill, 0f, p, true, true, false);
         }
-        float ha = p.tintAlpha(dark, !solid && (headBlur || !GlassLook.needsBackdrop(p))) * 0.78f;
-        fill.setColor((tintRgb & 0x00FFFFFF) | (Math.round(255 * Math.min(1f, solid ? 0.96f : ha)) << 24));
+        float ha = p.tintAlpha(dark, !solid && (headBlur || !GlassLook.needsBackdrop(p))) * (solid ? 1f : 0.72f);
+        fill.setColor((tintRgb & 0x00FFFFFF) | (Math.round(255 * Math.min(1f, ha)) << 24));
         canvas.drawRect(pill, fill);
+        if (!solid) {
+            float fadeStart = headH * 0.72f;
+            fadePaint.setShader(new LinearGradient(0, fadeStart, 0, headH,
+                    new int[]{0x00000000, 0xA0000000, 0xFF000000},
+                    new float[]{0f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, fadeStart, w, headH, fadePaint);
+        }
+        canvas.restoreToCount(layer);
 
         // Round glass header drops (back, call, video)
         float dr = 16 * density;
-        float cy = headH * 0.52f;
+        float cy = headH * 0.50f;
         int ink = dark ? Color.WHITE : 0xFF14161A;
-        float[] dropXs = {24 * density, w - 60 * density, w - 24 * density};
+        float backX = rtl ? w - 24 * density : 24 * density;
+        float callX = rtl ? 60 * density : w - 60 * density;
+        float videoX = rtl ? 24 * density : w - 24 * density;
+        float[] dropXs = {backX, callX, videoX};
         for (int i = 0; i < dropXs.length; i++) {
-            subRect.set(dropXs[i] - dr, cy - dr, dropXs[i] + dr, cy + dr);
-            GlassLook.chatDrop(canvas, subRect, dr, density, dark, baseColor, p);
+            float dx = dropXs[i];
+            subRect.set(dx - dr, cy - dr, dx + dr, cy + dr);
+            GlassLook.chatDrop(canvas, subRect, dr, density, dark, baseColor, p, accentColorOverride);
             paint.setShader(null);
             paint.setColor(ink);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(1.8f * density);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
             if (i == 0) {
-                canvas.drawLine(dropXs[i] - 5 * density, cy, dropXs[i] + 5 * density, cy, paint);
-                canvas.drawLine(dropXs[i] - 5 * density, cy, dropXs[i] - 1 * density, cy - 4 * density, paint);
-                canvas.drawLine(dropXs[i] - 5 * density, cy, dropXs[i] - 1 * density, cy + 4 * density, paint);
+                float dir = rtl ? -1f : 1f;
+                canvas.drawLine(dx - 5 * density * dir, cy, dx + 5 * density * dir, cy, paint);
+                canvas.drawLine(dx - 5 * density * dir, cy, dx - 1 * density * dir, cy - 4 * density, paint);
+                canvas.drawLine(dx - 5 * density * dir, cy, dx - 1 * density * dir, cy + 4 * density, paint);
+            } else if (i == 1) {
+                // Phone handset curve
+                iconPath.reset();
+                iconPath.moveTo(dx - 4.5f * density, cy - 3.5f * density);
+                iconPath.quadTo(dx - 3f * density, cy + 3f * density, dx + 4.5f * density, cy + 4.5f * density);
+                canvas.drawPath(iconPath, paint);
             } else {
-                canvas.drawCircle(dropXs[i], cy, 5 * density, paint);
+                // Video camera box + lens triangle
+                r.set(dx - 6 * density, cy - 4 * density, dx + 2 * density, cy + 4 * density);
+                canvas.drawRoundRect(r, 2 * density, 2 * density, paint);
+                iconPath.reset();
+                iconPath.moveTo(dx + 2.5f * density, cy);
+                iconPath.lineTo(dx + 6.5f * density, cy - 3 * density);
+                iconPath.lineTo(dx + 6.5f * density, cy + 3 * density);
+                iconPath.close();
+                canvas.drawPath(iconPath, paint);
             }
         }
         paint.setStyle(Paint.Style.FILL);
+        float avX = rtl ? w - 58 * density : 58 * density;
         paint.setColor(POSTS[0][0]);
-        canvas.drawCircle(58 * density, cy, 12 * density, paint);
+        canvas.drawCircle(avX, cy, 12 * density, paint);
         textPaint.setColor(ink);
         textPaint.setTextSize(13f * density);
-        canvas.drawText("Alex", 78 * density, cy + 4 * density, textPaint);
+        textPaint.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
+        String name = getContext().getString(R.string.ig_glass_preview_chat_name);
+        canvas.drawText(name, rtl ? w - 76 * density : 76 * density, cy + 4.5f * density, textPaint);
 
         // 2) Message bar glass capsule
         float capH = 42 * density;
@@ -492,7 +631,7 @@ public final class GlassPreview extends View {
         if (p.shadow > 0) GlassLook.shadow(canvas, subRect, cr, density, dark, p);
         boolean capBlur = false;
         if (!solid && GlassLook.needsBackdrop(p) && hw) {
-            capBlur = drawBackdrop(canvas, w, h, dark, subRect, cr, p, true, false);
+            capBlur = drawBackdrop(canvas, w, h, dark, subRect, cr, p, true, false, true);
         }
         float ca = p.tintAlpha(dark, !solid && (capBlur || !GlassLook.needsBackdrop(p)));
         fill.setColor((tintRgb & 0x00FFFFFF) | (Math.round(255 * ca) << 24));
@@ -500,18 +639,26 @@ public final class GlassPreview extends View {
         if (p.glassGlow > 0 && !solid) GlassLook.glow(canvas, subRect, cr, density, dark, p);
         if (p.edgeHighlight > 0) GlassLook.rim(canvas, subRect, cr, density, dark, p);
 
+        float camX = rtl ? subRect.right - 21 * density : subRect.left + 21 * density;
         paint.setColor(0xFF4C68D7);
-        canvas.drawCircle(subRect.left + 21 * density, subRect.centerY(), 14 * density, paint);
+        canvas.drawCircle(camX, subRect.centerY(), 14 * density, paint);
+        paint.setColor(Color.WHITE);
+        canvas.drawCircle(camX, subRect.centerY(), 4.5f * density, paint);
+
         textPaint.setColor((ink & 0x00FFFFFF) | 0x88000000);
         textPaint.setTextSize(12.5f * density);
-        canvas.drawText("Message...", subRect.left + 44 * density, subRect.centerY() + 4 * density, textPaint);
+        String msgHint = getContext().getString(R.string.ig_glass_preview_message_hint);
+        canvas.drawText(msgHint, rtl ? subRect.right - 44 * density : subRect.left + 44 * density,
+                subRect.centerY() + 4.5f * density, textPaint);
+        textPaint.setTextAlign(Paint.Align.LEFT);
     }
 
     @android.annotation.TargetApi(31)
     private boolean drawBackdrop(Canvas canvas, int w, int h, boolean dark, RectF box, float pr,
-                                 GlassConfig.Params p, boolean chatScene, boolean primarySlot) {
+                                 GlassConfig.Params p, boolean chatScene, boolean primarySlot,
+                                 boolean allowLens) {
         try {
-            boolean useLens = GlassLook.usesLens(p);
+            boolean useLens = allowLens && GlassLook.usesLens(p);
             int m = (useLens || p.blur > 0) ? Math.round(GlassLook.MARGIN_DP * density) : 0;
             int pw = Math.max(1, Math.round(box.width()));
             int ph = Math.max(1, Math.round(box.height()));
@@ -576,9 +723,11 @@ public final class GlassPreview extends View {
     private void drawNavIcons(Canvas c, boolean dark, GlassConfig.Params p) {
         int ink = dark ? Color.WHITE : 0xFF14161A;
         float cy = pill.centerY(), slot = pill.width() / 5f;
-        float s = Math.min(8.5f * density, pill.height() * 0.19f);
-        boolean autoHop = !interactive || (!tabPressed && SystemClock.uptimeMillis() - lastInteractionMs > 4200);
-        int sel = autoHop ? HOPS[(int) ((SystemClock.uptimeMillis() / 1700) % HOPS.length)] : selectedTab;
+        float s = Math.min(9.5f * density, pill.height() * 0.21f);
+        boolean reduce = false;
+        try { reduce = Motion.reduceMotion(); } catch (Throwable ignored) {}
+        boolean autoHop = !reduce && (!interactive || (!tabPressed && SystemClock.uptimeMillis() - lastInteractionMs > 5000));
+        int sel = autoHop ? HOPS[(int) ((SystemClock.uptimeMillis() / 2200) % HOPS.length)] : selectedTab;
         if (autoHop) selectedTab = sel;
 
         paint.setShader(null);
@@ -586,21 +735,95 @@ public final class GlassPreview extends View {
         float padH = 5f * density, padV = 5f * density;
         target.set(pill.left + slot * sel + padH, pill.top + padV,
                 pill.left + slot * (sel + 1) - padH, pill.bottom - padV);
-        motion.step(target, tabPressed, density, p.lensAnimation, p.lensElasticity);
+        boolean moving = motion.step(target, tabPressed, density, p.lensAnimation, p.lensElasticity);
         GlassLook.selectionLens(c, motion.out, density, dark, motion.pressAmount(), motion.velocityNorm(), p);
+        if (moving) postInvalidateOnAnimation();
 
-        paint.setColor(ink);
         for (int i = 0; i < 5; i++) {
             float cx = pill.left + slot * (i + 0.5f);
-            paint.setStyle(i == sel ? Paint.Style.FILL : Paint.Style.STROKE);
-            paint.setStrokeWidth(1.9f * density);
-            if (i == 4) {
-                c.drawCircle(cx, cy, s, paint);
-            } else {
-                r.set(cx - s, cy - s, cx + s, cy + s);
-                c.drawRoundRect(r, s * (i == 3 ? 1f : 0.42f), s * (i == 3 ? 1f : 0.42f), paint);
-            }
+            boolean active = i == sel;
+            drawIgTabIcon(c, i, cx, cy, s, ink, active);
         }
+        paint.setStyle(Paint.Style.FILL);
+    }
+
+    /** Clean Instagram-style tab icons: Home, Reels, DMs, Search, Profile. */
+    private void drawIgTabIcon(Canvas c, int index, float cx, float cy, float s, int ink, boolean active) {
+        paint.setShader(null);
+        paint.setColor(ink);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        float sw = (active ? 2.1f : 1.75f) * density;
+        paint.setStrokeWidth(sw);
+
+        switch (index) {
+            case 0: // Home house
+                iconPath.reset();
+                iconPath.moveTo(cx, cy - s);
+                iconPath.lineTo(cx + s, cy - s * 0.15f);
+                iconPath.lineTo(cx + s, cy + s);
+                iconPath.lineTo(cx + s * 0.3f, cy + s);
+                iconPath.lineTo(cx + s * 0.3f, cy + s * 0.35f);
+                iconPath.lineTo(cx - s * 0.3f, cy + s * 0.35f);
+                iconPath.lineTo(cx - s * 0.3f, cy + s);
+                iconPath.lineTo(cx - s, cy + s);
+                iconPath.lineTo(cx - s, cy - s * 0.15f);
+                iconPath.close();
+                paint.setStyle(active ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
+                c.drawPath(iconPath, paint);
+                break;
+            case 1: // Reels frame + play triangle
+                r.set(cx - s, cy - s, cx + s, cy + s);
+                paint.setStyle(active ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
+                c.drawRoundRect(r, s * 0.38f, s * 0.38f, paint);
+                iconPath.reset();
+                iconPath.moveTo(cx - s * 0.25f, cy - s * 0.38f);
+                iconPath.lineTo(cx + s * 0.42f, cy);
+                iconPath.lineTo(cx - s * 0.25f, cy + s * 0.38f);
+                iconPath.close();
+                paint.setStyle(Paint.Style.FILL);
+                if (active) paint.setColor(isPreviewDark() ? 0xFF14161A : Color.WHITE);
+                c.drawPath(iconPath, paint);
+                break;
+            case 2: // DM paper plane
+                iconPath.reset();
+                iconPath.moveTo(cx + s, cy - s * 0.85f);
+                iconPath.lineTo(cx - s, cy - s * 0.15f);
+                iconPath.lineTo(cx - s * 0.15f, cy + s * 0.18f);
+                iconPath.lineTo(cx + s * 0.22f, cy + s);
+                iconPath.close();
+                paint.setStyle(active ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
+                c.drawPath(iconPath, paint);
+                break;
+            case 3: // Search magnifying glass
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth((active ? 2.5f : 1.85f) * density);
+                c.drawCircle(cx - s * 0.14f, cy - s * 0.14f, s * 0.68f, paint);
+                c.drawLine(cx + s * 0.36f, cy + s * 0.36f, cx + s * 0.95f, cy + s * 0.95f, paint);
+                break;
+            case 4: // Profile circle + person
+            default:
+                paint.setStyle(Paint.Style.STROKE);
+                c.drawCircle(cx, cy, s, paint);
+                paint.setStyle(active ? Paint.Style.FILL : Paint.Style.STROKE);
+                c.drawCircle(cx, cy - s * 0.22f, s * 0.32f, paint);
+                r.set(cx - s * 0.58f, cy + s * 0.25f, cx + s * 0.58f, cy + s * 1.15f);
+                c.drawArc(r, 200f, 140f, false, paint);
+                break;
+        }
+    }
+
+    private void drawHeartIcon(Canvas c, float cx, float cy, float s, int color) {
+        paint.setShader(null);
+        paint.setColor(color);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(1.8f * density);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        iconPath.reset();
+        iconPath.moveTo(cx, cy + s * 0.85f);
+        iconPath.cubicTo(cx - s * 1.25f, cy + s * 0.15f, cx - s * 1.15f, cy - s * 0.95f, cx, cy - s * 0.25f);
+        iconPath.cubicTo(cx + s * 1.15f, cy - s * 0.95f, cx + s * 1.25f, cy + s * 0.15f, cx, cy + s * 0.85f);
+        c.drawPath(iconPath, paint);
         paint.setStyle(Paint.Style.FILL);
     }
 }

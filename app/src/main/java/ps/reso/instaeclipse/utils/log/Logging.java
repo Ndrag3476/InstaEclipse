@@ -205,6 +205,7 @@ public final class Logging {
             mirrorOut.write(data);
             mirrorBytes += data.length;
         } catch (Throwable t) {
+            Log.w("InstaEclipse", "[Logging] mirror write failed: " + t.getClass().getSimpleName());
             // EBADF/EPIPE etc.: drop it; the companion's next request re-attaches.
             closeMirror();
             return;
@@ -238,14 +239,17 @@ public final class Logging {
 
     private static void rewriteMirror(java.util.List<String> lines) {
         if (mirrorPfd == null) return;
+        // Build the full UTF-8 payload BEFORE truncating so the file is never left at 0 bytes
+        // while encoding thousands of lines (prevents empty exports when racing a reader).
+        byte[] payload = mirrorPayload(lines);
         try {
             Os.ftruncate(mirrorPfd.getFileDescriptor(), 0);
         } catch (Throwable t) {
+            Log.w("InstaEclipse", "[Logging] mirror ftruncate failed: " + t.getClass().getSimpleName());
             closeMirror();
             return;
         }
         mirrorBytes = 0;
-        byte[] payload = mirrorPayload(lines);
         if (payload.length > 0) writeMirror(payload);
     }
 

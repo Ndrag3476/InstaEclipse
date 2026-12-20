@@ -47,6 +47,7 @@ public final class GlassSheetHook {
     private static final Set<View> watched = Collections.newSetFromMap(new WeakHashMap<>());
     /** Last non-null cover drawable seen for a video box, in case IG drops it while playing. */
     private static final Map<View, WeakReference<Drawable>> coverCache = new WeakHashMap<>();
+    private static final Map<View, Drawable> clearedInner = new WeakHashMap<>();
     private static int hostId, sheetId, dimmerId, rootClipsId, clipsPagerId, clipsVideoId;
     private static final int[] chainIds = new int[CHAIN.length];
     private static boolean idsResolved, logged, clearedLogged;
@@ -152,6 +153,7 @@ public final class GlassSheetHook {
             if (c != 0 && Color.alpha(c) > 0) {
                 int opaque = c | 0xFF000000;
                 if (opaque == c0 || opaque == c1) {
+                    if (!clearedInner.containsKey(ch)) clearedInner.put(ch, ch.getBackground());
                     ch.setBackground(null);
                     if (!clearedLogged) {
                         clearedLogged = true;
@@ -240,6 +242,14 @@ public final class GlassSheetHook {
             GlassLive.register(host, () -> {
                 effectKey = Integer.MIN_VALUE;
                 View v = this.host.get();
+                if (!on()) {
+                    for (java.util.Map.Entry<View, Drawable> e : new java.util.HashMap<>(clearedInner).entrySet()) {
+                        if (e.getKey() != null && e.getKey().getBackground() == null) e.getKey().setBackground(e.getValue());
+                    }
+                    clearedInner.clear();
+                    if (v != null && v.getBackground() == this) v.setBackground(original);
+                    return;
+                }
                 if (v != null && v.isAttachedToWindow()) v.invalidate();
             });
         }
@@ -317,6 +327,12 @@ public final class GlassSheetHook {
 
             rect.set(b);
             rect.bottom += radius;
+
+            v.getLocationInWindow(loc);
+            drawnX = loc[0];
+            drawnY = loc[1];
+            drawnW = v.getWidth();
+            drawnH = v.getHeight();
 
             boolean blurred = false;
             if (!solidStyle && GlassLook.needsBackdrop(p)) {

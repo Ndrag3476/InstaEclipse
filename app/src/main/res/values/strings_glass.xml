@@ -1,65 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ig_glass_customize">Customize Liquid Glass</string>
-    <string name="ig_glass_customize_sub">Live preview, optics, navigation &amp; per-surface overrides</string>
+    <string name="ig_glass_customize">Customize look</string>
+    <string name="ig_glass_customize_sub">Live preview, style, blur, tint and layout</string>
+    <string name="ig_glass_menu_desc">Floating glass bar, top bar, sheets and chats</string>
     <string name="ig_glass_studio_title">Liquid glass</string>
-    <string name="ig_glass_studio_note">Global glass controls applied across Instagram</string>
+    <string name="ig_glass_studio_note">Changes apply live across Instagram</string>
     <string name="ig_glass_reset">Reset</string>
-    <string name="ig_glass_reset_done">Liquid Glass reset to defaults</string>
+    <string name="ig_glass_reset_confirm_title">Reset Liquid glass?</string>
+    <string name="ig_glass_reset_confirm_body">This resets your glass style, sliders and per-screen settings back to defaults.</string>
+    <string name="ig_glass_reset_done">Liquid glass reset to defaults</string>
+    <string name="ig_glass_requires_android_12">Requires Android 12+</string>
 
     <string name="ig_glass_style_liquid">Liquid</string>
     <string name="ig_glass_style_frosted">Frosted</string>
     <string name="ig_glass_style_clear">Clear</string>
     <string name="ig_glass_style_solid">Solid</string>
+    <string name="ig_glass_style_desc_liquid">Curved glass edges with light bending and shine</string>
+    <string name="ig_glass_style_desc_frosted">Soft blurred glass with a matte finish</string>
+    <string name="ig_glass_style_desc_clear">See-through crystal glass with a crisp rim</string>
+    <string name="ig_glass_style_desc_solid">Solid bar with no blur or transparency</string>
 
-    <string name="ig_glass_scope_global">Global</string>
+    <string name="ig_glass_scope_global">All screens</string>
     <string name="ig_glass_scope_nav">Nav bar</string>
     <string name="ig_glass_scope_top">Top bar</string>
     <string name="ig_glass_scope_sheets">Sheets</string>
     <string name="ig_glass_scope_chats">Chats</string>
+    <string name="ig_glass_scope_all_note">Applies to all glass screens</string>
+    <string name="ig_glass_scope_custom_note">Custom look for %1$s only</string>
 
     <string name="ig_glass_preview_dark">Dark</string>
     <string name="ig_glass_preview_light">Light</string>
-    <string name="ig_glass_preview_hint">Tap or drag tabs in the preview</string>
+    <string name="ig_glass_preview_hint">Tap or drag the bar · drag background to scroll</string>
+    <string name="ig_glass_preview_hint_scroll">Drag the preview to scroll behind the glass</string>
+    <string name="ig_glass_preview_switch_desc">Switch preview between light and dark</string>
+    <string name="ig_glass_preview_message_hint">Message…</string>
+    <string name="ig_glass_preview_chat_name">Alex</string>
+    <string name="ig_glass_turn_on_hint">Turn on glass screens in the previous menu to use them in Instagram.</string>
 
     <string name="ig_glass_section_style">Glass style</string>
     <string name="ig_glass_section_nav">Navigation bar</string>
-    <string name="ig_glass_section_surfaces">Instagram surfaces</string>
+    <string name="ig_glass_section_surfaces">Other screens</string>
+    <string name="ig_glass_section_basics">Blur &amp; tint</string>
+    <string name="ig_glass_section_advanced">Fine-tune glass &amp; motion</string>
+    <string name="ig_glass_section_advanced_sub">Refraction, glow, rim and selection lens</string>
     <string name="ig_glass_section_optics">Optics &amp; material</string>
     <string name="ig_glass_section_lighting">Tint &amp; lighting</string>
     <string name="ig_glass_section_lens">Selection lens</string>
 
-    <string name="ig_glass_nav_mode">Navigation style</string>
+    <string name="ig_glass_nav_mode">Bar behavior</string>
     <string name="ig_glass_nav_adaptive">Adaptive</string>
-    <string name="ig_glass_nav_expanded">Always expanded</string>
-    <string name="ig_glass_nav_compact">Always compact</string>
+    <string name="ig_glass_nav_expanded">Expanded</string>
+    <string name="ig_glass_nav_compact">Compact</string>
     <string name="ig_glass_nav_classic">Classic</string>
+    <string name="ig_glass_nav_mode_desc_adaptive">Shrinks as you scroll down, expands when you scroll up</string>
+    <string name="ig_glass_nav_mode_desc_expanded">Stays full size at all times</string>
+    <string name="ig_glass_nav_mode_desc_compact">Stays slim and compact at all times</string>
+    <string name="ig_glass_nav_mode_desc_classic">Full-width docked bar at the screen edge</string>
 
-    <string name="ig_glass_nav_pos">Navigation position</string>
+    <string name="ig_glass_nav_pos">Position</string>
     <string name="ig_glass_nav_bottom">Bottom</string>
     <string name="ig_glass_nav_top">Top</string>
 
     <string name="ig_glass_param_blur">Blur</string>
+    <string name="ig_glass_param_blur_sub">How soft the background looks</string>
     <string name="ig_glass_param_refraction">Refraction</string>
+    <string name="ig_glass_param_refraction_sub">Bends light along the glass edges</string>
     <string name="ig_glass_param_depth">Depth</string>
+    <string name="ig_glass_param_depth_sub">Thickness of the glass curve</string>
     <string name="ig_glass_param_chroma">Chromatic aberration</string>
+    <string name="ig_glass_param_chroma_sub">Subtle prism tint on glass corners</string>
     <string name="ig_glass_param_vibrancy">Vibrancy</string>
+    <string name="ig_glass_param_vibrancy_sub">Boosts colors behind the glass</string>
     <string name="ig_glass_param_tint">Tint strength</string>
-    <string name="ig_glass_param_tint_color">Tint colour</string>
-    <string name="ig_glass_param_edge">Edge highlights</string>
+    <string name="ig_glass_param_tint_sub">How dark or frosted the glass feels</string>
+    <string name="ig_glass_param_tint_color">Tint color</string>
+    <string name="ig_glass_param_edge">Edge highlight</string>
+    <string name="ig_glass_param_edge_sub">Bright rim around the glass</string>
     <string name="ig_glass_param_glow">Glass glow</string>
+    <string name="ig_glass_param_glow_sub">Soft light sheen across the surface</string>
     <string name="ig_glass_param_shadow">Shadow</string>
+    <string name="ig_glass_param_shadow_sub">Drop shadow behind floating glass</string>
     <string name="ig_glass_param_lens_anim">Animated selection lens</string>
-    <string name="ig_glass_param_lens_elasticity">Lens elasticity</string>
+    <string name="ig_glass_param_lens_anim_sub">Liquid drop glides between tabs</string>
+    <string name="ig_glass_param_lens_elasticity">Lens bounce</string>
+    <string name="ig_glass_param_lens_elasticity_sub">How stretchy and bouncy the drop feels</string>
 
     <string name="ig_glass_tint_auto">Auto</string>
     <string name="ig_glass_tint_neutral">Neutral</string>
     <string name="ig_glass_tint_accent">Accent</string>
     <string name="ig_glass_tint_custom">Custom</string>
+    <string name="ig_glass_tint_pick_desc">Pick custom tint color</string>
 
-    <string name="ig_glass_override_toggle">Override global settings</string>
-    <string name="ig_glass_override_following">Following global Liquid Glass settings. Turn this on to customise this surface separately.</string>
-    <string name="ig_glass_override_reset">Reset surface to global</string>
-    <string name="ig_glass_lens_api_note">Optical refraction and chromatic aberration run on Android 13 or newer. Blur, tint, glow, shadows and animations still work here.</string>
+    <string name="ig_glass_override_toggle">Customize %1$s separately</string>
+    <string name="ig_glass_override_following">Using shared settings. Turn on to customize this screen separately.</string>
+    <string name="ig_glass_override_reset">Use shared settings</string>
+    <string name="ig_glass_lens_api_note">Optical refraction and chromatic aberration require Android 13+. Blur, tint, glow, shadows and animations still work here.</string>
     <string name="ig_glass_percent">%1$d%%</string>
 </resources>

@@ -85,31 +85,31 @@ public class LiquidGlassE2ETest {
     @Test
     @Config(qualifiers = "+night")
     public void studioDarkScrolledToOptics() {
-        renderStudio("glass_studio_optics_dark", 520, null, false);
+        renderStudio("glass_studio_optics_dark", 560, null, false, true);
     }
 
     @Test
     @Config(qualifiers = "+night")
     public void studioDarkSurfaceOverride() {
-        renderStudio("glass_studio_override_dark", 0, R.string.ig_glass_scope_sheets, true);
+        renderStudio("glass_studio_override_dark", 0, R.string.ig_glass_scope_sheets, true, false);
     }
 
     @Test
     @Config(qualifiers = "ar-w393dp-h852dp-night-xxhdpi")
     public void studioArabicRtlDark() {
-        renderStudio("glass_studio_rtl_dark", 0, null, false);
+        renderStudio("glass_studio_rtl_dark", 0, null, false, false);
     }
 
     @Test
     @Config(qualifiers = "w393dp-h852dp-night-xxhdpi", fontScale = 1.35f)
     public void studioLargeFontDark() {
-        renderStudio("glass_studio_large_font_dark", 0, null, false);
+        renderStudio("glass_studio_large_font_dark", 0, null, false, false);
     }
 
     @Test
     @Config(qualifiers = "w320dp-h568dp-night-hdpi")
     public void studioSmallScreenDark() {
-        renderStudio("glass_studio_small_dark", 0, null, false);
+        renderStudio("glass_studio_small_dark", 0, null, false, false);
     }
 
     // ---- Functional E2E tests ----
@@ -117,12 +117,24 @@ public class LiquidGlassE2ETest {
     @Test
     public void studioInteractiveControlsPersistAndBroadcast() {
         ScreenshotSupport.installFakeInstagram();
+        // Enable glassTabBar so the "turn on" banner isn't shown and verify zero duplicated switches
+        CompanionPrefs.get(ApplicationProvider.getApplicationContext())
+                .edit().putBoolean("glassTabBar", true).commit();
         ActivityController<LiquidGlassStudioActivity> c =
                 Robolectric.buildActivity(LiquidGlassStudioActivity.class).setup();
         LiquidGlassStudioActivity a = c.get();
         idle();
         applyInsets(a);
         idle();
+
+        // 0) Verify zero duplication: surface on/off switches belong ONLY in Features > Liquid glass
+        List<String> studioTexts = collectTexts(a.getWindow().getDecorView());
+        assertFalse("Studio must not duplicate Glass navigation bar toggle",
+                hasPrefix(studioTexts, a.getString(R.string.ig_glass_tab_bar)));
+        assertFalse("Studio must not duplicate Glass top bar toggle",
+                hasPrefix(studioTexts, a.getString(R.string.ig_glass_top_bar)));
+        assertFalse("Studio must not duplicate Glass in chats toggle",
+                hasPrefix(studioTexts, a.getString(R.string.ig_glass_chats)));
 
         // 1) Switch global glass style to Clear
         clickText(a, R.string.ig_glass_style_clear);
@@ -155,10 +167,13 @@ public class LiquidGlassE2ETest {
         assertEquals(GlassConfig.NavMode.COMPACT, snap.navMode);
         assertEquals(GlassConfig.NavPosition.TOP, snap.navPosition);
 
-        // 5) Enable per-surface override for Chats and set it to Frosted without altering Global
+        // 5) Previewing Chats keeps global controls visible; toggling override customizes Chats only
         clickText(a, R.string.ig_glass_scope_chats);
         idle();
-        clickText(a, R.string.ig_glass_override_toggle);
+        assertTrue("Switching preview tab must keep style controls visible",
+                hasPrefix(collectTexts(a.getWindow().getDecorView()), a.getString(R.string.ig_glass_style_frosted)));
+        String chatsToggle = a.getString(R.string.ig_glass_override_toggle, a.getString(R.string.ig_glass_scope_chats));
+        clickString(a, chatsToggle);
         idle();
         clickText(a, R.string.ig_glass_style_frosted);
         idle();
@@ -175,14 +190,21 @@ public class LiquidGlassE2ETest {
         assertFalse(snap.hasOverride(GlassConfig.Surface.CHATS));
         assertEquals(GlassConfig.Style.LIQUID, snap.forSurface(GlassConfig.Surface.CHATS).style);
 
-        // 7) Verify sliders exist and respond to value updates
-        clickText(a, R.string.ig_glass_scope_global);
+        // 7) Expand Fine-tune glass & motion on Nav bar and verify all optical & lighting sliders appear
+        clickText(a, R.string.ig_glass_scope_nav);
+        idle();
+        clickText(a, R.string.ig_glass_section_advanced);
         idle();
         List<Slider> sliders = collectViews(a.getWindow().getDecorView(), Slider.class);
-        assertTrue("Expected optical & lighting sliders", sliders.size() >= 8);
+        assertTrue("Expected full optical & lighting sliders when fine-tune is expanded", sliders.size() >= 8);
 
-        // 8) Reset all returns to default Liquid + Adaptive + Bottom
+        // 8) Reset all opens confirmation dialog, confirming restores Liquid + Adaptive + Bottom
         clickText(a, R.string.ig_glass_reset);
+        idle();
+        androidx.appcompat.app.AlertDialog dialog =
+                (androidx.appcompat.app.AlertDialog) org.robolectric.shadows.ShadowAlertDialog.getLatestDialog();
+        assertNotNull("Expected reset confirmation dialog", dialog);
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
         idle();
         snap = GlassConfig.parse(prefs.getString("glassConfigJson", ""), true);
         assertEquals(GlassConfig.Style.LIQUID, snap.global.style);
@@ -219,12 +241,16 @@ public class LiquidGlassE2ETest {
 
         save("features_tab_with_glass_dark", a);
 
-        // Open Liquid glass section and verify Customize Liquid Glass + nav & surface rows
+        // Open Liquid glass section and verify Customize look + switches WITHOUT duplicated Studio options
         clickText(a, R.string.ig_glass_liquid);
         idle();
         List<String> glassMenuTexts = collectTexts(a.getWindow().getDecorView());
-        assertTrue("Missing Customize Liquid Glass", hasPrefix(glassMenuTexts, a.getString(R.string.ig_glass_customize)));
+        assertTrue("Missing Customize look", hasPrefix(glassMenuTexts, a.getString(R.string.ig_glass_customize)));
         assertTrue("Missing Glass navigation bar", hasPrefix(glassMenuTexts, a.getString(R.string.ig_glass_tab_bar)));
+        assertFalse("Glass style must not be duplicated in menu",
+                hasPrefix(glassMenuTexts, a.getString(R.string.ig_glass_style)));
+        assertFalse("Bar behavior must not be duplicated in menu",
+                hasPrefix(glassMenuTexts, a.getString(R.string.ig_glass_nav_mode)));
         assertFalse("Edge to edge must stay in Custom theme, not Liquid glass",
                 hasPrefix(glassMenuTexts, a.getString(R.string.ig_edge_to_edge)));
         save("features_glass_section_dark", a);
@@ -335,7 +361,14 @@ public class LiquidGlassE2ETest {
     // ---- Helpers ----
 
     private void renderStudio(String name, int scrollDp, Integer tapScopeRes, boolean enableOverride) {
+        renderStudio(name, scrollDp, tapScopeRes, enableOverride, false);
+    }
+
+    private void renderStudio(String name, int scrollDp, Integer tapScopeRes, boolean enableOverride,
+                              boolean openAdvanced) {
         ScreenshotSupport.installFakeInstagram();
+        CompanionPrefs.get(ApplicationProvider.getApplicationContext())
+                .edit().putBoolean("glassTabBar", true).commit();
         ActivityController<LiquidGlassStudioActivity> c =
                 Robolectric.buildActivity(LiquidGlassStudioActivity.class).setup();
         LiquidGlassStudioActivity a = c.get();
@@ -346,9 +379,13 @@ public class LiquidGlassE2ETest {
             clickText(a, tapScopeRes);
             idle();
             if (enableOverride) {
-                clickText(a, R.string.ig_glass_override_toggle);
+                clickString(a, a.getString(R.string.ig_glass_override_toggle, a.getString(tapScopeRes)));
                 idle();
             }
+        }
+        if (openAdvanced) {
+            clickText(a, R.string.ig_glass_section_advanced);
+            idle();
         }
         if (scrollDp > 0) {
             View scroller = findScroller(a.getWindow().getDecorView());
@@ -365,7 +402,10 @@ public class LiquidGlassE2ETest {
     }
 
     private static void clickText(Activity a, int resId) {
-        String text = a.getString(resId);
+        clickString(a, a.getString(resId));
+    }
+
+    private static void clickString(Activity a, String text) {
         ArrayList<View> found = new ArrayList<>();
         a.getWindow().getDecorView().findViewsWithText(found, text, View.FIND_VIEWS_WITH_TEXT);
         // Prefer exact text match first so "Top" doesn't hit "Top bar" or "Sheets" doesn't hit "Sheets ▾".

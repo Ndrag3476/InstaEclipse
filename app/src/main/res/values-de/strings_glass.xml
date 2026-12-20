@@ -1,65 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ig_glass_customize">Flüssigglas anpassen</string>
-    <string name="ig_glass_customize_sub">Live-Vorschau, Optik, Navigation &amp; flächenspezifische Anpassungen</string>
+    <string name="ig_glass_customize">Aussehen anpassen</string>
+    <string name="ig_glass_customize_sub">Live-Vorschau, Stil, Unschärfe, Tönung und Layout</string>
+    <string name="ig_glass_menu_desc">Schwebende Glasleiste, obere Leiste, Menüs und Chats</string>
     <string name="ig_glass_studio_title">Flüssigglas</string>
-    <string name="ig_glass_studio_note">Globale Glaseinstellungen für ganz Instagram</string>
+    <string name="ig_glass_studio_note">Änderungen gelten sofort in Instagram</string>
     <string name="ig_glass_reset">Zurücksetzen</string>
+    <string name="ig_glass_reset_confirm_title">Flüssigglas zurücksetzen?</string>
+    <string name="ig_glass_reset_confirm_body">Setzt Stil, Regler und einzelne Bildschirmanpassungen auf Standard zurück.</string>
     <string name="ig_glass_reset_done">Flüssigglas auf Standard zurückgesetzt</string>
-
+    <string name="ig_glass_requires_android_12">Erfordert Android 12+</string>
     <string name="ig_glass_style_liquid">Flüssig</string>
     <string name="ig_glass_style_frosted">Mattiert</string>
     <string name="ig_glass_style_clear">Klar</string>
     <string name="ig_glass_style_solid">Deckend</string>
-
-    <string name="ig_glass_scope_global">Global</string>
+    <string name="ig_glass_style_desc_liquid">Gebogene Glaskanten mit Lichtbrechung und Glanz</string>
+    <string name="ig_glass_style_desc_frosted">Weich gezeichnetes Glas mit mattem Finish</string>
+    <string name="ig_glass_style_desc_clear">Klares Kristallglas mit feiner Kante</string>
+    <string name="ig_glass_style_desc_solid">Undurchsichtige Leiste ohne Unschärfe</string>
+    <string name="ig_glass_scope_global">Alle Bereiche</string>
     <string name="ig_glass_scope_nav">Navigation</string>
     <string name="ig_glass_scope_top">Obere Leiste</string>
     <string name="ig_glass_scope_sheets">Fenster</string>
     <string name="ig_glass_scope_chats">Chats</string>
-
+    <string name="ig_glass_scope_all_note">Gilt für alle Glasbereiche</string>
+    <string name="ig_glass_scope_custom_note">Eigener Look nur für %1$s</string>
     <string name="ig_glass_preview_dark">Dunkel</string>
     <string name="ig_glass_preview_light">Hell</string>
-    <string name="ig_glass_preview_hint">Tabs in der Vorschau antippen oder ziehen</string>
-
+    <string name="ig_glass_preview_hint">Leiste tippen/ziehen · Hintergrund zum Scrollen ziehen</string>
+    <string name="ig_glass_preview_hint_scroll">Vorschau ziehen, um hinter dem Glas zu scrollen</string>
+    <string name="ig_glass_preview_switch_desc">Vorschau zwischen Hell und Dunkel wechseln</string>
+    <string name="ig_glass_preview_message_hint">Nachricht…</string>
+    <string name="ig_glass_preview_chat_name">Alex</string>
+    <string name="ig_glass_turn_on_hint">Aktiviere Glasbereiche im vorherigen Menü, um sie in Instagram zu nutzen.</string>
     <string name="ig_glass_section_style">Glasstil</string>
     <string name="ig_glass_section_nav">Navigationsleiste</string>
-    <string name="ig_glass_section_surfaces">Instagram-Flächen</string>
+    <string name="ig_glass_section_surfaces">Weitere Bereiche</string>
+    <string name="ig_glass_section_basics">Unschärfe &amp; Tönung</string>
+    <string name="ig_glass_section_advanced">Glas &amp; Bewegung feinabstimmen</string>
+    <string name="ig_glass_section_advanced_sub">Brechung, Glanz, Kante und Auswahllinse</string>
     <string name="ig_glass_section_optics">Optik &amp; Material</string>
     <string name="ig_glass_section_lighting">Tönung &amp; Licht</string>
     <string name="ig_glass_section_lens">Auswahllinse</string>
-
-    <string name="ig_glass_nav_mode">Navigationsstil</string>
+    <string name="ig_glass_nav_mode">Leistenverhalten</string>
     <string name="ig_glass_nav_adaptive">Adaptiv</string>
-    <string name="ig_glass_nav_expanded">Immer erweitert</string>
-    <string name="ig_glass_nav_compact">Immer kompakt</string>
+    <string name="ig_glass_nav_expanded">Groß</string>
+    <string name="ig_glass_nav_compact">Kompakt</string>
     <string name="ig_glass_nav_classic">Klassisch</string>
-
-    <string name="ig_glass_nav_pos">Navigationsposition</string>
+    <string name="ig_glass_nav_mode_desc_adaptive">Wird beim Herunterscrollen kleiner, beim Hochscrollen größer</string>
+    <string name="ig_glass_nav_mode_desc_expanded">Bleibt immer in voller Größe</string>
+    <string name="ig_glass_nav_mode_desc_compact">Bleibt immer schlank und kompakt</string>
+    <string name="ig_glass_nav_mode_desc_classic">Angedockte Leiste über die volle Breite</string>
+    <string name="ig_glass_nav_pos">Position</string>
     <string name="ig_glass_nav_bottom">Unten</string>
     <string name="ig_glass_nav_top">Oben</string>
-
     <string name="ig_glass_param_blur">Unschärfe</string>
+    <string name="ig_glass_param_blur_sub">Wie weich der Hintergrund wirkt</string>
     <string name="ig_glass_param_refraction">Lichtbrechung</string>
+    <string name="ig_glass_param_refraction_sub">Bricht das Licht an den Glaskanten</string>
     <string name="ig_glass_param_depth">Tiefe</string>
+    <string name="ig_glass_param_depth_sub">Stärke der Glaswölbung</string>
     <string name="ig_glass_param_chroma">Chromatische Aberration</string>
+    <string name="ig_glass_param_chroma_sub">Dezenter Prisma-Farbsaum an den Ecken</string>
     <string name="ig_glass_param_vibrancy">Farbbrillanz</string>
+    <string name="ig_glass_param_vibrancy_sub">Verstärkt Farben hinter dem Glas</string>
     <string name="ig_glass_param_tint">Tönungsstärke</string>
+    <string name="ig_glass_param_tint_sub">Wie dunkel oder satiniert das Glas wirkt</string>
     <string name="ig_glass_param_tint_color">Tönungsfarbe</string>
-    <string name="ig_glass_param_edge">Kantenlichter</string>
+    <string name="ig_glass_param_edge">Kantenlicht</string>
+    <string name="ig_glass_param_edge_sub">Heller Rand rund um das Glas</string>
     <string name="ig_glass_param_glow">Glasleuchten</string>
+    <string name="ig_glass_param_glow_sub">Sanfter Lichtschimmer auf der Fläche</string>
     <string name="ig_glass_param_shadow">Schatten</string>
+    <string name="ig_glass_param_shadow_sub">Weicher Schatten hinter schwebendem Glas</string>
     <string name="ig_glass_param_lens_anim">Animierte Auswahllinse</string>
+    <string name="ig_glass_param_lens_anim_sub">Flüssiger Tropfen gleitet zwischen Tabs</string>
     <string name="ig_glass_param_lens_elasticity">Linsen-Elastizität</string>
-
+    <string name="ig_glass_param_lens_elasticity_sub">Wie elastisch der Tropfen federt</string>
     <string name="ig_glass_tint_auto">Auto</string>
     <string name="ig_glass_tint_neutral">Neutral</string>
     <string name="ig_glass_tint_accent">Akzent</string>
     <string name="ig_glass_tint_custom">Benutzerdefiniert</string>
-
-    <string name="ig_glass_override_toggle">Globale Einstellungen überschreiben</string>
-    <string name="ig_glass_override_following">Folgt den globalen Flüssigglas-Einstellungen. Aktiviere diese Option, um diese Fläche einzeln anzupassen.</string>
-    <string name="ig_glass_override_reset">Fläche auf Global zurücksetzen</string>
+    <string name="ig_glass_tint_pick_desc">Eigene Tönungsfarbe wählen</string>
+    <string name="ig_glass_override_toggle">%1$s separat anpassen</string>
+    <string name="ig_glass_override_following">Nutzt gemeinsame Einstellungen. Aktivieren, um diesen Bereich einzeln anzupassen.</string>
+    <string name="ig_glass_override_reset">Gemeinsame Einstellungen nutzen</string>
     <string name="ig_glass_lens_api_note">Optische Brechung und chromatische Aberration erfordern Android 13 oder neuer. Unschärfe, Tönung, Leuchten, Schatten und Animationen funktionieren auch hier.</string>
     <string name="ig_glass_percent">%1$d%%</string>
 </resources>

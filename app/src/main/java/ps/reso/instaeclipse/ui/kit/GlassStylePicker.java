@@ -10,7 +10,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.function.Consumer;
@@ -38,34 +37,35 @@ public final class GlassStylePicker {
         }
     }
 
-    /** Full 4-style picker (Liquid, Frosted, Clear, Solid) inside a ScrollView. */
+    /** Full 4-style picker (Liquid, Frosted, Clear, Solid) inside a LinearLayout. */
     public static View build(Context c, GlassConfig.Style current, Consumer<GlassConfig.Style> onPick) {
         float d = c.getResources().getDisplayMetrics().density;
-        int accent;
-        try {
-            accent = Appearance.color(c, androidx.appcompat.R.attr.colorPrimary);
-        } catch (Throwable ignored) {
-            accent = 0xFFFFB1C2;
-        }
+        int accent = Appearance.color(c, androidx.appcompat.R.attr.colorPrimary);
+        if (Color.alpha(accent) == 0) accent = 0xFFFFB1C2;
+        int onSurface = Appearance.color(c, com.google.android.material.R.attr.colorOnSurface);
+        if (Color.alpha(onSurface) == 0) onSurface = Color.WHITE;
+        int onSurfaceVariant = Appearance.color(c, com.google.android.material.R.attr.colorOnSurfaceVariant);
+        if (Color.alpha(onSurfaceVariant) == 0) onSurfaceVariant = 0xB3FFFFFF;
+        int outline = Appearance.color(c, com.google.android.material.R.attr.colorOutlineVariant);
+        if (Color.alpha(outline) == 0) outline = 0x33888888;
         GlassConfig.Style[] styles = GlassConfig.Style.values();
 
-        ScrollView scroll = new ScrollView(c);
         LinearLayout column = new LinearLayout(c);
         column.setOrientation(LinearLayout.VERTICAL);
         int pad = Math.round(16 * d);
         column.setPadding(pad, Math.round(4 * d), pad, Math.round(12 * d));
-        scroll.addView(column);
 
         FrameLayout[] cards = new FrameLayout[styles.length];
         GlassConfig.Style[] chosen = {current == null ? GlassConfig.Style.LIQUID : current};
         int finalAccent = accent;
+        int finalOutline = outline;
         Runnable mark = () -> {
             for (int i = 0; i < styles.length; i++) {
                 boolean on = styles[i] == chosen[0];
                 GradientDrawable g = new GradientDrawable();
                 g.setCornerRadius(18 * d);
                 g.setColor(Color.TRANSPARENT);
-                g.setStroke(Math.round((on ? 3 : 1) * d), on ? finalAccent : 0x33888888);
+                g.setStroke(Math.round((on ? 3 : 1) * d), on ? finalAccent : finalOutline);
                 cards[i].setForeground(g);
             }
         };
@@ -74,6 +74,7 @@ public final class GlassStylePicker {
             GlassConfig.Style st = styles[i];
             TextView label = new TextView(c);
             label.setText(I18n.t(c, styleNameRes(st)));
+            label.setTextColor(onSurface);
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             label.setTypeface(Typeface.DEFAULT_BOLD);
             label.setPadding(Math.round(4 * d), Math.round((i == 0 ? 4 : 12) * d), 0, Math.round(6 * d));
@@ -97,12 +98,12 @@ public final class GlassStylePicker {
         TextView note = new TextView(c);
         note.setText(I18n.t(c, Build.VERSION.SDK_INT >= 33 ? R.string.ig_glass_style_note
                 : R.string.ig_glass_style_note_old));
+        note.setTextColor(onSurfaceVariant);
         note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        note.setAlpha(0.75f);
         note.setGravity(Gravity.START);
         note.setPadding(Math.round(4 * d), Math.round(12 * d), 0, 0);
         column.addView(note);
-        return scroll;
+        return column;
     }
 
     /** Legacy 2-style overload delegating to the 4-style picker. */

@@ -62,6 +62,7 @@ public final class GlassChatHook {
     private static final Map<View, Chat> chats = new java.util.WeakHashMap<>();
     private static int headerId, contentId, rightButtonsId, leftButtonId, backButtonId;
     private static int textAreaId, textAreaContainerId, composerContainerId;
+    private static int businessBarId, bannerContainerId;
     private static final int[] avatarIds = new int[AVATAR_NAMES.length];
     private static boolean idsResolved, layoutLogged;
     private static int backgroundAttr = -1;
@@ -71,6 +72,17 @@ public final class GlassChatHook {
     private GlassChatHook() {}
 
     static boolean on() { return FeatureFlags.glassChats && Build.VERSION.SDK_INT >= 31; }
+
+    /** True while an active lifted chat holds {@code window}'s transparent status bar. */
+    public static boolean ownsWindow(Object window) {
+        if (!on() || window == null || chats.isEmpty()) return false;
+        for (Chat c : chats.values()) {
+            if (c.restored || !c.lifted || c.windowRef.get() != window) continue;
+            View h = c.headerRef.get();
+            if (h != null && h.isAttachedToWindow() && h.isShown()) return true;
+        }
+        return false;
+    }
 
     /** True while an active lifted chat holds {@code container}'s top inset (so EdgeToEdge leaves it). */
     static boolean ownsContainer(View container) {
@@ -98,6 +110,8 @@ public final class GlassChatHook {
                 textAreaId = a.getResources().getIdentifier("blurred_text_area_background", "id", pkg);
                 textAreaContainerId = a.getResources().getIdentifier("row_thread_composer_textarea_container", "id", pkg);
                 composerContainerId = a.getResources().getIdentifier("row_thread_composer_container", "id", pkg);
+                businessBarId = a.getResources().getIdentifier("direct_thread_business_chat_action_bar", "id", pkg);
+                bannerContainerId = a.getResources().getIdentifier("banner_container", "id", pkg);
                 for (int i = 0; i < AVATAR_NAMES.length; i++)
                     avatarIds[i] = a.getResources().getIdentifier(AVATAR_NAMES[i], "id", pkg);
                 idsResolved = true;
@@ -117,7 +131,8 @@ public final class GlassChatHook {
         if (!on()) return;
         try {
             View known = lastHeader.get();
-            if (known != null && known.isAttachedToWindow() && known.getRootView() == root.getRootView()) {
+            if (known != null && known.isAttachedToWindow() && known.isShown()
+                    && known.getRootView() == root.getRootView()) {
                 Chat c = chats.get(known);
                 if (c != null) c.keep();
                 return;
@@ -146,7 +161,7 @@ public final class GlassChatHook {
     }
 
     @SuppressLint("DiscouragedApi")
-    static int pageColor(View v) {
+    static int rawPageColor(View v) {
         int c = Color.WHITE;
         try {
             TypedValue tv = new TypedValue();
@@ -157,6 +172,11 @@ public final class GlassChatHook {
                 else if (tv.resourceId != 0) c = v.getContext().getColor(tv.resourceId);
             }
         } catch (Throwable ignored) {}
+        return c | 0xFF000000;
+    }
+
+    static int pageColor(View v) {
+        int c = rawPageColor(v);
         if (IgThemeEngine.isActive()) {
             try { c = IgColorRemapEngine.remap(c); } catch (Throwable ignored) {}
         }
@@ -186,6 +206,16 @@ public final class GlassChatHook {
     private static boolean isCompose(View v) {
         String n = v.getClass().getName();
         return n.endsWith("ComposeView") || n.contains("AndroidComposeView");
+    }
+
+    private static boolean hasComposeDescendant(View v, int depth) {
+        if (isCompose(v)) return true;
+        if (!(v instanceof ViewGroup g) || depth > 4) return false;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View ch = g.getChildAt(i);
+            if (ch.getVisibility() == View.VISIBLE && hasComposeDescendant(ch, depth + 1)) return true;
+        }
+        return false;
     }
 
     private static boolean isAvatar(View v) {
@@ -282,23 +312,59 @@ public final class GlassChatHook {
         final Map<View, Drawable> headerCleared = new java.util.WeakHashMap<>();
         final Map<View, ColorStateList> headerTintCleared = new java.util.WeakHashMap<>();
         final java.util.Set<View> headerPills = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+        // Business CTA action bar (Inquire / View profile) + message list top padding
+        WeakReference<View> businessBarRef = new WeakReference<>(null);
+        Drawable businessBarOriginalBg;
+        final Map<View, Drawable> businessBarCleared = new java.util.WeakHashMap<>();
+        int businessBarMarginWas, businessBarMarginApplied;
+        GlassTopBarHook.TopGlass businessGlass;
+        WeakReference<ViewGroup> messageListRef = new WeakReference<>(null);
+        WeakReference<ViewGroup> paddedListRef = new WeakReference<>(null);
+        int listPadTopWas, listPadApplied;
+        boolean listClipWas;
+        WeakReference<View> shiftedBannerRef = new WeakReference<>(null);
+        int bannerMarginWas, bannerMarginApplied;
+        // Idle-invalidation guard: avoids 120Hz self-loops while keeping both RecyclerView and Compose chats smooth
+        private final int[] sigAt = new int[2];
+        private int lastSig = Integer.MIN_VALUE;
+        private int settleFrames = 4;
+        private boolean selfInvalidated;
         final ViewTreeObserver.OnPreDrawListener pre;
+        final ViewTreeObserver.OnScrollChangedListener onScroll;
 
         Chat(View header, View content) {
             headerRef = new WeakReference<>(header);
             contentRef = new WeakReference<>(content);
             headerOriginal = header.getBackground();
             float d = header.getResources().getDisplayMetrics().density;
-            glass = new HeaderGlass(header, headerOriginal, pageColor(header), d, headerPills);
+            glass = new HeaderGlass(header, headerOriginal, rawPageColor(header), d, headerPills);
             pre = this::beforeDraw;
+            onScroll = () -> {
+                if (restored || !on()) return;
+                settleFrames = 3;
+                View h = headerRef.get();
+                if (h != null && h.isShown()) h.invalidate();
+                View bb = businessBarRef.get();
+                if (bb != null && bb.isShown()) bb.invalidate();
+                View target = pillTargetRef.get();
+                if (target != null && target.isShown()) target.invalidate();
+            };
             header.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-                @Override public void onViewAttachedToWindow(View v) { v.getViewTreeObserver().addOnPreDrawListener(pre); }
+                @Override public void onViewAttachedToWindow(View v) {
+                    if (restored || !on()) return;
+                    v.getViewTreeObserver().addOnPreDrawListener(pre);
+                    v.getViewTreeObserver().addOnScrollChangedListener(onScroll);
+                }
                 @Override public void onViewDetachedFromWindow(View v) {
                     v.getViewTreeObserver().removeOnPreDrawListener(pre);
+                    v.getViewTreeObserver().removeOnScrollChangedListener(onScroll);
                     unlift();
                 }
             });
-            if (header.isAttachedToWindow()) header.getViewTreeObserver().addOnPreDrawListener(pre);
+            if (header.isAttachedToWindow()) {
+                header.getViewTreeObserver().addOnPreDrawListener(pre);
+                header.getViewTreeObserver().addOnScrollChangedListener(onScroll);
+            }
             GlassLive.register(header, this::refreshLive);
         }
 
@@ -310,8 +376,12 @@ public final class GlassChatHook {
                 return;
             }
             glass.invalidateEffect();
+            if (businessGlass != null) businessGlass.invalidateEffect();
             if (pill != null) pill.invalidateEffect();
+            settleFrames = 3;
             header.invalidate();
+            View bb = businessBarRef.get();
+            if (bb != null && bb.isAttachedToWindow()) bb.invalidate();
             View target = pillTargetRef.get();
             if (target != null && target.isAttachedToWindow()) target.invalidate();
         }
@@ -333,8 +403,14 @@ public final class GlassChatHook {
                 logged = true;
                 ModuleLog.line(TAG + "chat content has no margin to move: " + content.getLayoutParams().getClass().getSimpleName());
             }
-            lift(header, frame, content);
-            if (lifted && headerInset > 0) shiftSiblings(frame, header, content);
+            if (hasComposeDescendant(header, 0)) {
+                if (lifted) unlift();
+            } else {
+                lift(header, frame, content);
+                if (lifted && headerInset > 0) shiftSiblings(frame, header, content);
+            }
+            int extraBarH = syncBusinessBar(frame, header);
+            syncContentTopClearance(content, header, extraBarH);
             styleHeader(header);
             if (!logged) {
                 logged = true;
@@ -342,6 +418,186 @@ public final class GlassChatHook {
                         + " (was " + marginWas + ")");
             }
             updateCapsule(content);
+            settleFrames = Math.max(settleFrames, 2);
+        }
+
+        /**
+         * Handles Instagram's business/creator action bar ("Inquire" / "View profile") that sits
+         * directly below the chat header: keeps it flush below the header, gives it a matching
+         * seamless glass backdrop, and removes the hard seam between header and action bar.
+         */
+        private int syncBusinessBar(ViewGroup frame, View header) {
+            if (businessBarId == 0) return 0;
+            View bb = frame.findViewById(businessBarId);
+            if (bb == null || bb instanceof android.view.ViewStub || bb.getParent() != frame
+                    || bb.getVisibility() != View.VISIBLE || bb.getHeight() <= 0) {
+                restoreBusinessBar();
+                glass.setSeamlessBottom(false);
+                return 0;
+            }
+            if (businessBarRef.get() != bb) {
+                restoreBusinessBar();
+                businessBarRef = new WeakReference<>(bb);
+                businessBarOriginalBg = bb.getBackground();
+                businessBarMarginApplied = 0;
+                float d = bb.getResources().getDisplayMetrics().density;
+                businessGlass = new GlassTopBarHook.TopGlass(bb, bb, null, rawPageColor(bb),
+                        businessBarOriginalBg, d, GlassConfig.Surface.CHATS);
+                businessGlass.gate = GlassChatHook::on;
+                businessGlass.veilScale = 0.72f;
+                businessGlass.fadeFraction = 0.30f;
+            }
+            // Ensure the action bar sits cleanly below the lifted header (not hidden under it).
+            if (bb.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
+                int wantTop = header.getHeight();
+                if (wantTop > 0 && lp.topMargin < wantTop) {
+                    if (businessBarMarginApplied == 0) businessBarMarginWas = lp.topMargin;
+                    lp.topMargin = wantTop;
+                    businessBarMarginApplied = wantTop;
+                    bb.setLayoutParams(lp);
+                }
+            }
+            // Keep action bar in front of messages (just below header).
+            if (frame.indexOfChild(bb) < frame.indexOfChild(contentRef.get())) {
+                bb.bringToFront();
+                header.bringToFront();
+            }
+            if (bb.getBackground() != businessGlass) bb.setBackground(businessGlass);
+            if (bb instanceof ViewGroup bg && bb.getWidth() > 0) clearBusinessBarWrappers(bg, bb.getWidth(), 0);
+            glass.setSeamlessBottom(true);
+            return bb.getHeight();
+        }
+
+        /**
+         * Clears full-width opaque ColorDrawable backgrounds on non-clickable wrapper layouts inside
+         * the business action bar while leaving individual button pills ("Inquire", "View profile") intact.
+         */
+        private void clearBusinessBarWrappers(ViewGroup g, int barWidth, int depth) {
+            if (depth > 2) return;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View ch = g.getChildAt(i);
+                if (!(ch instanceof ViewGroup sub) || ch.getVisibility() != View.VISIBLE || ch.isClickable()) continue;
+                if (ch.getWidth() >= Math.round(barWidth * 0.9f)) {
+                    Drawable bg = ch.getBackground();
+                    if (bg instanceof ColorDrawable cd && Color.alpha(cd.getColor()) > 0) {
+                        if (!businessBarCleared.containsKey(ch)) businessBarCleared.put(ch, bg);
+                        ch.setBackground(null);
+                    }
+                    clearBusinessBarWrappers(sub, barWidth, depth + 1);
+                }
+            }
+        }
+
+        private void restoreBusinessBar() {
+            for (Map.Entry<View, Drawable> e : new java.util.HashMap<>(businessBarCleared).entrySet()) {
+                if (e.getKey() != null && e.getKey().getBackground() == null) e.getKey().setBackground(e.getValue());
+            }
+            businessBarCleared.clear();
+            View old = businessBarRef.get();
+            if (old != null) {
+                if (old.getBackground() == businessGlass) old.setBackground(businessBarOriginalBg);
+                if (businessBarMarginApplied > 0 && old.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp
+                        && lp.topMargin == businessBarMarginApplied) {
+                    lp.topMargin = businessBarMarginWas;
+                    old.setLayoutParams(lp);
+                }
+            }
+            businessBarRef = new WeakReference<>(null);
+            businessBarOriginalBg = null;
+            businessBarMarginApplied = 0;
+            businessGlass = null;
+        }
+
+        /**
+         * Tracks the scrollable message RecyclerView (when view-based) and, when we zeroed
+         * {@code content.topMargin} or a business CTA bar sits over the thread, pads the list so
+         * the top message rests cleanly below the header + action bar while still scrolling behind
+         * the glass.
+         */
+        private void syncContentTopClearance(View content, View header, int businessBarH) {
+            if (!(content instanceof ViewGroup cg)) return;
+            // Always resolve the main message RecyclerView (if view-based) so beforeDraw tracks its scroll.
+            ViewGroup msgList = messageListRef.get();
+            if (msgList == null || !msgList.isAttachedToWindow()) {
+                msgList = findMessageRecyclerView(cg, cg.getHeight() / 2, 0);
+                if (msgList != null) messageListRef = new WeakReference<>(msgList);
+            }
+
+            // Shift top banner container below the header when we pulled content up under it.
+            if (bannerContainerId != 0 && marginWas > 0) {
+                View banner = cg.findViewById(bannerContainerId);
+                if (banner != null && banner.getVisibility() == View.VISIBLE
+                        && banner.getLayoutParams() instanceof ViewGroup.MarginLayoutParams blp) {
+                    int wantBannerShift = header.getHeight() + businessBarH;
+                    if (shiftedBannerRef.get() != banner) {
+                        shiftedBannerRef = new WeakReference<>(banner);
+                        bannerMarginWas = blp.topMargin;
+                        bannerMarginApplied = 0;
+                    }
+                    if (wantBannerShift > 0 && bannerMarginApplied != wantBannerShift) {
+                        blp.topMargin = bannerMarginWas + wantBannerShift;
+                        banner.setLayoutParams(blp);
+                        bannerMarginApplied = wantBannerShift;
+                    }
+                }
+            }
+
+            // Compute extra top clearance needed for the message RecyclerView.
+            int extraTop = 0;
+            if (marginWas > 0) extraTop += marginWas + (lifted ? headerInset : 0);
+            if (businessBarH > 0) extraTop += businessBarH;
+            if (extraTop <= 0) {
+                restoreListPadding();
+                return;
+            }
+
+            ViewGroup list = paddedListRef.get();
+            if (list == null || !list.isAttachedToWindow()) {
+                list = msgList;
+                if (list == null) return;
+                paddedListRef = new WeakReference<>(list);
+                listPadTopWas = list.getPaddingTop();
+                listClipWas = list.getClipToPadding();
+                listPadApplied = 0;
+            }
+            // Only apply if Instagram hasn't already shifted the list above 0 (e.g. Compose lazy column).
+            if (list.getTop() < 0) return;
+            if (list.getClipToPadding()) list.setClipToPadding(false);
+            int curPad = list.getPaddingTop();
+            int basePad = (listPadApplied > 0 && curPad == listPadTopWas + listPadApplied) ? listPadTopWas : curPad;
+            int wantPad = basePad + extraTop;
+            if (curPad != wantPad) {
+                listPadTopWas = basePad;
+                listPadApplied = extraTop;
+                list.setPadding(list.getPaddingLeft(), wantPad, list.getPaddingRight(), list.getPaddingBottom());
+            }
+        }
+
+        private void restoreListPadding() {
+            ViewGroup list = paddedListRef.get();
+            if (list != null && listPadApplied > 0 && list.getPaddingTop() == listPadTopWas + listPadApplied) {
+                list.setPadding(list.getPaddingLeft(), listPadTopWas, list.getPaddingRight(), list.getPaddingBottom());
+                list.setClipToPadding(listClipWas);
+            }
+            paddedListRef = new WeakReference<>(null);
+            listPadApplied = 0;
+        }
+
+        private ViewGroup findMessageRecyclerView(ViewGroup g, int minHeight, int depth) {
+            if (depth > 6) return null;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View ch = g.getChildAt(i);
+                if (ch.getVisibility() != View.VISIBLE || ch.getHeight() <= 0) continue;
+                String cn = ch.getClass().getName();
+                if (cn.contains("RecyclerView") && ch instanceof ViewGroup vg && ch.getHeight() > minHeight) {
+                    return vg;
+                }
+                if (ch instanceof ViewGroup sub && !isCompose(ch)) {
+                    ViewGroup found = findMessageRecyclerView(sub, minHeight, depth + 1);
+                    if (found != null) return found;
+                }
+            }
+            return null;
         }
 
         private void styleHeader(View header) {
@@ -618,16 +874,19 @@ public final class GlassChatHook {
                 header.setLayoutParams(lp);
             }
             Activity a = activityOf(header.getContext());
+            lifted = true;
             if (a != null && a.getWindow() != null) {
                 Window w = a.getWindow();
+                windowRef = new WeakReference<>(w);
                 if (w.getStatusBarColor() != Color.TRANSPARENT) {
-                    windowRef = new WeakReference<>(w);
                     statusBarColorWas = w.getStatusBarColor();
                     statusBarChanged = true;
                     w.setStatusBarColor(Color.TRANSPARENT);
                 }
+                if (Build.VERSION.SDK_INT >= 29 && w.isStatusBarContrastEnforced()) {
+                    w.setStatusBarContrastEnforced(false);
+                }
             }
-            lifted = true;
         }
 
         private void shiftSiblings(ViewGroup frame, View header, View content) {
@@ -731,10 +990,49 @@ public final class GlassChatHook {
                 if (lifted) {
                     View holder = insetRef.get();
                     if (holder != null && top(holder) == insetWas) setTop(holder, 0);
+                    Window w = windowRef.get();
+                    if (w != null && w.getStatusBarColor() != Color.TRANSPARENT) {
+                        w.setStatusBarColor(Color.TRANSPARENT);
+                    }
                 }
-                header.invalidate();
+                View bb = businessBarRef.get();
                 View target = pillTargetRef.get();
-                if (target != null && target.isShown()) target.invalidate();
+                ViewGroup list = messageListRef.get();
+                boolean needDraw = false;
+                if (list != null && list.isAttachedToWindow()) {
+                    header.getLocationInWindow(sigAt);
+                    int sig = sigAt[1] * 31 + header.getHeight();
+                    if (bb != null && bb.isShown()) sig = sig * 31 + bb.getHeight();
+                    if (list.getChildCount() > 0) {
+                        sig = sig * 31 + list.getChildCount();
+                        sig = sig * 31 + list.getChildAt(0).getTop();
+                        sig = sig * 31 + list.getChildAt(list.getChildCount() - 1).getBottom();
+                    }
+                    if (target != null && target.isShown()) {
+                        target.getLocationInWindow(sigAt);
+                        sig = sig * 31 + sigAt[1] + target.getHeight();
+                    }
+                    if (sig != lastSig || settleFrames > 0) {
+                        lastSig = sig;
+                        if (settleFrames > 0) settleFrames--;
+                        needDraw = true;
+                    }
+                } else {
+                    // Compose chat (direct_thread_lazy_column_host): redraw once per external
+                    // scroll/animation frame, never self-looping when the chat is idle.
+                    if (selfInvalidated && settleFrames == 0) {
+                        selfInvalidated = false;
+                    } else {
+                        if (settleFrames > 0) settleFrames--;
+                        selfInvalidated = true;
+                        needDraw = true;
+                    }
+                }
+                if (needDraw) {
+                    header.invalidate();
+                    if (bb != null && bb.isShown()) bb.invalidate();
+                    if (target != null && target.isShown()) target.invalidate();
+                }
             } catch (Throwable t) {
                 ModuleLog.line(TAG + "⚠️ " + t);
             }
@@ -749,7 +1047,18 @@ public final class GlassChatHook {
                 unlift();
                 if (header != null) {
                     header.getViewTreeObserver().removeOnPreDrawListener(pre);
+                    header.getViewTreeObserver().removeOnScrollChangedListener(onScroll);
                     if (header.getBackground() == glass) header.setBackground(headerOriginal);
+                    if (lastHeader.get() == header) lastHeader = new WeakReference<>(null);
+                }
+                restoreBusinessBar();
+                restoreListPadding();
+                View banner = shiftedBannerRef.get();
+                if (banner != null && bannerMarginApplied > 0
+                        && banner.getLayoutParams() instanceof ViewGroup.MarginLayoutParams blp
+                        && blp.topMargin == bannerMarginWas + bannerMarginApplied) {
+                    blp.topMargin = bannerMarginWas;
+                    banner.setLayoutParams(blp);
                 }
                 if (content != null && marginWas > 0 && content.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
                     lp.topMargin = marginWas;
@@ -765,6 +1074,7 @@ public final class GlassChatHook {
                 headerTintCleared.clear();
                 headerPills.clear();
                 restoreCapsule();
+                chats.values().remove(this);
                 ModuleLog.line(TAG + "off, chat put back");
             } catch (Throwable t) {
                 ModuleLog.line(TAG + "⚠️ restore: " + t);
@@ -818,6 +1128,15 @@ public final class GlassChatHook {
             glass.invalidateEffect();
         }
 
+        void setSeamlessBottom(boolean seamless) {
+            float want = seamless ? 0f : 0.26f;
+            if (glass.fadeFraction != want) {
+                glass.fadeFraction = want;
+                View v = host.get();
+                if (v != null) v.invalidate();
+            }
+        }
+
         @Override
         protected void onBoundsChange(Rect b) {
             glass.setBounds(b);
@@ -833,30 +1152,34 @@ public final class GlassChatHook {
             }
             glass.draw(c);
             GlassConfig.Params p = GlassConfig.resolve(GlassConfig.Surface.CHATS);
-            boolean dark = dark(color);
+            int eff = color;
+            if (IgThemeEngine.isActive()) {
+                try { eff = IgColorRemapEngine.remap(eff); } catch (Throwable ignored) {}
+            }
+            boolean dark = dark(eff);
             v.getLocationInWindow(loc);
             drawnCount = 0;
-            if (v instanceof ViewGroup g) drawDrops(c, g, dark, p, 0);
-            for (View pillView : pills) drawPill(c, pillView, dark, p);
+            if (v instanceof ViewGroup g) drawDrops(c, g, dark, eff, p, 0);
+            for (View pillView : pills) drawPill(c, pillView, dark, eff, p);
         }
 
-        private void drawDrops(Canvas c, ViewGroup g, boolean dark, GlassConfig.Params p, int depth) {
+        private void drawDrops(Canvas c, ViewGroup g, boolean dark, int effColor, GlassConfig.Params p, int depth) {
             if (depth > 7) return;
             for (int i = 0; i < g.getChildCount(); i++) {
                 View ch = g.getChildAt(i);
                 if (ch.getVisibility() != View.VISIBLE || ch.getWidth() == 0 || ch.getAlpha() <= 0f) continue;
                 if (isCompose(ch) || isAvatar(ch) || pills.contains(ch)) continue;
                 if (rightButtonsId != 0 && ch.getId() == rightButtonsId && ch instanceof ViewGroup r) {
-                    for (int j = 0; j < r.getChildCount(); j++) drop(c, r.getChildAt(j), dark, p);
+                    for (int j = 0; j < r.getChildCount(); j++) drop(c, r.getChildAt(j), dark, effColor, p);
                 } else if (isHeaderButton(ch, density)) {
-                    drop(c, ch, dark, p);
+                    drop(c, ch, dark, effColor, p);
                 } else if (ch instanceof ViewGroup sub) {
-                    drawDrops(c, sub, dark, p, depth + 1);
+                    drawDrops(c, sub, dark, effColor, p, depth + 1);
                 }
             }
         }
 
-        private void drop(Canvas c, View b, boolean dark, GlassConfig.Params p) {
+        private void drop(Canvas c, View b, boolean dark, int effColor, GlassConfig.Params p) {
             if (b.getVisibility() != View.VISIBLE || b.getWidth() == 0 || b.getAlpha() <= 0f) return;
             if (b.getWidth() < 24f * density) return;
             b.getLocationInWindow(other);
@@ -873,16 +1196,16 @@ public final class GlassChatHook {
             }
             float r = 20f * density;
             drop.set(cx - r, cy - r, cx + r, cy + r);
-            GlassLook.chatDrop(c, drop, r, density, dark, color, p);
+            GlassLook.chatDrop(c, drop, r, density, dark, effColor, p);
         }
 
-        private void drawPill(Canvas c, View pv, boolean dark, GlassConfig.Params p) {
+        private void drawPill(Canvas c, View pv, boolean dark, int effColor, GlassConfig.Params p) {
             if (pv == null || !pv.isAttachedToWindow() || pv.getVisibility() != View.VISIBLE
                     || pv.getWidth() == 0 || pv.getHeight() == 0 || pv.getAlpha() <= 0f) return;
             pv.getLocationInWindow(other);
             float x = other[0] - loc[0], y = other[1] - loc[1];
             drop.set(x, y, x + pv.getWidth(), y + pv.getHeight());
-            GlassLook.chatDrop(c, drop, drop.height() / 2f, density, dark, color, p);
+            GlassLook.chatDrop(c, drop, drop.height() / 2f, density, dark, effColor, p);
         }
 
         @Override public void setAlpha(int alpha) {}
@@ -940,11 +1263,12 @@ public final class GlassChatHook {
                     drawing = false;
                 }
             }
-            float a = p.tintAlpha(dark, !solidStyle && blurred);
+            float a = p.tintAlpha(dark, !solidStyle && (blurred || !GlassLook.needsBackdrop(p)));
             fill.setColor((tintRgb & 0x00FFFFFF) | (Math.round(255 * a) << 24));
             c.drawRoundRect(rect, radius, radius, fill);
-            if (!solidStyle) {
-                fill.setColor(dark ? 0x18FFFFFF : 0x0A000000);
+            if (!solidStyle && p.tint > 0 && (p.tintMode == GlassConfig.TintMode.AUTO || p.tintMode == GlassConfig.TintMode.NEUTRAL)) {
+                int liftA = Math.round((dark ? 0x16 : 0x0A) * (p.tint / 100f));
+                fill.setColor((liftA << 24) | (dark ? 0x00FFFFFF : 0x00000000));
                 c.drawRoundRect(rect, radius, radius, fill);
             }
             if (p.glassGlow > 0 && !solidStyle) GlassLook.glow(c, rect, radius, density, dark, p);

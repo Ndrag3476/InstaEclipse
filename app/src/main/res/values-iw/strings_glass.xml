@@ -1,65 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ig_glass_customize">התאמת זכוכית נוזלית</string>
-    <string name="ig_glass_customize_sub">תצוגה מקדימה חיה, אופטיקה, ניווט והתאמות לכל משטח</string>
+    <string name="ig_glass_customize">התאמת מראה</string>
+    <string name="ig_glass_customize_sub">תצוגה חיה, סגנון, טשטוש, גוון ופריסה</string>
+    <string name="ig_glass_menu_desc">סרגל זכוכית צף, סרגל עליון, חלוניות וצ׳אטים</string>
     <string name="ig_glass_studio_title">זכוכית נוזלית</string>
-    <string name="ig_glass_studio_note">הגדרות זכוכית גלובליות החלות ברחבי אינסטגרם</string>
+    <string name="ig_glass_studio_note">השינויים חלים מיד באינסטגרם</string>
     <string name="ig_glass_reset">איפוס</string>
+    <string name="ig_glass_reset_confirm_title">לאפס את הזכוכית הנוזלית?</string>
+    <string name="ig_glass_reset_confirm_body">מאפס את הסגנון, המחוונים וההתאמות לכל מסך לברירת המחדל.</string>
     <string name="ig_glass_reset_done">הזכוכית הנוזלית אופסה לברירת המחדל</string>
-
+    <string name="ig_glass_requires_android_12">דורש אנדרואיד 12+</string>
     <string name="ig_glass_style_liquid">נוזלית</string>
     <string name="ig_glass_style_frosted">חלבית</string>
     <string name="ig_glass_style_clear">שקופה</string>
     <string name="ig_glass_style_solid">אטומה</string>
-
-    <string name="ig_glass_scope_global">גלובלי</string>
+    <string name="ig_glass_style_desc_liquid">קצוות זכוכית מעוקלים עם שבירת אור וברק</string>
+    <string name="ig_glass_style_desc_frosted">זכוכית מטושטשת רכה בגימור מט</string>
+    <string name="ig_glass_style_desc_clear">זכוכית שקופה וצלולה עם מסגרת חדה</string>
+    <string name="ig_glass_style_desc_solid">סרגל אטום ללא טשטוש או שקיפות</string>
+    <string name="ig_glass_scope_global">כל המסכים</string>
     <string name="ig_glass_scope_nav">סרגל ניווט</string>
     <string name="ig_glass_scope_top">סרגל עליון</string>
     <string name="ig_glass_scope_sheets">חלוניות</string>
     <string name="ig_glass_scope_chats">צ\'אטים</string>
-
+    <string name="ig_glass_scope_all_note">חל על כל מסכי הזכוכית</string>
+    <string name="ig_glass_scope_custom_note">מראה מותאם עבור %1$s בלבד</string>
     <string name="ig_glass_preview_dark">כהה</string>
     <string name="ig_glass_preview_light">בהיר</string>
-    <string name="ig_glass_preview_hint">הקש או גרור לשוניות בתצוגה המקדימה</string>
-
+    <string name="ig_glass_preview_hint">הקש או גרור את הסרגל · גרור את הרקע לגלילה</string>
+    <string name="ig_glass_preview_hint_scroll">גרור את התצוגה כדי לגלול מאחורי הזכוכית</string>
+    <string name="ig_glass_preview_switch_desc">החלף תצוגה בין בהיר לכהה</string>
+    <string name="ig_glass_preview_message_hint">הודעה…</string>
+    <string name="ig_glass_preview_chat_name">אלכס</string>
+    <string name="ig_glass_turn_on_hint">הפעל מסכי זכוכית בתפריט הקודם כדי להשתמש בהם באינסטגרם.</string>
     <string name="ig_glass_section_style">סגנון זכוכית</string>
     <string name="ig_glass_section_nav">סרגל ניווט</string>
-    <string name="ig_glass_section_surfaces">משטחי אינסטגרם</string>
+    <string name="ig_glass_section_surfaces">מסכים נוספים</string>
+    <string name="ig_glass_section_basics">טשטוש וגוון</string>
+    <string name="ig_glass_section_advanced">כוונון עדין של זכוכית ותנועה</string>
+    <string name="ig_glass_section_advanced_sub">שבירה, זוהר, מסגרת ועדשת בחירה</string>
     <string name="ig_glass_section_optics">אופטיקה וחומר</string>
     <string name="ig_glass_section_lighting">גוון ותאורה</string>
     <string name="ig_glass_section_lens">עדשת בחירה</string>
-
-    <string name="ig_glass_nav_mode">סגנון ניווט</string>
+    <string name="ig_glass_nav_mode">התנהגות הסרגל</string>
     <string name="ig_glass_nav_adaptive">מסתגל</string>
-    <string name="ig_glass_nav_expanded">מורחב תמיד</string>
-    <string name="ig_glass_nav_compact">קומפקטי תמיד</string>
+    <string name="ig_glass_nav_expanded">מורחב</string>
+    <string name="ig_glass_nav_compact">קומפקטי</string>
     <string name="ig_glass_nav_classic">קלאסי</string>
-
-    <string name="ig_glass_nav_pos">מיקום הניווט</string>
+    <string name="ig_glass_nav_mode_desc_adaptive">מתכווץ בגלילה למטה ומתרחב בגלילה למעלה</string>
+    <string name="ig_glass_nav_mode_desc_expanded">נשאר בגודל מלא תמיד</string>
+    <string name="ig_glass_nav_mode_desc_compact">נשאר דק וקומפקטי תמיד</string>
+    <string name="ig_glass_nav_mode_desc_classic">סרגל ברוחב מלא הצמוד לקצה המסך</string>
+    <string name="ig_glass_nav_pos">מיקום</string>
     <string name="ig_glass_nav_bottom">למטה</string>
     <string name="ig_glass_nav_top">למעלה</string>
-
     <string name="ig_glass_param_blur">טשטוש</string>
+    <string name="ig_glass_param_blur_sub">עד כמה הרקע נראה רך</string>
     <string name="ig_glass_param_refraction">שבירת אור</string>
+    <string name="ig_glass_param_refraction_sub">מכופף אור לאורך קצוות הזכוכית</string>
     <string name="ig_glass_param_depth">עומק</string>
+    <string name="ig_glass_param_depth_sub">עובי העיקול של הזכוכית</string>
     <string name="ig_glass_param_chroma">אברציה כרומטית</string>
+    <string name="ig_glass_param_chroma_sub">גוון פריזמה עדין בפינות</string>
     <string name="ig_glass_param_vibrancy">חיוניות צבע</string>
+    <string name="ig_glass_param_vibrancy_sub">מחזק צבעים מאחורי הזכוכית</string>
     <string name="ig_glass_param_tint">עוצמת גוון</string>
+    <string name="ig_glass_param_tint_sub">עד כמה הזכוכית כהה או חלבית</string>
     <string name="ig_glass_param_tint_color">צבע גוון</string>
-    <string name="ig_glass_param_edge">הדגשת קצוות</string>
+    <string name="ig_glass_param_edge">הדגשת קצה</string>
+    <string name="ig_glass_param_edge_sub">מסגרת בהירה סביב הזכוכית</string>
     <string name="ig_glass_param_glow">זוהר זכוכית</string>
+    <string name="ig_glass_param_glow_sub">ברק אור עדין על המשטח</string>
     <string name="ig_glass_param_shadow">צל</string>
+    <string name="ig_glass_param_shadow_sub">צל רך מאחורי זכוכית צפה</string>
     <string name="ig_glass_param_lens_anim">עדשת בחירה מונפשת</string>
-    <string name="ig_glass_param_lens_elasticity">גמישות העדשה</string>
-
+    <string name="ig_glass_param_lens_anim_sub">טיפה נוזלית מחליקה בין לשוניות</string>
+    <string name="ig_glass_param_lens_elasticity">קפיציות העדשה</string>
+    <string name="ig_glass_param_lens_elasticity_sub">עד כמה הטיפה אלסטית וקופצנית</string>
     <string name="ig_glass_tint_auto">אוטומטי</string>
     <string name="ig_glass_tint_neutral">נייטרלי</string>
     <string name="ig_glass_tint_accent">הדגשה</string>
     <string name="ig_glass_tint_custom">מותאם אישית</string>
-
-    <string name="ig_glass_override_toggle">עקיפת הגדרות גלובליות</string>
-    <string name="ig_glass_override_following">עוקב אחר הגדרות הזכוכית הגלובליות. הפעל כדי להתאים משטח זה בנפרד.</string>
-    <string name="ig_glass_override_reset">איפוס משטח לגלובלי</string>
+    <string name="ig_glass_tint_pick_desc">בחירת צבע גוון מותאם</string>
+    <string name="ig_glass_override_toggle">התאם את %1$s בנפרד</string>
+    <string name="ig_glass_override_following">משתמש בהגדרות המשותפות. הפעל כדי להתאים מסך זה בנפרד.</string>
+    <string name="ig_glass_override_reset">שימוש בהגדרות משותפות</string>
     <string name="ig_glass_lens_api_note">שבירת אור ואברציה כרומטית פועלות ב-Android 13 ומעלה. טשטוש, גוון, זוהר, צללים והנפשות פועלים גם כאן.</string>
     <string name="ig_glass_percent">%1$d%%</string>
 </resources>

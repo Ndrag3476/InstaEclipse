@@ -71,6 +71,10 @@ public final class GlassTabBarHook {
     private static int tabBarShadowId = 0;
     private static int homeActionBarOuterId = 0;
     private static int homeActionBarTitleId = 0;
+    private static int sharedActionBarId = 0;
+    private static int exploreActionBarId = 0;
+    private static int profileActionBarId = 0;
+    private static int clipsActionBarId = 0;
     private static boolean idsResolved;
     private static volatile boolean pillHooked;
     private static Class<?> pillClass;
@@ -313,8 +317,11 @@ public final class GlassTabBarHook {
         private long lastStepMs;
         private float savedZ = Float.NaN;
         private boolean appliedTopZ;
+        private boolean hidShadow;
+        private float savedShadowAlpha = 1f;
         private WeakReference<View> shiftedTopBar = new WeakReference<>(null);
         private float shiftedTopBarDelta;
+        private float shiftedTopBarSetTo;
         private final int[] loc = new int[2];
 
         NavController(View bar) {
@@ -463,7 +470,8 @@ public final class GlassTabBarHook {
                     bar.setTranslationZ(Float.isNaN(savedZ) ? 0f : savedZ);
                     appliedTopZ = false;
                 }
-                setShadowVisible(bar, true);
+                boolean floatingGlass = bar.getBackground() instanceof InsetDrawable;
+                setShadowVisible(bar, !floatingGlass);
                 shiftHomeTopBar(bar, 0);
             }
 
@@ -493,36 +501,80 @@ public final class GlassTabBarHook {
             if (tabBarShadowId == 0 || !(bar.getParent() instanceof ViewGroup p)) return;
             View shadow = p.findViewById(tabBarShadowId);
             if (shadow == null) return;
-            float want = visible ? 1f : 0f;
-            if (shadow.getAlpha() != want) shadow.setAlpha(want);
+            if (!visible) {
+                if (!hidShadow) {
+                    savedShadowAlpha = shadow.getAlpha();
+                    hidShadow = true;
+                }
+                if (shadow.getAlpha() != 0f) shadow.setAlpha(0f);
+            } else if (hidShadow) {
+                hidShadow = false;
+                if (shadow.getAlpha() == 0f) shadow.setAlpha(savedShadowAlpha);
+            }
         }
 
-        /** Shifts Home's top action bar down below the top-positioned nav bar so icons never overlap. */
+        /** Shifts the active page's top action bar down below the top-positioned nav bar so icons never overlap. */
         private void shiftHomeTopBar(View bar, int shiftPx) {
             View prev = shiftedTopBar.get();
             if (shiftPx <= 0) {
-                if (prev != null && shiftedTopBarDelta != 0f) {
-                    prev.setTranslationY(prev.getTranslationY() - shiftedTopBarDelta);
-                }
-                shiftedTopBar = new WeakReference<>(null);
-                shiftedTopBarDelta = 0f;
+                restoreShiftedTopBar(prev);
                 return;
             }
             View root = bar.getRootView();
             if (root == null) return;
-            View target = homeActionBarOuterId != 0 ? root.findViewById(homeActionBarOuterId) : null;
-            if (target == null && homeActionBarTitleId != 0) target = root.findViewById(homeActionBarTitleId);
-            if (target == null || !target.isShown()) return;
-            if (prev != target && prev != null && shiftedTopBarDelta != 0f) {
-                prev.setTranslationY(prev.getTranslationY() - shiftedTopBarDelta);
-                shiftedTopBarDelta = 0f;
+            View target = findVisibleTopBar(root);
+            if (target == null) {
+                restoreShiftedTopBar(prev);
+                return;
             }
-            if (shiftedTopBarDelta != shiftPx) {
-                float base = target.getTranslationY() - shiftedTopBarDelta;
-                target.setTranslationY(base + shiftPx);
+            if (prev != target) restoreShiftedTopBar(prev);
+            float curTy = target.getTranslationY();
+            boolean stillOurs = shiftedTopBarDelta != 0f && Math.abs(curTy - shiftedTopBarSetTo) <= 0.5f;
+            float base = stillOurs ? (curTy - shiftedTopBarDelta) : curTy;
+            if (!stillOurs || shiftedTopBarDelta != shiftPx) {
+                float nextTy = base + shiftPx;
+                target.setTranslationY(nextTy);
                 shiftedTopBar = new WeakReference<>(target);
                 shiftedTopBarDelta = shiftPx;
+                shiftedTopBarSetTo = nextTy;
             }
+        }
+
+        private void restoreShiftedTopBar(View prev) {
+            if (prev != null && shiftedTopBarDelta != 0f
+                    && Math.abs(prev.getTranslationY() - shiftedTopBarSetTo) <= 0.5f) {
+                prev.setTranslationY(prev.getTranslationY() - shiftedTopBarDelta);
+            }
+            shiftedTopBar = new WeakReference<>(null);
+            shiftedTopBarDelta = 0f;
+            shiftedTopBarSetTo = 0f;
+        }
+
+        private View findVisibleTopBar(View root) {
+            int rootW = root.getWidth();
+            int[] ids = {homeActionBarOuterId, homeActionBarTitleId, sharedActionBarId,
+                    exploreActionBarId, profileActionBarId, clipsActionBarId};
+            for (int id : ids) {
+                if (id == 0) continue;
+                View v = findOnScreenById(root, id, rootW);
+                if (v != null) return v;
+            }
+            return null;
+        }
+
+        private View findOnScreenById(View v, int id, int rootW) {
+            if (v == null || v.getVisibility() != View.VISIBLE) return null;
+            if (v.getId() == id && v.isShown() && v.getHeight() > 0 && v.getWidth() > 0) {
+                v.getLocationInWindow(loc);
+                if (rootW <= 0 || (loc[0] > -rootW / 2 && loc[0] < rootW / 2)) return v;
+            }
+            if (v instanceof ViewGroup g) {
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View found = findOnScreenById(g.getChildAt(i), id, rootW);
+                    if (found != null) return found;
+                }
+            }
+            return null;
         }
 
         private int statusBarTop(View bar) {
@@ -606,8 +658,13 @@ public final class GlassTabBarHook {
         tabBarShadowId = a.getResources().getIdentifier("tab_bar_shadow", "id", pkg);
         homeActionBarOuterId = a.getResources().getIdentifier("action_bar_LinearLayout", "id", pkg);
         homeActionBarTitleId = a.getResources().getIdentifier("main_feed_action_bar", "id", pkg);
+        sharedActionBarId = a.getResources().getIdentifier("action_bar_container", "id", pkg);
+        exploreActionBarId = a.getResources().getIdentifier("explore_action_bar", "id", pkg);
+        profileActionBarId = a.getResources().getIdentifier("profile_action_bar", "id", pkg);
+        clipsActionBarId = a.getResources().getIdentifier("clips_viewer_action_bar", "id", pkg);
         reelPagerId = a.getResources().getIdentifier("clips_viewer_view_pager", "id", pkg);
-        String[] names = {"clips_media_info_component", "clips_ufi_component"};
+        String[] names = {"clips_media_info_component", "clips_ufi_component",
+                "clips_audio_attribution_container", "clips_attribution_container", "clips_music_button_container"};
         reelShadeId = a.getResources().getIdentifier("clips_bottom_legibility_gradient_component", "id", pkg);
         reelVideoId = a.getResources().getIdentifier("clips_viewer_video_layout", "id", pkg);
         reelVideoBoxId = a.getResources().getIdentifier("clips_video_container", "id", pkg);
@@ -625,6 +682,19 @@ public final class GlassTabBarHook {
     private static int[] reelLiftIds = new int[0];
     private static final Map<View, Float> lifted = new WeakHashMap<>();
 
+    private static int restingBarTop(View bar, int[] at) {
+        bar.getLocationInWindow(at);
+        int scaleDrop = Math.round(bar.getHeight() * Math.max(0f, 1f - bar.getScaleY()));
+        return at[1] - Math.round(bar.getTranslationY()) - scaleDrop;
+    }
+
+    private static boolean hasAncestorIn(View v, View stopAt, Set<View> set) {
+        for (Object p = v.getParent(); p instanceof View pv && pv != stopAt; p = pv.getParent()) {
+            if (set.contains(pv)) return true;
+        }
+        return false;
+    }
+
     private static void liftReels(View bar) {
         try {
             boolean topPos = isTopPosition();
@@ -637,8 +707,7 @@ public final class GlassTabBarHook {
             if (solid && pager instanceof ViewGroup vp && vp.isShown() && vp.getChildCount() > 0
                     && vp.getChildAt(0) instanceof ViewGroup list) {
                 int[] at = new int[2];
-                bar.getLocationInWindow(at);
-                int barTop = at[1] - Math.round(bar.getTranslationY());
+                int barTop = restingBarTop(bar, at);
                 for (int i = 0; i < list.getChildCount(); i++) {
                     View item = list.getChildAt(i);
                     View host = scrubberHost(item);
@@ -658,13 +727,17 @@ public final class GlassTabBarHook {
             if (floating && pager instanceof ViewGroup vp && vp.isShown() && vp.getChildCount() > 0
                     && vp.getChildAt(0) instanceof ViewGroup list) {
                 int[] at = new int[2];
-                bar.getLocationInWindow(at);
-                int barTop = at[1] - Math.round(bar.getTranslationY());
+                int barTop = restingBarTop(bar, at);
                 vp.getLocationInWindow(at);
-                int gap = at[1] + vp.getHeight() - barTop;
-                if (gap <= 0 || gap > bar.getHeight() * 2) gap = 0;
+                int vpWinY = at[1];
+                float d = bar.getResources().getDisplayMetrics().density;
+                int maxGap = Math.max(bar.getHeight() * 3, Math.round(240f * d));
+                int gap = vpWinY + vp.getHeight() - barTop;
+                if (gap <= 0 || gap > maxGap) gap = 0;
                 for (int i = 0; i < list.getChildCount(); i++) {
                     View item = list.getChildAt(i);
+                    item.getLocationInWindow(at);
+                    int itemOffsetY = at[1] - vpWinY;
                     if (gap > 0) fill(item, seen);
                     View shade = reelShadeId == 0 ? null : item.findViewById(reelShadeId);
                     if (shade != null && shade.getHeight() > 0) {
@@ -674,14 +747,14 @@ public final class GlassTabBarHook {
                     for (int id : reelLiftIds) {
                         if (id == 0) continue;
                         View v = item.findViewById(id);
-                        if (v == null) continue;
+                        if (v == null || hasAncestorIn(v, item, seen)) continue;
                         seen.add(v);
-                        lift(v, -still(v, gap));
+                        lift(v, -still(v, gap, barTop, itemOffsetY, d));
                     }
                     View host = scrubberHost(item);
-                    if (host != null) {
+                    if (host != null && !hasAncestorIn(host, item, seen)) {
                         seen.add(host);
-                        lift(host, -still(host, gap));
+                        lift(host, -still(host, gap, barTop, itemOffsetY, d));
                     }
                 }
             }
@@ -698,17 +771,30 @@ public final class GlassTabBarHook {
 
     /**
      * How far a reel's caption or buttons still have to go up to clear the bar. Some Instagram
-     * builds already move them up themselves for the floating bar; lifting by the whole gap on
-     * top of that left an empty band between the caption and the bar.
+     * builds already move them up via translationY or bottom margin/padding for the floating bar;
+     * normalizing out {@code itemOffsetY} keeps vertical Reel swipes smooth without pinning.
      */
-    private static int still(View v, int gap) {
+    private static int still(View v, int gap, int barTop, int itemOffsetY, float density) {
+        if (gap <= 0) return 0;
         float own = own(v);
-        if (own >= -1f) return gap;
-        if (!ownLiftSeen) {
-            ownLiftSeen = true;
-            ModuleLog.line(TAG + "reel overlay already lifted by Instagram: " + Math.round(-own) + " of " + gap + " px");
+        int byOwn = gap;
+        if (own < -1f) {
+            if (!ownLiftSeen) {
+                ownLiftSeen = true;
+                ModuleLog.line(TAG + "reel overlay already lifted by Instagram: " + Math.round(-own) + " of " + gap + " px");
+            }
+            byOwn = Math.max(0, gap + Math.round(own));
         }
-        return Math.max(0, gap + Math.round(own));
+        if (v.isShown() && v.getHeight() > 0) {
+            int[] at = new int[2];
+            v.getLocationInWindow(at);
+            int naturalBottom = at[1] - itemOffsetY + v.getHeight() - Math.round(v.getTranslationY() - own);
+            int pad = Math.round(4f * density);
+            int overlap = naturalBottom + pad - barTop;
+            if (overlap >= 0 && overlap < byOwn) return overlap;
+            if (overlap < 0 && naturalBottom > barTop - Math.round(120f * density)) return 0;
+        }
+        return byOwn;
     }
 
     private static int lastFooterOver = Integer.MIN_VALUE;
@@ -725,8 +811,7 @@ public final class GlassTabBarHook {
         View footer = root == null ? null : root.findViewById(reelFooterId);
         if (footer == null || !footer.isShown() || footer.getHeight() <= 0) return;
         int[] at = new int[2];
-        bar.getLocationInWindow(at);
-        int barTop = at[1] - Math.round(bar.getTranslationY());
+        int barTop = restingBarTop(bar, at);
         footer.getLocationInWindow(at);
         int bottom = at[1] + footer.getHeight() - Math.round(footer.getTranslationY() - own(footer));
         int over = bottom - barTop;
@@ -734,7 +819,7 @@ public final class GlassTabBarHook {
             lastFooterOver = over;
             ModuleLog.line(TAG + "reel footer " + footer.getHeight() + "px, under the bar by " + over + " px");
         }
-        if (over <= 0 || over > bar.getHeight() * 2) return;
+        if (over <= 0 || over > Math.max(bar.getHeight() * 3, Math.round(240f * bar.getResources().getDisplayMetrics().density))) return;
         seen.add(footer);
         lift(footer, -over);
     }
@@ -988,10 +1073,14 @@ public final class GlassTabBarHook {
 
         @Override
         public void draw(Canvas canvas) {
-            if (!FeatureFlags.glassTabBar) return;
+            Rect b = getBounds();
+            if (b.isEmpty()) return;
+            if (!FeatureFlags.glassTabBar) {
+                fill.setColor(color);
+                canvas.drawRect(b, fill);
+                return;
+            }
             try {
-                Rect b = getBounds();
-                if (b.isEmpty()) return;
                 GlassConfig.Snapshot snap = GlassConfig.current();
                 GlassConfig.Params p = snap.forSurface(GlassConfig.Surface.NAV_BAR);
                 int base = color | 0xFF000000;
@@ -1021,7 +1110,7 @@ public final class GlassTabBarHook {
                 if (p.edgeHighlight > 0) {
                     GlassLook.rim(canvas, r, Math.max(radius, 1f), density, dark, p);
                 }
-                if (bar != null) drawBubble(canvas, bar, density, darkMode(bar), p);
+                if (bar != null) drawBubble(canvas, bar, density, dark, p);
             } catch (Throwable ignored) {}
         }
 
@@ -1135,6 +1224,8 @@ public final class GlassTabBarHook {
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Rect drawBounds = new Rect();
         private final RectF rect = new RectF();
+        private final int[] loc = new int[2];
+        private final int[] scratch = new int[2];
         private Object clipNode, blurNode, lensShader;
         private int effectKey = Integer.MIN_VALUE;
         private boolean drawing;
@@ -1167,8 +1258,21 @@ public final class GlassTabBarHook {
                 GlassLook.shadow(c, rect, radius, density, dark, p);
             }
 
+            // When a hardware SurfaceView video (e.g. Reels) sits behind the bar, drawing an
+            // opaque RenderNode backdrop would cover the video with solid black. Keep the bar
+            // genuinely translucent over SurfaceView video so the reel shines through the glass.
+            boolean videoBehind = false;
+            if (!solidStyle) {
+                bar.getLocationInWindow(loc);
+                float sx = Math.abs(bar.getScaleX());
+                float sy = Math.abs(bar.getScaleY());
+                videoBehind = GlassLook.hasSurfaceVideoBehind(bar,
+                        loc[0] + drawBounds.left * sx, loc[1] + drawBounds.top * sy,
+                        loc[0] + drawBounds.right * sx, loc[1] + drawBounds.bottom * sy, scratch);
+            }
+
             boolean blurred = false;
-            if (!solidStyle && GlassLook.needsBackdrop(p) && Build.VERSION.SDK_INT >= 31
+            if (!solidStyle && !videoBehind && GlassLook.needsBackdrop(p) && Build.VERSION.SDK_INT >= 31
                     && c.isHardwareAccelerated() && !drawing) {
                 drawing = true;
                 try {
@@ -1180,7 +1284,7 @@ public final class GlassTabBarHook {
                 }
             }
 
-            float alpha = p.tintAlpha(dark, !solidStyle && (blurred || !GlassLook.needsBackdrop(p)));
+            float alpha = p.tintAlpha(dark, !solidStyle && (blurred || videoBehind || !GlassLook.needsBackdrop(p)));
             int a = Math.round(Color.alpha(color) * alpha);
             fill.setColor((tintRgb & 0x00FFFFFF) | (a << 24));
             c.drawRoundRect(rect, radius, radius, fill);
@@ -1191,7 +1295,7 @@ public final class GlassTabBarHook {
             if (p.edgeHighlight > 0) {
                 GlassLook.rim(c, rect, Math.max(radius, 1f), density, dark, p);
             }
-            drawBubble(c, bar, density, darkMode(bar), p);
+            drawBubble(c, bar, density, dark, p);
         }
 
         /**

@@ -273,8 +273,11 @@ public class IgThemeHook {
         XC_MethodHook statusHook = new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                if (IgThemeEngine.isActive() && !IgThemeEngine.isAccentOnlyMode())
-                    param.args[0] = ps.reso.instaeclipse.mods.ui.EdgeToEdgeHook.owns(param.thisObject) ? Color.TRANSPARENT : IgThemeEngine.getActivePalette().statusBar;
+                if (IgThemeEngine.isActive() && !IgThemeEngine.isAccentOnlyMode()) {
+                    boolean transparent = ps.reso.instaeclipse.mods.ui.EdgeToEdgeHook.owns(param.thisObject)
+                            || ps.reso.instaeclipse.mods.ui.GlassChatHook.ownsWindow(param.thisObject);
+                    param.args[0] = transparent ? Color.TRANSPARENT : IgThemeEngine.getActivePalette().statusBar;
+                }
             }
         };
         XC_MethodHook navHook = new XC_MethodHook() {

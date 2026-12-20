@@ -174,6 +174,7 @@ public class LoggingFragment extends Fragment {
 
     private final Map<String, String> liveReplies = new HashMap<>();
     private boolean waitingForInstagram;
+    private boolean pendingShare;
     /** Last live request timed out with no reply: the status line says so instead of
      *  claiming Instagram is simply not running. */
     private boolean instagramTimedOut;
@@ -203,13 +204,18 @@ public class LoggingFragment extends Fragment {
             String src = intent.getStringExtra(CommonUtils.EXTRA_LOG_SOURCE);
             if (src == null) src = CommonUtils.IG_PACKAGE_NAME;
             String body = intent.getStringExtra(CommonUtils.EXTRA_LOG_TEXT);
-            liveReplies.put(src, body == null ? "" : body);
+            if (body != null && !body.isEmpty()) liveReplies.put(src, body);
+            else liveReplies.remove(src);
             cancelInstagramTimeout();
             instagramTimedOut = false;
             boolean wasWaiting = waitingForInstagram;
             waitingForInstagram = false;
             if (wasWaiting && userRefresh) markUpdatedAfterReload = true;
             reload();
+            if (pendingShare) {
+                pendingShare = false;
+                startShareExport();
+            }
         }
     };
 
@@ -315,6 +321,7 @@ public class LoggingFragment extends Fragment {
         super.onStop();
         cancelInstagramTimeout();
         waitingForInstagram = false;
+        pendingShare = false;
         cancelLogReplies();
     }
 
@@ -337,6 +344,8 @@ public class LoggingFragment extends Fragment {
         mainHandler.removeCallbacks(clearUpdated);
         super.onDestroyView();
         cancelInstagramTimeout();
+        waitingForInstagram = false;
+        pendingShare = false;
         listView = null;
         emptyView = null;
         emptyTitle = null;
@@ -384,7 +393,13 @@ public class LoggingFragment extends Fragment {
 
         List<String> targets = findInstalledTargets(ctx);
         noTargetInstalled = targets.isEmpty();
-        if (noTargetInstalled) return;
+        if (noTargetInstalled) {
+            cancelInstagramTimeout();
+            waitingForInstagram = false;
+            setProgress(false);
+            if (pendingShare) { pendingShare = false; startShareExport(); }
+            return;
+        }
         cancelLogReplies();
         logsNonce = ps.reso.instaeclipse.utils.core.IpcSecurity.newNonce();
         for (String pkg : targets) {
@@ -397,7 +412,11 @@ public class LoggingFragment extends Fragment {
         }
         // Nothing was sent (no trusted host): don't show a 3 s spinner waiting for nobody.
         if (logReplies.isEmpty()) {
+            cancelInstagramTimeout();
+            waitingForInstagram = false;
+            setProgress(false);
             updateStatus();
+            if (pendingShare) { pendingShare = false; startShareExport(); }
             return;
         }
         waitingForInstagram = true;
@@ -412,6 +431,10 @@ public class LoggingFragment extends Fragment {
             setProgress(false);
             updateStatus();
             if (userRefresh) showUpdated();
+            if (pendingShare) {
+                pendingShare = false;
+                startShareExport();
+            }
         };
         mainHandler.postDelayed(pendingTimeout, INSTAGRAM_REPLY_TIMEOUT_MS);
     }
@@ -861,7 +884,20 @@ public class LoggingFragment extends Fragment {
     public void shareLogs() {
         Context ctx = getContext();
         if (ctx == null || saving) return;
-        if (loadedOnce && allEntries.isEmpty()) {
+        // If we just kicked off ACTION_REQUEST_LOGS (e.g. Home -> "Send log"), wait for
+        // Instagram's mirror flush reply/timeout so export doesn't race a rewrite in progress.
+        if (waitingForInstagram) {
+            pendingShare = true;
+            setProgress(true);
+            return;
+        }
+        startShareExport();
+    }
+
+    private void startShareExport() {
+        Context ctx = getContext();
+        if (ctx == null || saving) return;
+        if (loadedOnce && allEntries.isEmpty() && liveReplies.isEmpty() && !hasAnyMirrorLog(ctx)) {
             ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, R.string.logs_nothing_to_copy, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -891,6 +927,12 @@ public class LoggingFragment extends Fragment {
                 Ui.start(now, Intent.createChooser(send, getString(R.string.logs_share)));
             });
         });
+    }
+
+    private static boolean hasAnyMirrorLog(Context ctx) {
+        File[] files = LogMirrorProvider.mirrorDir(ctx).listFiles((d, n) -> n.endsWith(".log"));
+        if (files != null) for (File f : files) if (f.length() > 0) return true;
+        return false;
     }
 
     /** Background thread. Writes the log to the cache, in place of the ones shared before; null if that failed. */
@@ -980,13 +1022,23 @@ public class LoggingFragment extends Fragment {
             java.util.Arrays.sort(files);
             for (File f : files) {
                 String pkg = f.getName().substring(0, f.getName().length() - 4);
-                if (f.length() == 0 && replies.get(pkg) == null) continue;
+                // Instagram truncates & rewrites the mirror on flush: retry briefly if 0 bytes.
+                for (int attempt = 0; attempt < 4 && f.length() == 0; attempt++) {
+                    try { Thread.sleep(120); } catch (InterruptedException ignored) { break; }
+                }
+                String reply = replies.get(pkg);
+                boolean hasReply = reply != null && !reply.isEmpty();
+                if (f.length() == 0 && !hasReply) continue;
                 LogExport.writeText(out, LogExport.sectionTitle("Instagram log [" + pkg + "]"));
                 long n = 0;
-                try (InputStream in = new FileInputStream(f)) {
-                    n = LogExport.copyRedacted(in, out);
+                for (int readTry = 0; readTry < 3; readTry++) {
+                    try (InputStream in = new FileInputStream(f)) {
+                        n = LogExport.copyRedacted(in, out);
+                    }
+                    if (n > 0 || hasReply) break;
+                    try { Thread.sleep(120); } catch (InterruptedException ignored) { break; }
                 }
-                if (n == 0) LogExport.writeText(out, LogExport.redacted(replies.get(pkg)));
+                if (n == 0 && hasReply) LogExport.writeText(out, LogExport.redacted(reply));
                 written.put(pkg, true);
             }
         }
@@ -1042,6 +1094,7 @@ public class LoggingFragment extends Fragment {
         CommonUtils.broadcastToInstagram(ctx, new Intent(CommonUtils.ACTION_CLEAR_LOGS));
         Logging.clear();
         liveReplies.clear();
+        pendingShare = false;
         Context app = ctx.getApplicationContext();
         try {
             loadExecutor.execute(() -> {

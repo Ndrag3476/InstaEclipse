@@ -426,7 +426,9 @@ public final class EdgeToEdgeHook {
                 if (floating) panel.getOverlay().add(bottomScrim); else panel.getOverlay().remove(bottomScrim);
                 bottomScrimOn = floating;
             }
-            bottomScrim.bottom(panel.getWidth(), panel.getHeight(), bottom, pageColor);
+            boolean reelsNow = isReelsVisible();
+            bottomScrim.bottom(panel.getWidth(), panel.getHeight(), bottom,
+                    reelsNow ? Color.BLACK : pageColor, reelsNow);
             navColor = floating ? Color.TRANSPARENT : fill(bar.getBackground());
             if (floating) {
                 for (View v : holders) if (v != null) drop(v);
@@ -475,16 +477,35 @@ public final class EdgeToEdgeHook {
                     || v.findViewById(id(a, "reel_viewer_media_container")) != null;
         }
 
+        private boolean isReelsVisible() {
+            // If layout_container_main has a visible non-Reels page stacked on top of the tab pager,
+            // that page owns the screen (e.g. a creator's Profile opened from Reels).
+            Activity a = activity.get();
+            if (a != null) {
+                View mainContainer = a.findViewById(id(a, "layout_container_main"));
+                Page mainPage = mainContainer == null ? null : pages.get(mainContainer);
+                if (mainPage != null && !mainPage.reels && mainPage.content.get() != null
+                        && mainPage.content.get().isShown() && mainPage.view.isShown()) {
+                    return false;
+                }
+            }
+            for (Page p : pages.values()) {
+                if (!p.reels || !p.view.isShown()) continue;
+                p.view.getLocationInWindow(at);
+                if (Math.abs(at[0]) <= 8) return true;
+            }
+            return false;
+        }
+
         /**
          * Reels is dark in light mode too: white clock and buttons there. Instagram sets them for its
          * other pages; only what was changed for Reels is put back.
          */
         void icons() {
-            boolean reels = false;
-            for (Page p : pages.values()) {
-                if (!p.reels || !p.view.isShown()) continue;
-                p.view.getLocationInWindow(at);
-                if (at[0] == 0) reels = true;
+            boolean reels = isReelsVisible();
+            if (bottomScrimOn && bottom > 0) {
+                bottomScrim.bottom(panel.getWidth(), panel.getHeight(), bottom,
+                        reels ? Color.BLACK : pageColor, reels);
             }
             if (!reels && !whiteIcons) return;
             androidx.core.view.WindowInsetsControllerCompat bars =
@@ -517,9 +538,9 @@ public final class EdgeToEdgeHook {
         void clearBars() {
             if (window.getStatusBarColor() != Color.TRANSPARENT) window.setStatusBarColor(Color.TRANSPARENT);
             if (window.getNavigationBarColor() != navColor) window.setNavigationBarColor(navColor);
-            if (Build.VERSION.SDK_INT >= 29 && window.isNavigationBarContrastEnforced()) {
-                window.setNavigationBarContrastEnforced(false);
-                window.setStatusBarContrastEnforced(false);
+            if (Build.VERSION.SDK_INT >= 29) {
+                if (window.isNavigationBarContrastEnforced()) window.setNavigationBarContrastEnforced(false);
+                if (window.isStatusBarContrastEnforced()) window.setStatusBarContrastEnforced(false);
             }
         }
     }
@@ -567,8 +588,8 @@ public final class EdgeToEdgeHook {
                 story = true;
                 return;
             }
-            if (view.findViewById(id(a, "root_clips_layout")) != null) {
-                bar = view.findViewById(id(a, "clips_viewer_action_bar"));
+            if (first.findViewById(id(a, "root_clips_layout")) != null) {
+                bar = first.findViewById(id(a, "clips_viewer_action_bar"));
                 reels = bar != null;
             } else if (view.findViewById(id(a, "main_feed_action_bar")) != null) {
                 bar = view.findViewById(id(a, "action_bar_LinearLayout"));
@@ -836,16 +857,21 @@ public final class EdgeToEdgeHook {
         }
 
         /** The shade behind the navigation buttons, for bright pictures. */
-        void bottom(int width, int height, int strip, int color) {
+        private int bottomMaxAlpha = -1;
+
+        void bottom(int width, int height, int strip, int color, boolean subtleDark) {
             int h = Math.round(strip * 1.3f);
-            if (width == getBounds().width() && height == getBounds().bottom && strip == this.strip && color == this.color) return;
+            int maxAlpha = subtleDark ? 0x44 : 0x99;
+            if (width == getBounds().width() && height == getBounds().bottom
+                    && strip == this.strip && color == this.color && maxAlpha == bottomMaxAlpha) return;
             this.color = color;
             this.strip = strip;
+            this.bottomMaxAlpha = maxAlpha;
             light = true;
             solid = 0f;
             setBounds(0, height - h, width, height);
             int rgb = color & 0x00FFFFFF;
-            fade.setShader(new LinearGradient(0, height - h, 0, height, rgb, 0x99000000 | rgb, Shader.TileMode.CLAMP));
+            fade.setShader(new LinearGradient(0, height - h, 0, height, rgb, (maxAlpha << 24) | rgb, Shader.TileMode.CLAMP));
             invalidateSelf();
         }
 

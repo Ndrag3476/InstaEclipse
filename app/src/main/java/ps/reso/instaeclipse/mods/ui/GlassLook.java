@@ -74,13 +74,23 @@ public final class GlassLook {
      * the configured {@link GlassConfig.TintMode}.
      */
     public static int resolveTintColor(int baseColor, boolean dark, GlassConfig.Params p) {
+        return resolveTintColor(baseColor, dark, p, 0);
+    }
+
+    /**
+     * Same as {@link #resolveTintColor(int, boolean, GlassConfig.Params)} with an optional
+     * {@code accentOverride} (non-zero ARGB) for companion previews where {@link IgThemeEngine}
+     * is not active.
+     */
+    public static int resolveTintColor(int baseColor, boolean dark, GlassConfig.Params p, int accentOverride) {
         int base = baseColor | 0xFF000000;
         if (p == null || p.tintMode == GlassConfig.TintMode.AUTO) return base;
         switch (p.tintMode) {
             case NEUTRAL:
                 return dark ? 0xFF14161A : 0xFFF5F7FB;
             case ACCENT: {
-                int accent = IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58) | 0xFF000000;
+                int fallback = accentOverride != 0 ? accentOverride : (dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+                int accent = (accentOverride != 0 ? accentOverride : IgThemeEngine.accentOr(fallback)) | 0xFF000000;
                 float mix = p.style == GlassConfig.Style.SOLID ? 0.24f : 0.36f;
                 return blendRgb(base, accent, mix);
             }
@@ -566,6 +576,11 @@ public final class GlassLook {
      */
     public static void chatDrop(Canvas c, RectF r, float radius, float density, boolean dark,
                                 int baseColor, GlassConfig.Params p) {
+        chatDrop(c, r, radius, density, dark, baseColor, p, 0);
+    }
+
+    public static void chatDrop(Canvas c, RectF r, float radius, float density, boolean dark,
+                                int baseColor, GlassConfig.Params p, int accentOverride) {
         if (r.isEmpty()) return;
         if (p == null) p = GlassConfig.Params.preset(GlassConfig.Style.LIQUID);
         float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
@@ -573,10 +588,10 @@ public final class GlassLook {
         if (p.shadow > 0) shadow(c, r, rad, density, dark, p);
 
         dropFill.setStyle(Paint.Style.FILL);
-        int tintRgb = resolveTintColor(baseColor, dark, p) & 0x00FFFFFF;
+        int tintRgb = resolveTintColor(baseColor, dark, p, accentOverride) & 0x00FFFFFF;
         if (p.style == GlassConfig.Style.SOLID) {
             int solidBg = dark ? blendRgb(baseColor, 0xFF282C34, 0.55f) : blendRgb(baseColor, 0xFFE9EDF2, 0.7f);
-            if (p.tintMode != GlassConfig.TintMode.AUTO) solidBg = resolveTintColor(solidBg, dark, p);
+            if (p.tintMode != GlassConfig.TintMode.AUTO) solidBg = resolveTintColor(solidBg, dark, p, accentOverride);
             dropFill.setColor(solidBg | 0xFF000000);
             c.drawRoundRect(r, rad, rad, dropFill);
             if (p.edgeHighlight > 0) edge(c, r, rad, density, dark, p.edgeFactor());
@@ -591,8 +606,11 @@ public final class GlassLook {
                 : (dark ? 0.10f + 0.24f * t : 0.28f + 0.32f * t);
         if (p.tintMode == GlassConfig.TintMode.ACCENT || p.tintMode == GlassConfig.TintMode.CUSTOM) {
             dropFill.setColor((Math.round(255 * fillAlpha) << 24) | tintRgb);
+        } else if (p.tintMode == GlassConfig.TintMode.NEUTRAL) {
+            int neutralRgb = dark ? 0x001E222A : 0x00F5F7FB;
+            dropFill.setColor((Math.round(255 * fillAlpha) << 24) | neutralRgb);
         } else {
-            dropFill.setColor((Math.round(255 * fillAlpha) << 24) | (dark ? 0x00FFFFFF : 0x00FFFFFF));
+            dropFill.setColor((Math.round(255 * fillAlpha) << 24) | 0x00FFFFFF);
         }
         c.drawRoundRect(r, rad, rad, dropFill);
         if (!dark) {
@@ -643,6 +661,88 @@ public final class GlassLook {
     interface BackdropIntercept {
         boolean skipSibling(View s);
         boolean drawGroupContent(Canvas rc, ViewGroup g);
+    }
+
+    /**
+     * Fast check whether an unoccluded, visible {@link android.view.SurfaceView} (e.g. Reels video)
+     * lies behind {@code target} overlapping window rect {@code [left, top, right, bottom]}.
+     * Walks siblings top-down (closest first) and stops at an opaque covering sibling so an
+     * obscured SurfaceView behind another tab never disables real blur. Accumulates local bounds
+     * downward instead of calling getLocationInWindow() on every node.
+     */
+    static boolean hasSurfaceVideoBehind(View target, float left, float top, float right, float bottom, int[] scratch) {
+        if (target == null || left >= right || top >= bottom) return false;
+        // Build ancestor path up to content without allocating on the common shallow case.
+        View[] path = new View[24];
+        int len = 0;
+        View cur = target;
+        while (cur != null && len < path.length) {
+            path[len++] = cur;
+            if (cur.getId() == android.R.id.content) break;
+            ViewParent p = cur.getParent();
+            cur = p instanceof View pv ? pv : null;
+        }
+        // Walk from closest parent outward, siblings top-down (highest draw order first).
+        for (int level = 1; level < len; level++) {
+            if (!(path[level] instanceof ViewGroup parent)) break;
+            View branch = path[level - 1];
+            int idx = parent.indexOfChild(branch);
+            for (int i = idx - 1; i >= 0; i--) {
+                View s = parent.getChildAt(i);
+                if (s.getVisibility() != View.VISIBLE || s.getAlpha() <= 0f
+                        || s.getWidth() <= 0 || s.getHeight() <= 0) continue;
+                s.getLocationInWindow(scratch);
+                float sx = scratch[0], sy = scratch[1];
+                float sw = s.getWidth() * Math.abs(s.getScaleX());
+                float sh = s.getHeight() * Math.abs(s.getScaleY());
+                if (sx >= right || sy >= bottom || sx + sw <= left || sy + sh <= top) continue;
+                int hit = scanSurfaceVideo(s, sx, sy, left, top, right, bottom, 0);
+                if (hit > 0) return true;
+                if (hit < 0) return false; // covered by an opaque non-video view above any video
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns +1 if a visible SurfaceView overlaps the rect, -1 if an opaque non-video sibling
+     * completely covers the rect without containing a SurfaceView, or 0 otherwise.
+     */
+    private static int scanSurfaceVideo(View v, float vx, float vy,
+                                        float left, float top, float right, float bottom, int depth) {
+        if (v == null || depth > 24 || v.getVisibility() != View.VISIBLE
+                || v.getAlpha() <= 0f || v.getWidth() <= 0 || v.getHeight() <= 0) return 0;
+        float vw = v.getWidth() * Math.abs(v.getScaleX());
+        float vh = v.getHeight() * Math.abs(v.getScaleY());
+        if (vx >= right || vy >= bottom || vx + vw <= left || vy + vh <= top) return 0;
+        if (v instanceof android.view.SurfaceView) return 1;
+        if (v instanceof ViewGroup g) {
+            float cl = left, ct = top, cr = right, cb = bottom;
+            if (g.getClipChildren()) {
+                cl = Math.max(cl, vx);
+                ct = Math.max(ct, vy);
+                cr = Math.min(cr, vx + vw);
+                cb = Math.min(cb, vy + vh);
+                if (cl >= cr || ct >= cb) return 0;
+            }
+            float sx = g.getScaleX(), sy = g.getScaleY();
+            for (int i = g.getChildCount() - 1; i >= 0; i--) {
+                View ch = g.getChildAt(i);
+                if (ch.getVisibility() != View.VISIBLE || ch.getAlpha() <= 0f
+                        || ch.getWidth() <= 0 || ch.getHeight() <= 0) continue;
+                float cx = vx + (ch.getLeft() - g.getScrollX() + ch.getTranslationX()) * sx;
+                float cy = vy + (ch.getTop() - g.getScrollY() + ch.getTranslationY()) * sy;
+                int hit = scanSurfaceVideo(ch, cx, cy, cl, ct, cr, cb, depth + 1);
+                if (hit != 0) return hit;
+            }
+        }
+        if (v.getAlpha() >= 0.99f && vx <= left && vy <= top && vx + vw >= right && vy + vh >= bottom) {
+            Drawable bg = v.getBackground();
+            if (bg instanceof android.graphics.drawable.ColorDrawable cd && Color.alpha(cd.getColor()) == 255) {
+                return -1;
+            }
+        }
+        return 0;
     }
 
     /**

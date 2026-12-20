@@ -1,65 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ig_glass_customize">Maye şüşəni fərdiləşdir</string>
-    <string name="ig_glass_customize_sub">Canlı önizləmə, optika, naviqasiya və səth üzrə fərdi ayarlar</string>
+    <string name="ig_glass_customize">Görünüşü fərdiləşdir</string>
+    <string name="ig_glass_customize_sub">Canlı önizləmə, üslub, bulanıqlıq, rəng və düzən</string>
+    <string name="ig_glass_menu_desc">Üzən şüşə panel, üst panel, vərəqlər və çatlar</string>
     <string name="ig_glass_studio_title">Maye şüşə</string>
-    <string name="ig_glass_studio_note">Instagram boyunca tətbiq olunan qlobal şüşə ayarları</string>
+    <string name="ig_glass_studio_note">Dəyişikliklər Instagram-da dərhal tətbiq olunur</string>
     <string name="ig_glass_reset">Sıfırla</string>
+    <string name="ig_glass_reset_confirm_title">Maye şüşə sıfırlansın?</string>
+    <string name="ig_glass_reset_confirm_body">Şüşə üslubu, sürgü parametrləri və ekran fərdiləşdirmələri standart hala qaytarılacaq.</string>
     <string name="ig_glass_reset_done">Maye şüşə standart ayarlara qaytarıldı</string>
-
+    <string name="ig_glass_requires_android_12">Android 12+ tələb olunur</string>
     <string name="ig_glass_style_liquid">Maye</string>
     <string name="ig_glass_style_frosted">Buzlu</string>
     <string name="ig_glass_style_clear">Şəffaf</string>
     <string name="ig_glass_style_solid">Bərk</string>
-
-    <string name="ig_glass_scope_global">Qlobal</string>
+    <string name="ig_glass_style_desc_liquid">İşıq sınması və parıltılı əyri şüşə kənarları</string>
+    <string name="ig_glass_style_desc_frosted">Mat görünüşlü yumşaq bulanıq şüşə</string>
+    <string name="ig_glass_style_desc_clear">Kəskin kənarlı şəffaf kristal şüşə</string>
+    <string name="ig_glass_style_desc_solid">Bulanıqlıq və şəffaflıq olmadan bütöv panel</string>
+    <string name="ig_glass_scope_global">Bütün ekranlar</string>
     <string name="ig_glass_scope_nav">Naviqasiya</string>
     <string name="ig_glass_scope_top">Üst panel</string>
     <string name="ig_glass_scope_sheets">Panellər</string>
     <string name="ig_glass_scope_chats">Söhbətlər</string>
-
+    <string name="ig_glass_scope_all_note">Bütün şüşə ekranlara tətbiq olunur</string>
+    <string name="ig_glass_scope_custom_note">Yalnız %1$s üçün xüsusi görünüş</string>
     <string name="ig_glass_preview_dark">Tünd</string>
     <string name="ig_glass_preview_light">Açıq</string>
-    <string name="ig_glass_preview_hint">Önizləmədə tablara toxunun və ya sürüşdürün</string>
-
+    <string name="ig_glass_preview_hint">Panelə toxunun və ya sürüşdürün · fonu sürüşdürün</string>
+    <string name="ig_glass_preview_hint_scroll">Şüşənin arxasını sürüşdürmək üçün önizləməni çəkin</string>
+    <string name="ig_glass_preview_switch_desc">Önizləməni açıq və tünd arasında dəyiş</string>
+    <string name="ig_glass_preview_message_hint">Mesaj…</string>
+    <string name="ig_glass_preview_chat_name">Əli</string>
+    <string name="ig_glass_turn_on_hint">Instagram-da görmək üçün əvvəlki menyudan şüşə ekranları aktiv edin.</string>
     <string name="ig_glass_section_style">Şüşə üslubu</string>
     <string name="ig_glass_section_nav">Naviqasiya paneli</string>
-    <string name="ig_glass_section_surfaces">Instagram səthləri</string>
+    <string name="ig_glass_section_surfaces">Digər ekranlar</string>
+    <string name="ig_glass_section_basics">Bulanıqlıq və rəng</string>
+    <string name="ig_glass_section_advanced">Şüşə və hərəkət incə tənzimləməsi</string>
+    <string name="ig_glass_section_advanced_sub">Sınma, parıltı, kənar və seçim linzası</string>
     <string name="ig_glass_section_optics">Optika və material</string>
     <string name="ig_glass_section_lighting">Rəng tonu və işıqlandırma</string>
     <string name="ig_glass_section_lens">Seçim linzası</string>
-
-    <string name="ig_glass_nav_mode">Naviqasiya üslubu</string>
+    <string name="ig_glass_nav_mode">Panel davranışı</string>
     <string name="ig_glass_nav_adaptive">Adaptiv</string>
-    <string name="ig_glass_nav_expanded">Həmişə geniş</string>
-    <string name="ig_glass_nav_compact">Həmişə yığcam</string>
+    <string name="ig_glass_nav_expanded">Geniş</string>
+    <string name="ig_glass_nav_compact">Yığcam</string>
     <string name="ig_glass_nav_classic">Klassik</string>
-
-    <string name="ig_glass_nav_pos">Naviqasiya mövqeyi</string>
+    <string name="ig_glass_nav_mode_desc_adaptive">Aşağı sürüşdürəndə kiçilir, yuxarıda böyüyür</string>
+    <string name="ig_glass_nav_mode_desc_expanded">Həmişə tam ölçüdə qalır</string>
+    <string name="ig_glass_nav_mode_desc_compact">Həmişə incə və yığcam qalır</string>
+    <string name="ig_glass_nav_mode_desc_classic">Ekran kənarına bərkidilmiş tam enli panel</string>
+    <string name="ig_glass_nav_pos">Mövqe</string>
     <string name="ig_glass_nav_bottom">Aşağı</string>
     <string name="ig_glass_nav_top">Yuxarı</string>
-
     <string name="ig_glass_param_blur">Bulanıqlıq</string>
+    <string name="ig_glass_param_blur_sub">Arxa fonun yumşaqlıq dərəcəsi</string>
     <string name="ig_glass_param_refraction">Sınma</string>
+    <string name="ig_glass_param_refraction_sub">Şüşə kənarlarında işığı əyir</string>
     <string name="ig_glass_param_depth">Dərinlik</string>
+    <string name="ig_glass_param_depth_sub">Şüşə əyriliyinin qalınlığı</string>
     <string name="ig_glass_param_chroma">Xromatik aberasiya</string>
+    <string name="ig_glass_param_chroma_sub">Künclərdə zərif prizma çaları</string>
     <string name="ig_glass_param_vibrancy">Canlılıq</string>
+    <string name="ig_glass_param_vibrancy_sub">Şüşə arxasındakı rəngləri canlandırır</string>
     <string name="ig_glass_param_tint">Ton gücü</string>
+    <string name="ig_glass_param_tint_sub">Şüşənin tündlük və ya matlıq dərəcəsi</string>
     <string name="ig_glass_param_tint_color">Ton rəngi</string>
-    <string name="ig_glass_param_edge">Kənar parıltısı</string>
+    <string name="ig_glass_param_edge">Kənar işığı</string>
+    <string name="ig_glass_param_edge_sub">Şüşə ətrafında parlaq xətt</string>
     <string name="ig_glass_param_glow">Şüşə parıltısı</string>
+    <string name="ig_glass_param_glow_sub">Səthdə yumşaq işıq parıltısı</string>
     <string name="ig_glass_param_shadow">Kölgə</string>
+    <string name="ig_glass_param_shadow_sub">Üzən şüşə arxasında yumşaq kölgə</string>
     <string name="ig_glass_param_lens_anim">Animasiyalı seçim linzası</string>
+    <string name="ig_glass_param_lens_anim_sub">Maye damcı tablar arasında sürüşür</string>
     <string name="ig_glass_param_lens_elasticity">Linza elastikliyi</string>
-
+    <string name="ig_glass_param_lens_elasticity_sub">Damcının nə qədər elastik və sıçrayan olması</string>
     <string name="ig_glass_tint_auto">Avto</string>
     <string name="ig_glass_tint_neutral">Neytral</string>
     <string name="ig_glass_tint_accent">Vurğu</string>
     <string name="ig_glass_tint_custom">Fərdi</string>
-
-    <string name="ig_glass_override_toggle">Qlobal ayarları ləğv et</string>
-    <string name="ig_glass_override_following">Qlobal Maye şüşə ayarlarına tabe olur. Bu səthi ayrıca tənzimləmək üçün aktiv edin.</string>
-    <string name="ig_glass_override_reset">Səthi qlobala qaytar</string>
+    <string name="ig_glass_tint_pick_desc">Xüsusi rəng seç</string>
+    <string name="ig_glass_override_toggle">%1$s üçün ayrıca fərdiləşdir</string>
+    <string name="ig_glass_override_following">Ortaq ayarlar işlənir. Bu ekranı ayrıca tənzimləmək üçün aktiv edin.</string>
+    <string name="ig_glass_override_reset">Ortaq ayarları işlət</string>
     <string name="ig_glass_lens_api_note">Optik sınma və xromatik aberasiya Android 13 və daha yeni versiyalarda işləyir. Bulanıqlıq, ton, parıltı, kölgə və animasiyalar burada da işləyir.</string>
     <string name="ig_glass_percent">%1$d%%</string>
 </resources>

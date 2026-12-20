@@ -3,19 +3,17 @@ package ps.reso.instaeclipse.ui.glass;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
-import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -37,7 +35,9 @@ import java.util.function.IntConsumer;
 
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.mods.ui.GlassConfig;
+import ps.reso.instaeclipse.mods.ui.theme.ThemeSettingsHelper;
 import ps.reso.instaeclipse.ui.kit.GlassPreview;
+import ps.reso.instaeclipse.ui.kit.GlassStylePicker;
 import ps.reso.instaeclipse.ui.kit.Row;
 import ps.reso.instaeclipse.ui.kit.RowGroup;
 import ps.reso.instaeclipse.ui.kit.ScreenHeader;
@@ -48,33 +48,34 @@ import ps.reso.instaeclipse.utils.core.CompanionPrefs;
 import ps.reso.instaeclipse.utils.toast.IeToast;
 
 /**
- * Central Liquid Glass customisation hub: sticky interactive live optical preview (all four
- * Instagram surfaces, tappable/draggable selection lens, light/dark toggle) paired with real-time
- * global controls and per-surface overrides.
- *
- * <p>Accessible from both the companion app (Features > Liquid glass) and from inside Instagram's
- * menu via {@link ps.reso.instaeclipse.utils.core.ModuleActivityLauncher}.
+ * Central Liquid Glass look customizer ("Customize look"):
+ *  - Clean surface preview tabs (Nav bar | Top bar | Sheets | Chats) + Light/Dark toggle ABOVE
+ *    the live interactive preview so no controls ever obscure the glass.
+ *  - Edits apply to all glass screens by default; one clear switch lets power users customize
+ *    the currently previewed screen separately without hiding controls when browsing surfaces.
+ *  - Zero duplication with the Features > Liquid glass on/off switches: this screen only controls
+ *    how the glass looks and behaves (style, nav layout, blur & tint, expandable fine-tune optics).
  */
 public final class LiquidGlassStudioActivity extends AppCompatActivity
         implements AdvancedColorPickerDialog.Listener {
 
-    private static final String STATE_SCOPE = "scope";
     private static final String STATE_PREVIEW_SURFACE = "preview_surface";
     private static final String STATE_PREVIEW_DARK = "preview_dark";
+    private static final String STATE_ADVANCED_OPEN = "advanced_open";
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable flushConfig = this::broadcastConfigNow;
 
     private GlassConfig.Snapshot snapshot;
-    @Nullable private GlassConfig.Surface activeScope; // null = Global
     private GlassConfig.Surface previewSurface = GlassConfig.Surface.NAV_BAR;
     private boolean previewDark;
+    private boolean advancedOpen;
 
     private GlassPreview preview;
+    private LinearLayout previewTabStrip;
     private TextView darkToggleBtn;
-    private TextView surfacePreviewBtn;
     private TextView previewHint;
-    private LinearLayout scopeStrip;
+    private NestedScrollView scrollView;
     private LinearLayout controlsRoot;
 
     @Override
@@ -94,19 +95,18 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         snapshot = GlassConfig.parse(prefs.getString("glassConfigJson", ""),
                 prefs.getBoolean("liquidGlass", false));
 
-        boolean systemDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
-        previewDark = state != null ? state.getBoolean(STATE_PREVIEW_DARK, systemDark) : systemDark;
+        boolean appDark = Appearance.isNight(this);
+        previewDark = state != null ? state.getBoolean(STATE_PREVIEW_DARK, appDark) : appDark;
         if (state != null) {
-            activeScope = GlassConfig.Surface.parse(state.getString(STATE_SCOPE, null));
             GlassConfig.Surface ps = GlassConfig.Surface.parse(state.getString(STATE_PREVIEW_SURFACE, null));
             if (ps != null) previewSurface = ps;
+            advancedOpen = state.getBoolean(STATE_ADVANCED_OPEN, false);
         }
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
 
-        // Header with Back + Title + Reset
+        // Header: Back + Title + Reset (with confirmation)
         LinearLayout header = ScreenHeader.sub(this,
                 getString(R.string.ig_glass_studio_title),
                 null,
@@ -115,10 +115,10 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
             MaterialButton resetBtn = new MaterialButton(this, null,
                     com.google.android.material.R.attr.materialButtonOutlinedStyle);
             resetBtn.setText(R.string.ig_glass_reset);
-            resetBtn.setMinHeight(Ui.dp(this, 40));
-            resetBtn.setInsetTop(0);
-            resetBtn.setInsetBottom(0);
-            resetBtn.setOnClickListener(v -> resetAllToDefaults());
+            resetBtn.setMinHeight(Ui.dp(this, 48));
+            resetBtn.setInsetTop(Ui.dp(this, 4));
+            resetBtn.setInsetBottom(Ui.dp(this, 4));
+            resetBtn.setOnClickListener(v -> confirmResetAll());
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             rlp.setMarginStart(Ui.dp(this, 8));
@@ -126,27 +126,18 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         }
         root.addView(header, Ui.matchWrap());
 
-        // Sticky live interactive preview stage
+        // Sticky preview area: clean toolbar above, unobstructed live preview below
         root.addView(buildPreviewStage(), Ui.matchWrap());
-
-        // Scope selector strip (Global | Nav bar | Top bar | Sheets | Chats)
-        scopeStrip = new LinearLayout(this);
-        scopeStrip.setOrientation(LinearLayout.HORIZONTAL);
-        scopeStrip.setPaddingRelative(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
-        HorizontalScrollView scopeScroll = new HorizontalScrollView(this);
-        scopeScroll.setHorizontalScrollBarEnabled(false);
-        scopeScroll.addView(scopeStrip);
-        root.addView(scopeScroll, Ui.matchWrap());
 
         // Scrollable controls column
         controlsRoot = new LinearLayout(this);
         controlsRoot.setOrientation(LinearLayout.VERTICAL);
         int side = Ui.dp(this, 16);
         controlsRoot.setPadding(side, Ui.dp(this, 4), side, Ui.dp(this, 28));
-        NestedScrollView scroll = new NestedScrollView(this);
-        scroll.setClipToPadding(false);
-        scroll.addView(controlsRoot, Ui.matchWrap());
-        root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        scrollView = new NestedScrollView(this);
+        scrollView.setClipToPadding(false);
+        scrollView.addView(controlsRoot, Ui.matchWrap());
+        root.addView(scrollView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
@@ -159,16 +150,18 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         Appearance.applySystemBars(this);
         Appearance.applyStatusBarVisibility(this);
 
-        rebuildScopeStrip();
-        rebuildControls();
+        rebuildPreviewTabs();
+        updateDarkToggleStyle();
+        updatePreviewHint();
+        rebuildControls(false);
     }
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle out) {
         super.onSaveInstanceState(out);
-        if (activeScope != null) out.putString(STATE_SCOPE, activeScope.id);
         out.putString(STATE_PREVIEW_SURFACE, previewSurface.id);
         out.putBoolean(STATE_PREVIEW_DARK, previewDark);
+        out.putBoolean(STATE_ADVANCED_OPEN, advancedOpen);
     }
 
     @Override
@@ -178,18 +171,64 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         broadcastConfigNow();
     }
 
+    private boolean isEditingOverride() {
+        return snapshot.hasOverride(previewSurface);
+    }
+
+    private GlassConfig.Params activeParams() {
+        return isEditingOverride() ? snapshot.overrideFor(previewSurface).params : snapshot.global;
+    }
+
     private View buildPreviewStage() {
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
         int padH = Ui.dp(this, 16);
-        container.setPadding(padH, Ui.dp(this, 2), padH, Ui.dp(this, 4));
+        container.setPadding(padH, Ui.dp(this, 2), padH, Ui.dp(this, 8));
 
-        int heightDp = getResources().getConfiguration().screenHeightDp < 640 ? 148 : 172;
+        // 1) Clean toolbar ABOVE the preview: 4 surface tabs + Dark/Light toggle
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams blp = Ui.matchWrap();
+        blp.bottomMargin = Ui.dp(this, 8);
+
+        android.widget.HorizontalScrollView tabScroll = new android.widget.HorizontalScrollView(this);
+        tabScroll.setHorizontalScrollBarEnabled(false);
+        tabScroll.setFillViewport(true);
+        previewTabStrip = new LinearLayout(this);
+        previewTabStrip.setOrientation(LinearLayout.HORIZONTAL);
+        previewTabStrip.setGravity(Gravity.CENTER_VERTICAL);
+        tabScroll.addView(previewTabStrip, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.addView(tabScroll, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        darkToggleBtn = new TextView(this);
+        darkToggleBtn.setTextAppearance(R.style.TextAppearance_IE_M3_Section);
+        darkToggleBtn.setSingleLine(true);
+        darkToggleBtn.setGravity(Gravity.CENTER);
+        darkToggleBtn.setMinHeight(Ui.dp(this, 48));
+        darkToggleBtn.setMinWidth(Ui.dp(this, 56));
+        darkToggleBtn.setPaddingRelative(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        darkToggleBtn.setContentDescription(getString(R.string.ig_glass_preview_switch_desc));
+        darkToggleBtn.setOnClickListener(v -> {
+            previewDark = !previewDark;
+            preview.setDarkOverride(previewDark);
+            updateDarkToggleStyle();
+        });
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.setMarginStart(Ui.dp(this, 8));
+        bar.addView(darkToggleBtn, tlp);
+        container.addView(bar, blp);
+
+        // 2) Live interactive preview card (zero overlay buttons blocking the glass!)
+        int heightDp = getResources().getConfiguration().screenHeightDp < 640 ? 136 : 158;
         preview = new GlassPreview(this, snapshot, previewSurface, true, heightDp);
         preview.setDarkOverride(previewDark);
+        preview.setAccentColor(resolveCompanionAccent());
 
         FrameLayout frame = new FrameLayout(this);
-        float cornerPx = Ui.dp(this, 18);
+        float cornerPx = Ui.dp(this, 26);
         frame.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override
             public void getOutline(View view, android.graphics.Outline outline) {
@@ -201,115 +240,90 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         border.setCornerRadius(cornerPx);
         border.setColor(Color.TRANSPARENT);
         border.setStroke(Ui.dp(this, 1), ColorUtils.setAlphaComponent(
-                Appearance.color(this, com.google.android.material.R.attr.colorOutlineVariant), 0xAA));
+                Appearance.color(this, com.google.android.material.R.attr.colorOutlineVariant), 0xBB));
         frame.setForeground(border);
         frame.addView(preview, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // Preview surface cycle pill at top-start (visible in Global scope so user can inspect all 4 surfaces)
-        surfacePreviewBtn = new TextView(this);
-        surfacePreviewBtn.setTextSize(12);
-        surfacePreviewBtn.setPaddingRelative(Ui.dp(this, 10), Ui.dp(this, 5), Ui.dp(this, 10), Ui.dp(this, 5));
-        surfacePreviewBtn.setOnClickListener(v -> {
-            GlassConfig.Surface[] all = GlassConfig.Surface.values();
-            previewSurface = all[(previewSurface.ordinal() + 1) % all.length];
-            preview.setSurface(previewSurface);
-            updatePreviewMeta();
-        });
-        FrameLayout.LayoutParams slp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.START);
-        slp.setMargins(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
-        frame.addView(surfacePreviewBtn, slp);
-
-        // Light / Dark preview pill overlaid cleanly at top-end of preview
-        darkToggleBtn = new TextView(this);
-        darkToggleBtn.setTextSize(12);
-        darkToggleBtn.setPaddingRelative(Ui.dp(this, 10), Ui.dp(this, 5), Ui.dp(this, 10), Ui.dp(this, 5));
-        darkToggleBtn.setOnClickListener(v -> {
-            previewDark = !previewDark;
-            preview.setDarkOverride(previewDark);
-            updateDarkToggleStyle();
-        });
-        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.END);
-        tlp.setMargins(Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
-        frame.addView(darkToggleBtn, tlp);
-        updateDarkToggleStyle();
-
         container.addView(frame, Ui.matchWrap());
 
-        previewHint = Ui.text(this, R.style.TextAppearance_IE_M3_Support, getString(R.string.ig_glass_preview_hint));
-        previewHint.setTextSize(12);
+        // 3) Stable helper caption (always visible so preview never shifts vertically)
+        previewHint = Ui.text(this, R.style.TextAppearance_IE_M3_Support,
+                getString(R.string.ig_glass_preview_hint));
+        previewHint.setMaxLines(2);
+        previewHint.setEllipsize(TextUtils.TruncateAt.END);
         previewHint.setPaddingRelative(Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4), 0);
         container.addView(previewHint, Ui.matchWrap());
-        updatePreviewMeta();
         return container;
+    }
+
+    private int resolveCompanionAccent() {
+        try {
+            SharedPreferences prefs = CompanionPrefs.get(this);
+            if (prefs.getBoolean("customThemeEnabled", false) || prefs.getBoolean("themeAccentOnly", false)) {
+                int saved = prefs.getInt("themeAccentColor", 0);
+                if (saved != 0) return saved | 0xFF000000;
+                int presetId = prefs.getInt("themePresetId", 1);
+                String json = prefs.getString("themePaletteJson", "");
+                return ThemeSettingsHelper.resolveEffectivePalette(presetId, json).accent | 0xFF000000;
+            }
+        } catch (Throwable ignored) {}
+        return Appearance.color(this, androidx.appcompat.R.attr.colorPrimary);
+    }
+
+    private void rebuildPreviewTabs() {
+        previewTabStrip.removeAllViews();
+        GlassConfig.Surface[] all = GlassConfig.Surface.values();
+        for (int i = 0; i < all.length; i++) {
+            GlassConfig.Surface s = all[i];
+            String label = getString(surfaceLabelRes(s));
+            if (snapshot.hasOverride(s)) label = label + " \u2022";
+            boolean selected = s == previewSurface;
+            TextView tab = makePill(label, selected, () -> {
+                if (previewSurface == s) return;
+                previewSurface = s;
+                preview.setSurface(s);
+                rebuildPreviewTabs();
+                updatePreviewHint();
+                rebuildControls(false);
+            });
+            tab.setEllipsize(null);
+            tab.setPaddingRelative(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) lp.setMarginStart(Ui.dp(this, 5));
+            previewTabStrip.addView(tab, lp);
+        }
     }
 
     private void updateDarkToggleStyle() {
         darkToggleBtn.setText(previewDark ? R.string.ig_glass_preview_dark : R.string.ig_glass_preview_light);
-        styleOverlayPill(darkToggleBtn);
-        if (surfacePreviewBtn != null) styleOverlayPill(surfacePreviewBtn);
-    }
-
-    private void styleOverlayPill(TextView pill) {
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(Ui.dp(this, 12));
-        bg.setColor(previewDark ? 0xC416181E : 0xE0FFFFFF);
-        bg.setStroke(Ui.dp(this, 1), previewDark ? 0x44FFFFFF : 0x26000000);
-        pill.setBackground(bg);
-        pill.setTextColor(previewDark ? Color.WHITE : 0xFF14161A);
+        bg.setCornerRadius(Ui.dp(this, 24));
+        bg.setColor(Appearance.color(this, com.google.android.material.R.attr.colorSurfaceContainerHigh));
+        bg.setStroke(Ui.dp(this, 1), Appearance.color(this, com.google.android.material.R.attr.colorOutlineVariant));
+        darkToggleBtn.setBackground(bg);
+        darkToggleBtn.setTextColor(Appearance.color(this, com.google.android.material.R.attr.colorOnSurface));
     }
 
-    private void updatePreviewMeta() {
-        previewHint.setVisibility(previewSurface == GlassConfig.Surface.NAV_BAR ? View.VISIBLE : View.GONE);
-        if (activeScope != null) {
-            surfacePreviewBtn.setVisibility(View.GONE);
-        } else {
-            surfacePreviewBtn.setVisibility(View.VISIBLE);
-            surfacePreviewBtn.setText(getString(surfaceLabelRes(previewSurface)) + " \u25BE");
-            styleOverlayPill(surfacePreviewBtn);
-        }
+    private void updatePreviewHint() {
+        previewHint.setText(previewSurface == GlassConfig.Surface.NAV_BAR
+                ? R.string.ig_glass_preview_hint
+                : R.string.ig_glass_preview_hint_scroll);
     }
 
-    private void rebuildScopeStrip() {
-        scopeStrip.removeAllViews();
-        addScopeChip(null, getString(R.string.ig_glass_scope_global));
-        for (GlassConfig.Surface s : GlassConfig.Surface.values()) {
-            String label = getString(surfaceLabelRes(s));
-            if (snapshot.hasOverride(s)) label = label + " \u2022";
-            addScopeChip(s, label);
-        }
+    private boolean isCompactGrid() {
+        return getResources().getConfiguration().screenWidthDp < 370
+                || getResources().getConfiguration().fontScale >= 1.2f;
     }
 
-    private void addScopeChip(@Nullable GlassConfig.Surface scope, String label) {
-        boolean selected = activeScope == scope;
-        TextView chip = makePill(label, selected, false, () -> {
-            if (activeScope == scope) return;
-            activeScope = scope;
-            if (scope != null) {
-                previewSurface = scope;
-                preview.setSurface(scope);
-            }
-            rebuildScopeStrip();
-            updatePreviewMeta();
-            rebuildControls();
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (scopeStrip.getChildCount() > 0) lp.setMarginStart(Ui.dp(this, 8));
-        scopeStrip.addView(chip, lp);
-    }
-
-    private TextView makePill(String text, boolean selected, boolean compact, Runnable onClick) {
+    private TextView makePill(String text, boolean selected, Runnable onClick) {
         TextView v = new TextView(this);
         v.setText(text);
+        v.setTextAppearance(R.style.TextAppearance_IE_M3_Section);
         v.setSingleLine(true);
-        v.setTextSize(compact ? 11.5f : 13.5f);
-        int ph = Ui.dp(this, compact ? 8 : 14);
-        int pv = Ui.dp(this, compact ? 4 : 8);
+        v.setEllipsize(TextUtils.TruncateAt.END);
+        int ph = Ui.dp(this, 10);
+        int pv = Ui.dp(this, 10);
         v.setPaddingRelative(ph, pv, ph, pv);
         int bgColor = selected
                 ? Appearance.color(this, com.google.android.material.R.attr.colorPrimaryContainer)
@@ -326,269 +340,352 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         }
         v.setBackground(bg);
         v.setTextColor(textColor);
-        v.setMinHeight(Ui.dp(this, compact ? 28 : 36));
+        v.setMinHeight(Ui.dp(this, 48));
         v.setGravity(Gravity.CENTER);
+        v.setSelected(selected);
         v.setClickable(true);
         v.setFocusable(true);
         v.setOnClickListener(view -> onClick.run());
         return v;
     }
 
-    private void rebuildControls() {
+    private void rebuildControls(boolean preserveScroll) {
+        int savedY = (preserveScroll && scrollView != null) ? scrollView.getScrollY() : 0;
         controlsRoot.removeAllViews();
-        if (activeScope == null) {
-            buildGlobalControls();
-        } else {
-            buildSurfaceOverrideControls(activeScope);
-        }
-    }
 
-    private void buildGlobalControls() {
-        GlassConfig.Params p = snapshot.global;
         SharedPreferences prefs = CompanionPrefs.get(this);
-
-        // 1) Glass style selector (Liquid, Frosted, Clear, Solid)
-        RowGroup styleGroup = Ui.section(controlsRoot, getString(R.string.ig_glass_section_style));
-        styleGroup.addView(buildStyleChips(p.style, st -> {
-            GlassConfig.Params next = snapshot.global.toBuilder().applyPreset(st).build();
-            updateSnapshot(snapshot.withGlobal(next), true);
-            rebuildControls();
-        }));
-
-        // 2) Navigation customisation (Adaptive / Expanded / Compact / Classic + Bottom / Top + switches)
-        RowGroup navGroup = Ui.section(controlsRoot, getString(R.string.ig_glass_section_nav));
-        boolean tabOn = prefs.getBoolean("glassTabBar", false);
-        boolean floatOn = prefs.getBoolean("floatingTabBar", false);
-        navGroup.addView(new Row(this).title(R.string.ig_glass_tab_bar)
-                .toggle(tabOn, on -> {
-                    setFeatureSwitch("glassTabBar", on);
-                    if (!on && prefs.getBoolean("floatingTabBar", false)) setFeatureSwitch("floatingTabBar", false);
-                    rebuildControls();
-                }));
-        Row floatRow = new Row(this).title(R.string.ig_glass_floating)
-                .toggle(floatOn, on -> {
-                    setFeatureSwitch("floatingTabBar", on);
-                    if (!on && prefs.getBoolean("glassReelsBehind", false)) setFeatureSwitch("glassReelsBehind", false);
-                    rebuildControls();
-                });
-        floatRow.setEnabled(tabOn);
-        floatRow.setAlpha(tabOn ? 1f : 0.45f);
-        navGroup.addView(floatRow);
-
-        Row reelsRow = new Row(this).title(R.string.ig_glass_reels_behind)
-                .toggle(prefs.getBoolean("glassReelsBehind", false), on -> setFeatureSwitch("glassReelsBehind", on));
-        reelsRow.setEnabled(tabOn && floatOn);
-        reelsRow.setAlpha(tabOn && floatOn ? 1f : 0.45f);
-        navGroup.addView(reelsRow);
-
-        navGroup.addView(buildChipRow(getString(R.string.ig_glass_nav_mode),
-                new String[]{
-                        getString(R.string.ig_glass_nav_adaptive),
-                        getString(R.string.ig_glass_nav_expanded),
-                        getString(R.string.ig_glass_nav_compact),
-                        getString(R.string.ig_glass_nav_classic)
-                },
-                snapshot.navMode.ordinal(),
-                idx -> {
-                    updateSnapshot(snapshot.withNavMode(GlassConfig.NavMode.values()[idx]), true);
-                    rebuildControls();
-                }));
-
-        navGroup.addView(buildChipRow(getString(R.string.ig_glass_nav_pos),
-                new String[]{
-                        getString(R.string.ig_glass_nav_bottom),
-                        getString(R.string.ig_glass_nav_top)
-                },
-                snapshot.navPosition.ordinal(),
-                idx -> {
-                    updateSnapshot(snapshot.withNavPosition(GlassConfig.NavPosition.values()[idx]), true);
-                    rebuildControls();
-                }));
-
-        // 3) Instagram surfaces toggles
-        RowGroup surfacesGroup = Ui.section(controlsRoot, getString(R.string.ig_glass_section_surfaces));
-        surfacesGroup.addView(new Row(this).title(R.string.ig_glass_top_bar)
-                .toggle(prefs.getBoolean("glassTopBar", false), on -> setFeatureSwitch("glassTopBar", on)));
-        surfacesGroup.addView(new Row(this).title(R.string.ig_glass_sheets)
-                .toggle(prefs.getBoolean("glassSheets", false), on -> setFeatureSwitch("glassSheets", on)));
-        surfacesGroup.addView(new Row(this).title(R.string.ig_glass_chats)
-                .toggle(prefs.getBoolean("glassChats", false), on -> setFeatureSwitch("glassChats", on)));
-
-        // 4) Material, Optics, Lighting & Selection lens
-        addParamsSections(p, true, updated -> updateSnapshot(snapshot.withGlobal(updated), false));
-    }
-
-    private void buildSurfaceOverrideControls(GlassConfig.Surface surface) {
-        GlassConfig.SurfaceOverride ov = snapshot.overrideFor(surface);
-        RowGroup toggleGroup = Ui.section(controlsRoot, getString(surfaceLabelRes(surface)));
-        toggleGroup.addView(new Row(this).title(R.string.ig_glass_override_toggle)
-                .toggle(ov.enabled, on -> {
-                    GlassConfig.Params seed = on ? (ov.enabled ? ov.params : snapshot.global) : ov.params;
-                    updateSnapshot(snapshot.withOverride(surface, on, seed), true);
-                    rebuildScopeStrip();
-                    rebuildControls();
-                }));
-        if (!ov.enabled) {
-            Ui.note(toggleGroup, getString(R.string.ig_glass_override_following));
-            return;
+        boolean anySurfaceOn = prefs.getBoolean("glassTabBar", false)
+                || prefs.getBoolean("glassTopBar", false)
+                || prefs.getBoolean("glassSheets", false)
+                || prefs.getBoolean("glassChats", false);
+        if (!anySurfaceOn) {
+            TextView banner = Ui.text(this, R.style.TextAppearance_IE_M3_Support,
+                    getString(R.string.ig_glass_turn_on_hint));
+            banner.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(Ui.dp(this, 24));
+            bg.setColor(Appearance.color(this, com.google.android.material.R.attr.colorSurfaceContainerHigh));
+            banner.setBackground(bg);
+            LinearLayout.LayoutParams lp = Ui.matchWrap();
+            lp.topMargin = Ui.dp(this, 4);
+            lp.bottomMargin = Ui.dp(this, 8);
+            controlsRoot.addView(banner, lp);
         }
 
-        GlassConfig.Params p = ov.params;
+        boolean customScope = isEditingOverride();
+        String surfaceName = getString(surfaceLabelRes(previewSurface));
+        GlassConfig.Params p = activeParams();
+        ParamsSink sink = updated -> {
+            if (isEditingOverride()) {
+                updateSnapshot(snapshot.withOverride(previewSurface, true, updated), false);
+            } else {
+                updateSnapshot(snapshot.withGlobal(updated), false);
+            }
+        };
+
+        // 1) Scope toggle card: clearly explains whether edits apply to All screens or just this screen
+        RowGroup scopeGroup = Ui.group(this);
+        LinearLayout.LayoutParams sglp = Ui.matchWrap();
+        sglp.topMargin = Ui.dp(this, 4);
+        controlsRoot.addView(scopeGroup, sglp);
+        scopeGroup.addView(new Row(this)
+                .title(getString(R.string.ig_glass_override_toggle, surfaceName))
+                .support(customScope
+                        ? getString(R.string.ig_glass_scope_custom_note, surfaceName)
+                        : getString(R.string.ig_glass_scope_all_note))
+                .toggle(customScope, on -> {
+                    if (on) {
+                        updateSnapshot(snapshot.withOverride(previewSurface, true, snapshot.global), true);
+                    } else {
+                        updateSnapshot(snapshot.clearOverride(previewSurface), true);
+                    }
+                    rebuildPreviewTabs();
+                    rebuildControls(true);
+                }));
+        if (customScope) {
+            scopeGroup.addView(new Row(this)
+                    .title(R.string.ig_glass_override_reset)
+                    .end(getString(R.string.ig_glass_scope_global))
+                    .tap(() -> {
+                        updateSnapshot(snapshot.clearOverride(previewSurface), true);
+                        rebuildPreviewTabs();
+                        rebuildControls(true);
+                    }));
+        }
+
+        // 2) Glass style (4 presets + plain description)
         RowGroup styleGroup = Ui.section(controlsRoot, getString(R.string.ig_glass_section_style));
-        styleGroup.addView(buildStyleChips(p.style, st -> {
-            GlassConfig.Params next = p.toBuilder().applyPreset(st).build();
-            updateSnapshot(snapshot.withOverride(surface, true, next), true);
-            rebuildControls();
-        }));
+        styleGroup.addView(buildOptionGrid(
+                new String[]{
+                        getString(GlassStylePicker.styleNameRes(GlassConfig.Style.LIQUID)),
+                        getString(GlassStylePicker.styleNameRes(GlassConfig.Style.FROSTED)),
+                        getString(GlassStylePicker.styleNameRes(GlassConfig.Style.CLEAR)),
+                        getString(GlassStylePicker.styleNameRes(GlassConfig.Style.SOLID))
+                },
+                p.style.ordinal(),
+                isCompactGrid() ? 2 : 4,
+                idx -> {
+                    GlassConfig.Style st = GlassConfig.Style.values()[idx];
+                    GlassConfig.Params next = activeParams().toBuilder().applyPreset(st).build();
+                    if (isEditingOverride()) {
+                        updateSnapshot(snapshot.withOverride(previewSurface, true, next), true);
+                    } else {
+                        updateSnapshot(snapshot.withGlobal(next), true);
+                    }
+                    rebuildControls(true);
+                }));
+        Ui.note(styleGroup, getString(styleDescRes(p.style)));
 
-        addParamsSections(p, surface == GlassConfig.Surface.NAV_BAR,
-                updated -> updateSnapshot(snapshot.withOverride(surface, true, updated), false));
+        // 3) Navigation bar layout (only when previewing Nav bar — zero clipped chips!)
+        if (previewSurface == GlassConfig.Surface.NAV_BAR) {
+            RowGroup navGroup = Ui.section(controlsRoot, getString(R.string.ig_glass_section_nav));
+            navGroup.addView(buildLabeledGrid(
+                    getString(R.string.ig_glass_nav_mode),
+                    getString(navModeDescRes(snapshot.navMode)),
+                    new String[]{
+                            getString(R.string.ig_glass_nav_adaptive),
+                            getString(R.string.ig_glass_nav_expanded),
+                            getString(R.string.ig_glass_nav_compact),
+                            getString(R.string.ig_glass_nav_classic)
+                    },
+                    snapshot.navMode.ordinal(),
+                    2,
+                    idx -> {
+                        updateSnapshot(snapshot.withNavMode(GlassConfig.NavMode.values()[idx]), true);
+                        rebuildControls(true);
+                    }));
 
-        MaterialButton resetSurf = Ui.button(this, getString(R.string.ig_glass_override_reset), false, () -> {
-            updateSnapshot(snapshot.clearOverride(surface), true);
-            rebuildScopeStrip();
-            rebuildControls();
-        });
-        LinearLayout.LayoutParams rlp = Ui.matchWrap();
-        rlp.topMargin = Ui.dp(this, 18);
-        controlsRoot.addView(resetSurf, rlp);
+            navGroup.addView(buildLabeledGrid(
+                    getString(R.string.ig_glass_nav_pos),
+                    null,
+                    new String[]{
+                            getString(R.string.ig_glass_nav_bottom),
+                            getString(R.string.ig_glass_nav_top)
+                    },
+                    snapshot.navPosition.ordinal(),
+                    2,
+                    idx -> {
+                        updateSnapshot(snapshot.withNavPosition(GlassConfig.NavPosition.values()[idx]), true);
+                        rebuildControls(true);
+                    }));
+        }
+
+        // 4) Basics: Blur & Tint (what 95% of users tweak immediately)
+        boolean solid = p.style == GlassConfig.Style.SOLID;
+        RowGroup basics = Ui.section(controlsRoot, getString(R.string.ig_glass_section_basics));
+        if (!solid) {
+            basics.addView(sliderRow(getString(R.string.ig_glass_param_blur),
+                    getString(R.string.ig_glass_param_blur_sub), p.blur, v -> {
+                        GlassConfig.Params.Builder b = activeParams().toBuilder();
+                        b.blur = v;
+                        sink.accept(b.build());
+                    }));
+        }
+        basics.addView(sliderRow(getString(R.string.ig_glass_param_tint),
+                getString(R.string.ig_glass_param_tint_sub), p.tint, v -> {
+                    GlassConfig.Params.Builder b = activeParams().toBuilder();
+                    b.tint = v;
+                    sink.accept(b.build());
+                }));
+        basics.addView(buildTintModeRow(p, sink));
+
+        // 5) Expandable "Fine-tune glass & motion" (progressive disclosure; hides no-op controls)
+        RowGroup advToggle = Ui.group(this);
+        LinearLayout.LayoutParams atlp = Ui.matchWrap();
+        atlp.topMargin = Ui.dp(this, 18);
+        controlsRoot.addView(advToggle, atlp);
+        Row advRow = new Row(this)
+                .title(R.string.ig_glass_section_advanced)
+                .support(getString(R.string.ig_glass_section_advanced_sub))
+                .tap(() -> {
+                    advancedOpen = !advancedOpen;
+                    rebuildControls(true);
+                });
+        android.widget.ImageView chev = new android.widget.ImageView(this);
+        chev.setImageResource(R.drawable.m3_go);
+        chev.setImageTintList(android.content.res.ColorStateList.valueOf(
+                Appearance.color(this, com.google.android.material.R.attr.colorOnSurfaceVariant)));
+        chev.setRotation(advancedOpen ? 270f : 90f);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(Ui.dp(this, 20), Ui.dp(this, 20));
+        clp.setMarginStart(Ui.dp(this, 8));
+        advRow.addView(chev, clp);
+        advToggle.addView(advRow);
+
+        if (advancedOpen) {
+            buildAdvancedSections(p, sink);
+        }
+
+        if (preserveScroll && scrollView != null) {
+            scrollView.post(() -> scrollView.scrollTo(0, savedY));
+        }
     }
 
-    private interface ParamsSink { void accept(GlassConfig.Params updated); }
-
-    private void addParamsSections(GlassConfig.Params p, boolean includeLens, ParamsSink sink) {
+    private void buildAdvancedSections(GlassConfig.Params p, ParamsSink sink) {
         boolean solid = p.style == GlassConfig.Style.SOLID;
+        boolean topBarOnly = isEditingOverride() && previewSurface == GlassConfig.Surface.TOP_BAR;
 
-        // Optics & Material
-        RowGroup optics = Ui.section(controlsRoot, getString(R.string.ig_glass_section_optics));
+        // Optics & material (only when not Solid)
         if (!solid) {
-            optics.addView(sliderRow(getString(R.string.ig_glass_param_blur), p.blur, v -> {
-                GlassConfig.Params.Builder b = activeParams().toBuilder();
-                b.blur = v;
-                sink.accept(b.build());
-            }));
-            optics.addView(sliderRow(getString(R.string.ig_glass_param_refraction), p.refraction, v -> {
-                GlassConfig.Params cur = activeParams();
-                GlassConfig.Params.Builder b = cur.toBuilder();
-                b.refraction = v;
-                sink.accept(b.build());
-            }));
-            optics.addView(sliderRow(getString(R.string.ig_glass_param_depth), p.depth, v -> {
-                GlassConfig.Params.Builder b = activeParams().toBuilder();
-                b.depth = v;
-                sink.accept(b.build());
-            }));
-            optics.addView(sliderRow(getString(R.string.ig_glass_param_chroma), p.chromaticAberration, v -> {
-                GlassConfig.Params.Builder b = activeParams().toBuilder();
-                b.chromaticAberration = v;
-                sink.accept(b.build());
-            }));
-            optics.addView(sliderRow(getString(R.string.ig_glass_param_vibrancy), p.vibrancy, v -> {
-                GlassConfig.Params.Builder b = activeParams().toBuilder();
-                b.vibrancy = v;
-                sink.accept(b.build());
-            }));
-            if (Build.VERSION.SDK_INT < 33) {
+            RowGroup optics = Ui.section(controlsRoot, getString(R.string.ig_glass_section_optics));
+            if (!topBarOnly) {
+                LinearLayout depthRow = sliderRow(getString(R.string.ig_glass_param_depth),
+                        getString(R.string.ig_glass_param_depth_sub), p.depth, v -> {
+                            GlassConfig.Params.Builder b = activeParams().toBuilder();
+                            b.depth = v;
+                            sink.accept(b.build());
+                        });
+                LinearLayout chromaRow = sliderRow(getString(R.string.ig_glass_param_chroma),
+                        getString(R.string.ig_glass_param_chroma_sub), p.chromaticAberration, v -> {
+                            GlassConfig.Params.Builder b = activeParams().toBuilder();
+                            b.chromaticAberration = v;
+                            sink.accept(b.build());
+                        });
+                depthRow.setVisibility(p.refraction > 0 ? View.VISIBLE : View.GONE);
+                chromaRow.setVisibility(p.refraction > 0 ? View.VISIBLE : View.GONE);
+
+                // Toggle dependent lens rows in place so dragging across 0 never cancels the touch gesture.
+                optics.addView(sliderRow(getString(R.string.ig_glass_param_refraction),
+                        getString(R.string.ig_glass_param_refraction_sub), p.refraction, v -> {
+                            GlassConfig.Params.Builder b = activeParams().toBuilder();
+                            b.refraction = v;
+                            sink.accept(b.build());
+                            int vis = v > 0 ? View.VISIBLE : View.GONE;
+                            if (depthRow.getVisibility() != vis) depthRow.setVisibility(vis);
+                            if (chromaRow.getVisibility() != vis) chromaRow.setVisibility(vis);
+                        }));
+                optics.addView(depthRow);
+                optics.addView(chromaRow);
+            }
+            optics.addView(sliderRow(getString(R.string.ig_glass_param_vibrancy),
+                    getString(R.string.ig_glass_param_vibrancy_sub), p.vibrancy, v -> {
+                        GlassConfig.Params.Builder b = activeParams().toBuilder();
+                        b.vibrancy = v;
+                        sink.accept(b.build());
+                    }));
+            if (!topBarOnly && Build.VERSION.SDK_INT < 33) {
                 Ui.note(optics, getString(R.string.ig_glass_lens_api_note));
             }
-        } else {
-            Ui.note(optics, getString(R.string.ig_glass_style_solid));
         }
 
-        // Tint & Lighting
-        RowGroup lighting = Ui.section(controlsRoot, getString(R.string.ig_glass_section_lighting));
-        lighting.addView(sliderRow(getString(R.string.ig_glass_param_tint), p.tint, v -> {
-            GlassConfig.Params.Builder b = activeParams().toBuilder();
-            b.tint = v;
-            sink.accept(b.build());
-        }));
-        lighting.addView(buildTintModeRow(p, sink));
-        lighting.addView(sliderRow(getString(R.string.ig_glass_param_edge), p.edgeHighlight, v -> {
-            GlassConfig.Params.Builder b = activeParams().toBuilder();
-            b.edgeHighlight = v;
-            sink.accept(b.build());
-        }));
-        if (!solid) {
-            lighting.addView(sliderRow(getString(R.string.ig_glass_param_glow), p.glassGlow, v -> {
-                GlassConfig.Params.Builder b = activeParams().toBuilder();
-                b.glassGlow = v;
-                sink.accept(b.build());
-            }));
+        // Lighting & edges (hides Shadow/Glow/Rim on surfaces that don't draw them)
+        boolean showShadow = (previewSurface == GlassConfig.Surface.NAV_BAR
+                && snapshot.navMode != GlassConfig.NavMode.CLASSIC)
+                || previewSurface == GlassConfig.Surface.CHATS;
+        boolean showEdge = !topBarOnly || solid;
+        boolean showGlow = !solid && !topBarOnly;
+        if (showEdge || showGlow || showShadow) {
+            RowGroup lighting = Ui.section(controlsRoot, getString(R.string.ig_glass_section_lighting));
+            if (showEdge) {
+                lighting.addView(sliderRow(getString(R.string.ig_glass_param_edge),
+                        getString(R.string.ig_glass_param_edge_sub), p.edgeHighlight, v -> {
+                            GlassConfig.Params.Builder b = activeParams().toBuilder();
+                            b.edgeHighlight = v;
+                            sink.accept(b.build());
+                        }));
+            }
+            if (showGlow) {
+                lighting.addView(sliderRow(getString(R.string.ig_glass_param_glow),
+                        getString(R.string.ig_glass_param_glow_sub), p.glassGlow, v -> {
+                            GlassConfig.Params.Builder b = activeParams().toBuilder();
+                            b.glassGlow = v;
+                            sink.accept(b.build());
+                        }));
+            }
+            if (showShadow) {
+                lighting.addView(sliderRow(getString(R.string.ig_glass_param_shadow),
+                        getString(R.string.ig_glass_param_shadow_sub), p.shadow, v -> {
+                            GlassConfig.Params.Builder b = activeParams().toBuilder();
+                            b.shadow = v;
+                            sink.accept(b.build());
+                        }));
+            }
         }
-        lighting.addView(sliderRow(getString(R.string.ig_glass_param_shadow), p.shadow, v -> {
-            GlassConfig.Params.Builder b = activeParams().toBuilder();
-            b.shadow = v;
-            sink.accept(b.build());
-        }));
 
-        // Selection Lens (Global or Nav Bar override)
-        if (includeLens) {
+        // Selection lens (only relevant on Nav bar)
+        if (previewSurface == GlassConfig.Surface.NAV_BAR) {
             RowGroup lens = Ui.section(controlsRoot, getString(R.string.ig_glass_section_lens));
-            lens.addView(new Row(this).title(R.string.ig_glass_param_lens_anim)
+            lens.addView(new Row(this)
+                    .title(R.string.ig_glass_param_lens_anim)
+                    .support(getString(R.string.ig_glass_param_lens_anim_sub))
                     .toggle(p.lensAnimation, on -> {
                         GlassConfig.Params.Builder b = activeParams().toBuilder();
                         b.lensAnimation = on;
                         sink.accept(b.build());
                         flushNow();
-                        rebuildControls();
+                        if (on) preview.pulseLensBounce();
+                        rebuildControls(true);
                     }));
             if (p.lensAnimation) {
-                lens.addView(sliderRow(getString(R.string.ig_glass_param_lens_elasticity), p.lensElasticity, v -> {
-                    GlassConfig.Params.Builder b = activeParams().toBuilder();
-                    b.lensElasticity = v;
-                    sink.accept(b.build());
-                }));
+                lens.addView(sliderRow(getString(R.string.ig_glass_param_lens_elasticity),
+                        getString(R.string.ig_glass_param_lens_elasticity_sub), p.lensElasticity, v -> {
+                            GlassConfig.Params.Builder b = activeParams().toBuilder();
+                            b.lensElasticity = v;
+                            sink.accept(b.build());
+                        }, () -> preview.pulseLensBounce()));
             }
         }
     }
 
-    private View buildStyleChips(GlassConfig.Style current, java.util.function.Consumer<GlassConfig.Style> onPick) {
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
-        scroll.setHorizontalScrollBarEnabled(false);
-        scroll.setFillViewport(true);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        int p = Ui.dp(this, 12);
-        row.setPadding(p, p, p, p);
-        GlassConfig.Style[] styles = GlassConfig.Style.values();
-        for (int i = 0; i < styles.length; i++) {
-            GlassConfig.Style st = styles[i];
-            TextView pill = makePill(getString(ps.reso.instaeclipse.ui.kit.GlassStylePicker.styleNameRes(st)),
-                    st == current, false, () -> onPick.accept(st));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) lp.setMarginStart(Ui.dp(this, 6));
-            row.addView(pill, lp);
-        }
-        scroll.addView(row, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
+    private interface ParamsSink { void accept(GlassConfig.Params updated); }
+
+    private View buildOptionGrid(String[] items, int selectedIdx, int cols, IntConsumer onPick) {
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(this, 12);
+        grid.setPadding(pad, pad, pad, pad);
+        populateGridRows(grid, items, selectedIdx, cols, onPick);
+        return grid;
     }
 
-    private View buildChipRow(String label, String[] items, int selectedIdx, IntConsumer onPick) {
+    private View buildLabeledGrid(String label, @Nullable String note, String[] items,
+                                  int selectedIdx, int cols, IntConsumer onPick) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
 
         TextView title = Ui.text(this, R.style.TextAppearance_IE_M3_Row, label);
         box.addView(title, Ui.matchWrap());
-
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
-        scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, Ui.dp(this, 8), 0, 0);
-        for (int i = 0; i < items.length; i++) {
-            final int idx = i;
-            TextView chip = makePill(items[i], i == selectedIdx, false, () -> onPick.accept(idx));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) lp.setMarginStart(Ui.dp(this, 6));
-            row.addView(chip, lp);
+        if (note != null) {
+            TextView sub = Ui.text(this, R.style.TextAppearance_IE_M3_Support, note);
+            LinearLayout.LayoutParams slp = Ui.matchWrap();
+            slp.topMargin = Ui.dp(this, 2);
+            box.addView(sub, slp);
         }
-        scroll.addView(row);
-        box.addView(scroll, Ui.matchWrap());
+
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setPadding(0, Ui.dp(this, 10), 0, 0);
+        populateGridRows(grid, items, selectedIdx, cols, onPick);
+        box.addView(grid, Ui.matchWrap());
         return box;
+    }
+
+    private void populateGridRows(LinearLayout grid, String[] items, int selectedIdx,
+                                  int cols, IntConsumer onPick) {
+        int gap = Ui.dp(this, 6);
+        for (int start = 0; start < items.length; start += cols) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < cols; c++) {
+                int idx = start + c;
+                if (idx >= items.length) {
+                    View spacer = new View(this);
+                    LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, 1, 1f);
+                    if (c > 0) slp.setMarginStart(gap);
+                    row.addView(spacer, slp);
+                    continue;
+                }
+                final int pickIdx = idx;
+                TextView pill = makePill(items[idx], idx == selectedIdx, () -> onPick.accept(pickIdx));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (c > 0) lp.setMarginStart(gap);
+                row.addView(pill, lp);
+            }
+            LinearLayout.LayoutParams rlp = Ui.matchWrap();
+            if (start > 0) rlp.topMargin = gap;
+            grid.addView(row, rlp);
+        }
     }
 
     private View buildTintModeRow(GlassConfig.Params p, ParamsSink sink) {
@@ -599,55 +696,57 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = Ui.text(this, R.style.TextAppearance_IE_M3_Row, getString(R.string.ig_glass_param_tint_color));
+        TextView title = Ui.text(this, R.style.TextAppearance_IE_M3_Row,
+                getString(R.string.ig_glass_param_tint_color));
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         if (p.tintMode == GlassConfig.TintMode.CUSTOM) {
+            FrameLayout swatchHit = new FrameLayout(this);
+            int hit = Ui.dp(this, 48);
+            swatchHit.setMinimumWidth(hit);
+            swatchHit.setMinimumHeight(hit);
+            swatchHit.setContentDescription(getString(R.string.ig_glass_tint_pick_desc));
+            swatchHit.setOnClickListener(v -> openTintColorPicker(p.tintColor));
+
             View swatch = new View(this);
             GradientDrawable sd = new GradientDrawable();
             sd.setShape(GradientDrawable.OVAL);
             sd.setColor(p.tintColor | 0xFF000000);
-            sd.setStroke(Ui.dp(this, 1.5f), Appearance.color(this, com.google.android.material.R.attr.colorOutline));
+            sd.setStroke(Ui.dp(this, 1.5f),
+                    Appearance.color(this, com.google.android.material.R.attr.colorOutline));
             swatch.setBackground(sd);
-            swatch.setOnClickListener(v -> openTintColorPicker(p.tintColor));
-            header.addView(swatch, new LinearLayout.LayoutParams(Ui.dp(this, 26), Ui.dp(this, 26)));
+            int sw = Ui.dp(this, 28);
+            swatchHit.addView(swatch, new FrameLayout.LayoutParams(sw, sw, Gravity.CENTER));
+            header.addView(swatchHit, new LinearLayout.LayoutParams(hit, hit));
         }
         box.addView(header, Ui.matchWrap());
 
-        HorizontalScrollView scroll = new HorizontalScrollView(this);
-        scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(0, Ui.dp(this, 8), 0, 0);
         GlassConfig.TintMode[] modes = GlassConfig.TintMode.values();
-        int[] labels = {
-                R.string.ig_glass_tint_auto,
-                R.string.ig_glass_tint_neutral,
-                R.string.ig_glass_tint_accent,
-                R.string.ig_glass_tint_custom
+        String[] labels = {
+                getString(R.string.ig_glass_tint_auto),
+                getString(R.string.ig_glass_tint_neutral),
+                getString(R.string.ig_glass_tint_accent),
+                getString(R.string.ig_glass_tint_custom)
         };
-        for (int i = 0; i < modes.length; i++) {
-            GlassConfig.TintMode mode = modes[i];
-            TextView chip = makePill(getString(labels[i]), p.tintMode == mode, false, () -> {
-                GlassConfig.Params.Builder b = activeParams().toBuilder();
-                b.tintMode = mode;
-                sink.accept(b.build());
-                flushNow();
-                rebuildControls();
-                if (mode == GlassConfig.TintMode.CUSTOM) openTintColorPicker(activeParams().tintColor);
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) lp.setMarginStart(Ui.dp(this, 6));
-            row.addView(chip, lp);
-        }
-        scroll.addView(row);
-        box.addView(scroll, Ui.matchWrap());
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        grid.setPadding(0, Ui.dp(this, 8), 0, 0);
+        populateGridRows(grid, labels, p.tintMode.ordinal(), isCompactGrid() ? 2 : 4, idx -> {
+            GlassConfig.TintMode mode = modes[idx];
+            GlassConfig.Params.Builder b = activeParams().toBuilder();
+            b.tintMode = mode;
+            sink.accept(b.build());
+            flushNow();
+            rebuildControls(true);
+            if (mode == GlassConfig.TintMode.CUSTOM) openTintColorPicker(activeParams().tintColor);
+        });
+        box.addView(grid, Ui.matchWrap());
         return box;
     }
 
     private void openTintColorPicker(int currentColor) {
-        AdvancedColorPickerDialog.newInstance(getString(R.string.ig_glass_param_tint_color), currentColor | 0xFF000000)
+        AdvancedColorPickerDialog.newInstance(
+                getString(R.string.ig_glass_param_tint_color), currentColor | 0xFF000000)
                 .show(getSupportFragmentManager(), "glass_tint_picker");
     }
 
@@ -657,21 +756,26 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         b.tintMode = GlassConfig.TintMode.CUSTOM;
         b.tintColor = color | 0xFF000000;
         GlassConfig.Params next = b.build();
-        if (activeScope == null) {
-            updateSnapshot(snapshot.withGlobal(next), true);
+        if (isEditingOverride()) {
+            updateSnapshot(snapshot.withOverride(previewSurface, true, next), true);
         } else {
-            updateSnapshot(snapshot.withOverride(activeScope, true, next), true);
+            updateSnapshot(snapshot.withGlobal(next), true);
         }
-        rebuildControls();
+        rebuildControls(true);
     }
 
-    private LinearLayout sliderRow(String label, int initialValue, IntConsumer onValue) {
+    private LinearLayout sliderRow(String label, String subtitle, int initialValue, IntConsumer onValue) {
+        return sliderRow(label, subtitle, initialValue, onValue, null);
+    }
+
+    private LinearLayout sliderRow(String label, String subtitle, int initialValue,
+                                   IntConsumer onValue, @Nullable Runnable onRelease) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, 0, 0, Ui.dp(this, 4));
 
-        Row row = new Row(this).title(label).end(getString(R.string.ig_glass_percent, initialValue));
-        row.setMinimumHeight(Ui.dp(this, 44));
+        Row row = new Row(this).title(label).support(subtitle)
+                .end(getString(R.string.ig_glass_percent, initialValue));
         box.addView(row, Ui.matchWrap());
 
         Slider slider = new Slider(this);
@@ -689,7 +793,10 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         });
         slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
             @Override public void onStartTrackingTouch(@NonNull Slider s) {}
-            @Override public void onStopTrackingTouch(@NonNull Slider s) { flushNow(); }
+            @Override public void onStopTrackingTouch(@NonNull Slider s) {
+                flushNow();
+                if (onRelease != null) onRelease.run();
+            }
         });
 
         LinearLayout.LayoutParams slp = Ui.matchWrap();
@@ -697,10 +804,6 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         slp.setMarginEnd(Ui.dp(this, 10));
         box.addView(slider, slp);
         return box;
-    }
-
-    private GlassConfig.Params activeParams() {
-        return activeScope == null ? snapshot.global : snapshot.overrideFor(activeScope).params;
     }
 
     private void updateSnapshot(GlassConfig.Snapshot next, boolean immediateBroadcast) {
@@ -735,19 +838,23 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
                 .putExtra("key", "liquidGlass").putExtra("value", liquidFamily));
     }
 
-    private void setFeatureSwitch(String key, boolean on) {
-        CompanionPrefs.setFeature(this, key, on);
+    private void confirmResetAll() {
+        GlassDialogs.builder(this)
+                .setTitle(R.string.ig_glass_reset_confirm_title)
+                .setMessage(R.string.ig_glass_reset_confirm_body)
+                .setPositiveButton(R.string.ig_glass_reset, (d, w) -> resetAllToDefaults())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void resetAllToDefaults() {
         GlassConfig.Snapshot def = GlassConfig.defaults(true);
-        activeScope = null;
         previewSurface = GlassConfig.Surface.NAV_BAR;
         preview.setSurface(previewSurface);
         updateSnapshot(def, true);
-        rebuildScopeStrip();
-        updatePreviewMeta();
-        rebuildControls();
+        rebuildPreviewTabs();
+        updatePreviewHint();
+        rebuildControls(false);
         IeToast.makeText(this, R.string.ig_glass_reset_done, Toast.LENGTH_SHORT).show();
     }
 
@@ -758,6 +865,26 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
             case CHATS:   return R.string.ig_glass_scope_chats;
             case NAV_BAR:
             default:      return R.string.ig_glass_scope_nav;
+        }
+    }
+
+    private static int styleDescRes(GlassConfig.Style st) {
+        switch (st) {
+            case FROSTED: return R.string.ig_glass_style_desc_frosted;
+            case CLEAR:   return R.string.ig_glass_style_desc_clear;
+            case SOLID:   return R.string.ig_glass_style_desc_solid;
+            case LIQUID:
+            default:      return R.string.ig_glass_style_desc_liquid;
+        }
+    }
+
+    private static int navModeDescRes(GlassConfig.NavMode mode) {
+        switch (mode) {
+            case EXPANDED: return R.string.ig_glass_nav_mode_desc_expanded;
+            case COMPACT:  return R.string.ig_glass_nav_mode_desc_compact;
+            case CLASSIC:  return R.string.ig_glass_nav_mode_desc_classic;
+            case ADAPTIVE:
+            default:       return R.string.ig_glass_nav_mode_desc_adaptive;
         }
     }
 }

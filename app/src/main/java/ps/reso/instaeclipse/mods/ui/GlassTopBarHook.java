@@ -86,14 +86,17 @@ public final class GlassTopBarHook {
     private static void find(ViewGroup panel) {
         if (!on()) return;
         View known = lastTitle.get();
-        if (known != null && known.isAttachedToWindow() && known.getRootView() == panel.getRootView()) {
+        if (known != null && known.isAttachedToWindow() && known.isShown()
+                && known.getRootView() == panel.getRootView()) {
             Bar b = bars.get(known);
-            if (b != null) b.invalidateNow();
-            return;
+            if (b != null) {
+                b.invalidateNow();
+                return;
+            }
         }
         try {
             View title = panel.findViewById(titleId);
-            if (title == null || title.getHeight() == 0) {
+            if (title == null || title.getHeight() == 0 || !title.isShown()) {
                 View shared = containerId != 0 ? panel.findViewById(containerId) : null;
                 if (shared == null || shared.getHeight() == 0 || !shared.isShown()) return;
                 title = shared;
@@ -396,6 +399,7 @@ public final class GlassTopBarHook {
                 View top = topRef.get();
                 if (raised && top != null) top.setTranslationZ(topZ);
                 bars.values().remove(this);
+                if (lastTitle.get() == titleRef.get()) lastTitle = new WeakReference<>(null);
                 ModuleLog.line(TAG + "off, top bar put back");
             } catch (Throwable t) {
                 ModuleLog.line(TAG + "⚠️ restore: " + t);
@@ -507,14 +511,11 @@ public final class GlassTopBarHook {
                     fill.setColor((tintRgb & 0x00FFFFFF) | (Math.round(255 * Math.max(0f, Math.min(1f, a))) << 24));
                     c.drawRect(area, fill);
 
-                    // Volumetric internal glass glow across top bar.
-                    if (p.glassGlow > 0 && !solidStyle) {
-                        areaF.set(area);
-                        GlassLook.glow(c, areaF, 0f, density, dark, p);
-                    }
+                    // Top bar and status strip join seamlessly at y = statusBarHeight: omit per-rect
+                    // top sheen glow so no bright horizontal seam appears between clock and header.
 
-                    // Soft edge shimmer along the lower transition when edge highlights are tuned high.
-                    if (p.edgeHighlight > 0 && solidStyle) {
+                    // Soft edge line along the lower edge in Solid style (only when not seamlessly joined below).
+                    if (p.edgeHighlight > 0 && solidStyle && from < area.bottom) {
                         edgeLine.setColor((Math.round(255 * (dark ? 0.18f : 0.12f) * p.edgeFactor()) << 24)
                                 | (dark ? 0x00FFFFFF : 0x00000000));
                         edgeLine.setStrokeWidth(Math.max(1f, density * 0.75f));
@@ -554,24 +555,15 @@ public final class GlassTopBarHook {
             RenderNode clip = (RenderNode) clipNode;
             RenderNode blur = (RenderNode) blurNode;
             int w = g.width(), h = g.height();
-            int m = Math.round(GlassLook.MARGIN_DP * density);
-            boolean useLens = !heavy && GlassLook.usesLens(p);
-            int key = (p.effectFingerprint() * 31) ^ (heavy ? 2 : 0) ^ (useLens ? 4 : 0);
-            boolean moved = false;
-            if (useLens) {
-                try {
-                    if (lensShader == null) lensShader = GlassLook.newLens();
-                    // Bend smoothly along the lower edge where content glides into the top bar.
-                    moved = GlassLook.setUniforms(lensShader, m, w, h, 0f, density, p);
-                } catch (Throwable t) {
-                    GlassLook.broken = true;
-                    useLens = false;
-                }
-            }
-            if (key != effectKey || moved) {
-                float blurDp = heavy ? Math.max(24f, p.blurDp() + 12f)
-                        : (p.blur > 0 ? Math.max(p.blurDp(), p.style == GlassConfig.Style.LIQUID ? 6f : p.blurDp()) : 0f);
-                RenderEffect fx = GlassLook.effect(blurDp * density, p, useLens ? lensShader : null);
+            float blurDp = heavy ? Math.max(24f, p.blurDp() + 12f)
+                    : (p.blur > 0 ? Math.max(p.blurDp(), p.style == GlassConfig.Style.LIQUID ? 8f : p.blurDp()) : 0f);
+            int m = Math.max(Math.round(GlassLook.MARGIN_DP * density),
+                    Math.min(Math.round(64f * density), Math.round(blurDp * 2f * density)));
+            // Edge-to-edge top bars/status strips use continuous blur + vibrancy without the
+            // 4-edge pill lens shader, avoiding any refraction seam across y = statusBarHeight.
+            int key = (p.effectFingerprint() * 31) ^ (heavy ? 2 : 0);
+            if (key != effectKey) {
+                RenderEffect fx = GlassLook.effect(blurDp * density, p, null);
                 blur.setRenderEffect(fx);
                 effectKey = key;
             }

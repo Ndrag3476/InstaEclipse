@@ -42,10 +42,17 @@ public class UIHookManager {
 
     @SuppressLint("StaticFieldLeak")
     private static Activity currentActivity;
+    private static java.lang.ref.WeakReference<Activity> lastResumedActivity = new java.lang.ref.WeakReference<>(null);
     /** Set once installLifecycleHooks has run (attach-time early call, then the sweep's
      *  mainActivity call is a no-op for this half). */
     private static volatile boolean lifecycleInstalled;
     public static Activity getCurrentActivity() {
+        return currentActivity;
+    }
+
+    public static Activity getLastResumedActivity() {
+        Activity a = lastResumedActivity.get();
+        if (a != null && !a.isFinishing() && !a.isDestroyed()) return a;
         return currentActivity;
     }
 
@@ -229,6 +236,7 @@ public class UIHookManager {
             String where = LifecycleHookUtil.hookAfter(classLoader, INSTAGRAM_MAIN_ACTIVITY, "onResume",
                     (activity, param) -> {
                         currentActivity = activity;
+                        lastResumedActivity = new java.lang.ref.WeakReference<>(activity);
                         activity.runOnUiThread(() -> {
                             try {
                                 ps.reso.instaeclipse.mods.ui.theme.IgThemeHook.onResume(activity);
@@ -286,13 +294,16 @@ public class UIHookManager {
         // Hook onResume - Modal
         try {
             LifecycleHookUtil.hookAfter(classLoader, "com.instagram.modal.ModalActivity", "onResume",
-                    (activity, param) -> activity.runOnUiThread(() -> {
-                        try {
-                            setupHooks(activity);
-                        } catch (Exception e) {
-                            ModuleLog.line("(InstaEclipse) modal UI error: " + e);
-                        }
-                    }));
+                    (activity, param) -> {
+                        lastResumedActivity = new java.lang.ref.WeakReference<>(activity);
+                        activity.runOnUiThread(() -> {
+                            try {
+                                setupHooks(activity);
+                            } catch (Exception e) {
+                                ModuleLog.line("(InstaEclipse) modal UI error: " + e);
+                            }
+                        });
+                    });
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse): ⚠️ ModalActivity onResume hook failed: " + t);
         }

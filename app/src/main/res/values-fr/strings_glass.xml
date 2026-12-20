@@ -1,65 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ig_glass_customize">Personnaliser le verre liquide</string>
-    <string name="ig_glass_customize_sub">Aperçu en direct, optique, navigation et réglages par surface</string>
+    <string name="ig_glass_customize">Personnaliser l’aspect</string>
+    <string name="ig_glass_customize_sub">Aperçu en direct, style, flou, teinte et disposition</string>
+    <string name="ig_glass_menu_desc">Barre flottante, barre supérieure, menus et discussions</string>
     <string name="ig_glass_studio_title">Verre liquide</string>
-    <string name="ig_glass_studio_note">Réglages globaux du verre appliqués dans tout Instagram</string>
+    <string name="ig_glass_studio_note">Les réglages s’appliquent en direct dans Instagram</string>
     <string name="ig_glass_reset">Réinitialiser</string>
+    <string name="ig_glass_reset_confirm_title">Réinitialiser Liquid glass ?</string>
+    <string name="ig_glass_reset_confirm_body">Remet le style, les curseurs et les réglages par écran aux valeurs par défaut.</string>
     <string name="ig_glass_reset_done">Verre liquide réinitialisé par défaut</string>
-
+    <string name="ig_glass_requires_android_12">Nécessite Android 12+</string>
     <string name="ig_glass_style_liquid">Liquide</string>
     <string name="ig_glass_style_frosted">Dépoli</string>
     <string name="ig_glass_style_clear">Clair</string>
     <string name="ig_glass_style_solid">Opaque</string>
-
-    <string name="ig_glass_scope_global">Global</string>
+    <string name="ig_glass_style_desc_liquid">Bords courbés avec réfraction lumineuse et reflets</string>
+    <string name="ig_glass_style_desc_frosted">Verre dépoli doux au fini mat</string>
+    <string name="ig_glass_style_desc_clear">Verre cristallin transparent au contour net</string>
+    <string name="ig_glass_style_desc_solid">Barre opaque sans flou ni transparence</string>
+    <string name="ig_glass_scope_global">Tous les écrans</string>
     <string name="ig_glass_scope_nav">Navigation</string>
     <string name="ig_glass_scope_top">Barre supérieure</string>
     <string name="ig_glass_scope_sheets">Panneaux</string>
     <string name="ig_glass_scope_chats">Discussions</string>
-
+    <string name="ig_glass_scope_all_note">S’applique à tous les écrans en verre</string>
+    <string name="ig_glass_scope_custom_note">Style personnalisé pour %1$s uniquement</string>
     <string name="ig_glass_preview_dark">Sombre</string>
     <string name="ig_glass_preview_light">Clair</string>
-    <string name="ig_glass_preview_hint">Touchez ou faites glisser les onglets dans l\'aperçu</string>
-
+    <string name="ig_glass_preview_hint">Touchez/glissez la barre · glissez le fond pour défiler</string>
+    <string name="ig_glass_preview_hint_scroll">Glissez l’aperçu pour faire défiler derrière le verre</string>
+    <string name="ig_glass_preview_switch_desc">Basculer l’aperçu entre clair et sombre</string>
+    <string name="ig_glass_preview_message_hint">Message…</string>
+    <string name="ig_glass_preview_chat_name">Alex</string>
+    <string name="ig_glass_turn_on_hint">Activez les écrans en verre dans le menu précédent pour les utiliser dans Instagram.</string>
     <string name="ig_glass_section_style">Style de verre</string>
     <string name="ig_glass_section_nav">Barre de navigation</string>
-    <string name="ig_glass_section_surfaces">Surfaces Instagram</string>
+    <string name="ig_glass_section_surfaces">Autres écrans</string>
+    <string name="ig_glass_section_basics">Flou et teinte</string>
+    <string name="ig_glass_section_advanced">Affiner le verre et les animations</string>
+    <string name="ig_glass_section_advanced_sub">Réfraction, éclat, contour et lentille de sélection</string>
     <string name="ig_glass_section_optics">Optique et matière</string>
     <string name="ig_glass_section_lighting">Teinte et lumière</string>
     <string name="ig_glass_section_lens">Lentille de sélection</string>
-
-    <string name="ig_glass_nav_mode">Style de navigation</string>
+    <string name="ig_glass_nav_mode">Comportement de la barre</string>
     <string name="ig_glass_nav_adaptive">Adaptative</string>
-    <string name="ig_glass_nav_expanded">Toujours étendue</string>
-    <string name="ig_glass_nav_compact">Toujours compacte</string>
+    <string name="ig_glass_nav_expanded">Étendue</string>
+    <string name="ig_glass_nav_compact">Compacte</string>
     <string name="ig_glass_nav_classic">Classique</string>
-
-    <string name="ig_glass_nav_pos">Position de la navigation</string>
+    <string name="ig_glass_nav_mode_desc_adaptive">Se réduit en défilant vers le bas, s’agrandit vers le haut</string>
+    <string name="ig_glass_nav_mode_desc_expanded">Reste toujours en taille normale</string>
+    <string name="ig_glass_nav_mode_desc_compact">Reste toujours fine et compacte</string>
+    <string name="ig_glass_nav_mode_desc_classic">Barre pleine largeur ancrée au bord</string>
+    <string name="ig_glass_nav_pos">Position</string>
     <string name="ig_glass_nav_bottom">En bas</string>
     <string name="ig_glass_nav_top">En haut</string>
-
     <string name="ig_glass_param_blur">Flou</string>
+    <string name="ig_glass_param_blur_sub">Niveau d’adoucissement de l’arrière-plan</string>
     <string name="ig_glass_param_refraction">Réfraction</string>
+    <string name="ig_glass_param_refraction_sub">Courbe la lumière le long des bords</string>
     <string name="ig_glass_param_depth">Profondeur</string>
+    <string name="ig_glass_param_depth_sub">Épaisseur de la courbure du verre</string>
     <string name="ig_glass_param_chroma">Aberration chromatique</string>
+    <string name="ig_glass_param_chroma_sub">Subtil prisme coloré sur les coins</string>
     <string name="ig_glass_param_vibrancy">Éclat</string>
+    <string name="ig_glass_param_vibrancy_sub">Rehausse les couleurs derrière le verre</string>
     <string name="ig_glass_param_tint">Intensité de teinte</string>
+    <string name="ig_glass_param_tint_sub">Opacité ou effet dépoli du verre</string>
     <string name="ig_glass_param_tint_color">Couleur de teinte</string>
-    <string name="ig_glass_param_edge">Reflets de bord</string>
+    <string name="ig_glass_param_edge">Contour lumineux</string>
+    <string name="ig_glass_param_edge_sub">Liseré brillant autour du verre</string>
     <string name="ig_glass_param_glow">Lueur du verre</string>
+    <string name="ig_glass_param_glow_sub">Reflet doux sur la surface</string>
     <string name="ig_glass_param_shadow">Ombre</string>
+    <string name="ig_glass_param_shadow_sub">Ombre douce derrière le verre flottant</string>
     <string name="ig_glass_param_lens_anim">Lentille de sélection animée</string>
-    <string name="ig_glass_param_lens_elasticity">Élasticité de la lentille</string>
-
+    <string name="ig_glass_param_lens_anim_sub">Goutte liquide glissant entre les onglets</string>
+    <string name="ig_glass_param_lens_elasticity">Rebond de la lentille</string>
+    <string name="ig_glass_param_lens_elasticity_sub">Élasticité de la goutte en mouvement</string>
     <string name="ig_glass_tint_auto">Auto</string>
     <string name="ig_glass_tint_neutral">Neutre</string>
     <string name="ig_glass_tint_accent">Accent</string>
     <string name="ig_glass_tint_custom">Personnalisée</string>
-
-    <string name="ig_glass_override_toggle">Remplacer les réglages globaux</string>
-    <string name="ig_glass_override_following">Suit les réglages globaux du verre liquide. Activez ceci pour personnaliser cette surface séparément.</string>
-    <string name="ig_glass_override_reset">Réinitialiser sur Global</string>
+    <string name="ig_glass_tint_pick_desc">Choisir une couleur de teinte</string>
+    <string name="ig_glass_override_toggle">Personnaliser %1$s séparément</string>
+    <string name="ig_glass_override_following">Utilise les réglages partagés. Activez pour personnaliser cet écran à part.</string>
+    <string name="ig_glass_override_reset">Utiliser les réglages partagés</string>
     <string name="ig_glass_lens_api_note">La réfraction optique et l\'aberration chromatique fonctionnent sur Android 13 ou plus récent. Flou, teinte, lueur, ombres et animations restent actifs ici.</string>
     <string name="ig_glass_percent">%1$d%%</string>
 </resources>

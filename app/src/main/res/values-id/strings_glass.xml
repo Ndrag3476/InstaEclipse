@@ -1,65 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="ig_glass_customize">Sesuaikan Liquid Glass</string>
-    <string name="ig_glass_customize_sub">Pratinjau langsung, optik, navigasi &amp; pengaturan per permukaan</string>
+    <string name="ig_glass_customize">Sesuaikan tampilan</string>
+    <string name="ig_glass_customize_sub">Pratinjau langsung, gaya, buram, warna, dan tata letak</string>
+    <string name="ig_glass_menu_desc">Bilah kaca mengambang, bilah atas, lembar, dan obrolan</string>
     <string name="ig_glass_studio_title">Kaca cair</string>
-    <string name="ig_glass_studio_note">Kontrol kaca global yang diterapkan di seluruh Instagram</string>
+    <string name="ig_glass_studio_note">Perubahan langsung diterapkan di Instagram</string>
     <string name="ig_glass_reset">Reset</string>
+    <string name="ig_glass_reset_confirm_title">Reset Liquid glass?</string>
+    <string name="ig_glass_reset_confirm_body">Mengembalikan gaya kaca, slider, dan pengaturan tiap layar ke default.</string>
     <string name="ig_glass_reset_done">Liquid Glass dikembalikan ke default</string>
-
+    <string name="ig_glass_requires_android_12">Memerlukan Android 12+</string>
     <string name="ig_glass_style_liquid">Cair</string>
     <string name="ig_glass_style_frosted">Buram</string>
     <string name="ig_glass_style_clear">Bening</string>
     <string name="ig_glass_style_solid">Solid</string>
-
-    <string name="ig_glass_scope_global">Global</string>
+    <string name="ig_glass_style_desc_liquid">Tepi kaca melengkung dengan pembiasan cahaya dan kilau</string>
+    <string name="ig_glass_style_desc_frosted">Kaca buram lembut dengan tampilan matte</string>
+    <string name="ig_glass_style_desc_clear">Kaca kristal bening dengan tepian tajam</string>
+    <string name="ig_glass_style_desc_solid">Bilah solid tanpa buram atau transparansi</string>
+    <string name="ig_glass_scope_global">Semua layar</string>
     <string name="ig_glass_scope_nav">Bilah navigasi</string>
     <string name="ig_glass_scope_top">Bilah atas</string>
     <string name="ig_glass_scope_sheets">Lembar</string>
     <string name="ig_glass_scope_chats">Obrolan</string>
-
+    <string name="ig_glass_scope_all_note">Berlaku untuk semua layar kaca</string>
+    <string name="ig_glass_scope_custom_note">Tampilan khusus hanya untuk %1$s</string>
     <string name="ig_glass_preview_dark">Gelap</string>
     <string name="ig_glass_preview_light">Terang</string>
-    <string name="ig_glass_preview_hint">Ketuk atau seret tab di pratinjau</string>
-
+    <string name="ig_glass_preview_hint">Ketuk/geser bilah · seret latar untuk menggulir</string>
+    <string name="ig_glass_preview_hint_scroll">Seret pratinjau untuk menggulir di balik kaca</string>
+    <string name="ig_glass_preview_switch_desc">Ubah pratinjau antara terang dan gelap</string>
+    <string name="ig_glass_preview_message_hint">Pesan…</string>
+    <string name="ig_glass_preview_chat_name">Alex</string>
+    <string name="ig_glass_turn_on_hint">Aktifkan layar kaca di menu sebelumnya untuk menggunakannya di Instagram.</string>
     <string name="ig_glass_section_style">Gaya kaca</string>
     <string name="ig_glass_section_nav">Bilah navigasi</string>
-    <string name="ig_glass_section_surfaces">Permukaan Instagram</string>
+    <string name="ig_glass_section_surfaces">Layar lainnya</string>
+    <string name="ig_glass_section_basics">Buram &amp; warna</string>
+    <string name="ig_glass_section_advanced">Atur detail kaca &amp; animasi</string>
+    <string name="ig_glass_section_advanced_sub">Refraksi, kilau, tepian, dan lensa pilihan</string>
     <string name="ig_glass_section_optics">Optik &amp; material</string>
     <string name="ig_glass_section_lighting">Warna &amp; pencahayaan</string>
     <string name="ig_glass_section_lens">Lensa pilihan</string>
-
-    <string name="ig_glass_nav_mode">Gaya navigasi</string>
+    <string name="ig_glass_nav_mode">Perilaku bilah</string>
     <string name="ig_glass_nav_adaptive">Adaptif</string>
-    <string name="ig_glass_nav_expanded">Selalu lebar</string>
-    <string name="ig_glass_nav_compact">Selalu ringkas</string>
+    <string name="ig_glass_nav_expanded">Penuh</string>
+    <string name="ig_glass_nav_compact">Ringkas</string>
     <string name="ig_glass_nav_classic">Klasik</string>
-
-    <string name="ig_glass_nav_pos">Posisi navigasi</string>
+    <string name="ig_glass_nav_mode_desc_adaptive">Mengecil saat gulir turun, membesar saat gulir naik</string>
+    <string name="ig_glass_nav_mode_desc_expanded">Selalu tampil dalam ukuran penuh</string>
+    <string name="ig_glass_nav_mode_desc_compact">Selalu tampil ramping dan ringkas</string>
+    <string name="ig_glass_nav_mode_desc_classic">Bilah penuh menempel di tepi layar</string>
+    <string name="ig_glass_nav_pos">Posisi</string>
     <string name="ig_glass_nav_bottom">Bawah</string>
     <string name="ig_glass_nav_top">Atas</string>
-
     <string name="ig_glass_param_blur">Blur</string>
+    <string name="ig_glass_param_blur_sub">Seberapa lembut latar belakang terlihat</string>
     <string name="ig_glass_param_refraction">Refraksi</string>
+    <string name="ig_glass_param_refraction_sub">Membelokkan cahaya di tepi kaca</string>
     <string name="ig_glass_param_depth">Kedalaman</string>
+    <string name="ig_glass_param_depth_sub">Ketebalan lengkungan kaca</string>
     <string name="ig_glass_param_chroma">Aberasi kromatik</string>
+    <string name="ig_glass_param_chroma_sub">Efek prisma halus di sudut kaca</string>
     <string name="ig_glass_param_vibrancy">Kesegaran warna</string>
+    <string name="ig_glass_param_vibrancy_sub">Memperkaya warna di balik kaca</string>
     <string name="ig_glass_param_tint">Kekuatan warna</string>
+    <string name="ig_glass_param_tint_sub">Seberapa gelap atau buram kaca terasa</string>
     <string name="ig_glass_param_tint_color">Warna tint</string>
-    <string name="ig_glass_param_edge">Kilau tepi</string>
+    <string name="ig_glass_param_edge">Sorotan tepi</string>
+    <string name="ig_glass_param_edge_sub">Garis terang di sekeliling kaca</string>
     <string name="ig_glass_param_glow">Cahaya kaca</string>
+    <string name="ig_glass_param_glow_sub">Kilau cahaya lembut pada permukaan</string>
     <string name="ig_glass_param_shadow">Bayangan</string>
+    <string name="ig_glass_param_shadow_sub">Bayangan lembut di balik kaca mengambang</string>
     <string name="ig_glass_param_lens_anim">Lensa pilihan beranimasi</string>
-    <string name="ig_glass_param_lens_elasticity">Elastisitas lensa</string>
-
+    <string name="ig_glass_param_lens_anim_sub">Tetesan cair meluncur antar tab</string>
+    <string name="ig_glass_param_lens_elasticity">Pantulan lensa</string>
+    <string name="ig_glass_param_lens_elasticity_sub">Seberapa kenyal dan memantul tetesan terasa</string>
     <string name="ig_glass_tint_auto">Otomatis</string>
     <string name="ig_glass_tint_neutral">Netral</string>
     <string name="ig_glass_tint_accent">Aksen</string>
     <string name="ig_glass_tint_custom">Kustom</string>
-
-    <string name="ig_glass_override_toggle">Timpa pengaturan global</string>
-    <string name="ig_glass_override_following">Mengikuti pengaturan global Liquid Glass. Aktifkan untuk menyesuaikan permukaan ini secara terpisah.</string>
-    <string name="ig_glass_override_reset">Kembalikan permukaan ke global</string>
+    <string name="ig_glass_tint_pick_desc">Pilih warna tint khusus</string>
+    <string name="ig_glass_override_toggle">Sesuaikan %1$s terpisah</string>
+    <string name="ig_glass_override_following">Menggunakan pengaturan bersama. Aktifkan untuk menyesuaikan layar ini sendiri.</string>
+    <string name="ig_glass_override_reset">Gunakan pengaturan bersama</string>
     <string name="ig_glass_lens_api_note">Refraksi optik dan aberasi kromatik berjalan di Android 13 atau lebih baru. Blur, warna, kilau, bayangan, dan animasi tetap berfungsi di sini.</string>
     <string name="ig_glass_percent">%1$d%%</string>
 </resources>

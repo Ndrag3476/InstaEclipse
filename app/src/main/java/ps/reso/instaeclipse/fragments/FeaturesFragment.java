@@ -711,15 +711,23 @@ public class FeaturesFragment extends Fragment {
                 refreshConditionalItems();
             } else if (item.prefKey != null) {
                 applySwitches(checked, item.prefKey);
-                // Auto-enable parent dependency (e.g. disableReels when disableReelsExceptDM is on)
+                // Auto-enable parent dependency chain (e.g. glassReelsBehind -> floatingTabBar -> glassTabBar)
                 if (checked && item.dependsOn != null) {
-                    applySwitches(true, item.dependsOn);
-                    refreshRowByKey(item.dependsOn);
+                    String dep = item.dependsOn;
+                    for (int guard = 0; dep != null && guard < 4; guard++) {
+                        applySwitches(true, dep);
+                        refreshRowByKey(dep);
+                        dep = findDependsOn(dep);
+                    }
                 }
-                // Auto-disable child when parent is turned off
+                // Auto-disable child dependency chain (e.g. glassTabBar -> floatingTabBar -> glassReelsBehind)
                 if (!checked && item.cascadeOffKey != null) {
-                    applySwitches(false, item.cascadeOffKey);
-                    refreshRowByKey(item.cascadeOffKey);
+                    String child = item.cascadeOffKey;
+                    for (int guard = 0; child != null && guard < 4; guard++) {
+                        applySwitches(false, child);
+                        refreshRowByKey(child);
+                        child = findCascadeOff(child);
+                    }
                 }
                 updateMasterSwitches();
                 refreshConditionalItems();
@@ -733,6 +741,24 @@ public class FeaturesFragment extends Fragment {
                     break;
                 }
             }
+        }
+
+        private String findDependsOn(String prefKey) {
+            for (int i = 0; i < items.size(); i++) {
+                if (prefKey.equals(items.get(i).prefKey)) return items.get(i).dependsOn;
+            }
+            if ("glassReelsBehind".equals(prefKey)) return "floatingTabBar";
+            if ("floatingTabBar".equals(prefKey)) return "glassTabBar";
+            return null;
+        }
+
+        private String findCascadeOff(String prefKey) {
+            for (int i = 0; i < items.size(); i++) {
+                if (prefKey.equals(items.get(i).prefKey)) return items.get(i).cascadeOffKey;
+            }
+            if ("glassTabBar".equals(prefKey)) return "floatingTabBar";
+            if ("floatingTabBar".equals(prefKey)) return "glassReelsBehind";
+            return null;
         }
 
         /** Refreshes any item whose enabled state depends on runtime conditions. */
@@ -868,6 +894,7 @@ public class FeaturesFragment extends Fragment {
             case "postmenu": return getString(R.string.menu_desc_postmenu);
             case "quality": return getString(R.string.menu_desc_quality);
             case "theme": return getString(R.string.menu_desc_theme);
+            case "glass": return getString(R.string.ig_glass_menu_desc);
             case "distract": return getString(R.string.menu_desc_distract);
             case "app": return getString(R.string.menu_desc_app);
             case "dev": return getString(R.string.menu_desc_dev);
@@ -1392,6 +1419,7 @@ public class FeaturesFragment extends Fragment {
     private static int menuIcon(String key) {
         switch (key) {
             case "theme": return R.drawable.m3_paint;
+            case "glass": return R.drawable.m3_sliders;
             case "feed": return R.drawable.m3_feed;
             case "navigation": return R.drawable.m3_home;
             case "reels": return R.drawable.m3_reel;
@@ -2813,41 +2841,51 @@ public class FeaturesFragment extends Fragment {
         return GlassConfig.parse(localCache.getString("glassConfigJson", ""), getCurrentState("liquidGlass"));
     }
 
-    private void saveGlassConfig(GlassConfig.Snapshot snap) {
-        putStringPref("glassConfigJson", snap.toJson());
-        putBoolPref("liquidGlass", snap.global.style.isLiquidFamily());
+    private String glassSummaryText() {
+        GlassConfig.Snapshot snap = currentGlassConfig();
+        String style = getString(ps.reso.instaeclipse.ui.kit.GlassStylePicker.styleNameRes(snap.global.style));
+        int modeRes;
+        switch (snap.navMode) {
+            case EXPANDED: modeRes = R.string.ig_glass_nav_expanded; break;
+            case COMPACT:  modeRes = R.string.ig_glass_nav_compact; break;
+            case CLASSIC:  modeRes = R.string.ig_glass_nav_classic; break;
+            case ADAPTIVE:
+            default:       modeRes = R.string.ig_glass_nav_adaptive; break;
+        }
+        String pos = getString(snap.navPosition == GlassConfig.NavPosition.TOP
+                ? R.string.ig_glass_nav_top : R.string.ig_glass_nav_bottom);
+        return style + " \u00b7 " + getString(modeRes) + " \u00b7 " + pos;
+    }
+
+    private FeatureItem glassSurfaceSwitch(int labelRes, String prefKey) {
+        FeatureItem item = createSwitch(R.drawable.ic_tune, A_APPEARANCE, getString(labelRes), prefKey);
+        if (Build.VERSION.SDK_INT < 31) item.subtitle = getString(R.string.ig_glass_requires_android_12);
+        return item;
     }
 
     private List<Object> buildGlassDefs() {
         List<Object> defs = new ArrayList<>();
 
-        defs.add(getString(R.string.ig_glass_liquid));
-        FeatureItem studio = createClickable(R.drawable.ic_sparkle, "#FF375F",
-                getString(R.string.ig_glass_customize), () ->
-                        glassStudioLauncher.launch(new Intent(requireContext(), LiquidGlassStudioActivity.class)));
-        FeatureItem glassStyle = createClickable(R.drawable.ic_palette, "#FF375F", glassStyleText(), null);
-        glassStyle.onClick = () -> chooseGlassStyle(glassStyle);
-        defs.add(Arrays.asList(studio, glassStyle));
+        FeatureItem studio = createNav(getString(R.string.ig_glass_customize), () ->
+                glassStudioLauncher.launch(new Intent(requireContext(), LiquidGlassStudioActivity.class)));
+        studio.subtitle = glassSummaryText();
+        defs.add(java.util.Collections.singletonList(studio));
 
         defs.add(getString(R.string.ig_glass_section_nav));
-        FeatureItem navMode = createClickable(R.drawable.ic_tune, "#FF375F", glassNavModeText(), null);
-        navMode.onClick = () -> chooseGlassNavMode(navMode);
-        navMode.requiresAnyOf = Arrays.asList("glassTabBar");
-        FeatureItem navPos = createClickable(R.drawable.ic_tune, "#FF375F", glassNavPosText(), null);
-        navPos.onClick = () -> chooseGlassNavPosition(navPos);
-        navPos.requiresAnyOf = Arrays.asList("glassTabBar");
-        defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_tab_bar), "glassTabBar"),
-                createSwitchWithDependency(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_floating), "floatingTabBar", "glassTabBar"),
-                createSwitchWithDependency(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_reels_behind), "glassReelsBehind", "floatingTabBar"),
-                navMode,
-                navPos));
+        FeatureItem tabBar = createSwitchWithCascadeOff(R.drawable.ic_tune, A_APPEARANCE,
+                getString(R.string.ig_glass_tab_bar), "glassTabBar", "floatingTabBar");
+        FeatureItem floating = createSwitchWithDependency(R.drawable.ic_tune, A_APPEARANCE,
+                getString(R.string.ig_glass_floating), "floatingTabBar", "glassTabBar");
+        floating.cascadeOffKey = "glassReelsBehind";
+        FeatureItem reelsBehind = createSwitchWithDependency(R.drawable.ic_tune, A_APPEARANCE,
+                getString(R.string.ig_glass_reels_behind), "glassReelsBehind", "floatingTabBar");
+        defs.add(Arrays.asList(tabBar, floating, reelsBehind));
 
         defs.add(getString(R.string.ig_glass_section_surfaces));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_top_bar), "glassTopBar"),
-                createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_sheets), "glassSheets"),
-                createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_glass_chats), "glassChats")));
+                glassSurfaceSwitch(R.string.ig_glass_top_bar, "glassTopBar"),
+                glassSurfaceSwitch(R.string.ig_glass_sheets, "glassSheets"),
+                glassSurfaceSwitch(R.string.ig_glass_chats, "glassChats")));
 
         return defs;
     }
@@ -3254,77 +3292,6 @@ public class FeaturesFragment extends Fragment {
         int dp = localCache.getInt("feedCornerRadius", 0);
         return getString(R.string.ig_feed_corner_radius) + "  ·  "
                 + (dp <= 0 ? getString(R.string.ig_dialog_extras_share_domain_off) : dp + " dp");
-    }
-    private String glassStyleText() {
-        GlassConfig.Style st = currentGlassConfig().global.style;
-        return getString(R.string.ig_glass_style) + "  ·  "
-                + getString(ps.reso.instaeclipse.ui.kit.GlassStylePicker.styleNameRes(st));
-    }
-    /** Liquid, Frosted, Clear, or Solid glass, picked from a live preview of each. */
-    private void chooseGlassStyle(FeatureItem row) {
-        Context c = requireContext();
-        GlassConfig.Snapshot now = currentGlassConfig();
-        GlassDialogs.builder(c).setTitle(R.string.ig_glass_style)
-                .setView(ps.reso.instaeclipse.ui.kit.GlassStylePicker.build(c, now.global.style, style -> {
-                    GlassConfig.Snapshot cur = currentGlassConfig();
-                    saveGlassConfig(cur.withGlobal(cur.global.toBuilder().applyPreset(style).build()));
-                }))
-                .setPositiveButton(android.R.string.ok, null)
-                .setOnDismissListener(d -> {
-                    if (!isAdded()) return;
-                    row.title = glassStyleText();
-                    refreshVisibleMenu();
-                })
-                .show();
-    }
-    private String glassNavModeText() {
-        GlassConfig.NavMode mode = currentGlassConfig().navMode;
-        int res;
-        switch (mode) {
-            case EXPANDED: res = R.string.ig_glass_nav_expanded; break;
-            case COMPACT:  res = R.string.ig_glass_nav_compact; break;
-            case CLASSIC:  res = R.string.ig_glass_nav_classic; break;
-            case ADAPTIVE:
-            default:       res = R.string.ig_glass_nav_adaptive; break;
-        }
-        return getString(R.string.ig_glass_nav_mode) + "  ·  " + getString(res);
-    }
-    private void chooseGlassNavMode(FeatureItem row) {
-        GlassConfig.NavMode[] modes = GlassConfig.NavMode.values();
-        String[] labels = {
-                getString(R.string.ig_glass_nav_adaptive),
-                getString(R.string.ig_glass_nav_expanded),
-                getString(R.string.ig_glass_nav_compact),
-                getString(R.string.ig_glass_nav_classic)
-        };
-        int selected = currentGlassConfig().navMode.ordinal();
-        GlassDialogs.builder(requireContext()).setTitle(R.string.ig_glass_nav_mode)
-                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
-                    saveGlassConfig(currentGlassConfig().withNavMode(modes[which]));
-                    row.title = glassNavModeText();
-                    dialog.dismiss();
-                    refreshVisibleMenu();
-                }).setNegativeButton(android.R.string.cancel, null).show();
-    }
-    private String glassNavPosText() {
-        GlassConfig.NavPosition pos = currentGlassConfig().navPosition;
-        return getString(R.string.ig_glass_nav_pos) + "  ·  "
-                + getString(pos == GlassConfig.NavPosition.TOP ? R.string.ig_glass_nav_top : R.string.ig_glass_nav_bottom);
-    }
-    private void chooseGlassNavPosition(FeatureItem row) {
-        GlassConfig.NavPosition[] positions = GlassConfig.NavPosition.values();
-        String[] labels = {
-                getString(R.string.ig_glass_nav_bottom),
-                getString(R.string.ig_glass_nav_top)
-        };
-        int selected = currentGlassConfig().navPosition.ordinal();
-        GlassDialogs.builder(requireContext()).setTitle(R.string.ig_glass_nav_pos)
-                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
-                    saveGlassConfig(currentGlassConfig().withNavPosition(positions[which]));
-                    row.title = glassNavPosText();
-                    dialog.dismiss();
-                    refreshVisibleMenu();
-                }).setNegativeButton(android.R.string.cancel, null).show();
     }
     private void chooseFeedCorner() {
         int[] radii = ps.reso.instaeclipse.utils.dialog.DialogUtils.FEED_CORNER_RADII;
