@@ -22,4 +22,8 @@
     <string name="dl_select_none">Tap posts to select them</string>
     <string name="dl_profile_select">Select posts on profiles</string>
     <string name="dl_profile_select_sub">A check button at the top of a profile to pick several posts and download them together</string>
+    <string name="dl_button_posts">Download button on posts</string>
+    <string name="dl_button_posts_sub">A download button in the action bar of each post, left of Save</string>
+    <string name="dl_button_reels">Download button on Reels</string>
+    <string name="dl_button_reels_sub">A download button above the like button on each Reel</string>
 </resources>

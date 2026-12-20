@@ -22,4 +22,8 @@
     <string name="dl_select_none">Chạm vào bài viết để chọn</string>
     <string name="dl_profile_select">Chọn bài viết trên trang cá nhân</string>
     <string name="dl_profile_select_sub">Nút chọn ở đầu trang cá nhân để chọn nhiều bài viết và tải chúng cùng lúc</string>
+    <string name="dl_button_posts">Nút tải xuống trên bài viết</string>
+    <string name="dl_button_posts_sub">Nút tải xuống trên thanh nút của mỗi bài viết, bên trái nút Lưu</string>
+    <string name="dl_button_reels">Nút tải xuống trên Reels</string>
+    <string name="dl_button_reels_sub">Nút tải xuống phía trên nút thích trên mỗi Reel</string>
 </resources>

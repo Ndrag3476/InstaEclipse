@@ -61,6 +61,7 @@ public final class InlineDownloadButtons {
     public static void install(DexKitBridge bridge, ClassLoader cl) {
         installStories(bridge, cl);
         ProfileSelect.install(cl);
+        PostReelDownloadButtons.install(bridge, cl);
     }
 
     static boolean on() {
@@ -91,6 +92,7 @@ public final class InlineDownloadButtons {
                 final int ia = itemArg;
                 XposedBridge.hookMethod(m, new XC_MethodHook() {
                     @Override protected void afterHookedMethod(MethodHookParam param) {
+                    ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                         if (!on()) return;
                         try {
                             bindStory(param.args, ia);

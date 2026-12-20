@@ -22,4 +22,8 @@
     <string name="dl_select_none">Tryck på inlägg för att välja dem</string>
     <string name="dl_profile_select">Välj inlägg på profiler</string>
     <string name="dl_profile_select_sub">En markeringsknapp högst upp på profilen för att välja flera inlägg och ladda ner dem tillsammans</string>
+    <string name="dl_button_posts">Nedladdningsknapp på inlägg</string>
+    <string name="dl_button_posts_sub">En nedladdningsknapp i varje inläggs knapprad, till vänster om Spara</string>
+    <string name="dl_button_reels">Nedladdningsknapp på Reels</string>
+    <string name="dl_button_reels_sub">En nedladdningsknapp ovanför gilla-knappen på varje Reel</string>
 </resources>

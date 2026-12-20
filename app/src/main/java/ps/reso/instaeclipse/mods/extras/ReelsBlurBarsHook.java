@@ -101,7 +101,7 @@ public class ReelsBlurBarsHook {
     }
 
     /** Package-visible so {@link RoundedReelsHook} can reuse the same reel-container discovery. */
-    static Class<?> findLayoutClass(DexKitBridge bridge, ClassLoader cl) {
+    public static Class<?> findLayoutClass(DexKitBridge bridge, ClassLoader cl) {
         String name = DexKitCache.isCacheValid() ? DexKitCache.loadString(CACHE_KEY) : null;
         if ("missing".equals(name)) return null;
         if (name == null) {

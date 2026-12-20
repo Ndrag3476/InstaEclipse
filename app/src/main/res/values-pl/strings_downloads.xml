@@ -22,4 +22,8 @@
     <string name="dl_select_none">Dotknij postów, aby je zaznaczyć</string>
     <string name="dl_profile_select">Zaznaczanie postów na profilach</string>
     <string name="dl_profile_select_sub">Przycisk zaznaczania u góry profilu, aby wybrać kilka postów i pobrać je razem</string>
+    <string name="dl_button_posts">Przycisk pobierania w postach</string>
+    <string name="dl_button_posts_sub">Przycisk pobierania na pasku każdego posta, na lewo od Zapisz</string>
+    <string name="dl_button_reels">Przycisk pobierania w Rolkach</string>
+    <string name="dl_button_reels_sub">Przycisk pobierania nad polubieniem w każdej Rolce</string>
 </resources>

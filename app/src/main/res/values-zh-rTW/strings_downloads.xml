@@ -22,4 +22,8 @@
     <string name="dl_select_none">點按貼文即可選取</string>
     <string name="dl_profile_select">在個人檔案選取貼文</string>
     <string name="dl_profile_select_sub">個人檔案頂端的選取按鈕，可選取多則貼文一起下載</string>
+    <string name="dl_button_posts">貼文下載按鈕</string>
+    <string name="dl_button_posts_sub">在每則貼文的操作列中、儲存按鈕左側顯示下載按鈕</string>
+    <string name="dl_button_reels">Reels 下載按鈕</string>
+    <string name="dl_button_reels_sub">在每則 Reel 的按讚按鈕上方顯示下載按鈕</string>
 </resources>

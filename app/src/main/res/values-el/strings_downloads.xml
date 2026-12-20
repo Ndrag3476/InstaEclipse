@@ -22,4 +22,8 @@
     <string name="dl_select_none">Πατήστε δημοσιεύσεις για να τις επιλέξετε</string>
     <string name="dl_profile_select">Επιλογή δημοσιεύσεων σε προφίλ</string>
     <string name="dl_profile_select_sub">Ένα κουμπί επιλογής στο πάνω μέρος του προφίλ για να διαλέξετε πολλές δημοσιεύσεις και να τις κατεβάσετε μαζί</string>
+    <string name="dl_button_posts">Κουμπί λήψης στις δημοσιεύσεις</string>
+    <string name="dl_button_posts_sub">Κουμπί λήψης στη γραμμή κάθε δημοσίευσης, αριστερά από την Αποθήκευση</string>
+    <string name="dl_button_reels">Κουμπί λήψης στα Reels</string>
+    <string name="dl_button_reels_sub">Κουμπί λήψης πάνω από το μου αρέσει σε κάθε Reel</string>
 </resources>

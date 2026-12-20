@@ -22,4 +22,8 @@
     <string name="dl_select_none">Seçmək üçün paylaşımlara toxunun</string>
     <string name="dl_profile_select">Profillərdə paylaşımları seç</string>
     <string name="dl_profile_select_sub">Profilin yuxarısında bir neçə paylaşımı seçib birlikdə yükləmək üçün seçim düyməsi</string>
+    <string name="dl_button_posts">Paylaşımlarda yükləmə düyməsi</string>
+    <string name="dl_button_posts_sub">Hər paylaşımın düymə panelində, Yadda saxla düyməsinin solunda yükləmə düyməsi</string>
+    <string name="dl_button_reels">Reels-də yükləmə düyməsi</string>
+    <string name="dl_button_reels_sub">Hər Reel-də bəyən düyməsinin üstündə yükləmə düyməsi</string>
 </resources>

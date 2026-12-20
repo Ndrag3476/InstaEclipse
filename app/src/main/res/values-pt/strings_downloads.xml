@@ -22,4 +22,8 @@
     <string name="dl_select_none">Toque nas publicações para selecioná-las</string>
     <string name="dl_profile_select">Selecionar publicações nos perfis</string>
     <string name="dl_profile_select_sub">Um botão de seleção no topo do perfil para escolher várias publicações e baixá-las juntas</string>
+    <string name="dl_button_posts">Botão de download nas publicações</string>
+    <string name="dl_button_posts_sub">Um botão de download na barra de cada publicação, à esquerda de Salvar</string>
+    <string name="dl_button_reels">Botão de download nos Reels</string>
+    <string name="dl_button_reels_sub">Um botão de download acima do curtir em cada Reel</string>
 </resources>

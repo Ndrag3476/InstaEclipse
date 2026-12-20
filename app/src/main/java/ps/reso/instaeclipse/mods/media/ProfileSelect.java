@@ -79,6 +79,7 @@ public final class ProfileSelect {
         try {
             XposedHelpers.findAndHookMethod(cl.loadClass("androidx.fragment.app.Fragment"), "onResume", new XC_MethodHook() {
                 @Override protected void afterHookedMethod(MethodHookParam param) {
+                    ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                     if (!on() || !isProfileFragment(param.thisObject)) return;
                     View root;
                     try { root = (View) param.thisObject.getClass().getMethod("getView").invoke(param.thisObject); }

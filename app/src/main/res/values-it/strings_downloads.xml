@@ -22,4 +22,8 @@
     <string name="dl_select_none">Tocca i post per selezionarli</string>
     <string name="dl_profile_select">Seleziona post nei profili</string>
     <string name="dl_profile_select_sub">Un pulsante di selezione in cima al profilo per scegliere più post e scaricarli insieme</string>
+    <string name="dl_button_posts">Pulsante di download nei post</string>
+    <string name="dl_button_posts_sub">Un pulsante di download nella barra di ogni post, a sinistra di Salva</string>
+    <string name="dl_button_reels">Pulsante di download nei Reel</string>
+    <string name="dl_button_reels_sub">Un pulsante di download sopra il mi piace di ogni Reel</string>
 </resources>
