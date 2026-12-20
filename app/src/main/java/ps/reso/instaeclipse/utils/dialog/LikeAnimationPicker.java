@@ -245,7 +245,7 @@ public final class LikeAnimationPicker {
      * them (RINGS_LIKE_LAUFEY: Laufey) or a campaign (ANYWAY_LIKE_ACTIVATION: Anyway), so
      * the name is kept as written, not translated.
      */
-    static String name(Context context, String style) {
+    public static String name(Context context, String style) {
         if ("RINGS_LIKE_DJAG".equals(style)) return "DJ AG";
         String s = style.replace("RINGS_LIKE_", "").replace("_LIKE_ACTIVATION", "");
         StringBuilder sb = new StringBuilder();

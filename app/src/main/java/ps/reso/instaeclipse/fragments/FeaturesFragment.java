@@ -1787,7 +1787,8 @@ public class FeaturesFragment extends Fragment {
                 createSwitch(R.drawable.ic_search, "#64D2FF", getString(R.string.ig_dialog_misc_photo_zoom), "enablePhotoZoom"),
                 createSwitch(R.drawable.ic_ui_block, "#64D2FF", getString(R.string.ig_dialog_misc_disable_video_autoplay), "disableVideoAutoPlay"),
                 withInfo(createSwitch(R.drawable.ic_restart, "#64D2FF", getString(R.string.ig_confirm_refresh), "confirmFeedRefresh"), R.string.ie_info_confirm_refresh),
-                createClickable(R.drawable.ic_sparkle, "#64D2FF", feedCornerText(), this::chooseFeedCorner)
+                createClickable(R.drawable.ic_sparkle, "#64D2FF", feedCornerText(), this::chooseFeedCorner),
+                createClickable(R.drawable.ic_heart, "#64D2FF", likeAnimText(), this::chooseLikeAnimation)
         ));
 
         defs.add(getString(R.string.ig_dialog_feed_declutter));
@@ -3092,6 +3093,36 @@ public class FeaturesFragment extends Fragment {
                     dialog.dismiss(); loadFeedMenu();
                 }).setNegativeButton(android.R.string.cancel, null).show();
     }
+    private String likeAnimText() {
+        String v = localCache.getString("likeAnimation", ps.reso.instaeclipse.mods.feed.LikeAnimationHook.RANDOM);
+        String value = !getCurrentState("customLikeAnimation") ? getString(R.string.feed_like_anim_default)
+                : (v == null || v.isEmpty() || ps.reso.instaeclipse.mods.feed.LikeAnimationHook.RANDOM.equals(v))
+                ? getString(R.string.feed_like_anim_random)
+                : ps.reso.instaeclipse.utils.dialog.LikeAnimationPicker.name(requireContext(), v);
+        return getString(R.string.feed_like_anim) + "  ·  " + value;
+    }
+
+    /** Like animation: Instagram's own, Random, or one of its animations (previews are in Instagram's menu). */
+    private void chooseLikeAnimation() {
+        String[] styles = ps.reso.instaeclipse.mods.feed.LikeAnimationHook.available();
+        String[] labels = new String[styles.length + 2];
+        labels[0] = getString(R.string.feed_like_anim_default);
+        labels[1] = getString(R.string.feed_like_anim_random);
+        String current = localCache.getString("likeAnimation", ps.reso.instaeclipse.mods.feed.LikeAnimationHook.RANDOM);
+        int selected = getCurrentState("customLikeAnimation") ? 1 : 0;
+        for (int i = 0; i < styles.length; i++) {
+            labels[i + 2] = ps.reso.instaeclipse.utils.dialog.LikeAnimationPicker.name(requireContext(), styles[i]);
+            if (selected == 1 && styles[i].equals(current)) selected = i + 2;
+        }
+        GlassDialogs.builder(requireContext()).setTitle(R.string.feed_like_anim)
+                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                    putBoolPref("customLikeAnimation", which != 0);
+                    if (which != 0) putStringPref("likeAnimation",
+                            which == 1 ? ps.reso.instaeclipse.mods.feed.LikeAnimationHook.RANDOM : styles[which - 2]);
+                    dialog.dismiss(); loadFeedMenu();
+                }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
     private String feedCornerText() {
         int dp = localCache.getInt("feedCornerRadius", 0);
         return getString(R.string.ig_feed_corner_radius) + "  ·  "
