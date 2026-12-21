@@ -723,6 +723,115 @@ public final class GlassLook {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // Glass over a playing video (Reels): no sampling, the material is drawn
+    // ---------------------------------------------------------------------------------------------
+
+    /** Base colour of the dark material glass shows over a video (like iOS over video). */
+    static final int VIDEO_MATERIAL = 0xFF1C1C1E;
+
+    private static final Paint frostFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint frostVeil = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint frostBand = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Path frostClip = new Path();
+    private static final GradCache frostVeilCache = new GradCache();
+    private static BlurMaskFilter frostBandFilter;
+    private static int frostBandBucket = -1;
+
+    /**
+     * Glass over a video that can't be sampled: a reel's SurfaceView can't go into a blur (the
+     * reel freezes on its cover). Draws the chosen style instead: a dark translucent frost that
+     * gets thicker with the blur and tint sliders, a milky top veil (more with blur and
+     * vibrancy), and for Liquid a soft bright band along the edge where the lens would bend the
+     * light. Clear and Solid draw nothing here and return false, the caller keeps its own fill.
+     * Main thread only, no allocations once the gradient is cached.
+     */
+    public static boolean videoFrost(Canvas c, RectF r, float radius, float density, GlassConfig.Params p) {
+        if (p == null || r.isEmpty()) return false;
+        if (p.style != GlassConfig.Style.LIQUID && p.style != GlassConfig.Style.FROSTED) return false;
+        float rad = Math.max(0f, Math.min(radius, Math.min(r.width(), r.height()) / 2f));
+        float b = p.blur / 100f, t = p.tint / 100f, v = p.vibrancy / 100f;
+        boolean frosted = p.style == GlassConfig.Style.FROSTED;
+        float alpha = frosted ? 0.32f + 0.24f * b + 0.10f * t : 0.28f + 0.20f * b + 0.10f * t;
+        alpha = Math.max(0.22f, Math.min(0.74f, alpha));
+        int rgb = resolveTintColor(VIDEO_MATERIAL, true, p) & 0x00FFFFFF;
+        frostFill.setStyle(Paint.Style.FILL);
+        frostFill.setShader(null);
+        frostFill.setColor((Math.round(255 * alpha) << 24) | rgb);
+        c.drawRoundRect(r, rad, rad, frostFill);
+
+        // A blurred backdrop is brighter and flatter than the raw video: a milky top veil.
+        int veilA = Math.round(255 * Math.min(0.20f, 0.04f + 0.06f * b + 0.06f * v));
+        if (veilA > 0) {
+            long k = mix(mix(mix(7046029254386353L, r.top), r.bottom), veilA);
+            LinearGradient g = frostVeilCache.get(k);
+            if (g == null) {
+                g = frostVeilCache.put(k, new LinearGradient(0, r.top, 0, r.bottom,
+                        new int[]{(veilA << 24) | 0x00FFFFFF, ((veilA / 3) << 24) | 0x00FFFFFF, 0x00FFFFFF},
+                        new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            }
+            frostVeil.setStyle(Paint.Style.FILL);
+            frostVeil.setShader(g);
+            c.drawRoundRect(r, rad, rad, frostVeil);
+        }
+
+        // Liquid: a soft inner bright band stands in for the lens bending light at the edge.
+        if (!frosted && p.refraction > 0) {
+            float rf = p.refraction / 100f;
+            float band = Math.min(rad, (3f + 7f * rf) * density);
+            int bandA = Math.round(255 * Math.min(0.22f, (0.06f + 0.10f * rf) * (0.6f + 0.4f * p.lensDepth())));
+            if (band >= 1f && bandA > 0) {
+                int bucket = Math.round(band);
+                if (frostBandFilter == null || frostBandBucket != bucket) {
+                    frostBandFilter = new BlurMaskFilter(Math.max(1f, band * 0.6f), BlurMaskFilter.Blur.NORMAL);
+                    frostBandBucket = bucket;
+                }
+                int save = c.save();
+                frostClip.rewind();
+                frostClip.addRoundRect(r, rad, rad, Path.Direction.CW);
+                c.clipPath(frostClip);
+                frostBand.setStyle(Paint.Style.STROKE);
+                frostBand.setStrokeWidth(band);
+                frostBand.setMaskFilter(frostBandFilter);
+                frostBand.setColor((bandA << 24) | 0x00FFFFFF);
+                c.drawRoundRect(r, rad, rad, frostBand);
+                c.restoreToCount(save);
+            }
+        }
+        return true;
+    }
+
+    /**
+     * A round glass drop behind a control over a playing video (the Reels side buttons): the
+     * {@link #videoFrost} material for Liquid/Frosted, a faint tinted bubble for Clear, a dark
+     * tonal disc for Solid, then the style's glow and rim. Gradients are cached by position, so
+     * draw every drop of one size at the same spot (translate the canvas first). Main thread only.
+     */
+    public static void videoDrop(Canvas c, RectF r, float density, GlassConfig.Params p) {
+        if (r.isEmpty()) return;
+        if (p == null) p = GlassConfig.Params.preset(GlassConfig.Style.LIQUID);
+        float rad = Math.min(r.width(), r.height()) / 2f;
+        if (p.shadow > 0) shadow(c, r, rad, density, true, p);
+        int rgb = resolveTintColor(VIDEO_MATERIAL, true, p) & 0x00FFFFFF;
+        if (p.style == GlassConfig.Style.SOLID) {
+            frostFill.setStyle(Paint.Style.FILL);
+            frostFill.setShader(null);
+            frostFill.setColor(0xDB000000 | rgb);
+            c.drawRoundRect(r, rad, rad, frostFill);
+            if (p.edgeHighlight > 0) edge(c, r, rad, density, true, p.edgeFactor());
+            return;
+        }
+        if (!videoFrost(c, r, rad, density, p)) {
+            float t = p.tint / 100f;
+            frostFill.setStyle(Paint.Style.FILL);
+            frostFill.setShader(null);
+            frostFill.setColor((Math.round(255 * (0.10f + 0.16f * t)) << 24) | rgb);
+            c.drawRoundRect(r, rad, rad, frostFill);
+        }
+        if (p.glassGlow > 0) glow(c, r, rad, density, true, p);
+        if (p.edgeHighlight > 0) rim(c, r, rad, density, true, p);
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Hardware-safe backdrop recording (avoids SurfaceView video holes & Ripple RenderThread crashes)
     // ---------------------------------------------------------------------------------------------
 
@@ -731,6 +840,9 @@ public final class GlassLook {
         boolean skipSibling(View s);
         boolean drawGroupContent(Canvas rc, ViewGroup g);
     }
+
+    /** Ancestor path of {@link #hasSurfaceVideoBehind}, reused: it runs on every bar frame. */
+    private static final View[] videoPath = new View[24];
 
     /**
      * Fast check whether an unoccluded, visible {@link android.view.SurfaceView} (e.g. Reels video)
@@ -741,36 +853,39 @@ public final class GlassLook {
      */
     static boolean hasSurfaceVideoBehind(View target, float left, float top, float right, float bottom, int[] scratch) {
         if (target == null || left >= right || top >= bottom) return false;
-        // Build ancestor path up to content without allocating on the common shallow case.
-        View[] path = new View[24];
+        View[] path = videoPath;
         int len = 0;
-        View cur = target;
-        while (cur != null && len < path.length) {
-            path[len++] = cur;
-            if (cur.getId() == android.R.id.content) break;
-            ViewParent p = cur.getParent();
-            cur = p instanceof View pv ? pv : null;
-        }
-        // Walk from closest parent outward, siblings top-down (highest draw order first).
-        for (int level = 1; level < len; level++) {
-            if (!(path[level] instanceof ViewGroup parent)) break;
-            View branch = path[level - 1];
-            int idx = parent.indexOfChild(branch);
-            for (int i = idx - 1; i >= 0; i--) {
-                View s = parent.getChildAt(i);
-                if (s.getVisibility() != View.VISIBLE || s.getAlpha() <= 0f
-                        || s.getWidth() <= 0 || s.getHeight() <= 0) continue;
-                s.getLocationInWindow(scratch);
-                float sx = scratch[0], sy = scratch[1];
-                float sw = s.getWidth() * Math.abs(s.getScaleX());
-                float sh = s.getHeight() * Math.abs(s.getScaleY());
-                if (sx >= right || sy >= bottom || sx + sw <= left || sy + sh <= top) continue;
-                int hit = scanSurfaceVideo(s, sx, sy, left, top, right, bottom, 0);
-                if (hit > 0) return true;
-                if (hit < 0) return false; // covered by an opaque non-video view above any video
+        try {
+            View cur = target;
+            while (cur != null && len < path.length) {
+                path[len++] = cur;
+                if (cur.getId() == android.R.id.content) break;
+                ViewParent p = cur.getParent();
+                cur = p instanceof View pv ? pv : null;
             }
+            // Walk from closest parent outward, siblings top-down (highest draw order first).
+            for (int level = 1; level < len; level++) {
+                if (!(path[level] instanceof ViewGroup parent)) break;
+                View branch = path[level - 1];
+                int idx = parent.indexOfChild(branch);
+                for (int i = idx - 1; i >= 0; i--) {
+                    View s = parent.getChildAt(i);
+                    if (s.getVisibility() != View.VISIBLE || s.getAlpha() <= 0f
+                            || s.getWidth() <= 0 || s.getHeight() <= 0) continue;
+                    s.getLocationInWindow(scratch);
+                    float sx = scratch[0], sy = scratch[1];
+                    float sw = s.getWidth() * Math.abs(s.getScaleX());
+                    float sh = s.getHeight() * Math.abs(s.getScaleY());
+                    if (sx >= right || sy >= bottom || sx + sw <= left || sy + sh <= top) continue;
+                    int hit = scanSurfaceVideo(s, sx, sy, left, top, right, bottom, 0);
+                    if (hit > 0) return true;
+                    if (hit < 0) return false; // covered by an opaque non-video view above any video
+                }
+            }
+            return false;
+        } finally {
+            java.util.Arrays.fill(path, 0, len, null);
         }
-        return false;
     }
 
     /**

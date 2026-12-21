@@ -1219,6 +1219,8 @@ public final class GlassTabBarHook {
     }
 
     /** Draws one tab bar's glass surface using global/override {@link GlassConfig.Params}. */
+    private static boolean loggedVideoFrost;
+
     private static final class Glass {
         private final float density;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1284,10 +1286,21 @@ public final class GlassTabBarHook {
                 }
             }
 
-            float alpha = p.tintAlpha(dark, !solidStyle && (blurred || videoBehind || !GlassLook.needsBackdrop(p)));
-            int a = Math.round(Color.alpha(color) * alpha);
-            fill.setColor((tintRgb & 0x00FFFFFF) | (a << 24));
-            c.drawRoundRect(rect, radius, radius, fill);
+            // Over a reel the video can't be sampled: Liquid and Frosted draw their material as a
+            // dark frost instead of a near-empty veil (only Clear stays clear there).
+            boolean frosted = videoBehind && GlassLook.videoFrost(c, rect, radius, density, p);
+            if (frosted) {
+                dark = true;
+                if (!loggedVideoFrost) {
+                    loggedVideoFrost = true;
+                    ModuleLog.line(TAG + "reel video behind the bar: " + p.style.id + " frost, no sampling");
+                }
+            } else {
+                float alpha = p.tintAlpha(dark, !solidStyle && (blurred || videoBehind || !GlassLook.needsBackdrop(p)));
+                int a = Math.round(Color.alpha(color) * alpha);
+                fill.setColor((tintRgb & 0x00FFFFFF) | (a << 24));
+                c.drawRoundRect(rect, radius, radius, fill);
+            }
 
             if (p.glassGlow > 0 && !solidStyle) {
                 drawGlow(c, bar, rect, radius, density, dark, p);
