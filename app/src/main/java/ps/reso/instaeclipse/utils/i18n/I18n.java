@@ -3,7 +3,9 @@ package ps.reso.instaeclipse.utils.i18n;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.StringRes;
 
 import java.lang.reflect.Field;
@@ -120,6 +122,56 @@ public final class I18n {
         if (resId == ps.reso.instaeclipse.R.string.ig_story_open_failed) return "Couldn't open story";
         if (resId == ps.reso.instaeclipse.R.string.ig_font_picker_failed) return "Can't open file picker here";
         return null;
+    }
+
+    /** Loads a module drawable safely from both the companion app and inside Instagram. */
+    public static Drawable drawable(Context hostContext, @DrawableRes int resId) {
+        if (hostContext == null || resId == 0) return null;
+        try {
+            if (CommonUtils.MY_PACKAGE_NAME.equals(hostContext.getPackageName())) {
+                return hostContext.getDrawable(resId);
+            }
+            Resources res = moduleResources(hostContext);
+            int id = nameMode ? drawableByName(res, resId) : resId;
+            if (id == 0) return null;
+            Drawable d = res.getDrawable(id, null);
+            return d != null ? d.mutate() : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static volatile Map<Integer, String> drawableIdToName;
+    private static volatile Map<Integer, Integer> drawableNameIds;
+
+    private static int drawableByName(Resources res, int resId) {
+        try {
+            Map<Integer, String> map = drawableIdToName;
+            if (map == null) {
+                synchronized (I18n.class) {
+                    map = drawableIdToName;
+                    if (map == null) {
+                        map = new HashMap<>();
+                        for (Field f : R.drawable.class.getFields()) {
+                            try { map.put(f.getInt(null), f.getName()); }
+                            catch (Throwable ignored) {}
+                        }
+                        drawableIdToName = map;
+                    }
+                }
+            }
+            String name = map.get(resId);
+            if (name == null) return 0;
+            Map<Integer, Integer> cache = drawableNameIds;
+            if (cache == null) { cache = new HashMap<>(); drawableNameIds = cache; }
+            Integer cached = cache.get(resId);
+            if (cached != null) return cached;
+            int id = res.getIdentifier(name, "drawable", CommonUtils.MY_PACKAGE_NAME);
+            if (id != 0) cache.put(resId, id);
+            return id;
+        } catch (Throwable t) {
+            return 0;
+        }
     }
 
     /** True when the fallback table disagreed with our ids and lookups go by name. */

@@ -2,23 +2,31 @@ package ps.reso.instaeclipse.mods.media;
 
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.slider.LabelFormatter;
+import com.google.android.material.slider.Slider;
 import java.io.File;
 import java.util.Collections;
 import java.util.Locale;
@@ -27,6 +35,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import ps.reso.instaeclipse.R;
+import ps.reso.instaeclipse.ui.glass.Appearance;
+import ps.reso.instaeclipse.ui.kit.ScreenHeader;
+import ps.reso.instaeclipse.ui.kit.Ui;
 import ps.reso.instaeclipse.utils.download.DownloadEngine;
 import ps.reso.instaeclipse.utils.download.DownloadRequest;
 import ps.reso.instaeclipse.utils.download.VideoFrameExtractor;
@@ -48,7 +59,7 @@ public final class VideoFramePickerActivity extends AppCompatActivity {
     private DownloadRequest request;
     private ImageView preview;
     private TextView status, position;
-    private SeekBar slider;
+    private Slider slider;
     private Button save;
     private ProgressBar progress;
     private Bitmap shownBitmap;
@@ -58,8 +69,15 @@ public final class VideoFramePickerActivity extends AppCompatActivity {
     private boolean ready, saving;
     private Runnable pendingPreview;
 
+    @Override protected void attachBaseContext(Context base) {
+        super.attachBaseContext(Appearance.wrapBase(base));
+    }
+
     @Override protected void onCreate(Bundle state) {
+        Appearance.applyTheme(this);
         super.onCreate(state);
+        Appearance.apply(this);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         Logging.init(this, "instaeclipse_companion.log");
         buildUi();
         if (state != null) { failMessage(getString(R.string.ie_frame_reopen)); return; }
@@ -77,135 +95,119 @@ public final class VideoFramePickerActivity extends AppCompatActivity {
     private View stepBack, stepForward;
 
     private void buildUi() {
-        int surface = color(com.google.android.material.R.attr.colorSurface, 0xFF121212);
-        int onSurface = color(com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF);
-        int muted = color(com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF9E9E9E);
-        int primary = color(androidx.appcompat.R.attr.colorPrimary, 0xFF7C6CF2);
+        int surface = Appearance.color(this, com.google.android.material.R.attr.colorSurface);
+        int onSurface = Appearance.color(this, com.google.android.material.R.attr.colorOnSurface);
+        int outline = Appearance.color(this, com.google.android.material.R.attr.colorOutlineVariant);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(surface);
-        int pad = dp(16);
-        root.setPadding(pad, dp(8), pad, pad);
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            view.setPadding(pad + bars.left, dp(8) + bars.top, pad + bars.right, pad + bars.bottom);
-            return insets;
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
         });
 
-        // Top bar: close + title (Back and ✕ both leave; nothing is saved without Save PNG).
-        LinearLayout bar = new LinearLayout(this);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView close = new ImageView(this);
-        close.setImageResource(R.drawable.ic_close);
-        close.setColorFilter(onSurface);
-        close.setPadding(dp(10), dp(10), dp(10), dp(10));
-        close.setBackground(ripple(true));
-        close.setContentDescription(getString(android.R.string.cancel));
-        close.setOnClickListener(view -> finish());
-        bar.addView(close, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        TextView title = new TextView(this);
-        title.setText(R.string.ie_save_video_frame);
-        title.setTextSize(20);
-        title.setTextColor(onSurface);
-        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        title.setAccessibilityHeading(true);
-        title.setPadding(dp(8), 0, 0, 0);
-        bar.addView(title);
-        root.addView(bar);
+        root.addView(ScreenHeader.sub(this, getString(R.string.ie_save_video_frame), null, this::finish),
+                Ui.matchWrap());
 
-        // The frame, on a rounded black card; spinner in the middle, status chip at the bottom.
-        android.widget.FrameLayout card = new android.widget.FrameLayout(this);
-        android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
+        int pad = Ui.dp(this, 16);
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(pad, Ui.dp(this, 4), pad, pad);
+        root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        // The frame, on a rounded 28dp media card; spinner in the middle, status pill at the bottom.
+        FrameLayout card = new FrameLayout(this);
+        GradientDrawable cardBg = new GradientDrawable();
         cardBg.setColor(0xFF000000);
-        cardBg.setCornerRadius(dp(22));
+        cardBg.setCornerRadius(Ui.dp(this, 28));
+        cardBg.setStroke(Math.max(1, Ui.dp(this, 1)), outline);
         card.setBackground(cardBg);
         card.setClipToOutline(true);
         preview = new ImageView(this);
         preview.setContentDescription(getString(R.string.ie_frame_preview));
         preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        card.addView(preview, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        card.addView(preview, new FrameLayout.LayoutParams(-1, -1));
         progress = new ProgressBar(this);
-        progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
-        card.addView(progress, new android.widget.FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER));
+        progress.setIndeterminateTintList(ColorStateList.valueOf(0xFFFFFFFF));
+        card.addView(progress, new FrameLayout.LayoutParams(Ui.dp(this, 44), Ui.dp(this, 44), Gravity.CENTER));
         status = new TextView(this);
         status.setText(R.string.ie_frame_preparing);
         status.setTextColor(0xFFFFFFFF);
         status.setTextSize(13);
-        status.setPadding(dp(12), dp(6), dp(12), dp(6));
-        android.graphics.drawable.GradientDrawable chip = new android.graphics.drawable.GradientDrawable();
-        chip.setColor(0x99000000);
-        chip.setCornerRadius(dp(14));
+        status.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 6));
+        GradientDrawable chip = new GradientDrawable();
+        chip.setColor(0xB8000000);
+        chip.setCornerRadius(Ui.dp(this, 24));
         status.setBackground(chip);
-        android.widget.FrameLayout.LayoutParams chipLp = new android.widget.FrameLayout.LayoutParams(-2, -2,
+        FrameLayout.LayoutParams chipLp = new FrameLayout.LayoutParams(-2, -2,
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        chipLp.bottomMargin = dp(12);
+        chipLp.bottomMargin = Ui.dp(this, 12);
         card.addView(status, chipLp);
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(-1, 0, 1);
-        cardLp.topMargin = dp(8);
-        root.addView(card, cardLp);
+        body.addView(card, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        // Time, then the scrubber with one-frame steps on each side.
-        position = new TextView(this);
+        // Time, then the M3 scrubber with 48dp one-frame step buttons on each side.
+        position = Ui.text(this, R.style.TextAppearance_IE_M3_Status, "");
         position.setGravity(Gravity.CENTER);
-        position.setTextSize(17);
-        position.setTextColor(onSurface);
-        position.setTypeface(android.graphics.Typeface.MONOSPACE);
-        position.setPadding(0, dp(14), 0, dp(4));
-        root.addView(position);
+        position.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        position.setTypeface(Typeface.MONOSPACE);
+        position.setPadding(0, Ui.dp(this, 14), 0, Ui.dp(this, 4));
+        body.addView(position, Ui.matchWrap());
+
         LinearLayout scrub = new LinearLayout(this);
         scrub.setGravity(Gravity.CENTER_VERTICAL);
         stepBack = stepButton(onSurface, true);
         stepForward = stepButton(onSurface, false);
-        slider = new SeekBar(this);
-        slider.setMax(10_000);
+        slider = new Slider(this);
+        slider.setValueFrom(0f);
+        slider.setValueTo(10_000f);
+        slider.setValue(0f);
+        slider.setLabelBehavior(LabelFormatter.LABEL_GONE);
         slider.setEnabled(false);
         slider.setContentDescription(getString(R.string.ie_frame_position));
-        slider.setProgressTintList(android.content.res.ColorStateList.valueOf(primary));
-        slider.setThumbTintList(android.content.res.ColorStateList.valueOf(primary));
-        scrub.addView(stepBack, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        int btnSize = Ui.dp(this, 48);
+        scrub.addView(stepBack, new LinearLayout.LayoutParams(btnSize, btnSize));
         scrub.addView(slider, new LinearLayout.LayoutParams(0, -2, 1));
-        scrub.addView(stepForward, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        root.addView(scrub);
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
-                if (!fromUser || !ready || saving) return;
-                long end = Math.max(0, durationUs - 1);
-                selectedUs = end / 10_000 * value + end % 10_000 * value / 10_000;
-                updatePosition(); schedulePreview();
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) { }
-            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        scrub.addView(stepForward, new LinearLayout.LayoutParams(btnSize, btnSize));
+        body.addView(scrub, Ui.matchWrap());
+        slider.addOnChangeListener((s, value, fromUser) -> {
+            if (!fromUser || !ready || saving) return;
+            long end = Math.max(0, durationUs - 1);
+            int v = Math.round(value);
+            selectedUs = end / 10_000 * v + end % 10_000 * v / 10_000;
+            updatePosition();
+            schedulePreview();
         });
-        TextView help = new TextView(this);
-        help.setText(R.string.ie_frame_help);
-        help.setTextSize(12.5f);
-        help.setTextColor(muted);
-        help.setGravity(Gravity.CENTER);
-        help.setPadding(dp(8), dp(6), dp(8), dp(14));
-        root.addView(help);
 
-        com.google.android.material.button.MaterialButton saveButton = new com.google.android.material.button.MaterialButton(this);
-        saveButton.setText(R.string.ie_frame_save);
-        saveButton.setIconResource(R.drawable.ic_save);
-        saveButton.setIconGravity(com.google.android.material.button.MaterialButton.ICON_GRAVITY_TEXT_START);
-        saveButton.setCornerRadius(dp(16));
-        saveButton.setTextSize(16);
+        TextView help = Ui.text(this, R.style.TextAppearance_IE_M3_Support, getString(R.string.ie_frame_help));
+        help.setGravity(Gravity.CENTER);
+        help.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        help.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 14));
+        body.addView(help, Ui.matchWrap());
+
+        MaterialButton saveButton = Ui.button(this, getString(R.string.ie_frame_save), true, this::saveSelected);
+        saveButton.setIconResource(R.drawable.m3_save);
+        saveButton.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_START);
+        saveButton.setCornerRadius(Ui.dp(this, 28));
+        saveButton.setMinHeight(Ui.dp(this, 56));
         saveButton.setEnabled(false);
-        saveButton.setOnClickListener(view -> saveSelected());
         save = saveButton;
-        root.addView(save, new LinearLayout.LayoutParams(-1, dp(56)));
+        body.addView(save, Ui.matchWrap());
+
         setContentView(root);
-        ps.reso.instaeclipse.ui.glass.Appearance.applySystemBars(this);
+        Appearance.applySystemBars(this);
+        Appearance.applyStatusBarVisibility(this);
     }
 
     private View stepButton(int tint, boolean back) {
-        ImageView b = new ImageView(this);
-        b.setImageResource(R.drawable.ic_chevron_right);
+        ImageButton b = new ImageButton(this);
+        b.setImageResource(R.drawable.m3_go);
+        b.setScaleType(ImageView.ScaleType.CENTER);
         if (back) b.setRotation(180f);
-        b.setColorFilter(tint);
-        b.setPadding(dp(10), dp(10), dp(10), dp(10));
-        b.setBackground(ripple(true));
+        b.setImageTintList(ColorStateList.valueOf(tint));
+        b.setBackgroundResource(R.drawable.ie_icon_ripple);
+        b.setPadding(0, 0, 0, 0);
         b.setContentDescription(getString(R.string.ie_frame_position) + (back ? " −" : " +"));
         b.setEnabled(false);
         b.setAlpha(0.4f);
@@ -218,7 +220,7 @@ public final class VideoFramePickerActivity extends AppCompatActivity {
         if (!ready || saving) return;
         long end = Math.max(0, durationUs - 1);
         selectedUs = Math.max(0, Math.min(end, selectedUs + deltaUs));
-        slider.setProgress(end == 0 ? 0 : (int) (selectedUs * 10_000 / end));
+        slider.setValue(end == 0 ? 0f : (float) (selectedUs * 10_000 / end));
         updatePosition(); schedulePreview();
     }
 
@@ -228,17 +230,6 @@ public final class VideoFramePickerActivity extends AppCompatActivity {
             v.setEnabled(on);
             v.setAlpha(on ? 1f : 0.4f);
         }
-    }
-
-    private android.graphics.drawable.Drawable ripple(boolean borderless) {
-        android.util.TypedValue tv = new android.util.TypedValue();
-        getTheme().resolveAttribute(borderless ? android.R.attr.selectableItemBackgroundBorderless
-                : android.R.attr.selectableItemBackground, tv, true);
-        return tv.resourceId != 0 ? androidx.core.content.ContextCompat.getDrawable(this, tv.resourceId) : null;
-    }
-
-    private int color(int attr, int fallback) {
-        return com.google.android.material.color.MaterialColors.getColor(this, attr, fallback);
     }
 
     private void prepare() {
@@ -366,7 +357,6 @@ public final class VideoFramePickerActivity extends AppCompatActivity {
         long ms = Math.max(0, us / 1000);
         return String.format(Locale.getDefault(), "%d:%02d.%03d", ms / 60_000, ms / 1000 % 60, ms % 1000);
     }
-    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         // No request, URLs, media identifiers, filenames or file paths are saved here.

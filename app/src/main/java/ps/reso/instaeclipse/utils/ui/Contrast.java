@@ -14,6 +14,11 @@ public final class Contrast {
         return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
     }
 
+    /** Black or white, whichever contrasts better on {@code bg}. */
+    public static int on(int bg) {
+        return ratio(0xFF000000, bg) >= ratio(0xFFFFFFFF, bg) ? 0xFF000000 : 0xFFFFFFFF;
+    }
+
     /**
      * {@code fg} moved toward white (dark backgrounds) or black (light backgrounds) in small steps
      * until it reaches {@code min} contrast on {@code bg}; unchanged when it already does.

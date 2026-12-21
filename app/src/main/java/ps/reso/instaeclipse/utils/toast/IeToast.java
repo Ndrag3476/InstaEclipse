@@ -45,6 +45,7 @@ public final class IeToast {
     private CharSequence actionText;
     private Runnable action;
     private Runnable onDismiss;
+    private long actionTimeoutMs;
 
     /**
      * A card with a button (e.g. "Restart") that stays on the current screen until the button or
@@ -52,10 +53,17 @@ public final class IeToast {
      */
     public static IeToast withAction(Context ctx, CharSequence text, CharSequence actionText,
                                      Runnable action, Runnable onDismiss) {
+        return withAction(ctx, text, actionText, action, onDismiss, 0);
+    }
+
+    /** Same as {@link #withAction}, auto-dismissing after {@code timeoutMs} when positive. */
+    public static IeToast withAction(Context ctx, CharSequence text, CharSequence actionText,
+                                     Runnable action, Runnable onDismiss, long timeoutMs) {
         IeToast t = new IeToast(ctx, text, Toast.LENGTH_LONG);
         t.actionText = actionText;
         t.action = action;
         t.onDismiss = onDismiss;
+        t.actionTimeoutMs = timeoutMs;
         return t;
     }
 
@@ -138,15 +146,10 @@ public final class IeToast {
             // The companion lets the user override System/Light/Dark; follow that theme.
             dark = ps.reso.instaeclipse.ui.glass.Appearance.isNight(app);
         }
-        if ("ps.reso.instaeclipse".equals(app.getPackageName())) {
-            // The companion can be Light/Dark independently of the system.
-            dark = ps.reso.instaeclipse.ui.glass.Appearance.isNight(app);
-        }
-        int bg = dark ? 0xF21C1C1E : 0xF7FFFFFF;
+        int bg = dark ? 0xF21C2126 : 0xF7FFF8F8;
         int fg = dark ? 0xFFF5F5F5 : 0xFF111111;
-        int stroke = dark ? 0x1FFFFFFF : 0x1A000000;
-        // Our rose: dark enough for the white mark in light and dark.
-        int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(0xFFB72A55);
+        int stroke = dark ? 0x26FFFFFF : 0x1A000000;
+        int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFB72A55 : 0xFF9A3D58);
 
         LinearLayout card = card(app, d, bg, fg, stroke, accent);
 
@@ -238,15 +241,17 @@ public final class IeToast {
             tv.setMaxWidth((int) (app.getResources().getDisplayMetrics().widthPixels * 0.55f));
             TextView button = new TextView(app);
             button.setText(actionText);
-            button.setTextColor(0xFFFFFFFF);
+            button.setTextColor(ps.reso.instaeclipse.utils.ui.Contrast.on(accent));
             button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             button.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
             button.setSingleLine(true);
-            int bh = (int) (14 * d), bv = (int) (7 * d);
+            button.setGravity(Gravity.CENTER);
+            button.setMinHeight((int) (40 * d));
+            int bh = (int) (14 * d), bv = (int) (8 * d);
             button.setPadding(bh, bv, bh, bv);
             GradientDrawable pill = new GradientDrawable();
             pill.setColor(accent);
-            pill.setCornerRadius(16 * d);
+            pill.setCornerRadius(20 * d);
             button.setBackground(pill);
             button.setContentDescription(actionText);
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
@@ -275,15 +280,10 @@ public final class IeToast {
             // The companion lets the user override System/Light/Dark; follow that theme.
             dark = ps.reso.instaeclipse.ui.glass.Appearance.isNight(app);
         }
-        if ("ps.reso.instaeclipse".equals(app.getPackageName())) {
-            // The companion can be Light/Dark independently of the system.
-            dark = ps.reso.instaeclipse.ui.glass.Appearance.isNight(app);
-        }
-        int bg = dark ? 0xF21C1C1E : 0xF7FFFFFF;
+        int bg = dark ? 0xF21C2126 : 0xF7FFF8F8;
         int fg = dark ? 0xFFF5F5F5 : 0xFF111111;
-        int stroke = dark ? 0x1FFFFFFF : 0x1A000000;
-        // Our rose: dark enough for the white mark in light and dark.
-        int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(0xFFB72A55);
+        int stroke = dark ? 0x26FFFFFF : 0x1A000000;
+        int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFB72A55 : 0xFF9A3D58);
 
         android.view.ViewGroup decor = (android.view.ViewGroup) screen.getWindow().getDecorView();
         String tag = action != null ? ACTION_TAG : TAG;
@@ -312,11 +312,29 @@ public final class IeToast {
             else decor.removeView(card);
         };
         if (action != null) {
-            // Stays until the user answers: the button runs the action, a tap on the card dismisses.
+            // Stays until the user answers (or optional timeout expires): the button runs the
+            // action, a tap on the card dismisses.
             android.view.View button = card.getChildAt(card.getChildCount() - 1);
             Runnable act = action, dismissed = onDismiss;
-            button.setOnClickListener(v -> { decor.removeView(card); act.run(); });
-            card.setOnClickListener(v -> { gone.run(); if (dismissed != null) dismissed.run(); });
+            boolean[] finished = {false};
+            Runnable finishDismiss = () -> {
+                if (finished[0]) return;
+                finished[0] = true;
+                gone.run();
+                if (dismissed != null) dismissed.run();
+            };
+            button.setOnClickListener(v -> {
+                if (finished[0]) return;
+                finished[0] = true;
+                card.removeCallbacks(finishDismiss);
+                decor.removeView(card);
+                act.run();
+            });
+            card.setOnClickListener(v -> {
+                card.removeCallbacks(finishDismiss);
+                finishDismiss.run();
+            });
+            if (actionTimeoutMs > 0) card.postDelayed(finishDismiss, actionTimeoutMs);
             return;
         }
         card.setOnClickListener(v -> gone.run());

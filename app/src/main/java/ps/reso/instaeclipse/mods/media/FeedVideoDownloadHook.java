@@ -2945,10 +2945,15 @@ public class FeedVideoDownloadHook {
                                                  int n, int safeIdx, Object[] audioSrc) {
         try {
             java.util.List<CharSequence> labels = new ArrayList<>();
+            java.util.List<CharSequence> subs = new ArrayList<>();
+            java.util.List<Integer> icons = new ArrayList<>();
             java.util.List<Runnable> actions = new ArrayList<>();
 
             // Download current
+            boolean curVid = isVideoUrl(urls.get(safeIdx));
             labels.add(I18n.t(ctx, R.string.ig_dl_carousel_current, safeIdx + 1, n));
+            subs.add(I18n.t(ctx, curVid ? R.string.ie_dl_title_video_plain : R.string.ie_dl_title_photo_plain));
+            icons.add(curVid ? R.drawable.m3_reel : R.drawable.ic_ui_gallery);
             actions.add(() -> {
                 String url = urls.get(safeIdx);
                 boolean isVid = isVideoUrl(url);
@@ -2970,43 +2975,15 @@ public class FeedVideoDownloadHook {
 
             // Download all
             labels.add(I18n.t(ctx, R.string.ig_dl_carousel_all, n));
-            actions.add(() -> {
-                ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_downloading_all_n_items, n), Toast.LENGTH_SHORT).show();
-                ps.reso.instaeclipse.utils.pacing.PacedRun run = ps.reso.instaeclipse.utils.pacing.PacedRun.start(
-                        ctx, I18n.t(ctx, R.string.ig_dl_carousel_all, n), urls.size());
-                executor.submit(() -> {
-                    int failed = 0;
-                    int attempted = 0;
-                    for (int i = 0; i < urls.size(); i++) {
-                        if (!run.awaitTurn(i)) break; // safe pacing + Stop
-                        attempted++;
-                        String url = urls.get(i);
-                        boolean isVid = isVideoUrl(url);
-                        String fn = withSlide(buildFilename(username, "post", mediaId, isVid), i + 1, n);
-                        try {
-                            downloadAndSave(ctx, url, fn, isVid, username);
-                        } catch (Throwable e) {
-                            failed++;
-                            ModuleLog.line("(InstaEclipse | Post | DL) item failed: " + e);
-                        }
-                        run.done(i + 1);
-                    }
-                    run.finish();
-                    final int finalFailed = failed;
-                    final String stopped = run.stoppedText(attempted - failed);
-                    mainHandler.post(() -> {
-                        if (stopped != null) {
-                            ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, stopped, Toast.LENGTH_SHORT).show();
-                        } else if (finalFailed == 0) {
-                            ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_all_items_saved, n),
-                                    Toast.LENGTH_SHORT).show();
-                        } else {
-                            ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_items_partial_saved,
-                                    n - finalFailed, n, finalFailed), Toast.LENGTH_SHORT).show();
-                        }
-                    });
-                });
-            });
+            subs.add(null);
+            icons.add(R.drawable.m3_save);
+            actions.add(() -> downloadCarouselSubset(ctx, urls, null, username, mediaId, n));
+
+            // Select slides
+            labels.add(I18n.t(ctx, R.string.ie_download_select_item));
+            subs.add(null);
+            icons.add(R.drawable.ic_ui_view_grid);
+            actions.add(() -> showCarouselSlidePicker(ctx, urls, username, mediaId, n));
 
             // Audio of the slide being viewed (only when it is a video with sound)
             if (audioSrc != null) {
@@ -3021,21 +2998,180 @@ public class FeedVideoDownloadHook {
                 if (!postWide) audioName = withSlide(audioName, safeIdx + 1, n);
                 final String fAudioName = audioName;
                 labels.add(audioLabel);
+                subs.add(null);
+                icons.add(R.drawable.ic_mic);
                 actions.add(() -> downloadAudio(ctx, (String) audioSrc[0], fAudioName,
                         user, (Boolean) audioSrc[1], (Long) audioSrc[2], (Long) audioSrc[3]));
             }
 
             if (quickCarousel()) { actions.get(0).run(); return; } // the slide on screen, no question
 
+            int[] iconArr = new int[icons.size()];
+            for (int i = 0; i < icons.size(); i++) iconArr[i] = icons.get(i);
             new ps.reso.instaeclipse.utils.dialog.IeDialog(ctx)
                     .title(I18n.t(ctx, R.string.ig_dl_title))
                     .message(I18n.t(ctx, R.string.ig_dl_carousel_subtitle, n))
-                    .choices(labels.toArray(new CharSequence[0]), -1, which -> actions.get(which).run())
+                    .choicesWithIcons(labels.toArray(new CharSequence[0]), subs.toArray(new CharSequence[0]),
+                            iconArr, -1, which -> actions.get(which).run())
                     .show();
 
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | Post) ❌ showCarouselBottomSheet: " + t);
         }
+    }
+
+    private static void downloadCarouselSubset(Context ctx, List<String> urls, int[] indices,
+                                               String username, String mediaId, int totalSlides) {
+        int count = indices == null ? urls.size() : indices.length;
+        ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx,
+                I18n.t(ctx, R.string.ig_toast_downloading_all_n_items, count), Toast.LENGTH_SHORT).show();
+        ps.reso.instaeclipse.utils.pacing.PacedRun run = ps.reso.instaeclipse.utils.pacing.PacedRun.start(
+                ctx, I18n.t(ctx, R.string.ig_dl_carousel_all, count), count);
+        executor.submit(() -> {
+            int failed = 0;
+            int attempted = 0;
+            for (int k = 0; k < count; k++) {
+                if (!run.awaitTurn(k)) break;
+                attempted++;
+                int idx = indices == null ? k : indices[k];
+                String url = urls.get(idx);
+                boolean isVid = isVideoUrl(url);
+                String fn = withSlide(buildFilename(username, "post", mediaId, isVid), idx + 1, totalSlides);
+                try {
+                    downloadAndSave(ctx, url, fn, isVid, username);
+                } catch (Throwable e) {
+                    failed++;
+                    ModuleLog.line("(InstaEclipse | Post | DL) item failed: " + e);
+                }
+                run.done(k + 1);
+            }
+            run.finish();
+            final int finalFailed = failed;
+            final String stopped = run.stoppedText(attempted - failed);
+            mainHandler.post(() -> {
+                if (stopped != null) {
+                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, stopped, Toast.LENGTH_SHORT).show();
+                } else if (finalFailed == 0) {
+                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_all_items_saved, count),
+                            Toast.LENGTH_SHORT).show();
+                } else {
+                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.ig_toast_items_partial_saved,
+                            count - finalFailed, count, finalFailed), Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+    }
+
+    private static void showCarouselSlidePicker(Context ctx, List<String> urls,
+                                                String username, String mediaId, int n) {
+        boolean[] selected = new boolean[n];
+        ps.reso.instaeclipse.utils.dialog.IeDialog dialog = new ps.reso.instaeclipse.utils.dialog.IeDialog(ctx)
+                .title(I18n.t(ctx, R.string.ie_download_select_item));
+        android.widget.LinearLayout list = new android.widget.LinearLayout(ctx);
+        list.setOrientation(android.widget.LinearLayout.VERTICAL);
+        Runnable[] binders = new Runnable[n];
+        android.widget.TextView[] buttons = new android.widget.TextView[2];
+        Runnable syncFooter = () -> {
+            int c = 0;
+            for (boolean b : selected) if (b) c++;
+            if (buttons[0] != null) buttons[0].setText(I18n.t(ctx, c == n ? R.string.ig_dialog_unsent_clear_yes : R.string.dl_select_all));
+            if (buttons[1] != null) {
+                String dl = I18n.t(ctx, R.string.ig_dl_title);
+                buttons[1].setText(c > 0 ? dl + " (" + c + ")" : dl);
+                buttons[1].setAlpha(c > 0 ? 1f : 0.55f);
+            }
+        };
+        android.graphics.drawable.Drawable checkIc = I18n.drawable(ctx, R.drawable.m3_check);
+        for (int i = 0; i < n; i++) {
+            final int idx = i;
+            boolean isVid = isVideoUrl(urls.get(i));
+            android.widget.LinearLayout row = new android.widget.LinearLayout(ctx);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dialog.dp(52));
+            row.setPadding(dialog.dp(14), dialog.dp(10), dialog.dp(14), dialog.dp(10));
+            android.widget.ImageView icon = new android.widget.ImageView(ctx);
+            android.graphics.drawable.Drawable ic = I18n.drawable(ctx, isVid ? R.drawable.m3_reel : R.drawable.ic_ui_gallery);
+            if (ic != null) icon.setImageDrawable(ic);
+            icon.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            android.widget.LinearLayout.LayoutParams ilp = new android.widget.LinearLayout.LayoutParams(dialog.dp(20), dialog.dp(20));
+            ilp.setMarginEnd(dialog.dp(12));
+            row.addView(icon, ilp);
+
+            android.widget.LinearLayout col = new android.widget.LinearLayout(ctx);
+            col.setOrientation(android.widget.LinearLayout.VERTICAL);
+            android.widget.TextView titleTv = new android.widget.TextView(ctx);
+            titleTv.setText(I18n.t(ctx, R.string.ie_download_item, i + 1));
+            titleTv.setTextSize(15);
+            android.widget.TextView subTv = new android.widget.TextView(ctx);
+            subTv.setText(I18n.t(ctx, isVid ? R.string.ie_dl_title_video_plain : R.string.ie_dl_title_photo_plain));
+            subTv.setTextColor(dialog.sub);
+            subTv.setTextSize(13);
+            col.addView(titleTv);
+            col.addView(subTv);
+            row.addView(col, new android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            android.widget.ImageView checkBadge = new android.widget.ImageView(ctx);
+            checkBadge.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            checkBadge.setPadding(dialog.dp(4), dialog.dp(4), dialog.dp(4), dialog.dp(4));
+            checkBadge.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            android.widget.LinearLayout.LayoutParams clp = new android.widget.LinearLayout.LayoutParams(dialog.dp(24), dialog.dp(24));
+            clp.setMarginStart(dialog.dp(8));
+            row.addView(checkBadge, clp);
+
+            Runnable bind = () -> {
+                boolean on = selected[idx];
+                android.graphics.drawable.GradientDrawable bg = dialog.cardBg();
+                if (on) bg.setStroke(Math.max(1, dialog.dp(1.5f)), dialog.accent);
+                row.setBackground(bg);
+                titleTv.setTextColor(on ? dialog.accent : dialog.text);
+                titleTv.setTypeface(on ? android.graphics.Typeface.DEFAULT_BOLD : android.graphics.Typeface.DEFAULT);
+                icon.setImageTintList(android.content.res.ColorStateList.valueOf(on ? dialog.accent : dialog.sub));
+                android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
+                circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                if (on) {
+                    circle.setColor(dialog.accent);
+                    checkBadge.setBackground(circle);
+                    if (checkIc != null) {
+                        checkBadge.setImageDrawable(checkIc.mutate());
+                        checkBadge.setImageTintList(android.content.res.ColorStateList.valueOf(dialog.onAccent));
+                    }
+                } else {
+                    circle.setColor(0x00000000);
+                    circle.setStroke(Math.max(1, dialog.dp(1.5f)), dialog.sub);
+                    checkBadge.setBackground(circle);
+                    checkBadge.setImageDrawable(null);
+                }
+            };
+            binders[idx] = bind;
+            bind.run();
+            row.setOnClickListener(v -> { selected[idx] = !selected[idx]; bind.run(); syncFooter.run(); });
+            android.widget.LinearLayout.LayoutParams rlp = new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) rlp.topMargin = dialog.dp(8);
+            list.addView(row, rlp);
+        }
+        dialog.view(list);
+        buttons[0] = dialog.secondary(I18n.t(ctx, R.string.dl_select_all), null);
+        buttons[0].setOnClickListener(v -> {
+            boolean allOn = true;
+            for (boolean b : selected) if (!b) { allOn = false; break; }
+            for (int i = 0; i < n; i++) { selected[i] = !allOn; binders[i].run(); }
+            syncFooter.run();
+        });
+        buttons[1] = dialog.primaryKeepOpen(I18n.t(ctx, R.string.ig_dl_title), () -> {
+            java.util.List<Integer> picked = new ArrayList<>();
+            for (int i = 0; i < n; i++) if (selected[i]) picked.add(i);
+            if (picked.isEmpty()) {
+                ps.reso.instaeclipse.utils.toast.IeToast.makeText(ctx, I18n.t(ctx, R.string.dl_select_none), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            dialog.dismiss();
+            int[] arr = new int[picked.size()];
+            for (int i = 0; i < picked.size(); i++) arr[i] = picked.get(i);
+            downloadCarouselSubset(ctx, urls, arr, username, mediaId, n);
+        });
+        syncFooter.run();
+        dialog.show();
     }
 
     // ── Copy Media Link (#117) ────────────────────────────────────────────────

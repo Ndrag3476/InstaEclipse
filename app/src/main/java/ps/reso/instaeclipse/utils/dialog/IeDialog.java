@@ -38,7 +38,7 @@ public class IeDialog {
     public final Context ctx;
     public final float d;
     public final boolean dark;
-    public final int bg, field, text, sub, line, accent, border;
+    public final int bg, field, text, sub, line, accent, onAccent, border;
 
     private final Dialog dialog;
     private final LinearLayout card, content, buttons;
@@ -60,16 +60,19 @@ public class IeDialog {
         text = dark ? 0xFFF5F5F5 : 0xFF111111;
         sub = dark ? 0xFFB4BAC0 : 0xFF524345;
         line = dark ? 0x22FFFFFF : 0x14000000;
-        accent = own(R.attr.iePrimary, ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF8E4957));
+        accent = own(R.attr.iePrimary, ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58));
+        onAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(accent);
         border = dark ? 0x33FFFFFF : 0x1F000000;
 
         dialog = new Dialog(ctx);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(18);
-        card.setPadding(pad, pad, pad, dp(14));
-        card.setBackground(round(bg, 22));
+        int pad = dp(20);
+        card.setPadding(pad, dp(18), pad, dp(16));
+        GradientDrawable cardBg = round(bg, 28);
+        cardBg.setStroke(Math.max(1, dp(1)), border);
+        card.setBackground(cardBg);
 
         LinearLayout header = new LinearLayout(ctx);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -108,11 +111,8 @@ public class IeDialog {
     private View closeControl() {
         String label = I18n.t(ctx, R.string.ig_dialog_close);
         if (label == null || label.isEmpty()) label = "Close";
-        android.graphics.drawable.Drawable icon = null;
-        try {
-            icon = I18n.moduleResources(ctx).getDrawable(R.drawable.ic_ui_close, null);
-        } catch (Throwable ignored) {
-        }
+        android.graphics.drawable.Drawable icon = I18n.drawable(ctx, R.drawable.m3_close);
+        if (icon == null) icon = I18n.drawable(ctx, R.drawable.ic_ui_close);
         int target = dp(48);
         if (icon != null) {
             ImageView iv = new ImageView(ctx);
@@ -192,29 +192,75 @@ public class IeDialog {
     /** One tappable row per label; the row at {@code checked} (or -1) is marked. Tapping runs the
      *  listener with the index and closes the dialog. */
     public IeDialog choices(CharSequence[] labels, int checked, java.util.function.IntConsumer onPick) {
+        return choicesWithIcons(labels, null, null, checked, onPick);
+    }
+
+    /** Same as {@link #choices}, with an optional leading outline icon on each row. */
+    public IeDialog choicesWithIcons(CharSequence[] labels, int[] icons, int checked,
+                                     java.util.function.IntConsumer onPick) {
+        return choicesWithIcons(labels, null, icons, checked, onPick);
+    }
+
+    /** Choice rows with optional subtitles and leading outline icons. */
+    public IeDialog choicesWithIcons(CharSequence[] labels, CharSequence[] subtitles, int[] icons,
+                                     int checked, java.util.function.IntConsumer onPick) {
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
             boolean on = i == checked;
             LinearLayout row = new LinearLayout(ctx);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(16), dp(13), dp(14), dp(13));
+            row.setMinimumHeight(dp(50));
+            row.setPadding(dp(16), dp(12), dp(14), dp(12));
             GradientDrawable g = cardBg();
             if (on) g.setStroke(Math.max(1, dp(1.5f)), accent);
             row.setBackground(g);
+            if (icons != null && i < icons.length && icons[i] != 0) {
+                android.graphics.drawable.Drawable ic = I18n.drawable(ctx, icons[i]);
+                if (ic != null) {
+                    ImageView iv = new ImageView(ctx);
+                    iv.setImageDrawable(ic);
+                    iv.setImageTintList(ColorStateList.valueOf(on ? accent : sub));
+                    iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(20), dp(20));
+                    ilp.setMarginEnd(dp(12));
+                    row.addView(iv, ilp);
+                }
+            }
+            LinearLayout textCol = new LinearLayout(ctx);
+            textCol.setOrientation(LinearLayout.VERTICAL);
             TextView t = new TextView(ctx);
             t.setText(labels[i]);
             t.setTextColor(on ? accent : text);
             t.setTextSize(15);
             if (on) t.setTypeface(Typeface.DEFAULT_BOLD);
-            row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            textCol.addView(t);
+            if (subtitles != null && i < subtitles.length && subtitles[i] != null && subtitles[i].length() > 0) {
+                TextView s = new TextView(ctx);
+                s.setText(subtitles[i]);
+                s.setTextColor(sub);
+                s.setTextSize(13);
+                textCol.addView(s);
+            }
+            row.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             if (on) {
-                TextView tick = new TextView(ctx);
-                tick.setText("✓");
-                tick.setTextColor(accent);
-                tick.setTextSize(16);
-                tick.setTypeface(Typeface.DEFAULT_BOLD);
-                tick.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                row.addView(tick);
+                android.graphics.drawable.Drawable checkIc = I18n.drawable(ctx, R.drawable.m3_check);
+                if (checkIc != null) {
+                    ImageView tick = new ImageView(ctx);
+                    tick.setImageDrawable(checkIc);
+                    tick.setImageTintList(ColorStateList.valueOf(accent));
+                    tick.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(dp(20), dp(20));
+                    tlp.setMarginStart(dp(8));
+                    row.addView(tick, tlp);
+                } else {
+                    TextView tick = new TextView(ctx);
+                    tick.setText("✓");
+                    tick.setTextColor(accent);
+                    tick.setTextSize(16);
+                    tick.setTypeface(Typeface.DEFAULT_BOLD);
+                    tick.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    row.addView(tick);
+                }
             }
             final boolean rowChecked = on;
             row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -232,6 +278,52 @@ public class IeDialog {
             content.addView(row, lp);
         }
         return this;
+    }
+
+    /** A segmented two-option pill switcher (e.g. Standard / Custom mode). */
+    public IeDialog segmented(CharSequence firstLabel, CharSequence secondLabel, boolean firstActive,
+                              java.util.function.Consumer<Boolean> onPickFirst) {
+        LinearLayout track = new LinearLayout(ctx);
+        track.setOrientation(LinearLayout.HORIZONTAL);
+        track.setPadding(dp(4), dp(4), dp(4), dp(4));
+        GradientDrawable trackBg = round(field, 24);
+        trackBg.setStroke(Math.max(1, dp(1)), border);
+        track.setBackground(trackBg);
+        track.addView(segmentOption(firstLabel, firstActive, () -> {
+            if (!firstActive) { dismiss(); onPickFirst.accept(true); }
+        }));
+        track.addView(segmentOption(secondLabel, !firstActive, () -> {
+            if (firstActive) { dismiss(); onPickFirst.accept(false); }
+        }));
+        view(track);
+        return this;
+    }
+
+    private TextView segmentOption(CharSequence label, boolean active, Runnable click) {
+        TextView seg = new TextView(ctx);
+        seg.setText(label);
+        seg.setTextSize(14);
+        seg.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        seg.setGravity(Gravity.CENTER);
+        seg.setMinHeight(dp(44));
+        seg.setPadding(dp(12), dp(10), dp(12), dp(10));
+        seg.setTextColor(active ? onAccent : sub);
+        if (active) seg.setBackground(round(accent, 20));
+        seg.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+                info.setSelected(active);
+            }
+        });
+        seg.setOnClickListener(v -> click.run());
+        return (TextView) applyWeight(seg);
+    }
+
+    private View applyWeight(View v) {
+        v.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return v;
     }
 
     /** A rounded card quoting {@code t} (e.g. the comment being copied), cut at {@code maxLines}. */
@@ -304,8 +396,7 @@ public class IeDialog {
 
     /** Black or white, whichever reads better on the accent. */
     private int onAccent() {
-        return ps.reso.instaeclipse.utils.ui.Contrast.ratio(Color.BLACK, accent)
-                >= ps.reso.instaeclipse.utils.ui.Contrast.ratio(Color.WHITE, accent) ? Color.BLACK : Color.WHITE;
+        return onAccent;
     }
 
     private TextView button(CharSequence label, Runnable action, boolean filled, boolean keepOpen) {
@@ -324,7 +415,7 @@ public class IeDialog {
             }
         });
         b.setTextColor(filled ? onAccent() : sub);
-        if (filled) b.setBackground(round(accent, 20));
+        if (filled) b.setBackground(round(accent, 24));
         b.setOnClickListener(v -> {
             if (!keepOpen) dismiss();
             if (action != null) action.run();

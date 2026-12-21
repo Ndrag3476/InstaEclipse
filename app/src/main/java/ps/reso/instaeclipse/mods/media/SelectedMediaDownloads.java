@@ -1,11 +1,22 @@
 package ps.reso.instaeclipse.mods.media;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import ps.reso.instaeclipse.utils.dialog.IeDialog;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
+
+import ps.reso.instaeclipse.utils.dialog.IeDialog;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -196,33 +207,216 @@ final class SelectedMediaDownloads {
         boolean known = current >= 0 && current < n;
         if (known && FeedVideoDownloadHook.quickCarousel()) { showItemChoices(ctx, captured.children.get(current), flow); return; }
         ArrayList<CharSequence> labels = new ArrayList<>();
-        if (known) labels.add(I18n.t(ctx, R.string.ig_dl_carousel_current, current + 1, n));
+        ArrayList<CharSequence> subs = new ArrayList<>();
+        ArrayList<Integer> icons = new ArrayList<>();
+        if (known) {
+            Captured cur = captured.children.get(current);
+            labels.add(I18n.t(ctx, R.string.ig_dl_carousel_current, current + 1, n));
+            subs.add(I18n.t(ctx, cur.video != null ? R.string.ie_dl_title_video_plain : R.string.ie_dl_title_photo_plain));
+            icons.add(cur.video != null ? R.drawable.m3_reel : R.drawable.ic_ui_gallery);
+        }
         labels.add(I18n.t(ctx, R.string.ig_dl_carousel_all, n));
+        subs.add(null);
+        icons.add(R.drawable.m3_save);
         labels.add(I18n.t(ctx, R.string.ie_download_select_item));
+        subs.add(null);
+        icons.add(R.drawable.ic_ui_view_grid);
         int offset = known ? 1 : 0;
         boolean collections = collectionsOn();
-        if (collections) labels.add(I18n.t(ctx, R.string.dl_coll_pick));
+        if (collections) {
+            labels.add(I18n.t(ctx, R.string.dl_coll_pick));
+            subs.add(null);
+            icons.add(R.drawable.ic_ui_folder);
+        }
         IeDialog dialog = new IeDialog(ctx).title(title(ctx, captured));
-        dialog.choices(labels.toArray(new CharSequence[0]), -1, which -> {
+        addModeToggle(ctx, dialog, captured, next -> showPost(ctx, next, current, flow));
+        dialog.choicesWithIcons(labels.toArray(new CharSequence[0]), subs.toArray(new CharSequence[0]),
+                toIntArray(icons), -1, which -> {
             if (collections && which == labels.size() - 1) pickCollection(ctx, captured, () -> showPost(ctx, captured, current, flow), flow);
             else if (known && which == 0) showItemChoices(ctx, captured.children.get(current), flow);
             else if (which == offset) startAll(ctx, captured);
             else showItemList(ctx, captured, flow);
         });
-        dialog.secondary(modeLabel(ctx, captured), () -> showPost(ctx, switchMode(captured), current, flow));
         if (flow != null) flow.show(dialog); else dialog.show();
     }
 
     private static void showItemList(Context ctx, Captured captured, Flow flow) {
         if (!canShow(ctx)) { if (flow != null) flow.finish(); return; }
-        ArrayList<CharSequence> labels = new ArrayList<>();
-        for (int i = 0; i < captured.children.size(); i++)
-            labels.add(I18n.t(ctx, R.string.ie_download_item, i + 1));
+        int n = captured.children.size();
+        boolean[] selected = new boolean[n];
         IeDialog dialog = new IeDialog(ctx).title(I18n.t(ctx, R.string.ie_download_select_item));
-        dialog.choices(labels.toArray(new CharSequence[0]), -1,
-                which -> showItemChoices(ctx, captured.children.get(which), flow));
-        dialog.secondary(modeLabel(ctx, captured), () -> showItemList(ctx, switchMode(captured), flow));
+        addModeToggle(ctx, dialog, captured, next -> showItemList(ctx, next, flow));
+
+        LinearLayout list = new LinearLayout(ctx);
+        list.setOrientation(LinearLayout.VERTICAL);
+        Runnable[] rowBinders = new Runnable[n];
+        TextView[] footerButtons = new TextView[2]; // [0] = selectAll/clear, [1] = download
+
+        Runnable syncFooter = () -> {
+            int count = 0;
+            for (boolean b : selected) if (b) count++;
+            if (footerButtons[0] != null) {
+                footerButtons[0].setText(I18n.t(ctx, count == n ? R.string.ig_dialog_unsent_clear_yes : R.string.dl_select_all));
+            }
+            if (footerButtons[1] != null) {
+                String dl = I18n.t(ctx, R.string.ig_dl_title);
+                footerButtons[1].setText(count > 0 ? dl + " (" + count + ")" : dl);
+                footerButtons[1].setAlpha(count > 0 ? 1f : 0.55f);
+            }
+        };
+
+        for (int i = 0; i < n; i++) {
+            final int idx = i;
+            Captured child = captured.children.get(i);
+            boolean isVideo = child.video != null;
+            boolean hasExtras = isVideo || child.offersAudio();
+
+            LinearLayout row = new LinearLayout(ctx);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dialog.dp(52));
+            row.setPadding(dialog.dp(14), dialog.dp(10), dialog.dp(10), dialog.dp(10));
+
+            ImageView typeIcon = new ImageView(ctx);
+            Drawable ic = I18n.drawable(ctx, isVideo ? R.drawable.m3_reel : R.drawable.ic_ui_gallery);
+            if (ic != null) typeIcon.setImageDrawable(ic);
+            typeIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(dialog.dp(20), dialog.dp(20));
+            icLp.setMarginEnd(dialog.dp(12));
+            row.addView(typeIcon, icLp);
+
+            LinearLayout textCol = new LinearLayout(ctx);
+            textCol.setOrientation(LinearLayout.VERTICAL);
+            TextView titleTv = new TextView(ctx);
+            titleTv.setText(I18n.t(ctx, R.string.ie_download_item, i + 1));
+            titleTv.setTextSize(15);
+            TextView subTv = new TextView(ctx);
+            subTv.setText(I18n.t(ctx, isVideo ? R.string.ie_dl_title_video_plain : R.string.ie_dl_title_photo_plain));
+            subTv.setTextColor(dialog.sub);
+            subTv.setTextSize(13);
+            textCol.addView(titleTv);
+            textCol.addView(subTv);
+            row.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            if (hasExtras) {
+                Drawable tune = I18n.drawable(ctx, R.drawable.m3_tune);
+                if (tune != null) {
+                    ImageView opt = new ImageView(ctx);
+                    opt.setImageDrawable(tune);
+                    opt.setImageTintList(ColorStateList.valueOf(dialog.sub));
+                    opt.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                    opt.setPadding(dialog.dp(12), dialog.dp(12), dialog.dp(12), dialog.dp(12));
+                    opt.setContentDescription(I18n.t(ctx, R.string.mc_menu_options));
+                    opt.setOnClickListener(v -> {
+                        dialog.dismiss();
+                        showItemChoices(ctx, child, flow);
+                    });
+                    row.addView(opt, new LinearLayout.LayoutParams(dialog.dp(48), dialog.dp(48)));
+                }
+            }
+
+            ImageView checkBadge = new ImageView(ctx);
+            checkBadge.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            checkBadge.setPadding(dialog.dp(4), dialog.dp(4), dialog.dp(4), dialog.dp(4));
+            checkBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            Drawable checkIc = I18n.drawable(ctx, R.drawable.m3_check);
+            LinearLayout.LayoutParams chkLp = new LinearLayout.LayoutParams(dialog.dp(24), dialog.dp(24));
+            chkLp.setMarginStart(dialog.dp(8));
+            chkLp.setMarginEnd(dialog.dp(4));
+            row.addView(checkBadge, chkLp);
+
+            Runnable bind = () -> {
+                boolean on = selected[idx];
+                GradientDrawable bg = dialog.cardBg();
+                if (on) bg.setStroke(Math.max(1, dialog.dp(1.5f)), dialog.accent);
+                row.setBackground(bg);
+                titleTv.setTextColor(on ? dialog.accent : dialog.text);
+                titleTv.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                typeIcon.setImageTintList(ColorStateList.valueOf(on ? dialog.accent : dialog.sub));
+                GradientDrawable circle = new GradientDrawable();
+                circle.setShape(GradientDrawable.OVAL);
+                if (on) {
+                    circle.setColor(dialog.accent);
+                    checkBadge.setBackground(circle);
+                    if (checkIc != null) {
+                        checkBadge.setImageDrawable(checkIc.mutate());
+                        checkBadge.setImageTintList(ColorStateList.valueOf(dialog.onAccent));
+                    }
+                } else {
+                    circle.setColor(0x00000000);
+                    circle.setStroke(Math.max(1, dialog.dp(1.5f)), dialog.sub);
+                    checkBadge.setBackground(circle);
+                    checkBadge.setImageDrawable(null);
+                }
+            };
+            rowBinders[idx] = bind;
+            bind.run();
+
+            row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName(android.widget.CheckBox.class.getName());
+                    info.setCheckable(true);
+                    info.setChecked(selected[idx]);
+                }
+            });
+            row.setOnClickListener(v -> {
+                selected[idx] = !selected[idx];
+                bind.run();
+                syncFooter.run();
+            });
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) rlp.topMargin = dialog.dp(8);
+            list.addView(row, rlp);
+        }
+        dialog.view(list);
+
+        footerButtons[0] = dialog.secondary(I18n.t(ctx, R.string.dl_select_all), null);
+        footerButtons[0].setOnClickListener(v -> {
+            boolean allOn = true;
+            for (boolean b : selected) if (!b) { allOn = false; break; }
+            for (int i = 0; i < n; i++) {
+                selected[i] = !allOn;
+                rowBinders[i].run();
+            }
+            syncFooter.run();
+        });
+        footerButtons[1] = dialog.primaryKeepOpen(I18n.t(ctx, R.string.ig_dl_title), () -> {
+            ArrayList<Captured> picked = new ArrayList<>();
+            for (int i = 0; i < n; i++) if (selected[i]) picked.add(captured.children.get(i));
+            if (picked.isEmpty()) {
+                toast(ctx, I18n.t(ctx, R.string.dl_select_none));
+                return;
+            }
+            dialog.dismiss();
+            if (picked.size() == 1) {
+                Captured one = picked.get(0);
+                start(ctx, one, one.video != null, false);
+            } else {
+                toast(ctx, I18n.t(ctx, R.string.ig_toast_downloading_all_n_items, picked.size()));
+                for (Captured item : picked) start(ctx, item, item.video != null, true);
+            }
+        });
+        syncFooter.run();
         if (flow != null) flow.show(dialog); else dialog.show();
+    }
+
+    private static void addModeToggle(Context ctx, IeDialog dialog, Captured captured,
+                                      java.util.function.Consumer<Captured> onSwitched) {
+        dialog.segmented(
+                I18n.t(ctx, R.string.ie_downloader_original),
+                I18n.t(ctx, R.string.ie_downloader_custom),
+                captured.original,
+                wantOriginal -> {
+                    if (wantOriginal != captured.original) onSwitched.accept(switchMode(captured));
+                });
+    }
+
+    private static int[] toIntArray(List<Integer> list) {
+        int[] out = new int[list.size()];
+        for (int i = 0; i < list.size(); i++) out[i] = list.get(i);
+        return out;
     }
 
     /** Every slide, with one toast for the batch instead of one per item. */
@@ -233,35 +427,41 @@ final class SelectedMediaDownloads {
 
     private static void showItemChoices(Context ctx, Captured captured, Flow flow) {
         ArrayList<CharSequence> labels = new ArrayList<>();
+        ArrayList<Integer> icons = new ArrayList<>();
         ArrayList<Choice> choices = new ArrayList<>();
         if (captured.media.imageUrl != null) {
             labels.add(I18n.t(ctx, R.string.ig_story_download_photo));
+            icons.add(R.drawable.ic_ui_gallery);
             choices.add(Choice.PHOTO);
         }
         if (captured.video != null) {
             labels.add(I18n.t(ctx, R.string.ie_download_video));
+            icons.add(R.drawable.m3_reel);
             choices.add(Choice.VIDEO);
             labels.add(I18n.t(ctx, R.string.ie_save_video_frame));
+            icons.add(R.drawable.ic_ui_camera);
             choices.add(Choice.FRAME);
         }
         if (captured.offersAudio()) {
             labels.add(I18n.t(ctx, R.string.ig_download_choice_audio));
+            icons.add(R.drawable.ic_mic);
             choices.add(Choice.AUDIO);
         }
         if (choices.isEmpty()) { unavailable(ctx, null); if (flow != null) flow.finish(); return; }
         if (collectionsOn()) {
             labels.add(I18n.t(ctx, R.string.dl_coll_pick));
+            icons.add(R.drawable.ic_ui_folder);
             choices.add(Choice.COLLECTION);
         }
         // Nothing to choose (a photo): download it right away, in the quality of the Downloader setting.
         if (choices.size() == 1) { startChoice(ctx, captured, choices.get(0)); if (flow != null) flow.finish(); return; }
         if (!canShow(ctx)) { if (flow != null) flow.finish(); return; }
         IeDialog dialog = new IeDialog(ctx).title(title(ctx, captured));
-        dialog.choices(labels.toArray(new CharSequence[0]), -1, which -> {
+        addModeToggle(ctx, dialog, captured, next -> showItemChoices(ctx, next, flow));
+        dialog.choicesWithIcons(labels.toArray(new CharSequence[0]), toIntArray(icons), -1, which -> {
             if (choices.get(which) == Choice.COLLECTION) pickCollection(ctx, captured, () -> showItemChoices(ctx, captured, flow), flow);
             else startChoice(ctx, captured, choices.get(which));
         });
-        dialog.secondary(modeLabel(ctx, captured), () -> showItemChoices(ctx, switchMode(captured), flow));
         if (flow != null) flow.show(dialog); else dialog.show();
     }
 
@@ -587,16 +787,16 @@ final class SelectedMediaDownloads {
             DownloadEngine.Cancellation cancellation) {
         CountDownLatch dismissed = new CountDownLatch(1);
         AtomicBoolean retry = new AtomicBoolean(false);
-        AtomicReference<AlertDialog> prompt = new AtomicReference<>();
+        AtomicReference<IeDialog> prompt = new AtomicReference<>();
         FeedVideoDownloadHook.mainHandler.post(() -> {
             if (!canShow(ctx) || cancellation.isCancelled()) { dismissed.countDown(); return; }
             try {
-                AlertDialog dialog = new AlertDialog.Builder(ctx).setTitle(I18n.t(ctx, R.string.ig_dl_title))
-                        .setMessage(failure + "\n\n" + I18n.t(ctx, R.string.ie_download_fallback_prompt))
-                        .setPositiveButton(I18n.t(ctx, R.string.ie_download_retry_lower),
-                                (ignored, which) -> retry.set(true))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setOnDismissListener(ignored -> dismissed.countDown()).create();
+                IeDialog dialog = new IeDialog(ctx)
+                        .title(I18n.t(ctx, R.string.ig_dl_title))
+                        .message(failure + "\n\n" + I18n.t(ctx, R.string.ie_download_fallback_prompt))
+                        .onDismiss(dismissed::countDown);
+                dialog.secondary(ctx.getString(android.R.string.cancel), null);
+                dialog.primary(I18n.t(ctx, R.string.ie_download_retry_lower), () -> retry.set(true));
                 prompt.set(dialog);
                 dialog.show();
             } catch (Throwable ignored) { dismissed.countDown(); }
@@ -612,7 +812,7 @@ final class SelectedMediaDownloads {
             return false;
         } finally {
             FeedVideoDownloadHook.mainHandler.post(() -> {
-                try { AlertDialog dialog = prompt.get(); if (dialog != null) dialog.dismiss(); }
+                try { IeDialog dialog = prompt.get(); if (dialog != null) dialog.dismiss(); }
                 catch (Throwable ignored) { }
             });
         }
