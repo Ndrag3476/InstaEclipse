@@ -705,6 +705,7 @@ public final class GlassChatHook {
         final Drawable headerOriginal;
         final HeaderGlass glass;
         int marginWas = -1, bottomWas;
+        Float headerZWas;
         WeakReference<View> pillTargetRef = new WeakReference<>(null);
         Drawable pillOriginalBg;
         boolean pillIsImage;
@@ -817,7 +818,16 @@ public final class GlassChatHook {
                     lp.bottomMargin = bottomWas - marginWas;
                     content.setLayoutParams(lp);
                 }
-                if (marginWas > 0 && content.getTranslationY() != -marginWas) content.setTranslationY(-marginWas);
+                if (marginWas > 0 && content.getTranslationY() != -marginWas) {
+                    content.setTranslationY(-marginWas);
+                    ModuleLog.line(TAG + "content pulled up " + marginWas + "px (z content " + content.getZ()
+                            + ", header " + header.getZ() + ")");
+                }
+                // The header must stay drawn over the pulled-up content.
+                if (header.getZ() <= content.getZ()) {
+                    if (headerZWas == null) headerZWas = header.getTranslationZ();
+                    header.setTranslationZ(content.getZ() - header.getElevation() + 0.01f);
+                }
             } else if (!logged) {
                 logged = true;
                 ModuleLog.line(TAG + "chat content has no margin to move: " + content.getLayoutParams().getClass().getSimpleName());
@@ -1505,6 +1515,10 @@ public final class GlassChatHook {
                         && blp.topMargin == bannerMarginWas + bannerMarginApplied) {
                     blp.topMargin = bannerMarginWas;
                     banner.setLayoutParams(blp);
+                }
+                if (header != null && headerZWas != null) {
+                    header.setTranslationZ(headerZWas);
+                    headerZWas = null;
                 }
                 if (content != null && marginWas > 0) {
                     content.setTranslationY(0f);
