@@ -740,7 +740,7 @@ public class FeedVideoControlsHook {
                 && (SystemClock.uptimeMillis() - progressAt < 1500 || TAP_PAUSED.contains(fp));
         View cover = fp != null && fresh ? findVideoView(fp) : null;
         FrameLayout frame = cover != null && cover.getParent() instanceof FrameLayout fl ? fl : null;
-        if (frame == null || !frame.isShown()) {
+        if (frame == null || !frame.isShown() || storyOpen(frame)) {
             if (bar != null) detachBar(bar);
             return;
         }
@@ -794,6 +794,22 @@ public class FeedVideoControlsHook {
             if (bar.getMax() != durMs) bar.setMax(durMs);
             bar.setProgress(currentPos());
         }
+    }
+
+    private static int storyRootId;
+
+    /**
+     * True while a story viewer is open in the frame's window. The feed keeps its view (isShown stays
+     * true) under the story, and a feed video still reporting progress kept its bar drawn over the
+     * story's bottom edge.
+     */
+    private static boolean storyOpen(View frame) {
+        if (storyRootId == 0) {
+            int id = frame.getResources().getIdentifier("reel_viewer_root", "id", frame.getContext().getPackageName());
+            storyRootId = id != 0 ? id : View.NO_ID - 1;
+        }
+        View story = frame.getRootView().findViewById(storyRootId);
+        return story != null && story.isShown();
     }
 
     private void detachBar(SeekBar bar) {
