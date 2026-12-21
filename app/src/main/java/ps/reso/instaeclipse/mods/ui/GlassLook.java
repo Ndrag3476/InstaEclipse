@@ -1059,8 +1059,18 @@ public final class GlassLook {
         }
     }
 
+    /** Per-class answer of {@link #isComposeCanvas}: it runs for every group behind a glass, every frame. */
+    private static final java.util.Map<Class<?>, Boolean> composeClasses =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     private static boolean isComposeCanvas(View v) {
-        return v.getClass().getName().contains("AndroidComposeView");
+        Class<?> c = v.getClass();
+        Boolean known = composeClasses.get(c);
+        if (known == null) {
+            known = c.getName().contains("AndroidComposeView");
+            composeClasses.put(c, known);
+        }
+        return known;
     }
 
     private static void drawBgSafe(Canvas rc, Drawable d) {
