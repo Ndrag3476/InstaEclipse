@@ -234,7 +234,10 @@ public final class ConversationMenuHook {
         button.setOnClickListener(v -> {
             if (UNSENT.equals(tag)) showDeleted(a); else show(a);
         });
-        target.addView(button, new LinearLayout.LayoutParams(size, size));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+        // Centre it like IG's own buttons; a taller row would leave it stuck to the top.
+        lp.gravity = android.view.Gravity.CENTER_VERTICAL;
+        target.addView(button, lp);
     }
 
     /** Everything our menu offers for the open chat (also reached by holding the chat's name). */
