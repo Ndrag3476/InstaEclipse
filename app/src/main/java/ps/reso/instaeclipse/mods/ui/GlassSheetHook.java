@@ -86,10 +86,26 @@ public final class GlassSheetHook {
         }
     }
 
+    /** The sheet container, kept: apply() runs on every layout and the lookup walks the whole page. */
+    private static WeakReference<View> sheetRef = new WeakReference<>(null);
+
+    private static View sheetOf(ViewGroup host) {
+        View s = sheetRef.get();
+        if (s != null && s.isAttachedToWindow() && s.getRootView() == host.getRootView() && isInside(s, host)) return s;
+        s = host.findViewById(sheetId);
+        sheetRef = new WeakReference<>(s);
+        return s;
+    }
+
+    private static boolean isInside(View v, View parent) {
+        for (Object p = v.getParent(); p instanceof View q; p = q.getParent()) if (q == parent) return true;
+        return false;
+    }
+
     private static void apply(ViewGroup host, boolean fromResume) {
         if (!on() || host.getChildCount() == 0) return;
         try {
-            View sheet = host.findViewById(sheetId);
+            View sheet = sheetOf(host);
             if (sheet == null || sheet.getVisibility() != View.VISIBLE) return;
             List<View> chain = new ArrayList<>();
             collectChain(sheet, chain, 0);
