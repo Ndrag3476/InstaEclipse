@@ -840,11 +840,13 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
             @Override public void onStartTrackingTouch(@NonNull Slider s) {
                 tracking[0] = true;
+                previewHint.setText(label + " · " + subtitle);
                 preview.focus(focus, true);
             }
             @Override public void onStopTrackingTouch(@NonNull Slider s) {
                 tracking[0] = false;
                 flushNow();
+                updatePreviewHint();
                 preview.releaseFocus();
                 if (onRelease != null) onRelease.run();
             }

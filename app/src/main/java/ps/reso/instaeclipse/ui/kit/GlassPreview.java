@@ -42,7 +42,7 @@ import ps.reso.instaeclipse.ui.glass.Motion;
 public final class GlassPreview extends View {
     /**
      * Part of the preview a studio control changes. While the user adjusts a control the preview
-     * zooms into that part and outlines it, then eases back out.
+     * outlines that part (no zoom, so the whole bar stays in view), then fades out.
      */
     public enum Focus {
         NONE,
@@ -498,31 +498,31 @@ public final class GlassPreview extends View {
                 if (surface == GlassConfig.Surface.NAV_BAR && !lensRect.isEmpty()) {
                     focusRect.set(lensRect);
                     focusRadius = lensRect.height() / 2f;
-                    return 2f;
+                    return 1f;
                 }
                 focusRect.set(bodyRect);
-                return 1.6f;
+                return 1f;
             case EDGE: {
                 boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
                 float ew = Math.min(bodyRect.width(), Math.max(bodyRect.height() * 1.8f, 72f * density));
                 float eh = Math.min(bodyRect.height(), 76f * density);
                 if (rtl) focusRect.set(bodyRect.right - ew, bodyRect.top, bodyRect.right, bodyRect.top + eh);
                 else focusRect.set(bodyRect.left, bodyRect.top, bodyRect.left + ew, bodyRect.top + eh);
-                return 2f;
+                return 1f;
             }
             case SHADOW:
                 focusRect.set(bodyRect);
                 focusRect.inset(-8f * density, -4f * density);
                 focusRect.bottom += 10f * density;
                 focusRadius = bodyRadius + 8f * density;
-                return 1.6f;
+                return 1f;
             case LAYOUT:
                 focusRect.set(bodyRect);
                 return 1f;
             case BODY:
             default:
                 focusRect.set(bodyRect);
-                return 1.6f;
+                return 1f;
         }
     }
 
