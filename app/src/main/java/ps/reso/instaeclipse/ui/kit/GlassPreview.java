@@ -378,7 +378,40 @@ public final class GlassPreview extends View {
         return mod < 0 ? mod + cycleLength : mod;
     }
 
-    /** Scrolling colourful feed scene used behind Nav Bar, Top Bar, and Sheets. */
+    /** Card gradients in card-local space, built once per width (no allocations per frame). */
+    private final LinearGradient[] postShaders = new LinearGradient[POSTS.length];
+    private int postShaderW = -1;
+
+    /**
+     * Pulls a post colour {@code k} of the way toward its own grey so the card looks like a photo
+     * (mid saturation): the Vibrancy slider then has colour to boost.
+     */
+    private static int muted(int c, float k) {
+        float l = 0.299f * Color.red(c) + 0.587f * Color.green(c) + 0.114f * Color.blue(c);
+        return Color.rgb(Math.round(Color.red(c) + (l - Color.red(c)) * k),
+                Math.round(Color.green(c) + (l - Color.green(c)) * k),
+                Math.round(Color.blue(c) + (l - Color.blue(c)) * k));
+    }
+
+    private LinearGradient postShader(int i, int w, float post) {
+        if (postShaderW != w) {
+            java.util.Arrays.fill(postShaders, null);
+            postShaderW = w;
+        }
+        LinearGradient g = postShaders[i];
+        if (g == null) {
+            int[] c = POSTS[i];
+            g = new LinearGradient(0, 0, w, post, muted(c[0], 0.42f), muted(c[1], 0.42f), Shader.TileMode.CLAMP);
+            postShaders[i] = g;
+        }
+        return g;
+    }
+
+    /**
+     * Scrolling colourful feed scene used behind Nav Bar, Top Bar, and Sheets. Each card carries
+     * sharp lines and dots so the lens has edges to bend (Refraction, Depth) and split into
+     * colour fringes (Chromatic aberration); a flat gradient would hide all three.
+     */
     private void drawFeedScene(Canvas c, int w, int h, boolean dark) {
         c.drawColor(dark ? 0xFF0E1014 : 0xFFF7F8FA);
         float post = 112 * density, gap = 36 * density, step = post + gap;
@@ -386,18 +419,35 @@ public final class GlassPreview extends View {
         int first = (int) (off / step);
         float base = first * step - off;
         float side = 12 * density;
+        float line = Math.max(1f, 1.5f * density);
         for (int i = 0; base + i * step < h + step; i++) {
             float top = base + i * step;
-            int[] g = POSTS[(first + i) % POSTS.length];
-            paint.setShader(new LinearGradient(0, top, w, top + post, g[0], g[1], Shader.TileMode.CLAMP));
-            r.set(side, top, w - side, top + post);
+            int idx = (first + i) % POSTS.length;
+            int save = c.save();
+            c.translate(0, top);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(postShader(idx, w, post));
+            r.set(side, 0, w - side, post);
             c.drawRoundRect(r, 14 * density, 14 * density, paint);
             paint.setShader(null);
-            // Bright accent shapes inside the card so refraction/chroma pop visibly.
-            paint.setColor(0x66FFFFFF);
-            c.drawCircle(w * 0.74f, top + post * 0.36f, post * 0.22f, paint);
-            paint.setColor(0x44000000);
-            c.drawCircle(w * 0.28f, top + post * 0.65f, post * 0.16f, paint);
+            // Horizon stripes: the glass top and bottom edges bend these.
+            paint.setColor(0x8CFFFFFF);
+            for (int s = 1; s <= 4; s++) {
+                float y = post * s / 5f;
+                c.drawRect(side, y - line / 2f, w - side, y + line / 2f, paint);
+            }
+            // Thin dark posts across the card: the rounded glass ends bend and split these.
+            paint.setColor(0x73000000);
+            float cols = 14 * density + (idx % 3) * 4 * density;
+            for (float x = side + cols; x < w - side - 14 * density; x += cols * 2f) {
+                c.drawRect(x - line / 2f, 0, x + line / 2f, post, paint);
+            }
+            // Bright and dark shapes (white sun, dark hill) for strong colour fringes.
+            paint.setColor(0xE6FFFFFF);
+            c.drawCircle(w * 0.74f, post * 0.36f, post * 0.22f, paint);
+            paint.setColor(0x66000000);
+            c.drawCircle(w * 0.28f, post * 0.65f, post * 0.16f, paint);
+            c.restoreToCount(save);
             paint.setColor(dark ? 0xFF353842 : 0xFFD5D8E0);
             r.set(side, top + post + 9 * density, side + w * 0.56f, top + post + 16 * density);
             c.drawRoundRect(r, 4 * density, 4 * density, paint);

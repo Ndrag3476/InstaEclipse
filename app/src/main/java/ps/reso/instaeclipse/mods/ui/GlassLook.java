@@ -118,7 +118,8 @@ public final class GlassLook {
 
     /**
      * Optical refraction lens AGSL shader (Android 13+):
-     * quarter-circle SDF refraction band along the rounded contour, radial depth normal mixing,
+     * quarter-circle SDF refraction band along the rounded contour, depth sets how far in the
+     * curve bends light (and mixes in a radial normal),
      * 7-sample spectral chromatic dispersion near corners, and saturation vibrancy boost.
      */
     private static final String LENS =
@@ -154,7 +155,10 @@ public final class GlassLook {
             + "  float h = min(band, min(hs.x, hs.y));\n"
             + "  if (h <= 0.5 || sd > 0.0 || -sd >= h) { half4 c0 = content.eval(xy); return half4(look(c0.rgb), c0.a); }\n"
             + "  float x = 1.0 + sd / h;\n"
-            + "  float d = (1.0 - sqrt(max(1.0 - x * x, 0.0))) * amount;\n"
+            // Depth shapes the curve: thin glass bends only at the rim, thick glass bends light
+            // further in. exp2(1.2 * (1.008 - depth)) is 1 at the Liquid default (56), so the
+            // default look is unchanged.
+            + "  float d = pow(max(1.0 - sqrt(max(1.0 - x * x, 0.0)), 0.000001), exp2(1.2 * (1.008 - depth))) * amount;\n"
             + "  float gr = min(r * 1.5, min(hs.x, hs.y));\n"
             + "  float2 n = normalize(boxGrad(c, hs, gr) + depth * c / max(length(c), 0.001));\n"
             + "  float2 q = xy - d * n;\n"
