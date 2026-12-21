@@ -329,6 +329,11 @@ public final class GlassChatHook {
         private int lastSig = Integer.MIN_VALUE;
         private int settleFrames = 4;
         private boolean selfInvalidated;
+        // Newest message kept above the glass message bar (View message list only)
+        private WeakReference<View> lowestRef = new WeakReference<>(null);
+        private int lowestCount = -1;
+        private boolean listAtBottom, listLogged, keptLogged;
+        private final int[] listAt = new int[2];
         final ViewTreeObserver.OnPreDrawListener pre;
         final ViewTreeObserver.OnScrollChangedListener onScroll;
 
@@ -1012,6 +1017,7 @@ public final class GlassChatHook {
                         target.getLocationInWindow(sigAt);
                         sig = sig * 31 + sigAt[1] + target.getHeight();
                     }
+                    keepNewestInView(list, target);
                     if (sig != lastSig || settleFrames > 0) {
                         lastSig = sig;
                         if (settleFrames > 0) settleFrames--;
@@ -1037,6 +1043,61 @@ public final class GlassChatHook {
                 ModuleLog.line(TAG + "⚠️ " + t);
             }
             return true;
+        }
+
+        /**
+         * Keeps a just-added message (one you send, or one that arrives while you are at the
+         * bottom) above the glass message bar. With the list pulled under the glass header,
+         * Instagram's own "scroll to the newest message" sometimes leaves it behind the bar.
+         * Runs only when the chat was resting at the bottom right before the new row appeared.
+         */
+        private void keepNewestInView(ViewGroup list, View composer) {
+            int n = list.getChildCount();
+            View lowest = null;
+            int maxBottom = Integer.MIN_VALUE;
+            for (int i = 0; i < n; i++) {
+                View ch = list.getChildAt(i);
+                if (ch.getVisibility() != View.VISIBLE || ch.getHeight() <= 0) continue;
+                if (ch.getBottom() > maxBottom) {
+                    maxBottom = ch.getBottom();
+                    lowest = ch;
+                }
+            }
+            if (lowest == null) {
+                lowestRef = new WeakReference<>(null);
+                lowestCount = 0;
+                listAtBottom = false;
+                return;
+            }
+            int visibleBottom = list.getHeight() - list.getPaddingBottom();
+            if (composer != null && composer.isShown() && composer.getHeight() > 0) {
+                list.getLocationInWindow(listAt);
+                int listTop = listAt[1];
+                composer.getLocationInWindow(listAt);
+                int barTop = listAt[1] - listTop;
+                if (barTop > 0) visibleBottom = Math.min(visibleBottom, barTop);
+            }
+            int slop = Math.round(12 * list.getResources().getDisplayMetrics().density);
+            if (!listLogged) {
+                listLogged = true;
+                ModuleLog.line(TAG + "message list " + list.getClass().getSimpleName() + " " + list.getHeight()
+                        + "px, padding " + list.getPaddingTop() + "/" + list.getPaddingBottom()
+                        + ", newest row ends at " + maxBottom + ", bar at " + visibleBottom);
+            }
+            boolean newRow = lowest != lowestRef.get() && n >= lowestCount;
+            if (listAtBottom && newRow && maxBottom > visibleBottom + slop) {
+                int dy = maxBottom - visibleBottom;
+                list.scrollBy(0, dy);
+                maxBottom = lowest.getBottom();
+                if (!keptLogged) {
+                    keptLogged = true;
+                    ModuleLog.line(TAG + "newest message was " + dy + "px behind the message bar, scrolled "
+                            + (dy - Math.max(0, maxBottom - visibleBottom)) + "px of it");
+                }
+            }
+            listAtBottom = maxBottom <= visibleBottom + slop;
+            lowestRef = new WeakReference<>(lowest);
+            lowestCount = n;
         }
 
         private void restore() {
