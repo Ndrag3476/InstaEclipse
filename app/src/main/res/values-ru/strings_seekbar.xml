@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Полоса перемотки Reels</string>
+    <string name="sb_hint">Нажмите на дизайн, чтобы выбрать его. Потяните превью, чтобы увидеть реакцию на касание.</string>
+    <string name="sb_selected">Выбрано</string>
+    <string name="sb_style_default">По умолчанию Instagram</string>
+    <string name="sb_style_duck">Утка</string>
+    <string name="sb_style_cat">Кот</string>
+    <string name="sb_style_anime">Аниме</string>
+    <string name="sb_style_snail">Улитка</string>
+    <string name="sb_style_cute">Милый</string>
+    <string name="sb_style_glass">Жидкое стекло</string>
+    <string name="sb_style_gaming">Аркада</string>
+    <string name="sb_style_rocket">Ракета</string>
+    <string name="sb_style_fish">Рыбка</string>
+    <string name="sb_style_aurora">Северное сияние</string>
+    <string name="sb_style_heartbeat">Сердцебиение</string>
+    <string name="sb_style_comet">Комета</string>
+    <string name="sb_desc_default">Обычная полоса без изменений.</string>
+    <string name="sb_desc_duck">Утёнок переваливается вдоль полосы. Если удержать, он повисает.</string>
+    <string name="sb_desc_cat">Кот гуляет и оставляет следы лап. При касании выгибает спину.</string>
+    <string name="sb_desc_anime">Вращающаяся звезда с линиями скорости и падающими лепестками.</string>
+    <string name="sb_desc_snail">Медленная улитка оставляет блестящий слизистый след.</string>
+    <string name="sb_desc_cute">Прыгучий колобок с румяными щёчками и летящими сердечками.</string>
+    <string name="sb_desc_glass">Стеклянная капля, которая тянется как жидкость при перемотке.</string>
+    <string name="sb_desc_gaming">Аркадный герой ест точки, а за ним гонится призрак.</string>
+    <string name="sb_desc_rocket">Ракета с мерцающим пламенем и клубами дыма.</string>
+    <string name="sb_desc_fish">Рыбка плывёт по волнам и пускает пузыри.</string>
+    <string name="sb_desc_aurora">Плавное северное сияние, расцветающее при касании.</string>
+    <string name="sb_desc_heartbeat">Линия пульса с бьющимся сердцем.</string>
+    <string name="sb_desc_comet">Светящаяся комета с искрящимся хвостом.</string>
+</resources>

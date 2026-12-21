@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Barra di avanzamento dei Reels</string>
+    <string name="sb_hint">Tocca un design per sceglierlo. Trascina un\'anteprima per vedere come reagisce al tocco.</string>
+    <string name="sb_selected">Selezionato</string>
+    <string name="sb_style_default">Predefinito di Instagram</string>
+    <string name="sb_style_duck">Papera</string>
+    <string name="sb_style_cat">Gatto</string>
+    <string name="sb_style_anime">Anime</string>
+    <string name="sb_style_snail">Lumaca</string>
+    <string name="sb_style_cute">Carino</string>
+    <string name="sb_style_glass">Vetro liquido</string>
+    <string name="sb_style_gaming">Arcade</string>
+    <string name="sb_style_rocket">Razzo</string>
+    <string name="sb_style_fish">Pesce</string>
+    <string name="sb_style_aurora">Aurora</string>
+    <string name="sb_style_heartbeat">Battito</string>
+    <string name="sb_style_comet">Cometa</string>
+    <string name="sb_desc_default">La barra normale, invariata.</string>
+    <string name="sb_desc_duck">Una paperella ondeggia lungo la barra. Tienila premuta e penzola.</string>
+    <string name="sb_desc_cat">Un gatto passeggia e lascia impronte. Inarca la schiena al tocco.</string>
+    <string name="sb_desc_anime">Una stella rotante con linee di velocità e petali che cadono.</string>
+    <string name="sb_desc_snail">Una lumaca lenta che lascia una scia di bava lucida.</string>
+    <string name="sb_desc_cute">Una pallina saltellante con guance rosse e cuori fluttuanti.</string>
+    <string name="sb_desc_glass">Una goccia di vetro che si allunga come un liquido quando scorri.</string>
+    <string name="sb_desc_gaming">Un eroe arcade mangia i puntini mentre un fantasma lo insegue.</string>
+    <string name="sb_desc_rocket">Un razzo con fiamma tremolante e nuvole di fumo.</string>
+    <string name="sb_desc_fish">Un pesce nuota tra le onde e fa bolle.</string>
+    <string name="sb_desc_aurora">Aurore fluide che sbocciano al tocco.</string>
+    <string name="sb_desc_heartbeat">Una linea del battito con un cuore che pulsa.</string>
+    <string name="sb_desc_comet">Una cometa luminosa con una coda scintillante.</string>
+</resources>

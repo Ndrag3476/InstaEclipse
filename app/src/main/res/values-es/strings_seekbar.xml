@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Barra de progreso de Reels</string>
+    <string name="sb_hint">Toca un diseño para elegirlo. Arrastra una vista previa para ver cómo reacciona al tacto.</string>
+    <string name="sb_selected">Seleccionado</string>
+    <string name="sb_style_default">Predeterminado de Instagram</string>
+    <string name="sb_style_duck">Pato</string>
+    <string name="sb_style_cat">Gato</string>
+    <string name="sb_style_anime">Anime</string>
+    <string name="sb_style_snail">Caracol</string>
+    <string name="sb_style_cute">Tierno</string>
+    <string name="sb_style_glass">Cristal líquido</string>
+    <string name="sb_style_gaming">Arcade</string>
+    <string name="sb_style_rocket">Cohete</string>
+    <string name="sb_style_fish">Pez</string>
+    <string name="sb_style_aurora">Aurora</string>
+    <string name="sb_style_heartbeat">Latido</string>
+    <string name="sb_style_comet">Cometa</string>
+    <string name="sb_desc_default">La barra normal, sin cambios.</string>
+    <string name="sb_desc_duck">Un patito camina contoneándose. Si lo mantienes pulsado, queda colgando.</string>
+    <string name="sb_desc_cat">Un gato pasea y deja huellas. Arquea el lomo al tocarlo.</string>
+    <string name="sb_desc_anime">Una estrella giratoria con líneas de velocidad y pétalos que caen.</string>
+    <string name="sb_desc_snail">Un caracol lento que deja un rastro de baba brillante.</string>
+    <string name="sb_desc_cute">Una bolita saltarina con mejillas sonrojadas y corazones flotando.</string>
+    <string name="sb_desc_glass">Una gota de cristal que se estira como líquido al deslizar.</string>
+    <string name="sb_desc_gaming">Un héroe arcade se come los puntos mientras lo persigue un fantasma.</string>
+    <string name="sb_desc_rocket">Un cohete con llama parpadeante y nubes de humo.</string>
+    <string name="sb_desc_fish">Un pez nada entre olas y suelta burbujas.</string>
+    <string name="sb_desc_aurora">Auroras boreales fluidas que florecen al tocar.</string>
+    <string name="sb_desc_heartbeat">Una línea de pulso con un corazón latiendo.</string>
+    <string name="sb_desc_comet">Un cometa brillante con una cola centelleante.</string>
+</resources>

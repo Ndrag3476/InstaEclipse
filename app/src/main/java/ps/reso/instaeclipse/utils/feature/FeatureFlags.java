@@ -12,6 +12,7 @@ public class FeatureFlags {
     public static volatile boolean downloaderAllowFallback = false;
 
     // Legacy story tray (#283)
+    public static volatile int reelSeekBarStyle = 0;       // animated Reels seek bar design, 0 = Instagram's own
     public static volatile int feedCornerRadius = 0;       // rounded feed post corners in dp, 0 = square
     public static volatile int storyTrayScale = 100;       // story tray size in percent, 100 = Instagram's
     public static volatile String storyRingColor = "";     // unseen story ring: "#RRGGBB" or "#RRGGBB,#RRGGBB"

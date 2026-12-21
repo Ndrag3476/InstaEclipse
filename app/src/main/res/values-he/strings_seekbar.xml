@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">סרגל ההתקדמות של Reels</string>
+    <string name="sb_hint">הקש על עיצוב כדי לבחור בו. גרור תצוגה מקדימה כדי לראות איך הוא מגיב למגע.</string>
+    <string name="sb_selected">נבחר</string>
+    <string name="sb_style_default">ברירת המחדל של אינסטגרם</string>
+    <string name="sb_style_duck">ברווז</string>
+    <string name="sb_style_cat">חתול</string>
+    <string name="sb_style_anime">אנימה</string>
+    <string name="sb_style_snail">חילזון</string>
+    <string name="sb_style_cute">חמוד</string>
+    <string name="sb_style_glass">זכוכית נוזלית</string>
+    <string name="sb_style_gaming">ארקייד</string>
+    <string name="sb_style_rocket">רקטה</string>
+    <string name="sb_style_fish">דג</string>
+    <string name="sb_style_aurora">זוהר צפוני</string>
+    <string name="sb_style_heartbeat">פעימות לב</string>
+    <string name="sb_style_comet">שביט</string>
+    <string name="sb_desc_default">הסרגל הרגיל, ללא שינוי.</string>
+    <string name="sb_desc_duck">ברווזון קטן מתנדנד לאורך הסרגל. אם תחזיק אותו הוא יתלה.</string>
+    <string name="sb_desc_cat">חתול מטייל ומשאיר טביעות כפות. הוא מקמר את הגב כשנוגעים בו.</string>
+    <string name="sb_desc_anime">כוכב מסתובב עם קווי מהירות ועלי כותרת נופלים.</string>
+    <string name="sb_desc_snail">חילזון איטי שמשאיר שובל ריר מבריק.</string>
+    <string name="sb_desc_cute">כדור קופצני עם לחיים אדומות ולבבות מרחפים.</string>
+    <string name="sb_desc_glass">טיפת זכוכית שנמתחת כמו נוזל כשגוררים.</string>
+    <string name="sb_desc_gaming">גיבור ארקייד אוכל נקודות בזמן שרוח רפאים רודפת.</string>
+    <string name="sb_desc_rocket">רקטה עם להבה מהבהבת וענני עשן.</string>
+    <string name="sb_desc_fish">דג שוחה בין גלים ומפריח בועות.</string>
+    <string name="sb_desc_aurora">זוהר צפוני זורם שפורח במגע.</string>
+    <string name="sb_desc_heartbeat">קו דופק עם לב פועם.</string>
+    <string name="sb_desc_comet">שביט זוהר עם זנב נוצץ.</string>
+</resources>

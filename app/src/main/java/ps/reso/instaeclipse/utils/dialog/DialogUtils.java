@@ -3440,6 +3440,13 @@ public class DialogUtils {
                 extraSwitch(context, A_APPEARANCE, "roundReelCorners"),
                 flagSwitch(context, R.drawable.ic_block, A_APPEARANCE, R.string.ig_dialog_misc_disable_repost, "disableRepost")));
 
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.sb_title)));
+        layout.addView(cardOf(context,
+                createActionRow(context, R.drawable.ic_movie, I18n.t(context, R.string.sb_title) + "  \u00b7  "
+                        + I18n.t(context, ps.reso.instaeclipse.ui.seekbar.SeekBarArt.NAMES[Math.max(0, Math.min(
+                        ps.reso.instaeclipse.ui.seekbar.SeekBarArt.COUNT, FeatureFlags.reelSeekBarStyle))]), A_APPEARANCE,
+                        v -> ModuleActivityLauncher.launch(context, ps.reso.instaeclipse.utils.ipc.BrokerPayload.SEEK_BAR, null))));
+
         Runnable[] limitChanged = {null};
         Runnable onLimit = () -> {
             limitChanged[0].run();

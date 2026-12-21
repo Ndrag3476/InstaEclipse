@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Reels seek bar</string>
+    <string name="sb_hint">Tap a design to pick it. Drag a preview to see how it reacts to touch.</string>
+    <string name="sb_selected">Selected</string>
+    <string name="sb_style_default">Instagram default</string>
+    <string name="sb_style_duck">Duck</string>
+    <string name="sb_style_cat">Cat</string>
+    <string name="sb_style_anime">Anime</string>
+    <string name="sb_style_snail">Snail</string>
+    <string name="sb_style_cute">Cute</string>
+    <string name="sb_style_glass">Liquid glass</string>
+    <string name="sb_style_gaming">Arcade</string>
+    <string name="sb_style_rocket">Rocket</string>
+    <string name="sb_style_fish">Fish</string>
+    <string name="sb_style_aurora">Aurora</string>
+    <string name="sb_style_heartbeat">Heartbeat</string>
+    <string name="sb_style_comet">Comet</string>
+    <string name="sb_desc_default">The normal bar, untouched.</string>
+    <string name="sb_desc_duck">A little duck waddles along. Hold it and it dangles.</string>
+    <string name="sb_desc_cat">A cat strolls and leaves paw prints. It arches when you touch.</string>
+    <string name="sb_desc_anime">A spinning star with speed lines and falling petals.</string>
+    <string name="sb_desc_snail">A slow snail leaving a shiny slime trail.</string>
+    <string name="sb_desc_cute">A bouncy blob with blush cheeks and floating hearts.</string>
+    <string name="sb_desc_glass">A glass droplet that stretches like liquid when you scrub.</string>
+    <string name="sb_desc_gaming">An arcade hero eats the dots while a ghost chases.</string>
+    <string name="sb_desc_rocket">A rocket with a flickering flame and smoke puffs.</string>
+    <string name="sb_desc_fish">A fish swims through waves and blows bubbles.</string>
+    <string name="sb_desc_aurora">Flowing northern lights that bloom when you touch.</string>
+    <string name="sb_desc_heartbeat">A pulse line with a beating heart.</string>
+    <string name="sb_desc_comet">A glowing comet with a sparkling tail.</string>
+</resources>

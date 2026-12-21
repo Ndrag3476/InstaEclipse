@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Pasek postępu Reels</string>
+    <string name="sb_hint">Dotknij projektu, aby go wybrać. Przeciągnij podgląd, aby zobaczyć reakcję na dotyk.</string>
+    <string name="sb_selected">Wybrano</string>
+    <string name="sb_style_default">Domyślny Instagrama</string>
+    <string name="sb_style_duck">Kaczka</string>
+    <string name="sb_style_cat">Kot</string>
+    <string name="sb_style_anime">Anime</string>
+    <string name="sb_style_snail">Ślimak</string>
+    <string name="sb_style_cute">Słodki</string>
+    <string name="sb_style_glass">Płynne szkło</string>
+    <string name="sb_style_gaming">Arcade</string>
+    <string name="sb_style_rocket">Rakieta</string>
+    <string name="sb_style_fish">Ryba</string>
+    <string name="sb_style_aurora">Zorza</string>
+    <string name="sb_style_heartbeat">Bicie serca</string>
+    <string name="sb_style_comet">Kometa</string>
+    <string name="sb_desc_default">Zwykły pasek, bez zmian.</string>
+    <string name="sb_desc_duck">Mała kaczka kołysze się wzdłuż paska. Przytrzymaj, a zawiśnie.</string>
+    <string name="sb_desc_cat">Kot spaceruje i zostawia ślady łap. Przy dotyku wygina grzbiet.</string>
+    <string name="sb_desc_anime">Obracająca się gwiazda z liniami prędkości i spadającymi płatkami.</string>
+    <string name="sb_desc_snail">Powolny ślimak zostawia błyszczący śluz.</string>
+    <string name="sb_desc_cute">Podskakująca kulka z rumianymi policzkami i unoszącymi się serduszkami.</string>
+    <string name="sb_desc_glass">Szklana kropla, która rozciąga się jak ciecz podczas przewijania.</string>
+    <string name="sb_desc_gaming">Bohater arcade zjada kropki, a goni go duch.</string>
+    <string name="sb_desc_rocket">Rakieta z migoczącym płomieniem i kłębami dymu.</string>
+    <string name="sb_desc_fish">Ryba płynie przez fale i puszcza bąbelki.</string>
+    <string name="sb_desc_aurora">Płynna zorza, która rozkwita przy dotyku.</string>
+    <string name="sb_desc_heartbeat">Linia tętna z bijącym sercem.</string>
+    <string name="sb_desc_comet">Świecąca kometa z iskrzącym ogonem.</string>
+</resources>

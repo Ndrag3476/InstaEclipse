@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Bilah seek Reels</string>
+    <string name="sb_hint">Ketuk desain untuk memilihnya. Seret pratinjau untuk melihat reaksinya terhadap sentuhan.</string>
+    <string name="sb_selected">Dipilih</string>
+    <string name="sb_style_default">Bawaan Instagram</string>
+    <string name="sb_style_duck">Bebek</string>
+    <string name="sb_style_cat">Kucing</string>
+    <string name="sb_style_anime">Anime</string>
+    <string name="sb_style_snail">Siput</string>
+    <string name="sb_style_cute">Imut</string>
+    <string name="sb_style_glass">Kaca cair</string>
+    <string name="sb_style_gaming">Arkade</string>
+    <string name="sb_style_rocket">Roket</string>
+    <string name="sb_style_fish">Ikan</string>
+    <string name="sb_style_aurora">Aurora</string>
+    <string name="sb_style_heartbeat">Detak jantung</string>
+    <string name="sb_style_comet">Komet</string>
+    <string name="sb_desc_default">Bilah biasa, tanpa perubahan.</string>
+    <string name="sb_desc_duck">Bebek kecil berjalan menggoyang. Tahan dan ia menggantung.</string>
+    <string name="sb_desc_cat">Kucing berjalan santai dan meninggalkan jejak kaki. Ia melengkung saat disentuh.</string>
+    <string name="sb_desc_anime">Bintang berputar dengan garis kecepatan dan kelopak berjatuhan.</string>
+    <string name="sb_desc_snail">Siput lambat yang meninggalkan jejak lendir mengilap.</string>
+    <string name="sb_desc_cute">Bola kenyal dengan pipi merona dan hati melayang.</string>
+    <string name="sb_desc_glass">Tetesan kaca yang memanjang seperti cairan saat digeser.</string>
+    <string name="sb_desc_gaming">Pahlawan arkade memakan titik-titik sementara hantu mengejar.</string>
+    <string name="sb_desc_rocket">Roket dengan api berkedip dan kepulan asap.</string>
+    <string name="sb_desc_fish">Ikan berenang di antara ombak dan meniupkan gelembung.</string>
+    <string name="sb_desc_aurora">Aurora mengalir yang mekar saat disentuh.</string>
+    <string name="sb_desc_heartbeat">Garis denyut dengan jantung yang berdetak.</string>
+    <string name="sb_desc_comet">Komet bercahaya dengan ekor berkilau.</string>
+</resources>

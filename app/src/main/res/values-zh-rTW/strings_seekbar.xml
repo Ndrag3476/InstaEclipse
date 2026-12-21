@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Reels 進度條</string>
+    <string name="sb_hint">點一下樣式即可選擇。拖曳預覽可查看觸碰時的反應。</string>
+    <string name="sb_selected">已選取</string>
+    <string name="sb_style_default">Instagram 預設</string>
+    <string name="sb_style_duck">小鴨</string>
+    <string name="sb_style_cat">小貓</string>
+    <string name="sb_style_anime">動漫</string>
+    <string name="sb_style_snail">蝸牛</string>
+    <string name="sb_style_cute">可愛</string>
+    <string name="sb_style_glass">液態玻璃</string>
+    <string name="sb_style_gaming">街機</string>
+    <string name="sb_style_rocket">火箭</string>
+    <string name="sb_style_fish">小魚</string>
+    <string name="sb_style_aurora">極光</string>
+    <string name="sb_style_heartbeat">心跳</string>
+    <string name="sb_style_comet">彗星</string>
+    <string name="sb_desc_default">原版進度條，不做更動。</string>
+    <string name="sb_desc_duck">小鴨搖搖擺擺地走。按住它會懸空晃動。</string>
+    <string name="sb_desc_cat">小貓漫步並留下爪印。觸碰時會拱起背。</string>
+    <string name="sb_desc_anime">旋轉的星星，帶有速度線和飄落的花瓣。</string>
+    <string name="sb_desc_snail">慢悠悠的蝸牛，留下閃亮的黏液痕跡。</string>
+    <string name="sb_desc_cute">彈跳的小糰子，紅撲撲的臉頰和飄浮的愛心。</string>
+    <string name="sb_desc_glass">一滴玻璃水珠，拖曳時像液體一樣拉長。</string>
+    <string name="sb_desc_gaming">街機英雄吃豆子，幽靈在後面追趕。</string>
+    <string name="sb_desc_rocket">火箭拖著閃爍的火焰和煙團。</string>
+    <string name="sb_desc_fish">小魚在波浪中游動並吐泡泡。</string>
+    <string name="sb_desc_aurora">流動的極光，觸碰時綻放。</string>
+    <string name="sb_desc_heartbeat">脈搏線與跳動的心。</string>
+    <string name="sb_desc_comet">拖著閃亮尾巴的發光彗星。</string>
+</resources>

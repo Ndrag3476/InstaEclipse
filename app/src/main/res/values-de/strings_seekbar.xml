@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Reels-Fortschrittsleiste</string>
+    <string name="sb_hint">Tippe auf ein Design, um es zu wählen. Ziehe an einer Vorschau, um die Reaktion auf Berührung zu sehen.</string>
+    <string name="sb_selected">Ausgewählt</string>
+    <string name="sb_style_default">Instagram-Standard</string>
+    <string name="sb_style_duck">Ente</string>
+    <string name="sb_style_cat">Katze</string>
+    <string name="sb_style_anime">Anime</string>
+    <string name="sb_style_snail">Schnecke</string>
+    <string name="sb_style_cute">Süß</string>
+    <string name="sb_style_glass">Liquid Glass</string>
+    <string name="sb_style_gaming">Arcade</string>
+    <string name="sb_style_rocket">Rakete</string>
+    <string name="sb_style_fish">Fisch</string>
+    <string name="sb_style_aurora">Polarlicht</string>
+    <string name="sb_style_heartbeat">Herzschlag</string>
+    <string name="sb_style_comet">Komet</string>
+    <string name="sb_desc_default">Die normale Leiste, unverändert.</string>
+    <string name="sb_desc_duck">Eine kleine Ente watschelt entlang. Halte sie fest, dann baumelt sie.</string>
+    <string name="sb_desc_cat">Eine Katze schlendert und hinterlässt Pfotenabdrücke. Bei Berührung macht sie einen Buckel.</string>
+    <string name="sb_desc_anime">Ein rotierender Stern mit Speedlines und fallenden Blüten.</string>
+    <string name="sb_desc_snail">Eine langsame Schnecke mit glänzender Schleimspur.</string>
+    <string name="sb_desc_cute">Ein hüpfender Blob mit roten Bäckchen und schwebenden Herzen.</string>
+    <string name="sb_desc_glass">Ein Glastropfen, der sich beim Ziehen wie Flüssigkeit streckt.</string>
+    <string name="sb_desc_gaming">Ein Arcade-Held frisst Punkte, während ihn ein Geist jagt.</string>
+    <string name="sb_desc_rocket">Eine Rakete mit flackernder Flamme und Rauchwolken.</string>
+    <string name="sb_desc_fish">Ein Fisch schwimmt durch Wellen und blubbert.</string>
+    <string name="sb_desc_aurora">Fließendes Nordlicht, das bei Berührung aufblüht.</string>
+    <string name="sb_desc_heartbeat">Eine Pulslinie mit schlagendem Herz.</string>
+    <string name="sb_desc_comet">Ein leuchtender Komet mit funkelndem Schweif.</string>
+</resources>

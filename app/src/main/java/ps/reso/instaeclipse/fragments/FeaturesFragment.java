@@ -97,6 +97,7 @@ public class FeaturesFragment extends Fragment {
     private ActivityResultLauncher<Intent> locationPickerLauncher;
     private ActivityResultLauncher<Intent> themeCustomizerLauncher;
     private ActivityResultLauncher<Intent> glassStudioLauncher;
+    private ActivityResultLauncher<Intent> seekBarLauncher;
 
     private String currentMenu = "main";
 
@@ -242,6 +243,10 @@ public class FeaturesFragment extends Fragment {
                     if ("theme".equals(currentMenu)) loadThemeMenu();
                 });
 
+        seekBarLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(), result -> {
+                    if ("reels".equals(currentMenu)) loadReelsMenu();
+                });
         glassStudioLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(), result -> {
                     if ("glass".equals(currentMenu)) loadGlassMenu();
@@ -3110,6 +3115,14 @@ public class FeaturesFragment extends Fragment {
                 createExtrasSwitch("reelsBlurBars"),
                 createExtrasSwitch("roundReelCorners")
         ));
+
+        defs.add(getString(R.string.sb_title));
+        FeatureItem seekBar = createNav(getString(R.string.sb_title), () ->
+                seekBarLauncher.launch(new Intent(requireContext(),
+                        ps.reso.instaeclipse.ui.seekbar.SeekBarStudioActivity.class)));
+        int sbStyle = Math.max(0, Math.min(ps.reso.instaeclipse.ui.seekbar.SeekBarArt.COUNT, localCache.getInt("reelSeekBarStyle", 0)));
+        seekBar.subtitle = getString(ps.reso.instaeclipse.ui.seekbar.SeekBarArt.NAMES[sbStyle]);
+        defs.add(java.util.Collections.singletonList(seekBar));
 
         defs.add(getString(R.string.ig_reels_limit));
         defs.add(reelsLimitItems());

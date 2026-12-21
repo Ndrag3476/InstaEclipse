@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Barra de progresso dos Reels</string>
+    <string name="sb_hint">Toque num design para escolhê-lo. Arraste uma pré-visualização para ver como reage ao toque.</string>
+    <string name="sb_selected">Selecionado</string>
+    <string name="sb_style_default">Padrão do Instagram</string>
+    <string name="sb_style_duck">Pato</string>
+    <string name="sb_style_cat">Gato</string>
+    <string name="sb_style_anime">Anime</string>
+    <string name="sb_style_snail">Caracol</string>
+    <string name="sb_style_cute">Fofo</string>
+    <string name="sb_style_glass">Vidro líquido</string>
+    <string name="sb_style_gaming">Arcade</string>
+    <string name="sb_style_rocket">Foguete</string>
+    <string name="sb_style_fish">Peixe</string>
+    <string name="sb_style_aurora">Aurora</string>
+    <string name="sb_style_heartbeat">Batimento</string>
+    <string name="sb_style_comet">Cometa</string>
+    <string name="sb_desc_default">A barra normal, sem alterações.</string>
+    <string name="sb_desc_duck">Um patinho anda gingando. Segure e ele fica pendurado.</string>
+    <string name="sb_desc_cat">Um gato passeia e deixa pegadas. Arqueia as costas ao toque.</string>
+    <string name="sb_desc_anime">Uma estrela giratória com linhas de velocidade e pétalas caindo.</string>
+    <string name="sb_desc_snail">Um caracol lento que deixa um rastro de baba brilhante.</string>
+    <string name="sb_desc_cute">Uma bolinha saltitante com bochechas coradas e corações flutuando.</string>
+    <string name="sb_desc_glass">Uma gota de vidro que estica como líquido ao arrastar.</string>
+    <string name="sb_desc_gaming">Um herói de arcade come os pontos enquanto um fantasma o persegue.</string>
+    <string name="sb_desc_rocket">Um foguete com chama tremeluzente e nuvens de fumaça.</string>
+    <string name="sb_desc_fish">Um peixe nada entre ondas e solta bolhas.</string>
+    <string name="sb_desc_aurora">Auroras fluidas que florescem ao toque.</string>
+    <string name="sb_desc_heartbeat">Uma linha de pulso com um coração batendo.</string>
+    <string name="sb_desc_comet">Um cometa brilhante com cauda cintilante.</string>
+</resources>

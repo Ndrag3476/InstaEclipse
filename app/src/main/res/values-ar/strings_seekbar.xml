@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">شريط تقدم الريلز</string>
+    <string name="sb_hint">اضغط على تصميم لاختياره. اسحب المعاينة لترى كيف يتفاعل مع اللمس.</string>
+    <string name="sb_selected">محدد</string>
+    <string name="sb_style_default">الافتراضي في إنستغرام</string>
+    <string name="sb_style_duck">بطة</string>
+    <string name="sb_style_cat">قطة</string>
+    <string name="sb_style_anime">أنمي</string>
+    <string name="sb_style_snail">حلزون</string>
+    <string name="sb_style_cute">لطيف</string>
+    <string name="sb_style_glass">زجاج سائل</string>
+    <string name="sb_style_gaming">أركيد</string>
+    <string name="sb_style_rocket">صاروخ</string>
+    <string name="sb_style_fish">سمكة</string>
+    <string name="sb_style_aurora">شفق</string>
+    <string name="sb_style_heartbeat">نبض القلب</string>
+    <string name="sb_style_comet">مذنب</string>
+    <string name="sb_desc_default">الشريط العادي دون تغيير.</string>
+    <string name="sb_desc_duck">بطة صغيرة تتمايل على الشريط. أمسكها فتتدلى.</string>
+    <string name="sb_desc_cat">قطة تتمشى وتترك آثار مخالب. تقوّس ظهرها عند اللمس.</string>
+    <string name="sb_desc_anime">نجمة تدور مع خطوط السرعة وبتلات متساقطة.</string>
+    <string name="sb_desc_snail">حلزون بطيء يترك أثرًا لامعًا.</string>
+    <string name="sb_desc_cute">كرة نطّاطة بخدود وردية وقلوب طائرة.</string>
+    <string name="sb_desc_glass">قطرة زجاج تتمدد كالسائل عند السحب.</string>
+    <string name="sb_desc_gaming">بطل أركيد يأكل النقاط بينما يطارده شبح.</string>
+    <string name="sb_desc_rocket">صاروخ بلهب متراقص وسحب دخان.</string>
+    <string name="sb_desc_fish">سمكة تسبح بين الأمواج وتنفخ فقاعات.</string>
+    <string name="sb_desc_aurora">شفق قطبي متدفق يتفتح عند اللمس.</string>
+    <string name="sb_desc_heartbeat">خط نبض مع قلب ينبض.</string>
+    <string name="sb_desc_comet">مذنب متوهج بذيل متلألئ.</string>
+</resources>

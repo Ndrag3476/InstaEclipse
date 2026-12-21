@@ -134,6 +134,7 @@ public final class FeatureSupport {
             new Entry("storyRingColor", "StoryRingColor", R.string.ig_story_ring_color),
             new Entry("storyTrayScale", "StoryTraySize", R.string.ig_story_tray_size),
             new Entry("feedCornerRadius", "RoundedFeedPosts", R.string.ig_feed_corner_radius),
+            new Entry("reelSeekBarStyle", "ReelSeekBar", R.string.sb_title),
             new Entry("hideAiReels", "HideAiReels", R.string.ig_reels_filter_ai),
             new Entry("hideReelsByCaption", "HideReelsByCaption", R.string.ig_reels_filter_caption),
             new Entry("hideReelsByLanguage", "HideReelsByLanguage", R.string.ig_reels_filter_language),

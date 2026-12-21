@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Reels irəliləmə zolağı</string>
+    <string name="sb_hint">Seçmək üçün dizayna toxunun. Toxunuşa necə reaksiya verdiyini görmək üçün önizləməni sürüşdürün.</string>
+    <string name="sb_selected">Seçildi</string>
+    <string name="sb_style_default">Instagram standartı</string>
+    <string name="sb_style_duck">Ördək</string>
+    <string name="sb_style_cat">Pişik</string>
+    <string name="sb_style_anime">Anime</string>
+    <string name="sb_style_snail">Ulduz qurdu</string>
+    <string name="sb_style_cute">Şirin</string>
+    <string name="sb_style_glass">Maye şüşə</string>
+    <string name="sb_style_gaming">Arcade</string>
+    <string name="sb_style_rocket">Raket</string>
+    <string name="sb_style_fish">Balıq</string>
+    <string name="sb_style_aurora">Aurora</string>
+    <string name="sb_style_heartbeat">Ürək döyüntüsü</string>
+    <string name="sb_style_comet">Kometa</string>
+    <string name="sb_desc_default">Adi zolaq, dəyişməz.</string>
+    <string name="sb_desc_duck">Balaca ördək yırğalanaraq gedir. Saxlasanız, asılı qalır.</string>
+    <string name="sb_desc_cat">Pişik gəzir və pəncə izləri qoyur. Toxunanda kürəyini qabardır.</string>
+    <string name="sb_desc_anime">Sürət xətləri və düşən ləçəklərlə fırlanan ulduz.</string>
+    <string name="sb_desc_snail">Parlaq selik izi qoyan yavaş ilbiz.</string>
+    <string name="sb_desc_cute">Al yanaqlı və uçan ürəkli sıçrayan top.</string>
+    <string name="sb_desc_glass">Sürüşdürəndə maye kimi uzanan şüşə damcı.</string>
+    <string name="sb_desc_gaming">Arcade qəhrəmanı nöqtələri yeyir, kabus onu qovur.</string>
+    <string name="sb_desc_rocket">Titrəyən alov və tüstü buludları olan raket.</string>
+    <string name="sb_desc_fish">Balıq dalğalar arasında üzür və qabarcıq buraxır.</string>
+    <string name="sb_desc_aurora">Toxunanda çiçək açan axıcı şimal işıqları.</string>
+    <string name="sb_desc_heartbeat">Döyünən ürəklə nəbz xətti.</string>
+    <string name="sb_desc_comet">Parıldayan quyruqlu işıqlı kometa.</string>
+</resources>

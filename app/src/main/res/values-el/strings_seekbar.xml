@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Γραμμή προόδου Reels</string>
+    <string name="sb_hint">Πάτα ένα σχέδιο για να το επιλέξεις. Σύρε μια προεπισκόπηση για να δεις πώς αντιδρά στην αφή.</string>
+    <string name="sb_selected">Επιλέχθηκε</string>
+    <string name="sb_style_default">Προεπιλογή Instagram</string>
+    <string name="sb_style_duck">Πάπια</string>
+    <string name="sb_style_cat">Γάτα</string>
+    <string name="sb_style_anime">Anime</string>
+    <string name="sb_style_snail">Σαλιγκάρι</string>
+    <string name="sb_style_cute">Χαριτωμένο</string>
+    <string name="sb_style_glass">Υγρό γυαλί</string>
+    <string name="sb_style_gaming">Arcade</string>
+    <string name="sb_style_rocket">Πύραυλος</string>
+    <string name="sb_style_fish">Ψάρι</string>
+    <string name="sb_style_aurora">Σέλας</string>
+    <string name="sb_style_heartbeat">Χτύπος καρδιάς</string>
+    <string name="sb_style_comet">Κομήτης</string>
+    <string name="sb_desc_default">Η κανονική γραμμή, αναλλοίωτη.</string>
+    <string name="sb_desc_duck">Μια μικρή πάπια περπατά κουνιστά. Κράτα την και κρέμεται.</string>
+    <string name="sb_desc_cat">Μια γάτα βολτάρει και αφήνει πατούσες. Καμπουριάζει όταν την αγγίζεις.</string>
+    <string name="sb_desc_anime">Ένα περιστρεφόμενο αστέρι με γραμμές ταχύτητας και πέταλα που πέφτουν.</string>
+    <string name="sb_desc_snail">Ένα αργό σαλιγκάρι αφήνει γυαλιστερό ίχνος.</string>
+    <string name="sb_desc_cute">Μια αναπηδητική μπάλα με κοκκινωπά μάγουλα και αιωρούμενες καρδιές.</string>
+    <string name="sb_desc_glass">Μια γυάλινη σταγόνα που τεντώνεται σαν υγρό όταν σύρεις.</string>
+    <string name="sb_desc_gaming">Ένας ήρωας arcade τρώει τις τελείες ενώ τον κυνηγά ένα φάντασμα.</string>
+    <string name="sb_desc_rocket">Ένας πύραυλος με τρεμοπαίζουσα φλόγα και σύννεφα καπνού.</string>
+    <string name="sb_desc_fish">Ένα ψάρι κολυμπά ανάμεσα σε κύματα και φτιάχνει φυσαλίδες.</string>
+    <string name="sb_desc_aurora">Ρευστό σέλας που ανθίζει στην αφή.</string>
+    <string name="sb_desc_heartbeat">Μια γραμμή παλμού με χτυπώντα καρδιά.</string>
+    <string name="sb_desc_comet">Ένας λαμπερός κομήτης με σπινθηροβόλα ουρά.</string>
+</resources>

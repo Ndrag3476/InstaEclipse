@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sb_title">Reels ilerleme çubuğu</string>
+    <string name="sb_hint">Seçmek için bir tasarıma dokun. Dokunuşa nasıl tepki verdiğini görmek için önizlemeyi sürükle.</string>
+    <string name="sb_selected">Seçili</string>
+    <string name="sb_style_default">Instagram varsayılanı</string>
+    <string name="sb_style_duck">Ördek</string>
+    <string name="sb_style_cat">Kedi</string>
+    <string name="sb_style_anime">Anime</string>
+    <string name="sb_style_snail">Salyangoz</string>
+    <string name="sb_style_cute">Şirin</string>
+    <string name="sb_style_glass">Sıvı cam</string>
+    <string name="sb_style_gaming">Arcade</string>
+    <string name="sb_style_rocket">Roket</string>
+    <string name="sb_style_fish">Balık</string>
+    <string name="sb_style_aurora">Aurora</string>
+    <string name="sb_style_heartbeat">Kalp atışı</string>
+    <string name="sb_style_comet">Kuyruklu yıldız</string>
+    <string name="sb_desc_default">Normal çubuk, değişmeden.</string>
+    <string name="sb_desc_duck">Küçük bir ördek bacak sallayarak yürür. Tutarsan sarkar.</string>
+    <string name="sb_desc_cat">Bir kedi gezinir ve pati izleri bırakır. Dokununca sırtını kamburlaştırır.</string>
+    <string name="sb_desc_anime">Hız çizgileri ve düşen yapraklarla dönen bir yıldız.</string>
+    <string name="sb_desc_snail">Parlak bir sümük izi bırakan yavaş bir salyangoz.</string>
+    <string name="sb_desc_cute">Al yanaklı ve uçuşan kalpli zıplayan bir top.</string>
+    <string name="sb_desc_glass">Kaydırınca sıvı gibi uzayan bir cam damla.</string>
+    <string name="sb_desc_gaming">Bir arcade kahramanı noktaları yer, bir hayalet kovalar.</string>
+    <string name="sb_desc_rocket">Titreyen alevi ve duman bulutları olan bir roket.</string>
+    <string name="sb_desc_fish">Bir balık dalgalar arasında yüzer ve kabarcık çıkarır.</string>
+    <string name="sb_desc_aurora">Dokununca açan akışkan kuzey ışıkları.</string>
+    <string name="sb_desc_heartbeat">Atan bir kalple nabız çizgisi.</string>
+    <string name="sb_desc_comet">Parıldayan kuyruklu parlak bir kuyruklu yıldız.</string>
+</resources>
