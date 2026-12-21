@@ -845,7 +845,25 @@ public final class GlassTabBarHook {
         return false;
     }
 
+    // liftReels() runs on every frame while a reel is on screen: scratch reused, main thread only.
+    private static final Set<View> liftSeen = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private static final ArrayList<View> liftScratch = new ArrayList<>();
+    private static final int[] liftAt = new int[2], stillAt = new int[2], footerAt = new int[2];
+
+    private static void unsetMissing(Map<View, Float> map, Set<View> seen, int kind) {
+        if (map.isEmpty()) return;
+        liftScratch.clear();
+        liftScratch.addAll(map.keySet());
+        for (View v : liftScratch) {
+            if (v == null || seen.contains(v)) continue;
+            if (kind == 0) lift(v, 0); else if (kind == 1) scale(v, 1f); else stretch(v, 1f);
+        }
+        liftScratch.clear();
+    }
+
     private static void liftReels(View bar) {
+        Set<View> seen = liftSeen;
+        seen.clear();
         try {
             boolean topPos = isTopPosition();
             boolean floating = !topPos && behind() && FeatureFlags.glassReelsBehind && bar.isShown() && bar.getHeight() > 0
@@ -853,10 +871,9 @@ public final class GlassTabBarHook {
             boolean solid = !topPos && !floating && FeatureFlags.forceReelScrubber && bar.isShown() && bar.getHeight() > 0;
             if (!floating && !solid && lifted.isEmpty() && filled.isEmpty() && stretched.isEmpty()) return;
             View pager = reelPager(bar);
-            Set<View> seen = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             if (solid && pager instanceof ViewGroup vp && vp.isShown() && vp.getChildCount() > 0
                     && vp.getChildAt(0) instanceof ViewGroup list) {
-                int[] at = new int[2];
+                int[] at = liftAt;
                 int barTop = restingBarTop(bar, at);
                 for (int i = 0; i < list.getChildCount(); i++) {
                     View item = list.getChildAt(i);
@@ -876,7 +893,7 @@ public final class GlassTabBarHook {
             }
             if (floating && pager instanceof ViewGroup vp && vp.isShown() && vp.getChildCount() > 0
                     && vp.getChildAt(0) instanceof ViewGroup list) {
-                int[] at = new int[2];
+                int[] at = liftAt;
                 int barTop = restingBarTop(bar, at);
                 vp.getLocationInWindow(at);
                 int vpWinY = at[1];
@@ -909,11 +926,14 @@ public final class GlassTabBarHook {
                 }
             }
             if (floating) liftFooter(bar, pager, seen);
-            for (View v : new ArrayList<>(lifted.keySet())) if (v != null && !seen.contains(v)) lift(v, 0);
-            for (View v : new ArrayList<>(filled.keySet())) if (v != null && !seen.contains(v)) scale(v, 1f);
-            for (View v : new ArrayList<>(stretched.keySet())) if (v != null && !seen.contains(v)) stretch(v, 1f);
+            unsetMissing(lifted, seen, 0);
+            unsetMissing(filled, seen, 1);
+            unsetMissing(stretched, seen, 2);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ reels lift: " + t);
+        } finally {
+            seen.clear();
+            liftScratch.clear();
         }
     }
 
@@ -936,7 +956,7 @@ public final class GlassTabBarHook {
             byOwn = Math.max(0, gap + Math.round(own));
         }
         if (v.isShown() && v.getHeight() > 0) {
-            int[] at = new int[2];
+            int[] at = stillAt;
             v.getLocationInWindow(at);
             int naturalBottom = at[1] - itemOffsetY + v.getHeight() - Math.round(v.getTranslationY() - own);
             int pad = Math.round(4f * density);
@@ -957,8 +977,7 @@ public final class GlassTabBarHook {
      */
     private static void liftFooter(View bar, View pager, Set<View> seen) {
         if (reelFooterId == 0 || pager == null || !pager.isShown()) return;
-        View root = bar.getRootView();
-        View footer = root == null ? null : root.findViewById(reelFooterId);
+        View footer = reelFooter(bar);
         if (footer == null || !footer.isShown() || footer.getHeight() <= 0) {
             int state = footer == null ? -1 : footer.isShown() ? footer.getHeight() : -2;
             if (state != lastFooterState) {
@@ -969,7 +988,7 @@ public final class GlassTabBarHook {
             return;
         }
         lastFooterState = 0;
-        int[] at = new int[2];
+        int[] at = footerAt;
         int barTop = restingBarTop(bar, at);
         footer.getLocationInWindow(at);
         int bottom = at[1] + footer.getHeight() - Math.round(footer.getTranslationY() - own(footer));
@@ -981,6 +1000,24 @@ public final class GlassTabBarHook {
         if (over <= 0 || over > Math.max(bar.getHeight() * 3, Math.round(240f * bar.getResources().getDisplayMetrics().density))) return;
         seen.add(footer);
         lift(footer, -over);
+    }
+
+    private static WeakReference<View> reelFooter = new WeakReference<>(null);
+    private static long reelFooterLookedAt;
+
+    /** The Reels footer, kept between frames: finding it walks the whole window. */
+    private static View reelFooter(View bar) {
+        View root = bar.getRootView();
+        if (root == null) return null;
+        View f = reelFooter.get();
+        boolean ok = f != null && f.isAttachedToWindow() && f.getRootView() == root;
+        if (ok && f.isShown()) return f;
+        long now = SystemClock.uptimeMillis();
+        if (now - reelFooterLookedAt < 150) return ok ? f : null;
+        reelFooterLookedAt = now;
+        f = root.findViewById(reelFooterId);
+        reelFooter = new WeakReference<>(f);
+        return f;
     }
 
     private static View scrubberHost(View item) {
