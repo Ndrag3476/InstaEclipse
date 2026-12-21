@@ -134,16 +134,34 @@ public class StoryViewerSearchHook {
             if (list == null || !(list.getParent() instanceof ViewGroup parent)) return;
             INJECTED.put(adapter, Boolean.TRUE);
             float d = act.getResources().getDisplayMetrics().density;
+            boolean dark = (act.getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            int fieldBg = dark ? 0xFF2A3036 : 0xFFF6E4E6;
+            int borderCol = dark ? 0x33FFFFFF : 0x1F000000;
+            int textCol = dark ? 0xFFF5F5F5 : 0xFF111111;
+            int hintCol = dark ? 0xFFB4BAC0 : 0xFF524345;
             EditText et = new EditText(act);
             et.setHint(I18n.t(act, R.string.ig_viewer_search_hint));
             et.setSingleLine(true);
-            et.setTextColor(Color.WHITE);
-            et.setHintTextColor(0x99FFFFFF);
+            et.setTextColor(textCol);
+            et.setHintTextColor(hintCol);
+            et.setTextSize(15);
+            et.setMinHeight((int) (48 * d));
             int ph = (int) (14 * d), pv = (int) (10 * d);
             et.setPadding(ph, pv, ph, pv);
+            android.graphics.drawable.Drawable searchIc = I18n.drawable(act, R.drawable.m3_search);
+            if (searchIc != null) {
+                int sz = (int) (20 * d);
+                searchIc.setBounds(0, 0, sz, sz);
+                searchIc.setTint(hintCol);
+                et.setCompoundDrawablePadding((int) (10 * d));
+                et.setCompoundDrawablesRelative(searchIc, null, null, null);
+            }
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0x33FFFFFF);
-            bg.setCornerRadius(10 * d);
+            bg.setColor(fieldBg);
+            bg.setCornerRadius(16 * d);
+            bg.setStroke(Math.max(1, (int) d), borderCol);
             et.setBackground(bg);
             et.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int a, int b, int c) {}

@@ -161,22 +161,27 @@ public final class MediaInfo {
 
         StringBuilder sb = new StringBuilder();
         Integer type = (Integer) get(target, "media_type", Integer.class);
-        String kind = type == null ? "?" : type == 2 ? "Video" : type == 8 ? "Carousel" : "Photo";
+        String kind = type == null ? "?"
+                : type == 2 ? I18n.t(ctx, R.string.ie_dl_title_video_plain)
+                : type == 8 ? I18n.t(ctx, R.string.media_info_carousel)
+                : I18n.t(ctx, R.string.ie_dl_title_photo_plain);
         sb.append(kind).append(slide).append('\n');
         Integer w = (Integer) get(target, "original_width", Integer.class);
         Integer h = (Integer) get(target, "original_height", Integer.class);
-        if (w != null && h != null) sb.append("Original: ").append(w).append(" × ").append(h).append('\n');
+        if (w != null && h != null) sb.append(I18n.t(ctx, R.string.media_info_original)).append(": ").append(w).append(" × ").append(h).append('\n');
         Double dur = (Double) get(target, "video_duration", Double.class);
-        if (dur != null && dur > 0) sb.append(String.format(Locale.US, "Duration: %.1f s", dur)).append('\n');
+        if (dur != null && dur > 0) sb.append(I18n.t(ctx, R.string.media_info_duration)).append(": ")
+                .append(String.format(Locale.US, "%.1f s", dur)).append('\n');
         String codec = (String) get(target, "video_codec", String.class);
-        if (codec != null && !codec.isEmpty()) sb.append("Codec: ").append(codec).append('\n');
+        if (codec != null && !codec.isEmpty()) sb.append(I18n.t(ctx, R.string.media_info_codec)).append(": ").append(codec).append('\n');
         Boolean audio = (Boolean) get(target, "has_audio", Boolean.class);
-        if (audio != null) sb.append("Audio: ").append(audio ? "yes" : "no").append('\n');
+        if (audio != null) sb.append(I18n.t(ctx, R.string.media_info_audio)).append(": ")
+                .append(I18n.t(ctx, audio ? R.string.media_info_yes : R.string.media_info_no)).append('\n');
 
         String manifest = FeedVideoDownloadHook.dashManifest(target);
         List<String> reps = representations(manifest);
         if (!reps.isEmpty()) {
-            sb.append("\nQualities:\n");
+            sb.append('\n').append(I18n.t(ctx, R.string.media_info_qualities)).append(":\n");
             for (String r : reps) sb.append("• ").append(r).append('\n');
         }
 
@@ -184,7 +189,8 @@ public final class MediaInfo {
         if (urls != null && !urls.isEmpty()) {
             urlOut[0] = urls.get(0);
             long size = headSize(urls.get(0));
-            if (size > 0) sb.append(String.format(Locale.US, "\nFile size: %.2f MB", size / 1048576.0));
+            if (size > 0) sb.append('\n').append(I18n.t(ctx, R.string.media_info_file_size)).append(": ")
+                    .append(String.format(Locale.US, "%.2f MB", size / 1048576.0));
         }
         return sb.toString().trim();
     }

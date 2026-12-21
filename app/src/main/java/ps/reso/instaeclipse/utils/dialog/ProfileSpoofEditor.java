@@ -56,7 +56,7 @@ public final class ProfileSpoofEditor {
     private final String knownUsername;
     private final LinearLayout root;
     private final EditText username, name, bio, posts, followers, following;
-    private final android.widget.Switch verified;
+    private final DialogUtils.PillSwitch verified;
     private final ImageView previewAvatar, pictureThumb;
     private final TextView previewUsername, previewName, previewBio, previewPosts, previewFollowers, previewFollowing;
     private final TextView removePhoto;
@@ -157,7 +157,8 @@ public final class ProfileSpoofEditor {
         LinearLayout badge = section(R.string.ig_profile_spoofer_section_badge);
         LinearLayout badgeRow = new LinearLayout(ctx);
         badgeRow.setGravity(Gravity.CENTER_VERTICAL);
-        badgeRow.setPadding(dp(14), dp(6), dp(8), dp(6));
+        badgeRow.setMinimumHeight(dp(56));
+        badgeRow.setPadding(dp(14), dp(8), dp(14), dp(8));
         badgeRow.setBackground(rounded(p.field, 14, false));
         TextView badgeLabel = text(15, p.text, false);
         badgeLabel.setText(I18n.t(ctx, R.string.ig_profile_spoofer_verified));
@@ -167,13 +168,12 @@ public final class ProfileSpoofEditor {
         sealLp.setMarginEnd(dp(10));
         badgeRow.addView(seal, sealLp);
         badgeRow.addView(badgeLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        verified = new android.widget.Switch(ctx);
-        verified.setChecked(v.verified);
-        int[][] states = {{android.R.attr.state_checked}, {}};
-        verified.setThumbTintList(new ColorStateList(states, new int[]{p.accent, 0xFFF2F2F2}));
-        verified.setTrackTintList(new ColorStateList(states, new int[]{(p.accent & 0x00FFFFFF) | 0x80000000, 0x40808080}));
+        verified = new DialogUtils.PillSwitch(ctx, v.verified, p.field, p.sub, p.accent);
+        verified.setClickable(false);
+        verified.setFocusable(false);
+        verified.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         badgeRow.addView(verified);
-        badgeRow.setOnClickListener(x -> verified.toggle());
+        badgeRow.setOnClickListener(x -> verified.setChecked(!verified.isChecked()));
         badge.addView(badgeRow, matchWrap());
         verified.setOnCheckedChangeListener((b, c) -> refresh());
 
@@ -209,7 +209,8 @@ public final class ProfileSpoofEditor {
         TextView reset = text(14, p.accent, true);
         reset.setText(I18n.t(ctx, R.string.ig_profile_spoofer_reset_all));
         reset.setGravity(Gravity.CENTER);
-        reset.setPadding(dp(12), dp(12), dp(12), dp(4));
+        reset.setMinHeight(dp(48));
+        reset.setPadding(dp(12), dp(12), dp(12), dp(8));
         reset.setOnClickListener(x -> reset());
         LinearLayout.LayoutParams resetLp = matchWrap();
         resetLp.topMargin = dp(8);
@@ -408,12 +409,14 @@ public final class ProfileSpoofEditor {
     }
 
     private TextView pill(String label, boolean filled) {
-        TextView b = text(14, filled ? 0xFFFFFFFF : p.text, true);
+        int fg = filled ? ps.reso.instaeclipse.utils.ui.Contrast.on(p.accent) : p.text;
+        TextView b = text(14, fg, true);
         b.setText(label);
         b.setGravity(Gravity.CENTER);
         b.setSingleLine(true);
-        b.setPadding(dp(16), dp(8), dp(16), dp(8));
-        GradientDrawable g = rounded(filled ? p.accent : 0x00000000, 18, false);
+        b.setMinHeight(dp(48));
+        b.setPadding(dp(18), dp(10), dp(18), dp(10));
+        GradientDrawable g = rounded(filled ? p.accent : 0x00000000, 24, false);
         if (!filled) g.setStroke(Math.max(1, dp(1)), p.border);
         b.setBackground(g);
         return b;

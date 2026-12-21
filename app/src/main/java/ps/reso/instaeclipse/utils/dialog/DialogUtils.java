@@ -1581,7 +1581,7 @@ public class DialogUtils {
         } else {
             int pad = dp(context, 8);
             icon.setPadding(pad, pad, pad, pad);
-            icon.setBackground(roundedColor((area & 0x00FFFFFF) | 0x1F000000, dp(context, 10)));
+            icon.setBackground(roundedColor((area & 0x00FFFFFF) | 0x1F000000, dp(context, 11)));
             ilp.setMarginEnd(dp(context, 14));
             row.setPaddingRelative(dp(context, 14), dp(context, 10), dp(context, 16), dp(context, 10));
         }
@@ -1605,21 +1605,9 @@ public class DialogUtils {
         return row;
     }
 
-    /** The colour of the area a section belongs to, all about equally bright; 0 for rows that are no section. */
+    /** Category icon tint: unified single accent matching DESIGN.md; 0 for non-category rows. */
     private static int areaColor(String menuKey) {
-        if (menuKey == null) return 0;
-        switch (menuKey) {
-            case "theme": case "glass": case "feed": case "navigation": case "reels": case "stories":
-                return accent();
-            case "ghost": case "messages": case "hidechats": case "lock": case "ads": case "location": case "distract":
-                return 0xFFC9B8FF; // lavender
-            case "downloader": case "postmenu": case "quality":
-                return 0xFFFFC27A; // amber
-            case "interactions": case "profiles":
-                return 0xFF8FD6C8; // teal
-            default:
-                return 0xFFCFC4C6; // warm grey
-        }
+        return menuKey == null ? 0 : accent();
     }
 
     private static TextView rowTitle(Context context, String label) {
@@ -3135,17 +3123,35 @@ public class DialogUtils {
                 name.setTextSize(BODY_SP);
                 row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 for (final int dir : new int[]{-1, 1}) {
-                    TextView b = new TextView(context);
-                    b.setText(dir < 0 ? "↑" : "↓");
-                    b.setTextSize(GLYPH_LARGE_SP);
-                    b.setGravity(Gravity.CENTER);
                     boolean on = dir < 0 ? idx > 0 : idx < order.size() - 1;
-                    b.setTextColor(on ? dlg.accent : (dlg.sub & 0x00FFFFFF) | C_BLACK_ALPHA_33);
-                    if (on) b.setOnClickListener(v -> {
+                    int tint = on ? dlg.accent : (dlg.sub & 0x00FFFFFF) | C_BLACK_ALPHA_33;
+                    String cd = I18n.t(context, dir < 0 ? R.string.ig_nav_move_up : R.string.ig_nav_move_down);
+                    android.graphics.drawable.Drawable arrow = I18n.drawable(context, R.drawable.m3_down);
+                    View btn;
+                    if (arrow != null) {
+                        ImageView iv = new ImageView(context);
+                        iv.setImageDrawable(arrow);
+                        iv.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
+                        if (dir < 0) iv.setRotation(180f);
+                        iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                        int p = dlg.dp(13);
+                        iv.setPadding(p, p, p, p);
+                        btn = iv;
+                    } else {
+                        TextView b = new TextView(context);
+                        b.setText(dir < 0 ? "↑" : "↓");
+                        b.setTextSize(GLYPH_LARGE_SP);
+                        b.setGravity(Gravity.CENTER);
+                        b.setTextColor(tint);
+                        btn = b;
+                    }
+                    btn.setContentDescription(cd);
+                    btn.setEnabled(on);
+                    if (on) btn.setOnClickListener(v -> {
                         java.util.Collections.swap(order, idx, idx + dir);
                         render[0].run();
                     });
-                    row.addView(b, new LinearLayout.LayoutParams(dlg.dp(44), dlg.dp(44)));
+                    row.addView(btn, new LinearLayout.LayoutParams(dlg.dp(48), dlg.dp(48)));
                 }
                 LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 if (i > 0) rlp.topMargin = dlg.dp(8);
@@ -4525,15 +4531,25 @@ public class DialogUtils {
         return ps.reso.instaeclipse.mods.ui.theme.ThemePresets.getDisplayName(context, value);
     }
 
-    // Curated accent colors for the "Recolor accent only" picker (names, parallel RGB).
-    private static final String[] ACCENT_NAMES = {"Instagram Blue", "Purple", "Pink", "Red",
-            "Orange", "Green", "Teal", "Indigo", "Magenta", "Amber"};
+    // Curated accent colors for the "Recolor accent only" picker (localized names, parallel RGB).
+    private static final int[] ACCENT_NAME_RES = {
+            R.string.theme_accent_blue, R.string.theme_accent_purple, R.string.theme_accent_pink,
+            R.string.theme_accent_red, R.string.theme_accent_orange, R.string.theme_accent_green,
+            R.string.theme_accent_teal, R.string.theme_accent_indigo, R.string.theme_accent_magenta,
+            R.string.theme_accent_amber
+    };
     private static final int[] ACCENT_COLORS = {0xFF3897F0, 0xFF7638FA, 0xFFD6005A, 0xFFE0010D,
             0xFFD95700, 0xFF118841, 0xFF00838F, 0xFF5E5CE6, 0xFFFF2D92, 0xFFFFB300};
 
+    private static CharSequence[] accentNames(Context context) {
+        CharSequence[] names = new CharSequence[ACCENT_NAME_RES.length];
+        for (int i = 0; i < ACCENT_NAME_RES.length; i++) names[i] = I18n.t(context, ACCENT_NAME_RES[i]);
+        return names;
+    }
+
     private static String accentColorLabel(Context context, int color) {
         int rgb = color | 0xFF000000;
-        for (int i = 0; i < ACCENT_COLORS.length; i++) if (ACCENT_COLORS[i] == rgb) return ACCENT_NAMES[i];
+        for (int i = 0; i < ACCENT_COLORS.length; i++) if (ACCENT_COLORS[i] == rgb) return I18n.t(context, ACCENT_NAME_RES[i]);
         return String.format("#%06X", rgb & 0xFFFFFF);
     }
 
@@ -4544,7 +4560,7 @@ public class DialogUtils {
         for (int i = 0; i < ACCENT_COLORS.length; i++) if (ACCENT_COLORS[i] == current) sel = i;
         new IeDialog(context)
                 .title(I18n.t(context, R.string.theme_accent_color))
-                .choices(ACCENT_NAMES, sel, which -> {
+                .choices(accentNames(context), sel, which -> {
                     FeatureFlags.themeAccentColor = ACCENT_COLORS[which];
                     SettingsManager.saveAllFlags();
                     if (currentDialog != null) {
@@ -4936,9 +4952,10 @@ public class DialogUtils {
         LinearLayout cardView = card(context);
         java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("MMM d, HH:mm", java.util.Locale.getDefault());
         for (ps.reso.instaeclipse.utils.media.StoryCache.Entry e : list) {
-            String label = (e.video ? "🎬  " : "🖼  ") + fmt.format(new java.util.Date(e.at))
-                    + (e.isExpired() ? "   ·  Expired" : "");
-            cardView.addView(createActionRow(context, e.video ? R.drawable.ic_movie : R.drawable.ic_eye,
+            String typeLabel = I18n.t(context, e.video ? R.string.ie_dl_title_video_plain : R.string.ie_dl_title_photo_plain);
+            String label = typeLabel + "  ·  " + fmt.format(new java.util.Date(e.at))
+                    + (e.isExpired() ? "  ·  " + I18n.t(context, R.string.menu_story_expired) : "");
+            cardView.addView(createActionRow(context, e.video ? R.drawable.m3_reel : R.drawable.ic_ui_gallery,
                     label, A_MEDIA, v -> openCachedStory(context, e)));
         }
         layout.addView(cardView);
@@ -4967,23 +4984,23 @@ public class DialogUtils {
                 iv.setImageBitmap(android.graphics.BitmapFactory.decodeFile(e.path));
                 root.addView(iv);
             }
-            // Native-ish story chrome: a full progress segment at the very top, then a header row
-            // (author + time) with a Saved/Expired badge - so it reads like IG's own story viewer.
             float d = context.getResources().getDisplayMetrics().density;
             int pad = Math.round(12 * d);
 
             View bar = new View(context);
             bar.setBackgroundColor(Color.WHITE);
+            int baseBarTop = Math.round(8 * d);
             android.widget.FrameLayout.LayoutParams barLp = new android.widget.FrameLayout.LayoutParams(-1, Math.round(3 * d));
-            barLp.leftMargin = pad; barLp.rightMargin = pad; barLp.topMargin = Math.round(8 * d);
+            barLp.leftMargin = pad; barLp.rightMargin = pad; barLp.topMargin = baseBarTop;
             bar.setLayoutParams(barLp);
             root.addView(bar);
 
             LinearLayout header = new LinearLayout(context);
             header.setOrientation(LinearLayout.HORIZONTAL);
             header.setGravity(Gravity.CENTER_VERTICAL);
+            int baseHeaderTop = Math.round(16 * d);
             android.widget.FrameLayout.LayoutParams hLp = new android.widget.FrameLayout.LayoutParams(-1, -2);
-            hLp.topMargin = Math.round(16 * d); hLp.leftMargin = pad; hLp.rightMargin = pad;
+            hLp.topMargin = baseHeaderTop; hLp.leftMargin = pad; hLp.rightMargin = pad;
             header.setLayoutParams(hLp);
 
             TextView name = new TextView(context);
@@ -5006,33 +5023,77 @@ public class DialogUtils {
             badge.setPadding(Math.round(10 * d), Math.round(4 * d), Math.round(10 * d), Math.round(4 * d));
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setColor(expired ? C_HIGH : C_PRIMARY_CONTAINER);
-            bg.setCornerRadius(Math.round(10 * d));
+            bg.setCornerRadius(Math.round(12 * d));
             badge.setBackground(bg);
             header.addView(badge);
+
+            ImageView closeBtn = new ImageView(context);
+            android.graphics.drawable.Drawable closeIc = I18n.drawable(context, R.drawable.m3_close);
+            if (closeIc != null) {
+                closeBtn.setImageDrawable(closeIc);
+                closeBtn.setImageTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+            }
+            closeBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            int cp = Math.round(12 * d);
+            closeBtn.setPadding(cp, cp, cp, cp);
+            closeBtn.setContentDescription(I18n.t(context, R.string.ig_dialog_close));
+            closeBtn.setOnClickListener(v -> dialog.dismiss());
+            LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(Math.round(48 * d), Math.round(48 * d));
+            cLp.setMarginStart(Math.round(6 * d));
+            header.addView(closeBtn, cLp);
             root.addView(header);
 
             // Save-to-gallery button (bottom-right): copies the cached file to the gallery.
+            int accentCol = accent();
             TextView save = new TextView(context);
             save.setText(I18n.t(context, R.string.menu_story_save));
             save.setGravity(Gravity.CENTER);
             save.setMinHeight(Math.round(48 * d));
-            save.setTextColor(Color.WHITE);
+            save.setTextColor(ps.reso.instaeclipse.utils.ui.Contrast.on(accentCol));
             save.setTextSize(LABEL_SP);
             save.setTypeface(null, android.graphics.Typeface.BOLD);
-            save.setPadding(Math.round(18 * d), Math.round(10 * d), Math.round(18 * d), Math.round(10 * d));
+            save.setPadding(Math.round(20 * d), Math.round(10 * d), Math.round(20 * d), Math.round(10 * d));
             android.graphics.drawable.GradientDrawable sbg = new android.graphics.drawable.GradientDrawable();
-            sbg.setColor(C_PRIMARY_CONTAINER);
+            sbg.setColor(accentCol);
             sbg.setCornerRadius(Math.round(24 * d));
             save.setBackground(sbg);
+            int baseSaveBottom = Math.round(24 * d);
             android.widget.FrameLayout.LayoutParams sLp = new android.widget.FrameLayout.LayoutParams(-2, -2);
             sLp.gravity = Gravity.BOTTOM | Gravity.END;
-            sLp.rightMargin = pad; sLp.bottomMargin = Math.round(28 * d);
+            sLp.rightMargin = pad; sLp.bottomMargin = baseSaveBottom;
             save.setLayoutParams(sLp);
             save.setOnClickListener(v -> saveCachedStoryToGallery(context, e));
             root.addView(save);
 
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                int top = 0, bottom = 0, left = 0, right = 0;
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets bars = insets.getInsets(
+                            android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                    top = bars.top; bottom = bars.bottom; left = bars.left; right = bars.right;
+                } else {
+                    top = insets.getSystemWindowInsetTop();
+                    bottom = insets.getSystemWindowInsetBottom();
+                    left = insets.getSystemWindowInsetLeft();
+                    right = insets.getSystemWindowInsetRight();
+                }
+                barLp.topMargin = baseBarTop + top;
+                barLp.leftMargin = pad + left;
+                barLp.rightMargin = pad + right;
+                bar.setLayoutParams(barLp);
+                hLp.topMargin = baseHeaderTop + top;
+                hLp.leftMargin = pad + left;
+                hLp.rightMargin = pad + right;
+                header.setLayoutParams(hLp);
+                sLp.bottomMargin = baseSaveBottom + bottom;
+                sLp.rightMargin = pad + right;
+                save.setLayoutParams(sLp);
+                return insets;
+            });
+
             dialog.setContentView(root);
             dialog.show();
+            root.requestApplyInsets();
         } catch (Throwable t) {
             ps.reso.instaeclipse.utils.toast.IeToast.makeText(context, I18n.t(context, R.string.ig_story_open_failed), Toast.LENGTH_SHORT).show();
         }
@@ -5747,14 +5808,30 @@ public class DialogUtils {
      * Extends {@link CompoundButton} on purpose: checked state, change listeners, master-group
      * sync and TalkBack's checked semantics stay the platform control's, only the drawing differs.
      */
-    private static final class PillSwitch extends CompoundButton {
+    static final class PillSwitch extends CompoundButton {
         private final Paint trackPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint knobPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final boolean customColors;
+        private final int offTrack, offOutline, onTrack, onKnob;
         private float knobT; // 0 = off, 1 = on
         private ValueAnimator animator;
 
         PillSwitch(Context context, boolean checked) {
+            this(context, checked, false, 0, 0, 0);
+        }
+
+        PillSwitch(Context context, boolean checked, int offTrack, int offOutline, int onTrack) {
+            this(context, checked, true, offTrack, offOutline, onTrack);
+        }
+
+        private PillSwitch(Context context, boolean checked, boolean customColors,
+                           int offTrack, int offOutline, int onTrack) {
             super(context);
+            this.customColors = customColors;
+            this.offTrack = offTrack;
+            this.offOutline = offOutline;
+            this.onTrack = onTrack;
+            this.onKnob = customColors ? ps.reso.instaeclipse.utils.ui.Contrast.on(onTrack) : 0;
             setBackground(null);
             setPadding(0, 0, 0, 0);
             setMinWidth(0);
@@ -5794,19 +5871,23 @@ public class DialogUtils {
 
         @Override protected void onDraw(Canvas canvas) {
             float h = getHeight(), w = getWidth(), r = h / 2f, on = knobT;
+            int offT = customColors ? offTrack : C_HIGH;
+            int offL = customColors ? offOutline : C_LINE;
+            int onT = customColors ? onTrack : accent();
+            int onK = customColors ? onKnob : onAccent();
             trackPaint.setStyle(Paint.Style.FILL);
-            trackPaint.setColor(mix(C_HIGH, accent(), on));
+            trackPaint.setColor(mix(offT, onT, on));
             canvas.drawRoundRect(0, 0, w, h, r, r, trackPaint);
             if (on < 1f) {
                 float line = 2 * getResources().getDisplayMetrics().density;
                 trackPaint.setStyle(Paint.Style.STROKE);
                 trackPaint.setStrokeWidth(line);
-                trackPaint.setColor(mix(C_LINE, accent(), on));
+                trackPaint.setColor(mix(offL, onT, on));
                 canvas.drawRoundRect(line / 2, line / 2, w - line / 2, h - line / 2, r - line / 2, r - line / 2, trackPaint);
             }
             float thumb = (isPressed() ? dp(getContext(), 28) : dp(getContext(), 16) + on * dp(getContext(), 8)) / 2f;
             float x = r + (w - h) * (getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1f - on : on);
-            knobPaint.setColor(mix(C_LINE, onAccent(), on));
+            knobPaint.setColor(mix(offL, onK, on));
             canvas.drawCircle(x, h / 2f, thumb, knobPaint);
         }
 

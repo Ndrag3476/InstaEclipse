@@ -397,36 +397,43 @@ public final class BulkUnsend {
             this.me = me;
             if (pressed != null) selected.add(pressed);
             float d = act.getResources().getDisplayMetrics().density;
-            int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(0xFF0095F6);
+            boolean dark = (act.getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+            int onAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(accent);
 
             overlay = new Overlay(act, this, accent, d);
             bar = new LinearLayout(act);
             bar.setGravity(Gravity.CENTER_VERTICAL);
-            bar.setPadding((int) (16 * d), (int) (10 * d), (int) (12 * d), (int) (10 * d));
-            boolean dark = (act.getResources().getConfiguration().uiMode
-                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            bar.setPadding((int) (14 * d), (int) (8 * d), (int) (10 * d), (int) (8 * d));
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setColor(dark ? 0xFF1C1C1E : 0xFFFFFFFF);
-            bg.setCornerRadius(22 * d);
+            bg.setColor(dark ? 0xF51C2126 : 0xF7FFF8F8);
+            bg.setCornerRadius(28 * d);
             bg.setStroke(Math.max(1, (int) d), dark ? 0x33FFFFFF : 0x1F000000);
             bar.setBackground(bg);
-            bar.setElevation(8 * d);
+            bar.setElevation(4 * d);
             TextView cancel = new TextView(act);
             cancel.setText(I18n.t(act, R.string.ig_dialog_cancel));
             cancel.setTextSize(15);
+            cancel.setTypeface(Typeface.DEFAULT_BOLD);
             cancel.setTextColor(dark ? 0xFFF5F5F5 : 0xFF111111);
-            cancel.setPadding((int) (6 * d), (int) (8 * d), (int) (12 * d), (int) (8 * d));
+            cancel.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+            cancel.setMinHeight((int) (48 * d));
+            cancel.setMinWidth((int) (48 * d));
+            cancel.setPadding((int) (10 * d), (int) (8 * d), (int) (12 * d), (int) (8 * d));
             cancel.setOnClickListener(v -> exit());
             bar.addView(cancel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             go = new TextView(act);
             go.setTextSize(15);
             go.setTypeface(Typeface.DEFAULT_BOLD);
-            go.setTextColor(Color.WHITE);
+            go.setTextColor(onAccent);
             go.setGravity(Gravity.CENTER);
-            go.setPadding((int) (18 * d), (int) (10 * d), (int) (18 * d), (int) (10 * d));
+            go.setMinHeight((int) (48 * d));
+            go.setMinWidth((int) (48 * d));
+            go.setPadding((int) (20 * d), (int) (10 * d), (int) (20 * d), (int) (10 * d));
             android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
             pill.setColor(accent);
-            pill.setCornerRadius(20 * d);
+            pill.setCornerRadius(24 * d);
             go.setBackground(pill);
             go.setOnClickListener(v -> unsendSelected());
             bar.addView(go);
@@ -436,10 +443,30 @@ public final class BulkUnsend {
             content.addView(overlay, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-            // over the composer (hidden while selecting), so the newest message stays visible
-            int m = (int) (10 * d);
-            blp.setMargins(m, 0, m, m);
+            // over the composer (hidden while selecting), above the navigation bar
+            int m = (int) (12 * d);
+            int navBottom = 0;
+            try {
+                android.view.WindowInsets ins = content.getRootWindowInsets();
+                if (ins != null) {
+                    navBottom = android.os.Build.VERSION.SDK_INT >= 30
+                            ? ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout()).bottom
+                            : ins.getSystemWindowInsetBottom();
+                }
+            } catch (Throwable ignored) {}
+            blp.setMargins(m, 0, m, m + navBottom);
+            bar.setOnApplyWindowInsetsListener((v, insets) -> {
+                int b = android.os.Build.VERSION.SDK_INT >= 30
+                        ? insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout()).bottom
+                        : insets.getSystemWindowInsetBottom();
+                if (v.getLayoutParams() instanceof FrameLayout.LayoutParams flp) {
+                    flp.bottomMargin = m + b;
+                    v.setLayoutParams(flp);
+                }
+                return insets;
+            });
             content.addView(bar, blp);
+            bar.requestApplyInsets();
 
             preDraw = () -> {
                 if (!rv.isShown() || !rv.isAttachedToWindow()) { exit(); return true; }

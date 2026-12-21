@@ -239,34 +239,68 @@ public class GhostDMMarkAsReadHook {
         if (!frame.isAttachedToWindow() || !FeatureFlags.isGhostSeen || !FeatureFlags.markReadEyeButton) return;
         if (frame.getRootView().findViewWithTag(GHOST_BTN_TAG) != null) return;
         Context ctx = frame.getContext();
-        ImageButton ghostBtn = newEyeButtonStatic(ctx, sourceDir);
+        boolean dark = (ctx.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+        ImageButton ghostBtn = newEyeButtonStatic(ctx, sourceDir, accent);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        bg.setColor(0x99000000);
+        bg.setColor(dark ? 0xEB1C2126 : 0xF5FFF8F8);
+        bg.setStroke(Math.max(1, dpStatic(ctx, 1)), dark ? 0x33FFFFFF : 0x1F000000);
         ghostBtn.setBackground(bg);
-        int pad = dpStatic(ctx, 8);
+        int pad = dpStatic(ctx, 13);
         ghostBtn.setPadding(pad, pad, pad, pad);
         ghostBtn.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-        ghostBtn.setColorFilter(Color.WHITE);
-        int size = dpStatic(ctx, 40);
+        ghostBtn.setElevation(dpStatic(ctx, 4));
+        int size = dpStatic(ctx, 48);
+        int baseBottom = dpStatic(ctx, 76);
+        int bottomInset = 0;
+        try {
+            android.view.WindowInsets ins = frame.getRootWindowInsets();
+            if (ins != null) {
+                bottomInset = android.os.Build.VERSION.SDK_INT >= 30
+                        ? ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime()).bottom
+                        : ins.getSystemWindowInsetBottom();
+            }
+        } catch (Throwable ignored) {}
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.BOTTOM | Gravity.END);
-        lp.setMargins(0, 0, dpStatic(ctx, 12), dpStatic(ctx, 96));
+        lp.setMarginEnd(dpStatic(ctx, 14));
+        lp.bottomMargin = baseBottom + bottomInset;
         ghostBtn.setLayoutParams(lp);
+        ghostBtn.setOnApplyWindowInsetsListener((v, insets) -> {
+            int b = android.os.Build.VERSION.SDK_INT >= 30
+                    ? insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime()).bottom
+                    : insets.getSystemWindowInsetBottom();
+            if (v.getLayoutParams() instanceof FrameLayout.LayoutParams flp) {
+                flp.bottomMargin = baseBottom + b;
+                v.setLayoutParams(flp);
+            }
+            return insets;
+        });
         ghostBtn.setOnClickListener(v -> triggerSeenLogicStatic(frame));
         frame.addView(ghostBtn);
+        ghostBtn.requestApplyInsets();
     }
 
-    private static ImageButton newEyeButtonStatic(Context ctx, String sourceDir) {
+    private static ImageButton newEyeButtonStatic(Context ctx, String sourceDir, int tint) {
         ImageButton ghostBtn = new ImageButton(ctx);
         ghostBtn.setTag(GHOST_BTN_TAG);
-        ghostBtn.setContentDescription(I18n.t(ctx, R.string.ig_toast_seen_sent));
-        try {
-            @SuppressLint("UseCompatLoadingForDrawables") Drawable icon = XModuleResources.createInstance(sourceDir, null)
-                    .getDrawable(R.drawable.ic_eye, null);
+        ghostBtn.setContentDescription(I18n.t(ctx, R.string.ig_thread_menu_mark_read));
+        Drawable icon = I18n.drawable(ctx, R.drawable.m3_eye);
+        if (icon == null) {
+            try {
+                @SuppressLint("UseCompatLoadingForDrawables") Drawable legacy =
+                        XModuleResources.createInstance(sourceDir, null).getDrawable(R.drawable.ic_eye, null);
+                icon = legacy;
+            } catch (Exception ignored) {}
+        }
+        if (icon != null) {
             ghostBtn.setImageDrawable(icon);
-        } catch (Exception e) {
+            ghostBtn.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
+        } else {
             ghostBtn.setImageResource(android.R.drawable.ic_menu_view);
-            ghostBtn.setColorFilter(Color.WHITE);
+            ghostBtn.setColorFilter(tint);
         }
         ghostBtn.setBackground(null);
         return ghostBtn;
@@ -284,16 +318,21 @@ public class GhostDMMarkAsReadHook {
         if (floating != null && floating.getParent() instanceof ViewGroup fp) fp.removeView(floating);
 
         Context ctx = parent.getContext();
-        ImageButton ghostBtn = newEyeButtonStatic(ctx, sourceDir);
+        boolean dark = (ctx.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int tint = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+        ImageButton ghostBtn = newEyeButtonStatic(ctx, sourceDir, tint);
+        int pad = dpStatic(ctx, 12);
+        ghostBtn.setPadding(pad, pad, pad, pad);
+        ghostBtn.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
 
-        int size = dpStatic(ctx, 35);
+        int size = dpStatic(ctx, 48);
 
         // We use FrameLayout params because most Instagram composer parents are FrameLayouts
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
-
-        // POSITION: Left side, slightly elevated so it doesn't block the text input or mic
         lp.gravity = Gravity.CENTER_VERTICAL | Gravity.START;
-        lp.setMargins(dpStatic(ctx, 5), 25, 0, 0);
+        lp.setMarginStart(dpStatic(ctx, 4));
 
         ghostBtn.setLayoutParams(lp);
         ghostBtn.setOnClickListener(v -> triggerSeenLogicStatic(parent));

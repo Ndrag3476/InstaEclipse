@@ -105,8 +105,8 @@ public final class RingColorPicker {
 
         LinearLayout seg = new LinearLayout(ctx);
         seg.setOrientation(LinearLayout.HORIZONTAL);
-        seg.setPadding(dp(3), dp(3), dp(3), dp(3));
-        seg.setBackground(round(p.field, 14));
+        seg.setPadding(dp(4), dp(4), dp(4), dp(4));
+        seg.setBackground(round(p.field, 24));
         int[] labels = {R.string.ig_story_ring_mode_default, R.string.ig_story_ring_solid, R.string.ig_story_ring_gradient};
         for (int i = 0; i < 3; i++) {
             final int m = i;
@@ -115,7 +115,8 @@ public final class RingColorPicker {
             t.setGravity(Gravity.CENTER);
             t.setTextSize(13.5f);
             t.setSingleLine(true);
-            t.setPadding(dp(6), dp(9), dp(6), dp(9));
+            t.setMinHeight(dp(44));
+            t.setPadding(dp(8), dp(10), dp(8), dp(10));
             t.setOnClickListener(v -> setMode(m));
             seg.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             segments[i] = t;
@@ -244,10 +245,11 @@ public final class RingColorPicker {
     }
 
     private void refresh() {
+        int onAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(p.accent);
         for (int i = 0; i < 3; i++) {
             boolean on = i == mode;
-            segments[i].setBackground(on ? round(p.accent, 11) : null);
-            segments[i].setTextColor(on ? 0xFFFFFFFF : p.text);
+            segments[i].setBackground(on ? round(p.accent, 20) : null);
+            segments[i].setTextColor(on ? onAccent : p.text);
             segments[i].setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
         presetsBlock.setVisibility(mode == DEFAULT ? View.GONE : View.VISIBLE);

@@ -297,32 +297,84 @@ public class ProfilePicDownloadHook {
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
         float dp = ctx.getResources().getDisplayMetrics().density;
+        int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(0xFFFFB1C2);
+        int onAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(accent);
+
         TextView size = new TextView(ctx);
-        size.setTextColor(0xB3FFFFFF);
-        size.setTextSize(12);
+        size.setTextColor(0xD9FFFFFF);
+        size.setTextSize(13);
         FrameLayout.LayoutParams sizeLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        sizeLp.topMargin = (int) (40 * dp);
+        int baseTop = (int) (18 * dp);
+        sizeLp.topMargin = baseTop;
         root.addView(size, sizeLp);
+
+        android.widget.ImageView closeBtn = new android.widget.ImageView(ctx);
+        android.graphics.drawable.Drawable closeIc = I18n.drawable(ctx, R.drawable.m3_close);
+        if (closeIc != null) {
+            closeBtn.setImageDrawable(closeIc);
+            closeBtn.setImageTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        }
+        closeBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        int cp = (int) (12 * dp);
+        closeBtn.setPadding(cp, cp, cp, cp);
+        GradientDrawable closeBg = new GradientDrawable();
+        closeBg.setShape(GradientDrawable.OVAL);
+        closeBg.setColor(0x661C2126);
+        closeBg.setStroke(Math.max(1, (int) dp), 0x33FFFFFF);
+        closeBtn.setBackground(closeBg);
+        closeBtn.setContentDescription(I18n.t(ctx, R.string.ig_dialog_close));
+        closeBtn.setOnClickListener(v -> dialog.dismiss());
+        int closeSz = (int) (48 * dp);
+        FrameLayout.LayoutParams closeLp = new FrameLayout.LayoutParams(closeSz, closeSz, Gravity.TOP | Gravity.END);
+        closeLp.topMargin = (int) (10 * dp);
+        closeLp.setMarginEnd((int) (12 * dp));
+        root.addView(closeBtn, closeLp);
 
         TextView download = new TextView(ctx);
         download.setText(I18n.t(ctx, R.string.ig_download_choice_title));
-        download.setTextColor(Color.WHITE);
+        download.setTextColor(onAccent);
         download.setTextSize(15);
+        download.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         download.setGravity(Gravity.CENTER);
+        download.setMinHeight((int) (48 * dp));
         int ph = (int) (28 * dp), pv = (int) (12 * dp);
         download.setPadding(ph, pv, ph, pv);
         GradientDrawable pill = new GradientDrawable();
-        pill.setColor(0x33FFFFFF);
+        pill.setColor(accent);
         pill.setCornerRadius(24 * dp);
         download.setBackground(pill);
+        int baseBottom = (int) (24 * dp);
         FrameLayout.LayoutParams dlLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        dlLp.bottomMargin = (int) (56 * dp);
+        dlLp.bottomMargin = baseBottom;
         root.addView(download, dlLp);
         download.setOnClickListener(v -> {
             dialog.dismiss();
             save(ctx, url, username);
+        });
+
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top = 0, bottom = 0, right = 0;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                top = bars.top;
+                bottom = bars.bottom;
+                right = bars.right;
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = insets.getSystemWindowInsetBottom();
+                right = insets.getSystemWindowInsetRight();
+            }
+            sizeLp.topMargin = baseTop + top;
+            size.setLayoutParams(sizeLp);
+            closeLp.topMargin = (int) (10 * dp) + top;
+            closeLp.setMarginEnd((int) (12 * dp) + right);
+            closeBtn.setLayoutParams(closeLp);
+            dlLp.bottomMargin = baseBottom + bottom;
+            download.setLayoutParams(dlLp);
+            return insets;
         });
 
         dialog.setContentView(root);
@@ -332,6 +384,7 @@ public class ProfilePicDownloadHook {
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         }
         dialog.show();
+        root.requestApplyInsets();
 
         new Thread(() -> {
             Bitmap bmp = null;

@@ -181,11 +181,11 @@
     <string name="ig_dialog_dev_export">Export dev config</string>
     <string name="ig_dialog_dev_restore_default_config">Restore to default config</string>
     <string name="ig_dialog_dev_restore_default_config_confirm">This will overwrite the current Developer Config with the bundled default. Continue?</string>
-    <string name="ig_toast_default_config_restored">✅ Default config restored.</string>
+    <string name="ig_toast_default_config_restored">Default config restored.</string>
     <string name="ig_dialog_dev_remove_build_expired">Remove build expired popup</string>
     <string name="ig_dialog_clear_cache">Clear hooks cache</string>
     <string name="ig_dialog_section_clear_cache">Clear hooks cache</string>
-    <string name="ig_dialog_clear_cache_message">⚠️ This will force InstaEclipse to re-scan Instagram on next launch. The app will restart.</string>
+    <string name="ig_dialog_clear_cache_message">This will force InstaEclipse to re-scan Instagram on next launch. The app will restart.</string>
     <string name="ig_dialog_clear_cache_now">Clear cache &amp; restart</string>
     <string name="ig_dialog_safety_pause">Reset paused features</string>
     <string name="ig_dialog_section_safety_pause">Reset paused features</string>
@@ -199,15 +199,15 @@
     <string name="export_config_success">Config exported successfully.</string>
     <string name="export_config_failed">Failed to save: %1$s</string>
     <string name="export_invalid_uri">Invalid URI</string>
-    <string name="ig_toast_config_imported">✅ Config imported.</string>
-    <string name="ig_toast_config_import_failed">❌ Failed to import config.</string>
+    <string name="ig_toast_config_imported">Config imported.</string>
+    <string name="ig_toast_config_import_failed">Failed to import config.</string>
 
     <!-- JsonImportActivity -->
     <string name="json_select_config">Select JSON config</string>
-    <string name="json_target_not_specified">❌ Target package not specified.</string>
-    <string name="json_sent">✅ Sent to Instagram.</string>
-    <string name="json_not_valid">❌ Not a valid JSON file.</string>
-    <string name="json_read_failed">❌ Failed to read file: %1$s</string>
+    <string name="json_target_not_specified">Target package not specified.</string>
+    <string name="json_sent">Sent to Instagram.</string>
+    <string name="json_not_valid">Not a valid JSON file.</string>
+    <string name="json_read_failed">Failed to read file: %1$s</string>
     <string name="json_cancelled">Cancelled or no file selected.</string>
 
     <!-- Ghost Mode options -->
@@ -223,8 +223,8 @@
     <string name="ig_dialog_ghost_keep_unsent">Log unsent messages</string>
     <string name="ig_dialog_ghost_chat_export">Export-chat button in chats</string>
     <string name="ig_chat_export">Export chat</string>
-    <string name="ig_locked_coll_setting">Lockable Saved collections (🔒 button in a collection; uses the passcode set in Instagram)</string>
-    <string name="ig_locked_coll_setting_short">Lockable Saved collections (🔒 in a collection)</string>
+    <string name="ig_locked_coll_setting">Lockable Saved collections (lock button in a collection; uses the passcode set in Instagram)</string>
+    <string name="ig_locked_coll_setting_short">Lockable Saved collections</string>
     <string name="ig_locked_coll_title">Locked collection</string>
     <string name="ig_locked_coll_open">Open</string>
     <string name="ig_locked_coll_hint">Passcode</string>
@@ -468,7 +468,7 @@
 Stay on this screen until it finishes.</string>
     <string name="ig_follow_export_stop">Stop &amp; save</string>
     <string name="ig_dialog_misc_like_undo">Undo window for likes (4 s)</string>
-    <string name="ig_like_undo_bar">❤ Liked · UNDO</string>
+    <string name="ig_like_undo_bar">Liked · UNDO</string>
     <string name="ig_like_undo_cancelled">Like cancelled: refresh to update the heart</string>
     <string name="ig_dialog_misc_exact_timestamps">Show exact dates instead of \"2h ago\"</string>
     <string name="ig_timestamp_format">Date format</string>
@@ -494,7 +494,7 @@ Stay on this screen until it finishes.</string>
     <string name="ig_comment_select_part">Select part to copy</string>
     <string name="ig_comment_select_title">Select to copy</string>
     <string name="ig_comment_copy_selected">Copy selected</string>
-    <string name="ig_toast_comment_copied">✅ Copied to clipboard!</string>
+    <string name="ig_toast_comment_copied">Copied to clipboard!</string>
 
     <!-- Caption Copy menu + dialog (runs in IG process) -->
     <string name="ig_caption_copy_menu_item">Copy caption</string>
@@ -504,7 +504,7 @@ Stay on this screen until it finishes.</string>
     <string name="ig_caption_copy_title">Copy caption</string>
     <string name="ig_caption_copy_full">Copy full caption</string>
     <string name="ig_caption_copy_none">No caption on this post</string>
-    <string name="ig_caption_copied">✅ Caption copied to clipboard!</string>
+    <string name="ig_caption_copied">Caption copied to clipboard!</string>
 
     <!-- Downloader options -->
     <string name="ig_dialog_downloader_posts">Download posts</string>
@@ -530,7 +530,7 @@ Stay on this screen until it finishes.</string>
     <string name="ig_instant_save_none">No Instant media found</string>
     <string name="ig_instant_upload_title">Upload Instant from gallery</string>
     <string name="ig_dialog_misc_upload_instants">Upload Instant from gallery</string>
-    <string name="ig_instant_upload_chip">🖼 Gallery</string>
+    <string name="ig_instant_upload_chip">Gallery</string>
     <string name="ig_instant_upload_chip_ready">✓ Ready: tap shutter</string>
     <string name="ig_instant_upload_ready">Picked! Tap the shutter to send it as an Instant</string>
     <string name="ig_instant_upload_fail">Couldn\'t load that image</string>
@@ -543,7 +543,7 @@ Stay on this screen until it finishes.</string>
     <!-- About -->
 
     <!-- Restart -->
-    <string name="ig_dialog_restart_message">⚠️ Clear app cache and restart?</string>
+    <string name="ig_dialog_restart_message">Clear app cache and restart?</string>
     <string name="ig_dialog_restart_now">Restart now</string>
     <string name="ig_dialog_restart_not_found">Could not find the app to restart.</string>
     <string name="ig_dialog_restart_failed">Restart failed: %1$s</string>
@@ -553,12 +553,12 @@ Stay on this screen until it finishes.</string>
     <string name="ig_toast_ghost_pick">Pick what ghost mode covers, then hold the DM button again to turn it on or off.</string>
     <string name="ig_toast_ghost_enabled">Ghost mode enabled</string>
     <string name="ig_toast_ghost_disabled">Ghost mode disabled</string>
-    <string name="ig_toast_seen_sent">✅ Seen sent</string>
-    <string name="ig_toast_channel_seen_sent">✅ Channel seen sent</string>
+    <string name="ig_toast_seen_sent">Seen sent</string>
+    <string name="ig_toast_channel_seen_sent">Channel seen sent</string>
 
     <!-- Toast: Follower status -->
-    <string name="ig_toast_follows_you">follows you ✅</string>
-    <string name="ig_toast_not_follows_you">doesn\'t follow you ❌</string>
+    <string name="ig_toast_follows_you">follows you</string>
+    <string name="ig_toast_not_follows_you">doesn\'t follow you</string>
 
     <!-- Toast: App settings -->
     <string name="ig_toast_restart_manual">Please kill Instagram manually for changes to take effect.</string>
