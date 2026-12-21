@@ -72,6 +72,11 @@ public final class OwnUpdate {
         String id = intent.getStringExtra("id");
         if (id == null || !id.matches("[0-9a-z]{4,32}") || id.equals(lastId)) return; // the same ask is sent a few times
         lastId = id;
+        String account = intent.getStringExtra("account"), self = ProfileSpoofHook.selfId();
+        if (account != null && self != null && !account.equals(self)) {
+            H.post(() -> toast(ctx, I18n.t(ctx, R.string.an_up_other_account)));
+            return;
+        }
         H.post(() -> start(ctx, kind, id));
     }
 

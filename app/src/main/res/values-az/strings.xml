@@ -627,4 +627,5 @@
     <string name="ie_dl_err_expired">linkin vaxtı bitib. Paylaşımı yenidən açın və oradan yükləyin</string>
     <string name="ie_dl_err_storage">kifayət qədər boş yer yoxdur</string>
     <string name="ie_dl_err_too_large">fayl çox böyükdür</string>
+    <string name="an_up_other_account">Instagram başqa hesabdadır. Orada bu hesaba keçin, sonra yenidən yeniləyin.</string>
 </resources>

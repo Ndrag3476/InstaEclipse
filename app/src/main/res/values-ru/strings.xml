@@ -626,4 +626,5 @@
     <string name="ie_dl_err_expired">срок действия ссылки истёк. Откройте публикацию снова и скачайте оттуда</string>
     <string name="ie_dl_err_storage">недостаточно свободного места</string>
     <string name="ie_dl_err_too_large">файл слишком большой</string>
+    <string name="an_up_other_account">В Instagram открыт другой аккаунт. Переключитесь там на этот и обновите снова.</string>
 </resources>

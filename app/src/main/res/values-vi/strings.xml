@@ -401,4 +401,5 @@
     <string name="ie_dl_err_expired">liên kết đã hết hạn. Hãy mở lại bài viết và tải từ đó</string>
     <string name="ie_dl_err_storage">không đủ dung lượng trống</string>
     <string name="ie_dl_err_too_large">tệp quá lớn</string>
+    <string name="an_up_other_account">Instagram đang dùng tài khoản khác. Hãy chuyển sang tài khoản này rồi cập nhật lại.</string>
 </resources>

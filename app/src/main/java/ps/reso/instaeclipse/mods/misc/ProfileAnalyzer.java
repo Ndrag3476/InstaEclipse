@@ -95,7 +95,7 @@ public final class ProfileAnalyzer {
 
     /** Same as {@link #start(Activity, Object, String)}, scoped to the profile holding {@code anchor}. */
     public static void start(Activity a, View anchor, Object user, String username) {
-        if (!FeatureFlags.profileAnalyzer) return;
+        if (!FeatureFlags.profileAnalyzer && !FeatureFlags.ownAnalyzer) return;
         Activity host = a != null ? a : activityOf(anchor);
         if (host == null) return;
         String id = user != null ? FollowListExportHook.idOf(user) : null;
@@ -104,7 +104,7 @@ public final class ProfileAnalyzer {
             return;
         }
         Context app = host.getApplicationContext();
-        String self = WatchlistStore.self(app);
+        String self = selfOf(app);
         if (self != null) new Thread(() -> WatchlistStore.add(app, self, id, username)).start();
         ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("ProfileAnalyzer");
         Session s = begin(host, id, username, true);
@@ -117,6 +117,22 @@ public final class ProfileAnalyzer {
             end(s);
             cantOpen(host, s.name());
         }
+    }
+
+    /** Opens the changes found so far on {@code user}'s profile, or null when it was never analyzed. */
+    public static Runnable savedLog(Activity a, Object user) {
+        String id = user != null ? FollowListExportHook.idOf(user) : null;
+        Context app = a.getApplicationContext();
+        String self = id != null ? selfOf(app) : null;
+        if (self == null) return null;
+        WatchlistStore.Entry e = WatchlistStore.find(WatchlistStore.loadIndex(app, self), id);
+        return e != null && e.lastCheck > 0 ? () -> showLog(a, self, id) : null;
+    }
+
+    /** The signed-in account; until Instagram told us, the one last seen in a follow list. */
+    private static String selfOf(Context app) {
+        String id = ps.reso.instaeclipse.mods.ui.ProfileSpoofHook.selfId();
+        return id != null ? id : WatchlistStore.self(app);
     }
 
     private static int count(Object user, String field) {
@@ -281,7 +297,7 @@ public final class ProfileAnalyzer {
         Context ctx = s.ctx;
         Context app = ctx.getApplicationContext();
         new Thread(() -> {
-            String self = s.self != null ? s.self : WatchlistStore.self(app);
+            String self = s.self != null ? s.self : selfOf(app);
             if (self == null) self = "0";
             WatchlistStore.Profile p = WatchlistStore.loadProfile(app, self, s.id);
             if (s.username != null) p.username = s.username;
@@ -572,8 +588,10 @@ public final class ProfileAnalyzer {
     private static TextView userRow(IeDialog dlg, Context ctx, CharSequence text, String username) {
         TextView row = new TextView(dlg.ctx);
         row.setText(text);
-        row.setTextColor(dlg.text);
-        row.setTextSize(14);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> row.setTextColor(dlg.text));
+        row.setTextSize(15);
+        row.setMinHeight(dlg.dp(48));
+        row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dlg.dp(5), 0, dlg.dp(5));
         if (username != null) {
             row.setOnClickListener(v -> openProfile(ctx, username));
@@ -666,7 +684,7 @@ public final class ProfileAnalyzer {
     public static void showWatchlist(Context ctx) {
         Context app = ctx.getApplicationContext();
         new Thread(() -> {
-            String self = WatchlistStore.self(app);
+            String self = selfOf(app);
             List<WatchlistStore.Entry> index = self != null ? WatchlistStore.loadIndex(app, self) : new java.util.ArrayList<>();
             H.post(() -> showWatchlist(ctx, self, index));
         }).start();
@@ -695,12 +713,11 @@ public final class ProfileAnalyzer {
                 sb.setSpan(new RelativeSizeSpan(0.85f), st, sb.length(), 0);
                 TextView row = new TextView(dlg.ctx);
                 row.setText(sb);
-                row.setTextColor(dlg.text);
-                row.setTextSize(15);
-                row.setPadding(dlg.dp(14), dlg.dp(10), dlg.dp(14), dlg.dp(10));
-                row.setBackground(dlg.cardBg());
+                ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> row.setTextColor(dlg.text));
+                row.setTextSize(16);
+                row.setPaddingRelative(dlg.dp(16), dlg.dp(10), dlg.dp(16), dlg.dp(10));
                 row.setOnClickListener(v -> showLog(ctx, self, e.id));
-                dlg.view(row);
+                dlg.grouped(row);
             }
             dlg.show();
         } catch (Throwable t) {

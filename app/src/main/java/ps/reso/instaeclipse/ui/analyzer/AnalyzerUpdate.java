@@ -21,7 +21,8 @@ final class AnalyzerUpdate {
 
     private AnalyzerUpdate() {}
 
-    static boolean ask(Activity a, String username, String kind) {
+    /** {@code account}: the id the update is for (Instagram refuses when it is on another one), or null. */
+    static boolean ask(Activity a, String account, String kind) {
         String pkg = CommonUtils.activeInstagramPackage(a);
         if (pkg == null) return false;
         // Instagram goes to your profile itself (profile tab, then Followers): links into a
@@ -37,6 +38,7 @@ final class AnalyzerUpdate {
         Ui.toast(a, R.string.an_update_opening);
         String id = Long.toString(System.currentTimeMillis(), 36) + Integer.toString((int) (Math.random() * 46656), 36);
         Intent askIntent = new Intent(OwnUpdate.ACTION).setPackage(pkg).putExtra("kind", kind).putExtra("id", id);
+        if (account != null) askIntent.putExtra("account", account);
         android.content.Context app = a.getApplicationContext();
         for (long delay : new long[]{0, 2000, 5000, 9000})
             MAIN.postDelayed(() -> CommonUtils.broadcastToInstagram(app, askIntent), delay);

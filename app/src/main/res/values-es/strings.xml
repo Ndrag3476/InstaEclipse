@@ -629,4 +629,5 @@
     <string name="ie_dl_err_expired">el enlace caducó. Abre la publicación de nuevo y descárgala desde allí</string>
     <string name="ie_dl_err_storage">no hay suficiente espacio libre</string>
     <string name="ie_dl_err_too_large">el archivo es demasiado grande</string>
+    <string name="an_up_other_account">Instagram está en otra cuenta. Cambia a esta allí y vuelve a actualizar.</string>
 </resources>

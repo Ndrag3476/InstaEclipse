@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.view.View;
 import android.view.ViewTreeObserver;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.Collections;
@@ -27,7 +26,7 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  */
 public class CallBlockChatHook {
 
-    private static int threadHeaderId, headerTitleId;
+    private static int threadHeaderId;
     private static final Set<View> pendingDecors = Collections.newSetFromMap(new WeakHashMap<>());
 
     public void install(ClassLoader classLoader) {
@@ -47,10 +46,8 @@ public class CallBlockChatHook {
     @SuppressLint("DiscouragedApi")
     private static void register(Activity a) {
         try {
-            if (threadHeaderId == 0) {
+            if (threadHeaderId == 0)
                 threadHeaderId = a.getResources().getIdentifier("direct_thread_header", "id", a.getPackageName());
-                headerTitleId = a.getResources().getIdentifier("header_title", "id", a.getPackageName());
-            }
             View decor = a.getWindow().getDecorView();
             if (tryInject(a)) return;
             if (!pendingDecors.add(decor)) return;
@@ -68,34 +65,28 @@ public class CallBlockChatHook {
         }
     }
 
-    /** True once the entry is in this thread's menu (the header must be on screen with a title). */
+    /** True once the entry is in this thread's menu (the header must be on screen). */
     private static boolean tryInject(Activity a) {
         View header = threadHeaderId != 0 ? a.findViewById(threadHeaderId) : null;
         if (header == null || !header.isShown()) return false;
         if (ThreadHeaderMenu.has(a, "blockcalls")) return true;
-        if (titleOf(header).isEmpty()) return false;
-        return addEntry(a, header);
+        return addEntry(a);
     }
 
-    /** (Re)adds the entry so its label matches whether this chat is currently blocked. */
-    private static boolean addEntry(Activity a, View header) {
-        boolean blocked = CallBlocker.isChatBlocked(titleOf(header));
-        String label = I18n.t(a, blocked ? R.string.ie_call_unblock_chat : R.string.ie_call_block_chat);
-        return ThreadHeaderMenu.add(a, "blockcalls", label, () -> {
-            String name = titleOf(header);
-            if (name.isEmpty()) return;
+    private static boolean addEntry(Activity a) {
+        return ThreadHeaderMenu.add(a, "blockcalls", () -> I18n.t(a, CallBlocker.isChatBlocked(ConversationMenuHook.chatTitle(a))
+                ? R.string.ie_call_unblock_chat : R.string.ie_call_block_chat), () -> {
+            String name = ConversationMenuHook.chatTitle(a);
+            if (name.isEmpty()) {
+                ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_hide_chat_no_thread), Toast.LENGTH_SHORT).show();
+                return;
+            }
             boolean now = !CallBlocker.isChatBlocked(name);
             FeatureFlags.callBlockChats = CallBlocker.toggleChat(name, now);
             SettingsManager.saveAllFlags();
             ps.reso.instaeclipse.utils.toast.IeToast.makeText(a,
                     I18n.t(a, now ? R.string.ie_call_block_chat_on : R.string.ie_call_block_chat_off),
                     Toast.LENGTH_SHORT).show();
-            addEntry(a, header);
         });
-    }
-
-    private static String titleOf(View header) {
-        View t = headerTitleId != 0 ? header.findViewById(headerTitleId) : null;
-        return t instanceof TextView tv && tv.getText() != null ? tv.getText().toString().trim() : "";
     }
 }

@@ -741,33 +741,41 @@ public class CommentCopyHook {
 
                 java.util.List<CharSequence> labels = new java.util.ArrayList<>();
                 java.util.List<Runnable> actions = new java.util.ArrayList<>();
+                java.util.List<Integer> icons = new java.util.ArrayList<>();
                 if (!media.isEmpty()) {
+                    icons.add(R.drawable.ic_ui_download);
                     labels.add(I18n.t(ctx, R.string.ig_dl_title));
                     actions.add(() -> ps.reso.instaeclipse.mods.media.CommentMedia.download(ctx, media, commentId, names[0], names[1]));
                     // GIF / photo comments: copy the media link (Android can't put an animated GIF on the clipboard)
+                    icons.add(R.drawable.ic_ui_link);
                     labels.add(I18n.t(ctx, R.string.ig_comment_copy_media_link));
                     actions.add(() -> copyToClipboard(ctx, media.get(0)));
                 }
                 boolean copy = FeatureFlags.enableCopyComment;
                 if (!text.isEmpty() && copy) {
+                    icons.add(R.drawable.ic_ui_content_copy);
                     labels.add(I18n.t(ctx, R.string.ig_comment_copy_full));
                     actions.add(() -> copyToClipboard(ctx, text));
                 }
                 if (!text.isEmpty() && (copy || FeatureCatalog.on(SELECT_TEXT))) {
+                    icons.add(R.drawable.ic_ui_text_aa);
                     labels.add(I18n.t(ctx, copy ? R.string.ig_comment_select_part : R.string.feed_select_text));
                     actions.add(() -> TextSelectDialog.show(ctx, text));
                 }
                 if (!text.isEmpty() && copy) {
                     // Translate (#233): hand the text to the user's translation app.
+                    icons.add(R.drawable.ic_ui_external);
                     labels.add(I18n.t(ctx, R.string.ig_translate_text));
                     actions.add(() -> ps.reso.instaeclipse.utils.core.TextTranslator.translate(ctx, text));
                 }
                 if (gifTitle != null) {
+                    icons.add(R.drawable.ic_ui_sticker_face);
                     labels.add(I18n.t(ctx, R.string.feed_comment_gif_name_row, gifTitle));
                     actions.add(() -> copyToClipboard(ctx, gifTitle));
                 }
                 if (labels.isEmpty()) return;
-                dlg.choices(labels.toArray(new CharSequence[0]), -1, which -> actions.get(which).run());
+                dlg.choicesWithIcons(labels.toArray(new CharSequence[0]),
+                        icons.stream().mapToInt(Integer::intValue).toArray(), -1, which -> actions.get(which).run());
                 dlg.show();
             } catch (Throwable t) {
                 ModuleLog.line("(InstaEclipse | CopyComment): ❌ Popup – " + t.getMessage());

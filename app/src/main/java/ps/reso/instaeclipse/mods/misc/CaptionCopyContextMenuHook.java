@@ -1036,7 +1036,7 @@ public class CaptionCopyContextMenuHook {
             try {
                 new IeDialog(host)
                         .title(I18n.t(host, R.string.ig_caption_translate_menu_item))
-                        .choices(labels, -1, which -> ps.reso.instaeclipse.utils.core.TextTranslator
+                        .choicesWithIcons(labels, new int[]{R.drawable.ic_ui_external, R.drawable.ic_ui_external}, -1, which -> ps.reso.instaeclipse.utils.core.TextTranslator
                                 .translate(ctx, which == 1 ? withoutTags : caption))
                         .show();
             } catch (Throwable t) {
@@ -1200,7 +1200,10 @@ public class CaptionCopyContextMenuHook {
                 }
                 labels.add(I18n.t(ctx, R.string.ig_comment_select_part));
                 actions.add(() -> TextSelectDialog.show(ctx, text));
-                dlg.choices(labels.toArray(new CharSequence[0]), -1, which -> actions.get(which).run());
+                int[] icons = new int[labels.size()];
+                java.util.Arrays.fill(icons, R.drawable.ic_ui_content_copy);
+                icons[icons.length - 1] = R.drawable.ic_ui_text_aa;
+                dlg.choicesWithIcons(labels.toArray(new CharSequence[0]), icons, -1, which -> actions.get(which).run());
                 dlg.show();
             } catch (Throwable t) {
                 ModuleLog.line("(InstaEclipse | Caption) ❌ Popup: " + t);

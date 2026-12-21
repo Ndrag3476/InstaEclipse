@@ -7,15 +7,22 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.dialog.IeDialog;
+import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
+import ps.reso.instaeclipse.utils.toast.IeToast;
 
 /**
  * One module button in the DM thread header (next to the back arrow) whose popup lists the
@@ -24,12 +31,16 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  */
 final class ThreadHeaderMenu {
     static final String TAG = "ie_thread_menu";
-    private static final String[] ORDER = {"mark_read", "unsent", "export", "jump", "read", "hide"};
+    /** The menu's rows in order: what you do with the messages, then how this chat behaves. */
+    private static final String[][] GROUPS = {
+            {"mark_read", "unsent", "jump", "voice", "export"},
+            {"read", "blockcalls", "hide"}};
+    private static WeakReference<IeDialog> openMenu = new WeakReference<>(null);
 
     /** menu button -> key -> entry; weak so a closed thread's views can go */
     private static final Map<View, Map<String, Entry>> entries = new WeakHashMap<>();
 
-    private record Entry(CharSequence label, Runnable action) {}
+    record Entry(Supplier<CharSequence> label, Runnable action) {}
 
     private ThreadHeaderMenu() {}
 
@@ -50,6 +61,11 @@ final class ThreadHeaderMenu {
     /** Adds (or replaces) an entry, creating the menu button if needed. Falls back to the
      *  long-press-header gesture on builds whose thread header has no View (457 Compose). */
     static boolean add(Activity a, String key, CharSequence label, Runnable action) {
+        return add(a, key, () -> label, action);
+    }
+
+    /** Same, with a label that is read each time the menu opens (it says what the tap will do). */
+    static boolean add(Activity a, String key, Supplier<CharSequence> label, Runnable action) {
         try {
             View btn = a.getWindow().getDecorView().findViewWithTag(TAG);
             if (btn == null) btn = createButton(a);
@@ -130,11 +146,11 @@ final class ThreadHeaderMenu {
                                         && downY > 24 * d && downY < 92 * d
                                         && downX > 56 * d && downX < a.getWindow().getDecorView().getWidth() - 120 * d
                                         && (ps.reso.instaeclipse.utils.ghost.CurrentThreadTracker.currentThreadId() != null
-                                            || "ModalActivity".equals(a.getClass().getSimpleName()))) {
+                                            || ps.reso.instaeclipse.utils.ghost.CurrentConversation.resolve(a) != null)) {
                                     Map<String, Entry> f = fallbackEntries.get(a);
                                     if (f != null && !f.isEmpty()) {
                                         param.setResult(true);
-                                        showEntries(a, f);
+                                        open(a);
                                     }
                                 }
                             }
@@ -146,20 +162,82 @@ final class ThreadHeaderMenu {
         }
     }
 
-    private static void showEntries(android.content.Context ctx, Map<String, Entry> m) {
-        java.util.List<Entry> list = new java.util.ArrayList<>();
-        for (String k : ORDER) if (m.containsKey(k)) list.add(m.get(k));
-        for (Map.Entry<String, Entry> e : m.entrySet())
-            if (!java.util.Arrays.asList(ORDER).contains(e.getKey())) list.add(e.getValue());
-        CharSequence[] labels = new CharSequence[list.size()];
-        for (int i = 0; i < list.size(); i++) labels[i] = list.get(i).label();
-        new IeDialog(ctx)
-                .title(I18n.t(ctx, R.string.ig_thread_menu))
-                .choices(labels, -1, which -> {
-                    try { list.get(which).action().run(); }
-                    catch (Throwable t) { ModuleLog.line("(InstaEclipse | ThreadMenu) ⚠️ action: " + t); }
-                })
-                .show();
+    /**
+     * Opens the chat's menu: everything the features registered, plus Hide this chat and View
+     * deleted messages, which are worked out now for the chat that is open now.
+     */
+    static void open(Activity a) {
+        if (a == null || a.isFinishing() || a.isDestroyed() || a.getWindow() == null) return;
+        IeDialog shown = openMenu.get();
+        if (shown != null && shown.isShowing()) return;
+        View btn = a.getWindow().getDecorView().findViewWithTag(TAG);
+        Map<String, Entry> m = new LinkedHashMap<>();
+        Map<String, Entry> f = fallbackEntries.get(a);
+        if (f != null) m.putAll(f);
+        Map<String, Entry> own = btn != null ? entries.get(btn) : null;
+        if (own != null) m.putAll(own);
+        m.keySet().removeIf(k -> !enabled(k));
+        ConversationMenuHook.fill(a, m);
+        if (m.isEmpty()) {
+            IeToast.makeText(a, I18n.t(a, R.string.ie_chat_features_disabled), Toast.LENGTH_LONG).show();
+            return;
+        }
+        IeDialog menu = new IeDialog(a).title(I18n.t(a, R.string.ig_thread_menu));
+        for (String[] keys : GROUPS) {
+            List<Entry> list = new ArrayList<>();
+            List<Integer> icons = new ArrayList<>();
+            for (String k : keys) {
+                Entry e = m.get(k);
+                if (e == null) continue;
+                list.add(e);
+                icons.add(icon(k));
+            }
+            if (list.isEmpty()) continue;
+            CharSequence[] labels = new CharSequence[list.size()];
+            int[] pics = new int[list.size()];
+            for (int i = 0; i < pics.length; i++) {
+                labels[i] = list.get(i).label().get();
+                pics[i] = icons.get(i);
+            }
+            menu.group(labels, null, pics, -1, which -> {
+                try { list.get(which).action().run(); }
+                catch (Throwable t) { ModuleLog.line("(InstaEclipse | ThreadMenu) ⚠️ action: " + t); }
+            });
+        }
+        openMenu = new WeakReference<>(menu);
+        menu.show().setOwnerActivity(a);
+    }
+
+    /** Closes the menu when its screen goes away. */
+    static void close(Activity a) {
+        IeDialog shown = openMenu.get();
+        if (shown != null && shown.dialog().getOwnerActivity() == a) shown.dismiss();
+    }
+
+    /** A feature switched off while the chat was open has no row any more. */
+    private static boolean enabled(String key) {
+        return switch (key) {
+            case "mark_read" -> FeatureFlags.isGhostSeen && FeatureFlags.markChatRead;
+            case "jump" -> FeatureFlags.jumpToFirstMessage;
+            case "voice" -> FeatureFlags.voiceMessagesList;
+            case "export" -> FeatureFlags.chatExport;
+            case "read" -> FeatureFlags.readReceiptChats;
+            default -> true;
+        };
+    }
+
+    private static int icon(String key) {
+        return switch (key) {
+            case "mark_read" -> R.drawable.ic_ui_check_circle;
+            case "unsent" -> R.drawable.ic_ui_delete;
+            case "jump" -> R.drawable.ic_ui_jump_first;
+            case "voice" -> R.drawable.ic_mic;
+            case "export" -> R.drawable.ic_ui_download;
+            case "read" -> R.drawable.ic_ui_eye;
+            case "blockcalls" -> R.drawable.ic_ui_block;
+            case "hide" -> R.drawable.ic_ui_eye_off;
+            default -> R.drawable.ic_ui_chat;
+        };
     }
 
     @SuppressLint("DiscouragedApi")
@@ -211,7 +289,7 @@ final class ThreadHeaderMenu {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sz, sz);
         lp.gravity = Gravity.CENTER_VERTICAL;
         btn.setLayoutParams(lp);
-        btn.setOnClickListener(v -> show(v));
+        btn.setOnClickListener(v -> open(activityOf(v)));
         if (over != null) {
             round(a, btn);
             lineUpWithComposeBack(over, btn);
@@ -425,21 +503,9 @@ final class ThreadHeaderMenu {
         back.addOnLayoutChangeListener(line);
     }
 
-    private static void show(View btn) {
-        Map<String, Entry> m = entries.get(btn);
-        if (m == null || m.isEmpty()) return;
-        java.util.List<Entry> list = new java.util.ArrayList<>();
-        for (String k : ORDER) if (m.containsKey(k)) list.add(m.get(k));
-        for (Map.Entry<String, Entry> e : m.entrySet())
-            if (!java.util.Arrays.asList(ORDER).contains(e.getKey())) list.add(e.getValue());
-        CharSequence[] labels = new CharSequence[list.size()];
-        for (int i = 0; i < list.size(); i++) labels[i] = list.get(i).label();
-        new IeDialog(btn.getContext())
-                .title(I18n.t(btn.getContext(), R.string.ig_thread_menu))
-                .choices(labels, -1, which -> {
-                    try { list.get(which).action().run(); }
-                    catch (Throwable t) { ModuleLog.line("(InstaEclipse | ThreadMenu) ⚠️ action: " + t); }
-                })
-                .show();
+    private static Activity activityOf(View v) {
+        android.content.Context c = v.getContext();
+        while (c instanceof android.content.ContextWrapper w && !(c instanceof Activity)) c = w.getBaseContext();
+        return c instanceof Activity a ? a : null;
     }
 }

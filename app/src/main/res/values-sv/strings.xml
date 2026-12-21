@@ -626,4 +626,5 @@ Stanna på den här skärmen tills det är klart.</string>
     <string name="ie_dl_err_expired">länken har gått ut. Öppna inlägget igen och ladda ner det därifrån</string>
     <string name="ie_dl_err_storage">det finns inte tillräckligt med ledigt utrymme</string>
     <string name="ie_dl_err_too_large">filen är för stor</string>
+    <string name="an_up_other_account">Instagram använder ett annat konto. Byt till det här kontot där och uppdatera igen.</string>
 </resources>

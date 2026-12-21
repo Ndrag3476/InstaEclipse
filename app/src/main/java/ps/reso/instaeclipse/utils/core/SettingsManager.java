@@ -352,6 +352,7 @@ public class SettingsManager {
             ps.reso.instaeclipse.ota.Ota.setEnabled(appContext, FeatureFlags.autoFixes);
             ps.reso.instaeclipse.mods.ghost.KeepUnsentMessagesHook.onSettingsChanged();
             ps.reso.instaeclipse.mods.ghost.ConversationMenuHook.refreshAll();
+            ps.reso.instaeclipse.mods.ui.ProfileMenuHook.refreshAllBars();
             ps.reso.instaeclipse.mods.ui.GlassLive.notifyChanged();
             if (appliedHideState != null && appliedHideState != FeatureFlags.hideSpecificChats)
                 ps.reso.instaeclipse.mods.ghost.HideChatsHook.refreshKnownAccounts();
@@ -762,6 +763,7 @@ public class SettingsManager {
             ps.reso.instaeclipse.ota.Ota.setEnabled(appContext, FeatureFlags.autoFixes);
             ps.reso.instaeclipse.mods.ghost.KeepUnsentMessagesHook.onSettingsChanged();
             ps.reso.instaeclipse.mods.ghost.ConversationMenuHook.refreshAll();
+            ps.reso.instaeclipse.mods.ui.ProfileMenuHook.refreshAllBars();
             ps.reso.instaeclipse.mods.ui.GlassLive.notifyChanged();
             if (appliedHideState != null && appliedHideState != FeatureFlags.hideSpecificChats)
                 ps.reso.instaeclipse.mods.ghost.HideChatsHook.refreshKnownAccounts();

@@ -628,4 +628,5 @@ Bleibe auf diesem Bildschirm, bis es fertig ist.</string>
     <string name="ie_dl_err_expired">der Link ist abgelaufen. Öffne den Beitrag erneut und lade ihn von dort herunter</string>
     <string name="ie_dl_err_storage">nicht genug freier Speicher</string>
     <string name="ie_dl_err_too_large">die Datei ist zu groß</string>
+    <string name="an_up_other_account">Instagram nutzt gerade ein anderes Konto. Wechsle dort zu diesem Konto und aktualisiere dann erneut.</string>
 </resources>

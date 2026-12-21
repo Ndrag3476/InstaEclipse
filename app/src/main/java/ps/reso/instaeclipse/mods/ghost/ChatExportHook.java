@@ -163,6 +163,8 @@ public class ChatExportHook {
     /** Export dialog: optionally scroll to the first message first so the whole chat is loaded, and
      *  optionally download photos/videos/voice/GIFs/shared previews into the export's own folder. */
     private static void ask(Activity a) {
+        // The chat the menu was opened in: loading all of it takes a while, another can be open by then.
+        final String threadId = openThreadId();
         ps.reso.instaeclipse.utils.dialog.IeDialog dlg = new ps.reso.instaeclipse.utils.dialog.IeDialog(a)
                 .title(I18n.t(a, R.string.ig_chat_export));
         android.widget.CheckBox box = dlg.checkBox(I18n.t(a, R.string.ig_chat_export_load_all), loadAll);
@@ -171,17 +173,20 @@ public class ChatExportHook {
         dlg.primary(I18n.t(a, R.string.ig_chat_export), () -> {
             loadAll = box.isChecked();
             downloadMedia = mediaBox.isChecked();
-            if (loadAll) JumpToFirstMessageHook.run(a, () -> export(a));
-            else export(a);
+            if (loadAll) JumpToFirstMessageHook.run(a, () -> export(a, threadId));
+            else export(a, threadId);
         });
         dlg.show();
     }
 
-    private static void export(Activity a) {
+    private static String openThreadId() {
         String tracked = CurrentThreadTracker.currentThreadId();
         if (tracked == null) try { tracked = UnsentThreadButtonHook.openThread.get(); } catch (Throwable ignored) {}
-        final String threadId = tracked;
-        Object store = findStore(threadId);
+        return tracked;
+    }
+
+    private static void export(Activity a, String threadId) {
+        Object store = threadId != null ? findStore(threadId) : null; // never another chat's
         ModuleLog.line(TAG + "export thread=" + ps.reso.instaeclipse.utils.log.LogRedact.id(threadId) + " store=" + (store != null));
         if (store == null || messagesMethod == null) {
             ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_chat_export_none), Toast.LENGTH_SHORT).show();

@@ -64,6 +64,8 @@ public final class AnalyzerActivity extends SubScreenActivity {
     private int days = 7;
     private Snapshot snap;
     private ActivityResultLauncher<String> export;
+    /** A file picked before the screen was loaded again (the phone was turned in the picker). */
+    private Uri pendingCsv;
 
     /** Everything the screen shows, read at once off the main thread. */
     static final class Snapshot {
@@ -165,6 +167,9 @@ public final class AnalyzerActivity extends SubScreenActivity {
                 account = chosen;
                 snap = s;
                 rebuild();
+                Uri csv = pendingCsv;
+                pendingCsv = null;
+                writeCsv(csv);
             });
         });
     }
@@ -212,13 +217,13 @@ public final class AnalyzerActivity extends SubScreenActivity {
         LinearLayout buttons = new LinearLayout(this);
         buttons.setPadding(0, Ui.dp(this, 12), 0, 0);
         LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        View full = Ui.button(this, getString(R.string.an_update), true, () -> update(username, OwnUpdateKinds.FULL));
+        View full = Ui.button(this, getString(R.string.an_update), true, () -> update(account, OwnUpdateKinds.FULL));
         full.setEnabled(on && (!fullOn || fullReady));
         buttons.addView(full, half);
         if (AnalyzerSettings.on(this, AnalyzerSettings.QUICK)) {
             LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
             half2.setMarginStart(Ui.dp(this, 8));
-            View quick = Ui.button(this, getString(R.string.an_quick_check), false, () -> update(username, OwnUpdateKinds.QUICK));
+            View quick = Ui.button(this, getString(R.string.an_quick_check), false, () -> update(account, OwnUpdateKinds.QUICK));
             quick.setEnabled(on && snap.quickToday < AnalyzerSettings.QUICK_PER_DAY);
             buttons.addView(quick, half2);
         }
@@ -237,7 +242,7 @@ public final class AnalyzerActivity extends SubScreenActivity {
             RowGroup rem = Ui.section(screen, null);
             rem.addView(new Row(this).icon(R.drawable.ic_ui_refresh).title(R.string.an_reminder_title)
                     .support(snap.lastFull > 0 ? getString(R.string.an_reminder_old, ago(snap.lastFull)) : getString(R.string.an_reminder_never))
-                    .opens(() -> update(username, OwnUpdateKinds.FULL)), Ui.matchWrap());
+                    .opens(() -> update(account, OwnUpdateKinds.FULL)), Ui.matchWrap());
         }
 
         RowGroup chart = Ui.section(screen, getString(R.string.an_chart_title));
@@ -320,12 +325,12 @@ public final class AnalyzerActivity extends SubScreenActivity {
     }
 
     /** Update: a full update needs its switch (with the warning first); a quick check runs as is. */
-    private void update(String username, String kind) {
+    private void update(String account, String kind) {
         if (OwnUpdateKinds.FULL.equals(kind) && !CommonUtils.companionCache(this).getBoolean("ownAnalyzerFullUpdate", false)) {
-            AnalyzerSettingsActivity.askFullUpdate(this, () -> AnalyzerUpdate.ask(this, username, kind));
+            AnalyzerSettingsActivity.askFullUpdate(this, () -> AnalyzerUpdate.ask(this, account, kind));
             return;
         }
-        if (!AnalyzerUpdate.ask(this, username, kind)) Ui.toast(this, R.string.an_up_cant_open);
+        if (!AnalyzerUpdate.ask(this, account, kind)) Ui.toast(this, R.string.an_up_cant_open);
     }
 
     private View padded(View v) {
@@ -499,7 +504,9 @@ public final class AnalyzerActivity extends SubScreenActivity {
     }
 
     private void writeCsv(@Nullable Uri uri) {
-        if (uri == null || snap == null || snap.events == null) return;
+        if (uri == null) return;
+        if (snap == null) { pendingCsv = uri; return; }
+        if (snap.events == null) return;
         long now = System.currentTimeMillis();
         List<AnalyzerLogic.Event> rows = AnalyzerLogic.inRange(snap.events, AnalyzerLogic.rangeStart(now, days), now);
         Context app = getApplicationContext();

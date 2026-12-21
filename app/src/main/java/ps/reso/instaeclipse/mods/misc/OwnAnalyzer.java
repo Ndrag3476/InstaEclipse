@@ -73,8 +73,24 @@ public final class OwnAnalyzer {
     public static void install() {
         MediaIndex.setAccount(new MediaIndex.Account() {
             @Override public String id() { return ProfileSpoofHook.selfId(); }
-            @Override public String name() { return ownName; }
+            @Override public String name() { sameAccount(); return ownName; }
         });
+    }
+
+    private static String ownId;
+
+    /** Another account signed in: what was read for the last one must not be sent as this one's. */
+    private static synchronized void sameAccount() {
+        String id = ProfileSpoofHook.selfId();
+        if (id == null || id.equals(ownId)) return;
+        if (ownId != null) {
+            ownName = null;
+            ownPic = null;
+            sentCounts = null;
+            followers = -1;
+            following = -1;
+        }
+        ownId = id;
     }
 
     /** FollowConfirmHook and FollowListExportHook found what the Analyzer needs. */
@@ -87,6 +103,7 @@ public final class OwnAnalyzer {
     /** A count getter of a User ran: {@code which} 0 = followers, 1 = following. */
     public static void count(Object user, int which, Object value) {
         if (!FeatureFlags.ownAnalyzer || which > 1 || !(value instanceof Number n) || !ProfileSpoofHook.isOwn(user)) return;
+        sameAccount();
         int v = (int) Math.min(n.longValue(), Integer.MAX_VALUE);
         if (which == 0) followers = v; else following = v;
         if (ownName == null) {
@@ -105,6 +122,7 @@ public final class OwnAnalyzer {
 
     /** Instagram read a User's picture link: yours is kept for the Analyzer header (sent once). */
     public static void picture(Object user, Object value) {
+        sameAccount();
         if (ownPic != null || !FeatureFlags.ownAnalyzer || !(value instanceof String url) || !ProfileSpoofHook.isOwn(user)) return;
         picture(url);
     }

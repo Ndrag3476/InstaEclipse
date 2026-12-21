@@ -648,4 +648,5 @@
     <string name="ie_dl_err_expired">תוקף הקישור פג. פתח שוב את הפוסט והורד אותו משם</string>
     <string name="ie_dl_err_storage">אין מספיק מקום פנוי</string>
     <string name="ie_dl_err_too_large">הקובץ גדול מדי</string>
+    <string name="an_up_other_account">אינסטגרם פתוח בחשבון אחר. עברו שם לחשבון הזה ואז עדכנו שוב.</string>
 </resources>

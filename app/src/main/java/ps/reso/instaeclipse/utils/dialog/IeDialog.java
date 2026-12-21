@@ -216,84 +216,129 @@ public class IeDialog {
     /** Choice rows with optional subtitles and leading outline icons. */
     public IeDialog choicesWithIcons(CharSequence[] labels, CharSequence[] subtitles, int[] icons,
                                      int checked, java.util.function.IntConsumer onPick) {
+        return group(labels, subtitles, icons, checked, onPick);
+    }
+
+    /**
+     * Rows in one rounded group, as in the menu: icon tile, title, optional second line, and
+     * hairlines that start after the icon. Call it again for another group below.
+     */
+    public IeDialog group(CharSequence[] labels, CharSequence[] subtitles, int[] icons,
+                          int checked, java.util.function.IntConsumer onPick) {
         ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
-        for (int i = 0; i < labels.length; i++) {
-            final int idx = i;
-            boolean on = i == checked;
-            LinearLayout row = new LinearLayout(ctx);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(dp(50));
-            row.setPadding(dp(16), dp(12), dp(14), dp(12));
-            GradientDrawable g = cardBg();
-            if (on) g.setStroke(Math.max(1, dp(1.5f)), accent);
-            row.setBackground(g);
-            if (icons != null && i < icons.length && icons[i] != 0) {
-                android.graphics.drawable.Drawable ic = I18n.drawable(ctx, icons[i]);
+            LinearLayout box = groupBox();
+            for (int i = 0; i < labels.length; i++) {
+                final int idx = i;
+                boolean on = i == checked;
+                android.graphics.drawable.Drawable ic = icons != null && i < icons.length && icons[i] != 0
+                        ? I18n.drawable(ctx, icons[i]) : null;
+                if (i > 0) box.addView(hairline(), hairlineAt(dp(ic != null ? 62 : 16)));
+                LinearLayout row = new LinearLayout(ctx);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setMinimumHeight(dp(56));
+                row.setPaddingRelative(ic != null ? dp(14) : dp(16), dp(8), dp(16), dp(8));
+                row.setBackground(ripple());
                 if (ic != null) {
+                    android.widget.FrameLayout tile = new android.widget.FrameLayout(ctx);
+                    tile.setBackground(round(bg, 11));
                     ImageView iv = new ImageView(ctx);
                     iv.setImageDrawable(ic);
-                    ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
-                            () -> iv.setImageTintList(ColorStateList.valueOf(on ? accent : sub)));
+                    iv.setImageTintList(ColorStateList.valueOf(on ? accent : sub));
                     iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                    LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(20), dp(20));
+                    tile.addView(iv, new android.widget.FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+                    LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(36), dp(36));
                     ilp.setMarginEnd(dp(12));
-                    row.addView(iv, ilp);
+                    row.addView(tile, ilp);
                 }
-            }
-            LinearLayout textCol = new LinearLayout(ctx);
-            textCol.setOrientation(LinearLayout.VERTICAL);
-            TextView t = new TextView(ctx);
-            t.setText(labels[i]);
-            t.setTextColor(on ? accent : text);
-            t.setTextSize(15);
-            if (on) t.setTypeface(Typeface.DEFAULT_BOLD);
-            textCol.addView(t);
-            if (subtitles != null && i < subtitles.length && subtitles[i] != null && subtitles[i].length() > 0) {
-                TextView s = new TextView(ctx);
-                s.setText(subtitles[i]);
-                s.setTextColor(sub);
-                s.setTextSize(13);
-                textCol.addView(s);
-            }
-            row.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-            if (on) {
-                android.graphics.drawable.Drawable checkIc = I18n.drawable(ctx, R.drawable.m3_check);
-                if (checkIc != null) {
+                LinearLayout textCol = new LinearLayout(ctx);
+                textCol.setOrientation(LinearLayout.VERTICAL);
+                TextView t = new TextView(ctx);
+                t.setText(labels[i]);
+                t.setTextColor(on ? accent : text);
+                t.setTextSize(16);
+                t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                textCol.addView(t);
+                if (subtitles != null && i < subtitles.length && subtitles[i] != null && subtitles[i].length() > 0) {
+                    TextView s = new TextView(ctx);
+                    s.setText(subtitles[i]);
+                    s.setTextColor(sub);
+                    s.setTextSize(14);
+                    textCol.addView(s);
+                }
+                row.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+                if (on) {
+                    android.graphics.drawable.Drawable checkIc = I18n.drawable(ctx, R.drawable.m3_check);
                     ImageView tick = new ImageView(ctx);
                     tick.setImageDrawable(checkIc);
-                    ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
-                            () -> tick.setImageTintList(ColorStateList.valueOf(accent)));
+                    tick.setImageTintList(ColorStateList.valueOf(accent));
                     tick.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                     LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(dp(20), dp(20));
                     tlp.setMarginStart(dp(8));
                     row.addView(tick, tlp);
-                } else {
-                    TextView tick = new TextView(ctx);
-                    tick.setText("✓");
-                    tick.setTextColor(accent);
-                    tick.setTextSize(16);
-                    tick.setTypeface(Typeface.DEFAULT_BOLD);
-                    tick.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                    row.addView(tick);
                 }
+                final boolean pickOne = checked >= 0;
+                row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                    @Override
+                    public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                        super.onInitializeAccessibilityNodeInfo(host, info);
+                        info.setClassName((pickOne ? android.widget.RadioButton.class : Button.class).getName());
+                        info.setCheckable(pickOne);
+                        info.setChecked(on);
+                    }
+                });
+                row.setOnClickListener(v -> { dismiss(); onPick.accept(idx); });
+                box.addView(row, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             }
-            final boolean rowChecked = on;
-            row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-                @Override
-                public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                    super.onInitializeAccessibilityNodeInfo(host, info);
-                    info.setClassName(android.widget.RadioButton.class.getName());
-                    info.setCheckable(true);
-                    info.setChecked(rowChecked);
-                }
-            });
-            row.setOnClickListener(v -> { dismiss(); onPick.accept(idx); });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = content.getChildCount() > 0 ? dp(8) : 0;
-            content.addView(row, lp);
-        }
+            lp.topMargin = content.getChildCount() > 0 ? dp(12) : 0;
+            content.addView(box, lp);
         });
         return this;
+    }
+
+    private LinearLayout openGroup;
+
+    /** Adds a caller-built row to one rounded group: rows added in a row share it, with a hairline between. */
+    public IeDialog grouped(View row) {
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            int last = content.getChildCount() - 1;
+            if (openGroup == null || last < 0 || content.getChildAt(last) != openGroup) {
+                openGroup = groupBox();
+                view(openGroup);
+            }
+            if (openGroup.getChildCount() > 0) openGroup.addView(hairline(), hairlineAt(dp(16)));
+            row.setBackground(ripple());
+            openGroup.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        });
+        return this;
+    }
+
+    private LinearLayout groupBox() {
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(round(field, 20));
+        box.setClipToOutline(true);
+        return box;
+    }
+
+    private View hairline() {
+        View hair = new View(ctx);
+        hair.setBackgroundColor((sub & 0x00FFFFFF) | 0x33000000);
+        return hair;
+    }
+
+    private LinearLayout.LayoutParams hairlineAt(int start) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(0.75f)));
+        lp.setMarginStart(start);
+        return lp;
+    }
+
+    private android.graphics.drawable.Drawable ripple() {
+        return new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf((text & 0x00FFFFFF) | 0x24000000), null, new ColorDrawable(Color.WHITE));
     }
 
     /** A segmented two-option pill switcher (e.g. Standard / Custom mode). */

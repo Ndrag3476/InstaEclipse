@@ -623,4 +623,5 @@
     <string name="ie_dl_err_expired">انتهت صلاحية الرابط. افتح المنشور مرة أخرى ونزّله من هناك</string>
     <string name="ie_dl_err_storage">لا توجد مساحة فارغة كافية</string>
     <string name="ie_dl_err_too_large">الملف كبير جدًا</string>
+    <string name="an_up_other_account">إنستغرام مفتوح على حساب آخر. بدّل إلى هذا الحساب هناك، ثم حدّث مرة أخرى.</string>
 </resources>

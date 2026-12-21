@@ -378,7 +378,11 @@ public final class ProfileMenuHook {
                 if (preferredUsername.equals(invokeUsername(cand))) return cand;
             }
         }
-        return candidates.get(0);
+        // With the title known, your own User is not the profile on screen (only the spoofer renames yours).
+        Object first = candidates.get(0);
+        boolean mine = preferredUsername != null && !preferredUsername.isEmpty() && !FeatureFlags.profileSpoofer
+                && ProfileSpoofHook.isOwn(first) && invokeUsername(first) != null;
+        return mine ? null : first;
     }
 
     /** Type-level check: does this class (or a field type of it, one level) hold a User? */
@@ -665,11 +669,16 @@ public final class ProfileMenuHook {
                         I18n.t(a, R.string.an_profile_button),
                         () -> ps.reso.instaeclipse.mods.misc.OwnAnalyzer.openOwnAnalyzer(a)));
             }
-            if (FeatureFlags.profileAnalyzer && userFinal != null && (!isOwn || !FeatureFlags.ownAnalyzer)) {
+            // Either Analyzer switch is enough on someone else's profile.
+            if (isOwn ? FeatureFlags.profileAnalyzer && !FeatureFlags.ownAnalyzer
+                    : FeatureFlags.profileAnalyzer || FeatureFlags.ownAnalyzer) {
                 items.add(new ActionItem(
                         R.drawable.ic_ui_chart_analyzer,
                         I18n.t(a, R.string.ig_pa_analyze),
                         () -> ps.reso.instaeclipse.mods.misc.ProfileAnalyzer.start(a, bar, userFinal, usernameFinal)));
+                Runnable log = ps.reso.instaeclipse.mods.misc.ProfileAnalyzer.savedLog(a, userFinal);
+                if (log != null) items.add(new ActionItem(
+                        R.drawable.ic_ui_logs, I18n.t(a, R.string.ig_pa_log), log));
             }
             if (FeatureFlags.profileMenuTools) {
                 if (usernameFinal != null && !usernameFinal.isEmpty()) {

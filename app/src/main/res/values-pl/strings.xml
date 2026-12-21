@@ -666,4 +666,5 @@ Pozostań na tym ekranie do zakończenia.</string>
     <string name="ie_dl_err_expired">link wygasł. Otwórz post ponownie i pobierz go stamtąd</string>
     <string name="ie_dl_err_storage">za mało wolnego miejsca</string>
     <string name="ie_dl_err_too_large">plik jest za duży</string>
+    <string name="an_up_other_account">Instagram działa na innym koncie. Przełącz się tam na to konto i zaktualizuj ponownie.</string>
 </resources>

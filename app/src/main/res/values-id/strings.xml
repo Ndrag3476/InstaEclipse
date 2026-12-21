@@ -649,4 +649,5 @@ Tetap di layar ini sampai selesai.</string>
     <string name="ie_dl_err_expired">tautan sudah kedaluwarsa. Buka lagi postingannya dan unduh dari sana</string>
     <string name="ie_dl_err_storage">ruang kosong tidak cukup</string>
     <string name="ie_dl_err_too_large">file terlalu besar</string>
+    <string name="an_up_other_account">Instagram sedang memakai akun lain. Beralihlah ke akun ini di sana, lalu perbarui lagi.</string>
 </resources>

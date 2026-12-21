@@ -299,4 +299,5 @@
     <string name="an_set_rerun_warning">A full update can then run again the same day: at least an hour apart, up to %d a day.\n\nEach one scrolls your whole Followers and Following lists again. Reading them often is what gets accounts limited by Instagram, mostly big ones. The safety stops still apply.\n\nUse it at your own risk.</string>
     <string name="an_up_rerun_wait">Wait an hour after the last full update.</string>
     <string name="an_up_rerun_cap">Up to %d full updates a day. Try again tomorrow.</string>
+    <string name="an_up_other_account">Instagram is on another account. Switch to this one there, then update again.</string>
 </resources>

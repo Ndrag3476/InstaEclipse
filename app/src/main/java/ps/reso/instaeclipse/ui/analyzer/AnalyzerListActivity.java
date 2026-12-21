@@ -49,6 +49,8 @@ public final class AnalyzerListActivity extends SubScreenActivity {
     private java.util.Map<String, String> keep;
     private java.util.Map<String, String> pictures;
     private ActivityResultLauncher<String> export;
+    /** A file picked before the list was loaded again (the phone was turned in the picker). */
+    private Uri pendingCsv;
 
     @Override
     protected void onCreate(@Nullable Bundle state) {
@@ -85,7 +87,8 @@ public final class AnalyzerListActivity extends SubScreenActivity {
             }
             List<AnalyzerLogic.Event> e2 = ev;
             List<AnalyzerLogic.Person> p2 = pp;
-            main.post(() -> { if (!isFinishing()) { events = e2; people = p2; log = lg; lastFull = lf; quickToday = qt; keep = kp; pictures = pics; rebuild(); } });
+            main.post(() -> { if (!isFinishing()) { events = e2; people = p2; log = lg; lastFull = lf; quickToday = qt; keep = kp; pictures = pics; rebuild();
+                Uri csv = pendingCsv; pendingCsv = null; writeCsv(csv); } });
         });
     }
 
@@ -229,6 +232,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
 
     private void writeCsv(@Nullable Uri uri) {
         if (uri == null) return;
+        if (events == null && people == null) { pendingCsv = uri; return; }
         String csv = events != null ? AnalyzerLogic.eventsCsv(events) : AnalyzerLogic.peopleCsv(people);
         AnalyzerActivity.IO.execute(() -> {
             boolean ok;

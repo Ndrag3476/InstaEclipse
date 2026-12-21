@@ -595,24 +595,22 @@ public class StoryInfoHook {
         if (value == null || value.isEmpty()) return 0;
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dlg.dp(16), dlg.dp(10), dlg.dp(14), dlg.dp(11));
-        box.setBackground(dlg.cardBg());
+        box.setPaddingRelative(dlg.dp(16), dlg.dp(10), dlg.dp(16), dlg.dp(11));
         TextView label = new TextView(ctx);
         label.setText(I18n.t(ctx, labelRes));
-        label.setTextColor(dlg.accent);
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        label.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> label.setTextColor(dlg.sub));
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         label.setPadding(0, 0, 0, dlg.dp(2));
         TextView val = new TextView(ctx);
         val.setText(value);
-        val.setTextColor(dlg.text);
-        val.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> val.setTextColor(dlg.text));
+        val.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         val.setMaxLines(8);
         box.addView(label);
         box.addView(val);
         box.setOnClickListener(v -> copy(ctx, value));
         if (link != null) box.setOnLongClickListener(v -> { open(ctx, link); return true; });
-        dlg.view(box);
+        dlg.grouped(box);
         return 1;
     }
 

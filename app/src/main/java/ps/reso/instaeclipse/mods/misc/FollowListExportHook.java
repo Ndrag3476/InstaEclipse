@@ -99,7 +99,7 @@ public class FollowListExportHook {
                         Object frag = param.thisObject;
                         root.post(() -> {
                             if (FeatureFlags.ownAnalyzer) OwnAnalyzer.watchList(root, frag);
-                            if (FeatureFlags.profileAnalyzer) {
+                            if (FeatureFlags.profileAnalyzer || FeatureFlags.ownAnalyzer) {
                                 ListInfo info = listInfo(frag);
                                 if (info != null) {
                                     ps.reso.instaeclipse.utils.users.WatchlistStore.setSelf(root.getContext().getApplicationContext(), info.self);
@@ -308,7 +308,8 @@ public class FollowListExportHook {
             icons.add(R.drawable.m3_users);
             actions.add(() -> loadAll(listRoot, frag, R.string.ig_followers_history, complete -> checkHistory(listRoot, selfId, complete)));
         }
-        if (FeatureFlags.profileAnalyzer && info != null && info.type != null) {
+        if (info != null && info.type != null && (FeatureFlags.profileAnalyzer
+                || FeatureFlags.ownAnalyzer && info.owner != null && !info.owner.equals(info.self))) {
             labels.add(I18n.t(ctx, R.string.ig_pa_analyze));
             icons.add(R.drawable.ic_ui_chart_analyzer);
             actions.add(() -> ProfileAnalyzer.startFromList(trigger, info));

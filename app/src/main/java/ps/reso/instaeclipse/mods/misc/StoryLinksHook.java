@@ -328,12 +328,13 @@ public class StoryLinksHook {
             for (String url : links) {
                 TextView row = new TextView(ctx);
                 row.setText(url);
-                row.setTextColor(dlg.text);
+                ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> row.setTextColor(dlg.text));
                 row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
                 row.setMaxLines(3);
                 row.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                row.setPadding(dlg.dp(16), dlg.dp(13), dlg.dp(14), dlg.dp(13));
-                row.setBackground(dlg.cardBg());
+                row.setMinHeight(dlg.dp(48));
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setPaddingRelative(dlg.dp(16), dlg.dp(12), dlg.dp(16), dlg.dp(12));
                 row.setOnClickListener(v -> copy(ctx, url, I18n.t(ctx, R.string.ig_toast_link_copied)));
                 row.setOnLongClickListener(v -> {
                     try {
@@ -342,7 +343,7 @@ public class StoryLinksHook {
                     } catch (Throwable ignored) {}
                     return true;
                 });
-                dlg.view(row);
+                dlg.grouped(row);
             }
             dlg.primary(I18n.t(ctx, R.string.ig_mention_copy_all),
                     () -> copy(ctx, String.join("\n", links), I18n.t(ctx, R.string.ig_toast_links_copied)));

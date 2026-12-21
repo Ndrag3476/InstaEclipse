@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.view.View;
 import android.view.ViewTreeObserver;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.Collections;
@@ -29,7 +28,7 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  */
 public class ReadReceiptChatHook {
 
-    private static int threadHeaderId, headerTitleId;
+    private static int threadHeaderId;
     private static final Set<View> pendingDecors = Collections.newSetFromMap(new WeakHashMap<>());
 
     public void install(ClassLoader classLoader) {
@@ -54,10 +53,8 @@ public class ReadReceiptChatHook {
     @SuppressLint("DiscouragedApi")
     private static void register(Activity a) {
         try {
-            if (threadHeaderId == 0) {
+            if (threadHeaderId == 0)
                 threadHeaderId = a.getResources().getIdentifier("direct_thread_header", "id", a.getPackageName());
-                headerTitleId = a.getResources().getIdentifier("header_title", "id", a.getPackageName());
-            }
             View decor = a.getWindow().getDecorView();
             if (tryInject(a)) return;
             if (!pendingDecors.add(decor)) return;
@@ -75,31 +72,31 @@ public class ReadReceiptChatHook {
         }
     }
 
-    /** True once the entry is in this thread's menu (the header must be on screen). */
+    /** True once the entry is in this thread's menu (the header must be on screen), or isn't wanted any more. */
     private static boolean tryInject(Activity a) {
+        if (!FeatureFlags.readReceiptChats) return true;
         View header = threadHeaderId != 0 ? a.findViewById(threadHeaderId) : null;
         if (header == null) return false;
         if (ThreadHeaderMenu.has(a, "read")) return true;
         String threadId = HideChatsHook.resolveThreadId(a);
         if (threadId == null) return false;
-        return addEntry(a, threadId, header);
+        return addEntry(a, threadId);
     }
 
-    /** (Re)adds the entry so its label matches the chat's current state. */
-    private static boolean addEntry(Activity a, String threadId, View header) {
-        boolean on = ReadReceiptWhitelist.isListed(threadId);
-        String label = I18n.t(a, on ? R.string.ig_read_receipt_chat_off : R.string.ig_read_receipt_chat_on);
-        return ThreadHeaderMenu.add(a, "read", label, () -> {
-            boolean now = !ReadReceiptWhitelist.isListed(threadId);
-            ReadReceiptWhitelist.set(threadId, titleOf(header), now);
+    private static boolean addEntry(Activity a, String threadId) {
+        return ThreadHeaderMenu.add(a, "read", () -> I18n.t(a, ReadReceiptWhitelist.isListed(openChat(a, threadId))
+                ? R.string.ig_read_receipt_chat_off : R.string.ig_read_receipt_chat_on), () -> {
+            String id = openChat(a, threadId);
+            boolean now = !ReadReceiptWhitelist.isListed(id);
+            ReadReceiptWhitelist.set(id, ConversationMenuHook.chatTitle(a), now);
             ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, now ? R.string.ig_toast_read_receipt_on : R.string.ig_toast_read_receipt_off),
                     Toast.LENGTH_SHORT).show();
-            addEntry(a, threadId, header);
         });
     }
 
-    private static String titleOf(View header) {
-        View t = headerTitleId != 0 ? header.findViewById(headerTitleId) : null;
-        return t instanceof TextView tv && tv.getText() != null ? tv.getText().toString().trim() : "";
+    /** The chat that is open now: Instagram can show another one in the same screen. */
+    private static String openChat(Activity a, String known) {
+        String id = HideChatsHook.resolveThreadId(a);
+        return id != null ? id : known;
     }
 }

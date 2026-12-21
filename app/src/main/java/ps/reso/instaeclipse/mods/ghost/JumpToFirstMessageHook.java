@@ -209,9 +209,12 @@ public class JumpToFirstMessageHook {
         if (running != null) {
             MAIN.removeCallbacks(running);
             running = null;
-            ModuleLog.line("(InstaEclipse | JumpFirst) jump stopped (tap again)");
-            ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_jump_first_stopped), Toast.LENGTH_SHORT).show();
-            return;
+            if (onDone == null) {
+                ModuleLog.line("(InstaEclipse | JumpFirst) jump stopped (tap again)");
+                ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_jump_first_stopped), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            // The chat export takes over from a jump that is still going.
         }
         ModuleLog.line("(InstaEclipse | JumpFirst) jump start requested (tap) hasCallback=" + (onDone != null));
         final View decor = a.getWindow().getDecorView();

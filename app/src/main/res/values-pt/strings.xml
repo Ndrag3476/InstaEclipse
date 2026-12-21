@@ -624,4 +624,5 @@
     <string name="ie_dl_err_expired">o link expirou. Abra a publicação de novo e baixe por lá</string>
     <string name="ie_dl_err_storage">não há espaço livre suficiente</string>
     <string name="ie_dl_err_too_large">o arquivo é grande demais</string>
+    <string name="an_up_other_account">O Instagram está em outra conta. Mude para esta conta lá e atualize de novo.</string>
 </resources>

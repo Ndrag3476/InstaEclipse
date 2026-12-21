@@ -404,11 +404,10 @@ public class StoryMentionHook {
                 for (String username : usernames) {
                     TextView row = new TextView(ctx);
                     row.setText("@" + username);
-                    row.setTextColor(dlg.text);
-                    row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                    ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> row.setTextColor(dlg.text));
+                    row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
                     row.setTypeface(null, Typeface.BOLD);
-                    row.setPadding(dlg.dp(16), dlg.dp(13), dlg.dp(14), dlg.dp(13));
-                    row.setBackground(dlg.cardBg());
+                    row.setPaddingRelative(dlg.dp(16), dlg.dp(14), dlg.dp(16), dlg.dp(14));
                     row.setOnClickListener(v -> {
                         ClipboardManager cm = (ClipboardManager)
                                 ctx.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -429,7 +428,7 @@ public class StoryMentionHook {
                         }
                         return true;
                     });
-                    dlg.view(row);
+                    dlg.grouped(row);
                 }
 
                 // Copy all button (only shown when more than one mention)

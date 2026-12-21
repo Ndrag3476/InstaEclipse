@@ -625,4 +625,5 @@
     <string name="ie_dl_err_expired">連結已過期。請重新開啟貼文並從那裡下載</string>
     <string name="ie_dl_err_storage">可用空間不足</string>
     <string name="ie_dl_err_too_large">檔案過大</string>
+    <string name="an_up_other_account">Instagram 目前使用其他帳號。請先切換到此帳號，然後再更新。</string>
 </resources>
