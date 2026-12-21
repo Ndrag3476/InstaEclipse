@@ -121,7 +121,8 @@
                 app:labelBehavior="gone"
                 app:thumbColor="@color/ie_accent_red"
                 app:tickVisible="false"
-                app:trackColorActive="@color/ie_accent_red" />
+                app:trackColorActive="@color/ie_accent_red"
+                app:trackColorInactive="?attr/colorOutlineVariant" />
         </LinearLayout>
 
         <LinearLayout
@@ -151,7 +152,8 @@
                 app:labelBehavior="gone"
                 app:thumbColor="@color/ie_accent_green"
                 app:tickVisible="false"
-                app:trackColorActive="@color/ie_accent_green" />
+                app:trackColorActive="@color/ie_accent_green"
+                app:trackColorInactive="?attr/colorOutlineVariant" />
         </LinearLayout>
 
         <LinearLayout
@@ -181,7 +183,8 @@
                 app:labelBehavior="gone"
                 app:thumbColor="@color/ie_accent_blue"
                 app:tickVisible="false"
-                app:trackColorActive="@color/ie_accent_blue" />
+                app:trackColorActive="@color/ie_accent_blue"
+                app:trackColorInactive="?attr/colorOutlineVariant" />
         </LinearLayout>
 
         <TextView
@@ -202,7 +205,8 @@
             android:valueFrom="0"
             android:valueTo="255"
             app:labelBehavior="gone"
-            app:tickVisible="false" />
+            app:tickVisible="false"
+            app:trackColorInactive="?attr/colorOutlineVariant" />
 
     </LinearLayout>
 </ScrollView>

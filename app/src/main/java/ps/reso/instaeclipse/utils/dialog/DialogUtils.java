@@ -1711,6 +1711,11 @@ public class DialogUtils {
     }
 
     private static void showGhostQuickToggleOptions(Context context, Runnable onDismiss) {
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                () -> showGhostQuickToggleOptionsImpl(context, onDismiss));
+    }
+
+    private static void showGhostQuickToggleOptionsImpl(Context context, Runnable onDismiss) {
         LinearLayout layout = createSwitchLayout(context);
 
         final String[] keys = {
@@ -2038,6 +2043,11 @@ public class DialogUtils {
 
     /** Styled per-thread Unsent Messages viewer, opened from the in-thread bin button. */
     public static void showThreadUnsent(Context context, String threadId, String chatName) {
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                () -> showThreadUnsentImpl(context, threadId, chatName));
+    }
+
+    private static void showThreadUnsentImpl(Context context, String threadId, String chatName) {
         LinearLayout layout = createSwitchLayout(context);
 
         // Never widen to every chat: an unknown thread (null) shows only the entries that were
@@ -2213,6 +2223,11 @@ public class DialogUtils {
     }
 
     private static void showUnsentResults(Context context, String query) {
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                () -> showUnsentResultsImpl(context, query));
+    }
+
+    private static void showUnsentResultsImpl(Context context, String query) {
         LinearLayout layout = createSwitchLayout(context);
         String needle = query.toLowerCase(java.util.Locale.getDefault());
         java.util.List<ps.reso.instaeclipse.utils.ghost.UnsentLog.Entry> hits = new java.util.ArrayList<>();
@@ -5980,7 +5995,8 @@ public class DialogUtils {
         ActionRow row = new ActionRow(context);
         row.addView(rowTitle(context, label), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(chevron(context));
-        row.setOnClickListener(onClick);
+        row.setOnClickListener(onClick == null ? null
+                : v -> ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> onClick.onClick(v)));
         return row;
     }
 
