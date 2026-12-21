@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">使用共用設定</string>
     <string name="ig_glass_lens_api_note">光學折射與色散需要 Android 13 以上版本。模糊、著色、輝光、陰影與動畫仍可正常使用。</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Reels 按鈕玻璃效果</string>
 </resources>

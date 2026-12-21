@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">Gunakan pengaturan bersama</string>
     <string name="ig_glass_lens_api_note">Refraksi optik dan aberasi kromatik berjalan di Android 13 atau lebih baru. Blur, warna, kilau, bayangan, dan animasi tetap berfungsi di sini.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Kaca pada tombol Reels</string>
 </resources>

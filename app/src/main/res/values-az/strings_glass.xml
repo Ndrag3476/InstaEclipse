@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">Ortaq ayarları işlət</string>
     <string name="ig_glass_lens_api_note">Optik sınma və xromatik aberasiya Android 13 və daha yeni versiyalarda işləyir. Bulanıqlıq, ton, parıltı, kölgə və animasiyalar burada da işləyir.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Reels düymələrində şüşə</string>
 </resources>

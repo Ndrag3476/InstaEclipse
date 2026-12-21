@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">Gemeinsame Einstellungen nutzen</string>
     <string name="ig_glass_lens_api_note">Optische Brechung und chromatische Aberration erfordern Android 13 oder neuer. Unschärfe, Tönung, Leuchten, Schatten und Animationen funktionieren auch hier.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Glas auf den Reels-Schaltflächen</string>
 </resources>

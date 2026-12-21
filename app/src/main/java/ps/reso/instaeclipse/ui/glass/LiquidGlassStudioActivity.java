@@ -357,7 +357,8 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         boolean anySurfaceOn = prefs.getBoolean("glassTabBar", false)
                 || prefs.getBoolean("glassTopBar", false)
                 || prefs.getBoolean("glassSheets", false)
-                || prefs.getBoolean("glassChats", false);
+                || prefs.getBoolean("glassChats", false)
+                || prefs.getBoolean("glassReelsButtons", false);
         if (!anySurfaceOn) {
             TextView banner = Ui.text(this, R.style.TextAppearance_IE_M3_Support,
                     getString(R.string.ig_glass_turn_on_hint));

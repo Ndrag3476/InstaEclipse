@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">Ortak ayarları kullan</string>
     <string name="ig_glass_lens_api_note">Optik kırılma ve renk sapması Android 13 ve üzeri sürümlerde çalışır. Bulanıklık, ton, parıltı, gölge ve animasyonlar burada da çalışır.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Reels düğmelerinde cam</string>
 </resources>

@@ -118,7 +118,7 @@ public class HomeFragment extends Fragment {
             "feedVideoDoubleTapSkip", "hideExploreGrid", "exploreNoPersonalization", "hideSearchSuggestions", "hideUnsentLabel",
             "markSeenReadLocally", "voiceMessagesList", "stopBackgroundHeartbeat", "stopUploadAlarm", "stopBackgroundPrefetch",
             "groupNotifications", "groupNotificationsByType", "hideProfileHighlights", "hideProfileBanners", "freeAppIcons",
-            "glassTabBar", "floatingTabBar", "glassSheets", "glassTopBar", "glassChats", "edgeToEdge", "themeDynamicAccent", "themeOledSurfaces", "themeAccentOnly", "keepInstantHistory"
+            "glassTabBar", "floatingTabBar", "glassSheets", "glassTopBar", "glassChats", "glassReelsButtons", "edgeToEdge", "themeDynamicAccent", "themeOledSurfaces", "themeAccentOnly", "keepInstantHistory"
     };
 
     /** Locked while Extreme Mode is on, as in the Features tab. */

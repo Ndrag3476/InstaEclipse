@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">Utiliser les réglages partagés</string>
     <string name="ig_glass_lens_api_note">La réfraction optique et l\'aberration chromatique fonctionnent sur Android 13 ou plus récent. Flou, teinte, lueur, ombres et animations restent actifs ici.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Verre sur les boutons des Reels</string>
 </resources>

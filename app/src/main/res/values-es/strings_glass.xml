@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">Usar ajustes compartidos</string>
     <string name="ig_glass_lens_api_note">La refracción óptica y la aberración cromática requieren Android 13 o superior. El desenfoque, tinte, brillo, sombras y animaciones siguen funcionando aquí.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Cristal en los botones de Reels</string>
 </resources>

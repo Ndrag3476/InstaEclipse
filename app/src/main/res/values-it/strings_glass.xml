@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">Usa impostazioni condivise</string>
     <string name="ig_glass_lens_api_note">Rifrazione ottica e aberrazione cromatica funzionano su Android 13 o successivo. Sfocatura, tinta, bagliore, ombre e animazioni funzionano anche qui.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Vetro sui pulsanti dei Reels</string>
 </resources>

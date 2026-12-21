@@ -96,4 +96,5 @@
     <string name="ig_glass_override_reset">Use shared settings</string>
     <string name="ig_glass_lens_api_note">Optical refraction and chromatic aberration require Android 13+. Blur, tint, glow, shadows and animations still work here.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Glass on Reels buttons</string>
 </resources>

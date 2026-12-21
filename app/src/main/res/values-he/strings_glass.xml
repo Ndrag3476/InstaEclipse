@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">שימוש בהגדרות משותפות</string>
     <string name="ig_glass_lens_api_note">שבירת אור ואברציה כרומטית פועלות ב-Android 13 ומעלה. טשטוש, גוון, זוהר, צללים והנפשות פועלים גם כאן.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">זכוכית על כפתורי הרילס</string>
 </resources>

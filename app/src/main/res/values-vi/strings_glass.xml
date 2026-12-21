@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">Dùng cài đặt chung</string>
     <string name="ig_glass_lens_api_note">Khúc xạ quang học và quang sai màu chạy trên Android 13 trở lên. Độ mờ, màu phủ, ánh sáng, đổ bóng và hiệu ứng vẫn hoạt động tại đây.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Kính trên các nút Reels</string>
 </resources>

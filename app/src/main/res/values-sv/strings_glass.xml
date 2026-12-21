@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">Använd gemensamma inställningar</string>
     <string name="ig_glass_lens_api_note">Optisk ljusbrytning och kromatisk aberration kräver Android 13 eller nyare. Oskärpa, ton, glöd, skuggor och animationer fungerar även här.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Glas på Reels-knapparna</string>
 </resources>

@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">Использовать общие настройки</string>
     <string name="ig_glass_lens_api_note">Оптическое преломление и хроматическая аберрация работают на Android 13 и выше. Размытие, оттенок, свечение, тени и анимации работают и здесь.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Стекло на кнопках Reels</string>
 </resources>

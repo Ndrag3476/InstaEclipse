@@ -2928,7 +2928,8 @@ public class FeaturesFragment extends Fragment {
         defs.add(Arrays.asList(
                 glassSurfaceSwitch(R.string.ig_glass_top_bar, "glassTopBar"),
                 glassSurfaceSwitch(R.string.ig_glass_sheets, "glassSheets"),
-                glassSurfaceSwitch(R.string.ig_glass_chats, "glassChats")));
+                glassSurfaceSwitch(R.string.ig_glass_chats, "glassChats"),
+                createSwitch(R.drawable.ic_tune, getString(R.string.ig_glass_reels_buttons), "glassReelsButtons")));
 
         return defs;
     }

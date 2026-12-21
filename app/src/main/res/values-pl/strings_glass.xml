@@ -87,4 +87,5 @@
     <string name="ig_glass_override_reset">Użyj wspólnych ustawień</string>
     <string name="ig_glass_lens_api_note">Załamanie optyczne i aberracja chromatyczna działają na Androidzie 13 lub nowszym. Rozmycie, zabarwienie, blask, cienie i animacje działają także tutaj.</string>
     <string name="ig_glass_percent">%1$d%%</string>
+    <string name="ig_glass_reels_buttons">Szkło na przyciskach Rolek</string>
 </resources>

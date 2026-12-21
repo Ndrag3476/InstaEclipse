@@ -330,6 +330,7 @@ public class SettingsManager {
         editor.putBoolean("glassSheets", FeatureFlags.glassSheets);
         editor.putBoolean("glassTopBar", FeatureFlags.glassTopBar);
         editor.putBoolean("glassChats", FeatureFlags.glassChats);
+        editor.putBoolean("glassReelsButtons", FeatureFlags.glassReelsButtons);
         editor.putString("glassConfigJson", FeatureFlags.glassConfigJson != null ? FeatureFlags.glassConfigJson : "");
         editor.putBoolean("edgeToEdge", FeatureFlags.edgeToEdge);
         editor.putBoolean("themeDynamicAccent", FeatureFlags.themeDynamicAccent);
@@ -644,6 +645,7 @@ public class SettingsManager {
         FeatureFlags.glassSheets = prefs.getBoolean("glassSheets", false);
         FeatureFlags.glassTopBar = prefs.getBoolean("glassTopBar", false);
         FeatureFlags.glassChats = prefs.getBoolean("glassChats", false);
+        FeatureFlags.glassReelsButtons = prefs.getBoolean("glassReelsButtons", false);
         FeatureFlags.glassConfigJson = prefs.getString("glassConfigJson", "");
         FeatureFlags.edgeToEdge = prefs.getBoolean("edgeToEdge", false);
         FeatureFlags.themeDynamicAccent = prefs.getBoolean("themeDynamicAccent", false);

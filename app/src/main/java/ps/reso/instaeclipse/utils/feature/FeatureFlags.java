@@ -379,6 +379,7 @@ public class FeatureFlags {
     public static volatile boolean liquidGlass = false; // glass bar: lens edges and a rim highlight (Android 13+ for the lens)
     public static volatile boolean glassSheets = false; // bottom sheets (comments, share, menus) drawn as glass
     public static volatile boolean glassChats = false; // DM chats: glass header with round buttons, glass message bar
+    public static volatile boolean glassReelsButtons = false; // Reels: round glass drops behind the side buttons
     public static volatile boolean glassTopBar = false; // Home: the feed scrolls under a glass top action bar
     public static volatile String  glassConfigJson = ""; // global Liquid Glass config + per-surface overrides (GlassConfig)
     // Advanced Theme Extras - layer on top of the custom-theme engine; all default off.
