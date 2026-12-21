@@ -207,7 +207,14 @@ public final class GlassReelsButtonsHook {
             if (v == null || !on()) return;
             try {
                 drawnSig = locate(v);
-                if (count == 0) return;
+                if (count == 0) {
+                    if (!loggedDrops && !single && v instanceof ViewGroup g) {
+                        loggedDrops = true;
+                        ModuleLog.line(TAG + "⚠️ no buttons found in clips_ufi_component ("
+                                + g.getChildCount() + " children, " + g.getClass().getName() + ")");
+                    }
+                    return;
+                }
                 float d = Math.min(42f * density, Math.min(v.getWidth(), single ? v.getHeight() : Integer.MAX_VALUE) - 2f * density);
                 if (d < 16f * density) return;
                 GlassConfig.Params p = GlassConfig.resolve(GlassConfig.Surface.NAV_BAR);
