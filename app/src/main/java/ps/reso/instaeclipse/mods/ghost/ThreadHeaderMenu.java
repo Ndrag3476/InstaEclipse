@@ -24,7 +24,7 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  */
 final class ThreadHeaderMenu {
     static final String TAG = "ie_thread_menu";
-    private static final String[] ORDER = {"unsent", "export", "jump", "read", "hide"};
+    private static final String[] ORDER = {"mark_read", "unsent", "export", "jump", "read", "hide"};
 
     /** menu button -> key -> entry; weak so a closed thread's views can go */
     private static final Map<View, Map<String, Entry>> entries = new WeakHashMap<>();
@@ -67,6 +67,30 @@ final class ThreadHeaderMenu {
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | ThreadMenu) ⚠️ add " + key + ": " + t);
             return false;
+        }
+    }
+
+    /** Removes an entry from the open thread's menu, removing the button itself if empty. */
+    static void remove(Activity a, String key) {
+        if (a == null || key == null) return;
+        try {
+            Map<String, Entry> f = fallbackEntries.get(a);
+            if (f != null) {
+                f.remove(key);
+                if (f.isEmpty()) fallbackEntries.remove(a);
+            }
+            if (a.getWindow() == null) return;
+            View btn = a.getWindow().getDecorView().findViewWithTag(TAG);
+            if (btn == null) return;
+            Map<String, Entry> m = entries.get(btn);
+            if (m == null) return;
+            m.remove(key);
+            if (m.isEmpty()) {
+                entries.remove(btn);
+                if (btn.getParent() instanceof ViewGroup parent) parent.removeView(btn);
+            }
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | ThreadMenu) ⚠️ remove " + key + ": " + t);
         }
     }
 
@@ -205,16 +229,19 @@ final class ThreadHeaderMenu {
         btn.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(@androidx.annotation.NonNull View v) {}
             @Override public void onViewDetachedFromWindow(@androidx.annotation.NonNull View v) {
+                Map<String, Entry> current = entries.get(btn);
+                if (current == null || current.isEmpty()) return;
                 View decor = a.getWindow().getDecorView();
                 decor.postDelayed(new Runnable() {
                     int tries;
                     @Override public void run() {
+                        Map<String, Entry> live = entries.get(btn);
+                        if (live == null || live.isEmpty()) return;
                         if (a.isFinishing() || a.isDestroyed() || btn.isAttachedToWindow()
                                 || !decor.isAttachedToWindow() || decor.findViewWithTag(TAG) != null) return;
                         View fresh = header(a) != null ? createButton(a) : null;
                         if (fresh != null) {
-                            Map<String, Entry> m = entries.get(btn);
-                            if (m != null) entries.put(fresh, m);
+                            entries.put(fresh, live);
                             ModuleLog.line("(InstaEclipse | ThreadMenu) button back after the header was rebuilt");
                         } else if (++tries < 240) decor.postDelayed(this, 500);
                     }

@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Đã xem sau khi trả lời</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Đã xem sau khi thả cảm xúc</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Gửi trạng thái đã xem sau khi bạn thêm hoặc đổi biểu cảm. Gỡ biểu cảm sẽ không gửi đã xem.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Đánh dấu cuộc trò chuyện đã đọc</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">Thêm mục Đánh dấu đã đọc vào menu nhấn giữ hộp thư khi đang bật Ẩn đã xem DM.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Đánh dấu đã đọc trong thao tác chat</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Thêm mục Đánh dấu đã đọc vào menu thao tác chat InstaEclipse khi đang bật Ẩn đã xem DM.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Nút mắt đánh dấu đã đọc</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">Hiển thị nút mắt chế độ ẩn danh bên trong cuộc trò chuyện để đánh dấu đã đọc khi đang bật Ẩn đã xem DM.</string>
+    <string name="ig_thread_menu_mark_read">Đánh dấu đã đọc</string>
     <string name="ig_dialog_ghost_secret_voice">Nghe tin nhắn thoại riêng tư</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Phát tin nhắn thoại mà không báo cho người gửi biết bạn đã nghe.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Không báo lượt xem Blend</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Nghe tin nhắn thoại riêng tư</string>
     <string name="ig_dialog_quick_hide_blend_visits">Không báo lượt xem Blend</string>
     <string name="ig_dialog_quick_unlimited_replays">Xem lại không giới hạn nội dung xem một lần</string>
-    <string name="ig_inbox_mark_read_confirm_title">Đánh dấu cuộc trò chuyện đã đọc?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Mở khóa xem một/hai lần đang bật. Hãy chọn giữ bảo vệ nội dung xem một lần hay đánh dấu đã xem luôn.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Đánh dấu đã đọc (giữ bảo vệ xem một lần)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Đánh dấu đã đọc và xóa xem một lần</string>
-    <string name="ig_inbox_mark_read_done">Đã đánh dấu cuộc trò chuyện là đã đọc</string>
-    <string name="ig_inbox_mark_read_failed">Chưa thể đánh dấu cuộc trò chuyện là đã đọc</string>
 </resources>

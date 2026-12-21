@@ -84,6 +84,13 @@ public class RowGroup extends LinearLayout {
         bg.corners(row.getResources().getDisplayMetrics().density, first, last);
     }
 
+    /** Copy of the row's current corner radii when styled by RowGroup, or null otherwise. */
+    public static float[] cornerRadiiOf(@NonNull View row) {
+        if (!(row.getBackground() instanceof RowBackground bg)) return null;
+        float[] radii = bg.shape.getCornerRadii();
+        return radii == null ? null : Arrays.copyOf(radii, radii.length);
+    }
+
     private static final class RowBackground extends RippleDrawable {
         private final GradientDrawable shape;
         final int color;

@@ -48,7 +48,6 @@ public final class FeatureSupport {
             new Entry("permanentViewMode", "PermanentViewMode", R.string.ig_dialog_ghost_permanent_view_once),
             new Entry("markReadAfterReply", "GhostSeenAfterAction", R.string.ig_dialog_ghost_seen_after_reply),
             new Entry("seenAfterReacting", "GhostSeenAfterAction", R.string.ig_dialog_ghost_seen_after_reacting),
-            new Entry("markChatRead", "InboxMarkAsRead", R.string.ig_dialog_ghost_mark_chat_read),
             new Entry("secretVoiceNotes", "SecretVoiceNotes", R.string.ig_dialog_ghost_secret_voice),
             new Entry("hideBlendVisits", "HideBlendVisits", R.string.ig_dialog_ghost_hide_blend_visits),
             new Entry("keepUnsentMessages", "KeepUnsentMessages", R.string.ig_dialog_ghost_keep_unsent),
@@ -193,6 +192,8 @@ public final class FeatureSupport {
             {"quickToggleSecretVoice", "secretVoiceNotes"},
             {"quickToggleBlendVisits", "hideBlendVisits"},
             {"markSeenReadLocally", "isGhostSeen"},
+            {"markChatRead", "isGhostSeen"},
+            {"markReadEyeButton", "isGhostSeen"},
     };
 
     private static final Map<String, Set<String>> STATUS = statusKeys();

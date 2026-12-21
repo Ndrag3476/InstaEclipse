@@ -44,6 +44,7 @@ final class MenuSearchIndex {
         {R.string.ig_dialog_ghost_seen_after_reply, "markReadAfterReply", "showGhostOptions"},
         {R.string.ig_dialog_ghost_seen_after_reacting, "seenAfterReacting", "showGhostOptions"},
         {R.string.ig_dialog_ghost_mark_chat_read, "markChatRead", "showGhostOptions"},
+        {R.string.ig_dialog_ghost_mark_read_eye, "markReadEyeButton", "showGhostOptions"},
         {R.string.ig_dialog_ghost_read_receipt_chats, "readReceiptChats", "showGhostOptions"},
         {R.string.ig_dialog_ghost_hide_typing, "isGhostTyping", "showGhostOptions"},
         {R.string.ig_dialog_ghost_secret_voice, "secretVoiceNotes", "showGhostOptions"},

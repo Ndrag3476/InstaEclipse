@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Прочитано после ответа</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Прочитано после реакции</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Отправляет отметку о прочтении после добавления или смены реакции. Удаление реакции отметку не отправляет.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Отмечать чаты прочитанными</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">Добавляет «Отметить как прочитанное» в меню долгого нажатия в списке чатов, пока включено скрытие прочтения DM.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Отметить прочитанным в действиях чата</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Добавляет «Отметить как прочитанное» в меню действий с чатом InstaEclipse, пока включено скрытие прочтения DM.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Кнопка-глаз «Отметить прочитанным»</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">Показывает кнопку-глаз режима призрака внутри чатов для отметки диалога прочитанным, пока включено скрытие прочтения DM.</string>
+    <string name="ig_thread_menu_mark_read">Отметить как прочитанное</string>
     <string name="ig_dialog_ghost_secret_voice">Слушать голосовые незаметно</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Воспроизводите голосовые сообщения так, чтобы отправитель не знал о прослушивании.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Не сообщать о посещении Blend</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Слушать голосовые незаметно</string>
     <string name="ig_dialog_quick_hide_blend_visits">Не сообщать о посещении Blend</string>
     <string name="ig_dialog_quick_unlimited_replays">Безлимитные повторы однократных медиа</string>
-    <string name="ig_inbox_mark_read_confirm_title">Отметить чат как прочитанный?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Включена разблокировка однократных/двукратных медиа. Выберите, оставить ли их защищёнными или также отметить просмотренными.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Отметить прочитанным (сохранить защиту)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Отметить прочитанным и сбросить однократные</string>
-    <string name="ig_inbox_mark_read_done">Чат отмечен как прочитанный</string>
-    <string name="ig_inbox_mark_read_failed">Пока не удалось отметить чат как прочитанный</string>
 </resources>

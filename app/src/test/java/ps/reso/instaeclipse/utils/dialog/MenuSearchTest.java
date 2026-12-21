@@ -48,4 +48,25 @@ public class MenuSearchTest {
         assertTrue(MenuSearch.sectionVisible("showSafetyPauseSection", true));
         assertTrue(MenuSearch.sectionVisible("showGhostOptions", false));
     }
+
+    @Test public void focusScrollYCentersAndClampsCleanly() {
+        // Non-scrollable content stays at 0.
+        assertEquals(0, MenuSearch.computeFocusScrollY(100, 120, 1000, 900, 48));
+        // Near top clamps to 0.
+        assertEquals(0, MenuSearch.computeFocusScrollY(20, 120, 1000, 3000, 48));
+        // Mid-list row lands around the upper third: lead = (1000 - 100) / 3 = 300 -> 1500 - 300 = 1200.
+        assertEquals(1200, MenuSearch.computeFocusScrollY(1500, 100, 1000, 3000, 48));
+        // Near bottom clamps to maxScroll = 3000 - 1000 = 2000.
+        assertEquals(2000, MenuSearch.computeFocusScrollY(2850, 100, 1000, 3000, 48));
+    }
+
+    @Test public void rowLabelMatchingHandlesAnnotationsWithoutFalsePrefixes() {
+        assertTrue(MenuSearch.matchesRowLabel("Hide DM seen", "Hide DM seen", "New"));
+        assertTrue(MenuSearch.matchesRowLabel("Glass tab bar (Restart Instagram to apply)", "Glass tab bar", "New"));
+        assertTrue(MenuSearch.matchesRowLabel("Open Home on Following · Restart", "Open Home on Following", "New"));
+        assertTrue(MenuSearch.matchesRowLabel("Download button in View Once New", "Download button in View Once", "New"));
+        assertTrue(MenuSearch.matchesRowLabel("Call block\nUnsupported on this version", "Call block", "New"));
+        assertFalse(MenuSearch.matchesRowLabel("Mark as read eye button", "Mark as read", "New"));
+        assertFalse(MenuSearch.matchesRowLabel("Hide DM seen", "Hide DM", "New"));
+    }
 }

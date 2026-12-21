@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Seen after reply</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Seen after reacting</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Sends Seen after you add or change a reaction. Removing a reaction does not send Seen.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Mark conversations as read</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">Adds Mark as read to the inbox long-press menu while Hide DM seen is on.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Mark as read in chat actions</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Adds Mark as read to the InstaEclipse chat actions menu while Hide DM seen is on.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Mark as read eye button</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">Shows the Ghost mode eye button inside chats to mark a conversation as read while Hide DM seen is on.</string>
+    <string name="ig_thread_menu_mark_read">Mark as read</string>
     <string name="ig_dialog_ghost_secret_voice">Listen to voice notes privately</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Play voice messages without telling the sender you listened to them.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Don\'t report Blend visits</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Listen to voice notes privately</string>
     <string name="ig_dialog_quick_hide_blend_visits">Don\'t report Blend visits</string>
     <string name="ig_dialog_quick_unlimited_replays">Unlimited view-once replays</string>
-    <string name="ig_inbox_mark_read_confirm_title">Mark conversation as read?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Unlock view-once / twice is on. Choose whether to keep view-once media protected or also mark it seen.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Mark as read (keep view-once protected)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Mark as read and clear view-once</string>
-    <string name="ig_inbox_mark_read_done">Marked conversation as read</string>
-    <string name="ig_inbox_mark_read_failed">Couldn\'t mark conversation as read yet</string>
 </resources>

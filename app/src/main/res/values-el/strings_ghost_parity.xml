@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Αναγνώστηκε μετά από απάντηση</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Αναγνώστηκε μετά από αντίδραση</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Στέλνει επιβεβαίωση ανάγνωσης αφού προσθέσεις ή αλλάξεις αντίδραση. Η αφαίρεση αντίδρασης δεν στέλνει αναγνώστηκε.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Σήμανση συνομιλιών ως αναγνωσμένων</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">Προσθέτει τη σήμανση ως αναγνωσμένο στο μενού παρατεταμένου πατήματος στα εισερχόμενα όσο είναι ενεργή η απόκρυψη ανάγνωσης DM.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Σήμανση ως αναγνωσμένο στις ενέργειες συνομιλίας</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Προσθέτει τη σήμανση ως αναγνωσμένο στο μενού ενεργειών συνομιλίας του InstaEclipse όσο είναι ενεργή η απόκρυψη ανάγνωσης DM.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Κουμπί ματιού σήμανσης ως αναγνωσμένο</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">Εμφανίζει το κουμπί ματιού λειτουργίας φαντάσματος μέσα στις συνομιλίες για σήμανση ως αναγνωσμένο όσο είναι ενεργή η απόκρυψη ανάγνωσης DM.</string>
+    <string name="ig_thread_menu_mark_read">Σήμανση ως αναγνωσμένο</string>
     <string name="ig_dialog_ghost_secret_voice">Ιδιωτική ακρόαση φωνητικών</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Αναπαραγωγή φωνητικών μηνυμάτων χωρίς να ειδοποιείται ο αποστολέας ότι τα άκουσες.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Μη αναφορά επισκέψεων Blend</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Ιδιωτική ακρόαση φωνητικών</string>
     <string name="ig_dialog_quick_hide_blend_visits">Μη αναφορά επισκέψεων Blend</string>
     <string name="ig_dialog_quick_unlimited_replays">Απεριόριστες επαναλήψεις προβολής μία φορά</string>
-    <string name="ig_inbox_mark_read_confirm_title">Σήμανση συνομιλίας ως αναγνωσμένης;</string>
-    <string name="ig_inbox_mark_read_confirm_message">Το ξεκλείδωμα προβολής μία/δύο φορές είναι ενεργό. Επίλεξε αν τα πολυμέσα μίας προβολής θα μείνουν προστατευμένα ή θα σημανθούν ως ιδωμένα.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Σήμανση ως αναγνωσμένο (διατήρηση προστασίας)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Σήμανση ως αναγνωσμένο και εκκαθάριση προβολής μία φορά</string>
-    <string name="ig_inbox_mark_read_done">Η συνομιλία σημάνθηκε ως αναγνωσμένη</string>
-    <string name="ig_inbox_mark_read_failed">Δεν ήταν δυνατή η σήμανση ως αναγνωσμένη ακόμη</string>
 </resources>

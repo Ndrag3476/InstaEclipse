@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Yanıtladıktan sonra görüldü</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Tepki verdikten sonra görüldü</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Bir tepki ekledikten veya değiştirdikten sonra Görüldü gönderir. Tepkiyi kaldırmak Görüldü göndermez.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Sohbetleri okundu olarak işaretle</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">DM görüldü gizleme açıkken gelen kutusu uzun basma menüsüne Okundu olarak işaretle ekler.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Sohbet işlemlerinde okundu işaretle</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">DM görüldü gizleme açıkken InstaEclipse sohbet işlemleri menüsüne Okundu olarak işaretle ekler.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Okundu işaretle göz düğmesi</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">DM görüldü gizleme açıkken sohbeti okundu olarak işaretlemek için sohbet içinde hayalet modu göz düğmesini gösterir.</string>
+    <string name="ig_thread_menu_mark_read">Okundu olarak işaretle</string>
     <string name="ig_dialog_ghost_secret_voice">Sesli mesajları gizlice dinle</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Gönderene dinlediğini bildirmeden sesli mesajları oynat.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Blend ziyaretlerini bildirme</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Sesli mesajları gizlice dinle</string>
     <string name="ig_dialog_quick_hide_blend_visits">Blend ziyaretlerini bildirme</string>
     <string name="ig_dialog_quick_unlimited_replays">Sınırsız bir kez görüntüleme tekrarı</string>
-    <string name="ig_inbox_mark_read_confirm_title">Sohbet okundu olarak işaretlensin mi?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Bir/iki kez görüntülemeyi aç özelliği açık. Bir kezlik medyaların korunmasını mı yoksa görüldü olarak işaretlenmesini mi istediğini seç.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Okundu işaretle (bir kez görüntülemeyi koru)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Okundu işaretle ve bir kez görüntülemeyi temizle</string>
-    <string name="ig_inbox_mark_read_done">Sohbet okundu olarak işaretlendi</string>
-    <string name="ig_inbox_mark_read_failed">Sohbet henüz okundu olarak işaretlenemedi</string>
 </resources>

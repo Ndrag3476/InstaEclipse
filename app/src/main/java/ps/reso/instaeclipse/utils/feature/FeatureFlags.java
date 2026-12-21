@@ -41,6 +41,7 @@ public class FeatureFlags {
     public static volatile boolean keepUnsentMessages = false;
     public static volatile boolean seenAfterReacting = false;
     public static volatile boolean markChatRead = false;
+    public static volatile boolean markReadEyeButton = true;
     public static volatile boolean secretVoiceNotes = false;
     public static volatile boolean hideBlendVisits = false;
 
@@ -199,7 +200,8 @@ public class FeatureFlags {
 
     /** Boolean prefs whose default is ON (companion UI must show the same default the module uses). */
     public static boolean defaultOn(String key) {
-        return "markSeenReadLocally".equals(key) || "downloaderUseOriginal".equals(key) || "lockUseFingerprint".equals(key) || "safePacing".equals(key) || "autoFixes".equals(key)
+        return "markSeenReadLocally".equals(key) || "markReadEyeButton".equals(key)
+                || "downloaderUseOriginal".equals(key) || "lockUseFingerprint".equals(key) || "safePacing".equals(key) || "autoFixes".equals(key)
                 || "crashReports".equals(key) || "mediaCenter".equals(key);
     }
     public static volatile boolean commentSearch = false; // search the loaded comments of a post (#230)

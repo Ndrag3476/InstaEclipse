@@ -56,6 +56,7 @@ public class SettingsManager {
         editor.putBoolean("keepUnsentMessages", FeatureFlags.keepUnsentMessages);
         editor.putBoolean("seenAfterReacting", FeatureFlags.seenAfterReacting);
         editor.putBoolean("markChatRead", FeatureFlags.markChatRead);
+        editor.putBoolean("markReadEyeButton", FeatureFlags.markReadEyeButton);
         editor.putBoolean("secretVoiceNotes", FeatureFlags.secretVoiceNotes);
         editor.putBoolean("hideBlendVisits", FeatureFlags.hideBlendVisits);
         editor.putBoolean("autoClearCache", FeatureFlags.autoClearCache);
@@ -449,6 +450,7 @@ public class SettingsManager {
         FeatureFlags.permanentViewMode = prefs.getBoolean("permanentViewMode", false);
         FeatureFlags.seenAfterReacting = prefs.getBoolean("seenAfterReacting", false);
         FeatureFlags.markChatRead = prefs.getBoolean("markChatRead", false);
+        FeatureFlags.markReadEyeButton = prefs.getBoolean("markReadEyeButton", true);
         FeatureFlags.secretVoiceNotes = prefs.getBoolean("secretVoiceNotes", false);
         FeatureFlags.hideBlendVisits = prefs.getBoolean("hideBlendVisits", false);
         syncGhostMasterState();

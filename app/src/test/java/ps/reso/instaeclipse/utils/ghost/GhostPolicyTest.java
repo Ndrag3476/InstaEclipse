@@ -25,9 +25,11 @@ public class GhostPolicyTest {
                 "markReadAfterReply",
                 "seenAfterReacting",
                 "markChatRead",
+                "markReadEyeButton",
                 "storySeenAfterInteraction"
         ));
         assertEquals(4, GhostPolicy.activeProtectionCount(on::contains));
+        assertTrue(ps.reso.instaeclipse.utils.feature.FeatureFlags.defaultOn("markReadEyeButton"));
         assertEquals(0, GhostPolicy.activeProtectionCount(k -> false));
         assertEquals(GhostPolicy.PROTECTION_KEYS.size(), GhostPolicy.activeProtectionCount(k -> true));
     }

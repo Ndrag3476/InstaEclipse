@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">回复后标记已读</string>
     <string name="ig_dialog_ghost_seen_after_reacting">回应后标记已读</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">添加或更改消息表情回应后发送已读。取消回应不会发送已读。</string>
-    <string name="ig_dialog_ghost_mark_chat_read">将对话标记为已读</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">开启隐藏私信已读时，在收件箱长按菜单中添加“标记为已读”。</string>
+    <string name="ig_dialog_ghost_mark_chat_read">在聊天操作中标记为已读</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">开启隐藏私信已读时，在 InstaEclipse 聊天操作菜单中添加“标记为已读”。</string>
+    <string name="ig_dialog_ghost_mark_read_eye">标记为已读眼睛按钮</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">开启隐藏私信已读时，在聊天界面内显示幽灵模式眼睛按钮以将对话标记为已读。</string>
+    <string name="ig_thread_menu_mark_read">标记为已读</string>
     <string name="ig_dialog_ghost_secret_voice">私密收听语音消息</string>
     <string name="ig_dialog_ghost_secret_voice_hint">播放语音消息而不通知发送者你已收听。</string>
     <string name="ig_dialog_ghost_hide_blend_visits">不上报 Blend 访问</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">私密收听语音消息</string>
     <string name="ig_dialog_quick_hide_blend_visits">不上报 Blend 访问</string>
     <string name="ig_dialog_quick_unlimited_replays">无限次重播阅后即焚</string>
-    <string name="ig_inbox_mark_read_confirm_title">将对话标记为已读？</string>
-    <string name="ig_inbox_mark_read_confirm_message">“解锁单次/两次查看”已开启。请选择保持阅后即焚媒体受保护，或同时将其标记为已看。</string>
-    <string name="ig_inbox_mark_read_keep_vo">标记为已读（保留阅后即焚保护）</string>
-    <string name="ig_inbox_mark_read_clear_vo">标记为已读并清除阅后即焚</string>
-    <string name="ig_inbox_mark_read_done">已将对话标记为已读</string>
-    <string name="ig_inbox_mark_read_failed">暂时无法将对话标记为已读</string>
 </resources>

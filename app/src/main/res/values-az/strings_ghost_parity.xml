@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Cavabdan sonra görüldü</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Reaksiyadan sonra görüldü</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Reaksiya əlavə etdikdən və ya dəyişdikdən sonra Görüldü göndərir. Reaksiyanı silmək Görüldü göndərmir.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Söhbətləri oxunmuş kimi işarələ</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">DM görülməsini gizlət aktiv olduqda gələnlər qutusunda uzun basma menyusuna Oxunmuş kimi işarələ əlavə edir.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Söhbət əməliyyatlarında oxunmuş kimi işarələ</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">DM görülməsini gizlət aktiv olduqda InstaEclipse söhbət əməliyyatları menyusuna Oxunmuş kimi işarələ əlavə edir.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Oxunmuş kimi işarələ göz düyməsi</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">DM görülməsini gizlət aktiv olduqda söhbəti oxunmuş kimi işarələmək üçün söhbət daxilində Kabus rejimi göz düyməsini göstərir.</string>
+    <string name="ig_thread_menu_mark_read">Oxunmuş kimi işarələ</string>
     <string name="ig_dialog_ghost_secret_voice">Səsli mesajları gizli dinlə</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Göndərənə bildirmədən səsli mesajları dinləyin.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Blend ziyarətlərini bildirmə</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Səsli mesajları gizli dinlə</string>
     <string name="ig_dialog_quick_hide_blend_visits">Blend ziyarətlərini bildirmə</string>
     <string name="ig_dialog_quick_unlimited_replays">Bir dəfə baxılanların limitsiz təkrarı</string>
-    <string name="ig_inbox_mark_read_confirm_title">Söhbət oxunmuş kimi işarələnsin?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Bir/iki dəfə baxılanların kilidini aç aktivdir. Bir dəfəlik medianın qorunub saxlanacağını və ya görüldü işarələnəcəyini seçin.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Oxunmuş et (bir dəfəlik medianı qoru)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Oxunmuş et və bir dəfəlik medianı təmizlə</string>
-    <string name="ig_inbox_mark_read_done">Söhbət oxunmuş kimi işarələndi</string>
-    <string name="ig_inbox_mark_read_failed">Söhbəti hələ oxunmuş kimi işarələmək olmadı</string>
 </resources>

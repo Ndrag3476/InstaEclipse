@@ -80,7 +80,7 @@ public class HomeFragment extends Fragment {
             // Ghost mode
             "isGhostSeen", "isGhostTyping", "isGhostStory", "storySeenAfterInteraction", "isGhostLive", "allowScreenshots",
             "isGhostScreenshot", "isGhostViewOnce", "unlimitedViewOnceReplays", "permanentViewMode", "keepEphemeralMessages",
-            "markReadAfterReply", "seenAfterReacting", "markChatRead", "secretVoiceNotes", "hideBlendVisits",
+            "markReadAfterReply", "seenAfterReacting", "markChatRead", "markReadEyeButton", "secretVoiceNotes", "hideBlendVisits",
             "keepUnsentMessages", "keepEditHistory", "jumpToFirstMessage", "translateMessages", "bulkUnsend", "chatExport",
             // Ads & analytics
             "isAdBlockEnabled", "isAnalyticsBlocked", "disableTrackingLinks", "openLinksExternally",

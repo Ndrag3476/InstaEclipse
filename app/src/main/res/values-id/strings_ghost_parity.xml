@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Tandai dibaca setelah membalas</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Tandai dibaca setelah bereaksi</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Mengirim tanda dibaca setelah menambah atau mengubah reaksi. Menghapus reaksi tidak mengirim tanda dibaca.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Tandai obrolan sudah dibaca</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">Menambahkan Tandai sudah dibaca ke menu tekan lama kotak masuk saat Sembunyikan status dibaca DM aktif.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Tandai dibaca di tindakan obrolan</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Menambahkan Tandai sudah dibaca ke menu tindakan obrolan InstaEclipse saat Sembunyikan status dibaca DM aktif.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Tombol mata tandai sudah dibaca</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">Menampilkan tombol mata mode hantu di dalam obrolan untuk menandai percakapan sudah dibaca saat Sembunyikan status dibaca DM aktif.</string>
+    <string name="ig_thread_menu_mark_read">Tandai sudah dibaca</string>
     <string name="ig_dialog_ghost_secret_voice">Dengarkan pesan suara secara privat</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Putar pesan suara tanpa memberi tahu pengirim bahwa kamu sudah mendengarkannya.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Jangan laporkan kunjungan Blend</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Dengarkan pesan suara secara privat</string>
     <string name="ig_dialog_quick_hide_blend_visits">Jangan laporkan kunjungan Blend</string>
     <string name="ig_dialog_quick_unlimited_replays">Putar ulang sekali lihat tanpa batas</string>
-    <string name="ig_inbox_mark_read_confirm_title">Tandai obrolan sudah dibaca?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Buka kunci sekali/dua kali lihat sedang aktif. Pilih untuk tetap melindungi media sekali lihat atau ikut menandainya sudah dilihat.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Tandai dibaca (tetap lindungi sekali lihat)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Tandai dibaca dan bersihkan sekali lihat</string>
-    <string name="ig_inbox_mark_read_done">Obrolan ditandai sudah dibaca</string>
-    <string name="ig_inbox_mark_read_failed">Belum bisa menandai obrolan sebagai dibaca</string>
 </resources>

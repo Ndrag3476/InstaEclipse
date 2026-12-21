@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Visto após responder</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Visto após reagir</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Envia confirmação de leitura depois de adicionar ou alterar uma reação. Remover uma reação não envia Visto.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Marcar conversas como lidas</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">Adiciona Marcar como lida ao menu de toque longo na caixa de entrada enquanto Ocultar visto em DM estiver ativo.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Marcar como lida nas ações de conversa</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Adiciona Marcar como lida ao menu de ações de conversa do InstaEclipse enquanto Ocultar visto em DM estiver ativo.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Botão de olho para marcar como lida</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">Mostra o botão de olho do modo fantasma dentro das conversas para marcar um chat como lido enquanto Ocultar visto em DM estiver ativo.</string>
+    <string name="ig_thread_menu_mark_read">Marcar como lida</string>
     <string name="ig_dialog_ghost_secret_voice">Ouvir áudios em privado</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Reproduza mensagens de voz sem avisar ao remetente que você ouviu.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Não informar visitas ao Blend</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Ouvir áudios em privado</string>
     <string name="ig_dialog_quick_hide_blend_visits">Não informar visitas ao Blend</string>
     <string name="ig_dialog_quick_unlimited_replays">Repetições ilimitadas de visualização única</string>
-    <string name="ig_inbox_mark_read_confirm_title">Marcar conversa como lida?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Desbloquear visualização única / dupla está ativo. Escolha manter as mídias de visualização única protegidas ou marcá-las também como vistas.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Marcar como lida (proteger visualização única)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Marcar como lida e limpar visualização única</string>
-    <string name="ig_inbox_mark_read_done">Conversa marcada como lida</string>
-    <string name="ig_inbox_mark_read_failed">Ainda não foi possível marcar a conversa como lida</string>
 </resources>

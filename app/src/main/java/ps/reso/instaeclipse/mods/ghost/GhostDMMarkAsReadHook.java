@@ -1,7 +1,10 @@
 package ps.reso.instaeclipse.mods.ghost;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import ps.reso.instaeclipse.compat.XModuleResources;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
@@ -16,42 +19,77 @@ import ps.reso.instaeclipse.compat.XC_MethodHook;
 import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.R;
+import ps.reso.instaeclipse.mods.ui.UIHookManager;
+import ps.reso.instaeclipse.mods.ui.utils.LifecycleHookUtil;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
+import ps.reso.instaeclipse.utils.ghost.CurrentThreadTracker;
 import ps.reso.instaeclipse.utils.i18n.I18n;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 public class GhostDMMarkAsReadHook {
 
     private static final String GHOST_BTN_TAG = "ie_ghost_seen_btn";
+    private static final String THREAD_MENU_KEY = "mark_read";
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static volatile String sModuleSourceDir;
     private final String moduleSourceDir;
 
     public GhostDMMarkAsReadHook(String moduleSourceDir) {
         this.moduleSourceDir = moduleSourceDir;
+        sModuleSourceDir = moduleSourceDir;
     }
 
     // Cached once on first use - resource IDs are constant for a given app install.
+    private static volatile int sCachedHeaderId = 0;
     private static volatile int sCachedContainerId = 0;
     private static volatile int sCachedThreadContainerId = 0;
+    private static final java.util.Set<View> pendingHeaderDecors =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
     public void install(ClassLoader classLoader) {
         // Open-thread id for replaying the held-back "Seen" (GhostDMSeenHook.sendHeldBackSeen).
-        ps.reso.instaeclipse.utils.ghost.CurrentThreadTracker.install(classLoader);
+        CurrentThreadTracker.install(classLoader);
+        CurrentThreadTracker.addListener((activity, threadId) -> scheduleThreadMenuSync(activity));
+        CurrentThreadTracker.addScreenListener(root -> {
+            if (!FeatureFlags.isGhostSeen || !FeatureFlags.markChatRead || root == null) return;
+            Activity a = unwrapActivity(root.getContext());
+            if (a != null) registerOnHeaderVisible(a);
+        });
+        for (String act : new String[]{"com.instagram.modal.ModalActivity",
+                "com.instagram.mainactivity.InstagramMainActivity"}) {
+            try {
+                LifecycleHookUtil.hookAfter(classLoader, act, "onResume", (a, param) -> {
+                    a.runOnUiThread(() -> registerOnHeaderVisible(a));
+                });
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | GhostMarkRead) ⚠️ hook " + act + ": " + t);
+            }
+        }
         try {
             XposedHelpers.findAndHookMethod(View.class, "onAttachedToWindow", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                    // Bail immediately if the feature is off - this hook fires for every
+                    // Bail immediately if Hide DM seen is off - this hook fires for every
                     // view attachment in the entire app, so the fast path must be trivial.
                     if (!FeatureFlags.isGhostSeen) return;
+                    if (!FeatureFlags.markReadEyeButton && !FeatureFlags.markChatRead) return;
 
                     View view = (View) param.thisObject;
-
-                    // Cached, including "not found" (a miss used to be looked up on every attach).
-                    sCachedContainerId = ps.reso.instaeclipse.utils.ui.ResIds.id(view.getContext(), "row_thread_composer_buttons_container");
-                    sCachedThreadContainerId = ps.reso.instaeclipse.utils.ui.ResIds.id(view.getContext(), "message_thread_container");
-
                     int id = view.getId();
                     if (id == 0 || id == View.NO_ID) return;
+
+                    // Cached, including "not found" (a miss used to be looked up on every attach).
+                    Context ctx = view.getContext();
+                    sCachedHeaderId = ps.reso.instaeclipse.utils.ui.ResIds.id(ctx, "direct_thread_header");
+                    sCachedContainerId = ps.reso.instaeclipse.utils.ui.ResIds.id(ctx, "row_thread_composer_buttons_container");
+                    sCachedThreadContainerId = ps.reso.instaeclipse.utils.ui.ResIds.id(ctx, "message_thread_container");
+
+                    if (id == sCachedHeaderId && FeatureFlags.markChatRead) {
+                        Activity a = unwrapActivity(ctx);
+                        if (a != null) view.post(() -> syncThreadMenuIfInChat(a));
+                        return;
+                    }
+                    if (!FeatureFlags.markReadEyeButton) return;
                     if (id == sCachedContainerId) {
                         if (!(view.getParent() instanceof ViewGroup parent)) return;
                         injectIndependentButton(parent, view);
@@ -67,33 +105,163 @@ public class GhostDMMarkAsReadHook {
         }
     }
 
+    private static Activity unwrapActivity(Context ctx) {
+        Context c = ctx;
+        int guard = 0;
+        while (c instanceof android.content.ContextWrapper && !(c instanceof Activity) && guard++ < 10) {
+            c = ((android.content.ContextWrapper) c).getBaseContext();
+        }
+        return c instanceof Activity ? (Activity) c : UIHookManager.getCurrentActivity();
+    }
+
+    /** Registers "Mark as read" into ThreadHeaderMenu once direct_thread_header becomes visible. */
+    private static void registerOnHeaderVisible(Activity a) {
+        if (a == null || a.isFinishing() || a.isDestroyed() || a.getWindow() == null) return;
+        if (!FeatureFlags.isGhostSeen || !FeatureFlags.markChatRead) {
+            ThreadHeaderMenu.remove(a, THREAD_MENU_KEY);
+            return;
+        }
+        if (tryAddHeaderEntry(a)) return;
+        View decor = a.getWindow().getDecorView();
+        if (!pendingHeaderDecors.add(decor)) return;
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                if (a.isFinishing() || a.isDestroyed() || !FeatureFlags.isGhostSeen || !FeatureFlags.markChatRead
+                        || tryAddHeaderEntry(a)) {
+                    pendingHeaderDecors.remove(decor);
+                    try { decor.getViewTreeObserver().removeOnGlobalLayoutListener(this); } catch (Throwable ignored) {}
+                }
+            }
+        });
+    }
+
+    private static boolean tryAddHeaderEntry(Activity a) {
+        int headerId = ps.reso.instaeclipse.utils.ui.ResIds.id(a, "direct_thread_header");
+        View header = headerId != 0 ? a.findViewById(headerId) : null;
+        if (header == null || !header.isShown()) return false;
+        return addThreadMenuEntry(a, false);
+    }
+
+    /** Updates the live DM chat's eye button and chat-actions menu entry after a settings change. */
+    public static void refreshCurrentActivity() {
+        Activity a = UIHookManager.getCurrentActivity();
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        a.runOnUiThread(() -> {
+            try {
+                syncThreadMenuIfInChat(a);
+                if (a.getWindow() == null) return;
+                View decor = a.getWindow().getDecorView();
+                if (!FeatureFlags.isGhostSeen || !FeatureFlags.markReadEyeButton) {
+                    removeEyeButtons(decor);
+                } else if (decor.findViewWithTag(GHOST_BTN_TAG) == null) {
+                    int containerId = ps.reso.instaeclipse.utils.ui.ResIds.id(a, "row_thread_composer_buttons_container");
+                    View composer = containerId != 0 ? decor.findViewById(containerId) : null;
+                    if (composer != null && composer.isShown() && composer.getParent() instanceof ViewGroup parent) {
+                        injectIndependentButtonStatic(parent, sModuleSourceDir);
+                    } else {
+                        int threadId = ps.reso.instaeclipse.utils.ui.ResIds.id(a, "message_thread_container");
+                        View thread = threadId != 0 ? decor.findViewById(threadId) : null;
+                        if (thread instanceof FrameLayout frame && frame.isShown()) {
+                            injectFloatingButtonStatic(frame, sModuleSourceDir);
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | GhostMarkRead) ⚠️ refresh: " + t);
+            }
+        });
+    }
+
+    private static void removeEyeButtons(View root) {
+        View existing;
+        while ((existing = root.findViewWithTag(GHOST_BTN_TAG)) != null) {
+            if (!(existing.getParent() instanceof ViewGroup parent)) break;
+            existing.setOnClickListener(null);
+            parent.removeView(existing);
+        }
+    }
+
+    private static void scheduleThreadMenuSync(Activity activity) {
+        if (activity == null) return;
+        if (!FeatureFlags.isGhostSeen || !FeatureFlags.markChatRead) {
+            activity.runOnUiThread(() -> ThreadHeaderMenu.remove(activity, THREAD_MENU_KEY));
+            return;
+        }
+        final int[] tries = {0};
+        MAIN.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                if (!FeatureFlags.isGhostSeen || !FeatureFlags.markChatRead) {
+                    ThreadHeaderMenu.remove(activity, THREAD_MENU_KEY);
+                    return;
+                }
+                if (addThreadMenuEntry(activity, tries[0] >= 4)) return;
+                if (++tries[0] < 12) MAIN.postDelayed(this, 300);
+            }
+        }, 250);
+    }
+
+    private static void syncThreadMenuIfInChat(Activity a) {
+        if (a == null || a.isFinishing() || a.isDestroyed()) return;
+        if (!FeatureFlags.isGhostSeen || !FeatureFlags.markChatRead) {
+            ThreadHeaderMenu.remove(a, THREAD_MENU_KEY);
+            return;
+        }
+        int headerId = ps.reso.instaeclipse.utils.ui.ResIds.id(a, "direct_thread_header");
+        View header = headerId != 0 ? a.findViewById(headerId) : null;
+        if (header != null && header.isShown()) {
+            addThreadMenuEntry(a, false);
+        }
+    }
+
+    private static boolean addThreadMenuEntry(Activity a, boolean allowComposeFallback) {
+        if (ThreadHeaderMenu.has(a, THREAD_MENU_KEY)) return true;
+        int headerId = ps.reso.instaeclipse.utils.ui.ResIds.id(a, "direct_thread_header");
+        View header = headerId != 0 ? a.findViewById(headerId) : null;
+        if (header == null && !allowComposeFallback) return false;
+        return ThreadHeaderMenu.add(a, THREAD_MENU_KEY,
+                I18n.t(a, R.string.ig_thread_menu_mark_read),
+                () -> triggerMarkAsRead(a));
+    }
+
+    static void triggerMarkAsRead(Activity a) {
+        if (a == null || a.getWindow() == null) return;
+        triggerSeenLogicStatic(a.getWindow().getDecorView());
+    }
+
     private void injectFloatingButton(FrameLayout frame) {
-        if (!frame.isAttachedToWindow() || !FeatureFlags.isGhostSeen) return;
+        injectFloatingButtonStatic(frame, moduleSourceDir);
+    }
+
+    private static void injectFloatingButtonStatic(FrameLayout frame, String sourceDir) {
+        if (!frame.isAttachedToWindow() || !FeatureFlags.isGhostSeen || !FeatureFlags.markReadEyeButton) return;
         if (frame.getRootView().findViewWithTag(GHOST_BTN_TAG) != null) return;
         Context ctx = frame.getContext();
-        ImageButton ghostBtn = newEyeButton(ctx);
+        ImageButton ghostBtn = newEyeButtonStatic(ctx, sourceDir);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         bg.setColor(0x99000000);
         ghostBtn.setBackground(bg);
-        int pad = dp(ctx, 8);
+        int pad = dpStatic(ctx, 8);
         ghostBtn.setPadding(pad, pad, pad, pad);
         ghostBtn.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         ghostBtn.setColorFilter(Color.WHITE);
-        int size = dp(ctx, 40);
+        int size = dpStatic(ctx, 40);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size, Gravity.BOTTOM | Gravity.END);
-        lp.setMargins(0, 0, dp(ctx, 12), dp(ctx, 96));
+        lp.setMargins(0, 0, dpStatic(ctx, 12), dpStatic(ctx, 96));
         ghostBtn.setLayoutParams(lp);
-        ghostBtn.setOnClickListener(v -> triggerSeenLogic(frame));
+        ghostBtn.setOnClickListener(v -> triggerSeenLogicStatic(frame));
         frame.addView(ghostBtn);
     }
 
-    private ImageButton newEyeButton(Context ctx) {
+    private static ImageButton newEyeButtonStatic(Context ctx, String sourceDir) {
         ImageButton ghostBtn = new ImageButton(ctx);
         ghostBtn.setTag(GHOST_BTN_TAG);
         ghostBtn.setContentDescription(I18n.t(ctx, R.string.ig_toast_seen_sent));
         try {
-            @SuppressLint("UseCompatLoadingForDrawables") Drawable icon = XModuleResources.createInstance(moduleSourceDir, null)
+            @SuppressLint("UseCompatLoadingForDrawables") Drawable icon = XModuleResources.createInstance(sourceDir, null)
                     .getDrawable(R.drawable.ic_eye, null);
             ghostBtn.setImageDrawable(icon);
         } catch (Exception e) {
@@ -105,36 +273,42 @@ public class GhostDMMarkAsReadHook {
     }
 
     private void injectIndependentButton(ViewGroup parent, View originalContainer) {
+        injectIndependentButtonStatic(parent, moduleSourceDir);
+    }
+
+    private static void injectIndependentButtonStatic(ViewGroup parent, String sourceDir) {
+        if (!FeatureFlags.isGhostSeen || !FeatureFlags.markReadEyeButton) return;
         if (parent.findViewWithTag(GHOST_BTN_TAG) != null) return;
         // A floating eye added before this composer row attached is replaced by the inline one.
         View floating = parent.getRootView().findViewWithTag(GHOST_BTN_TAG);
         if (floating != null && floating.getParent() instanceof ViewGroup fp) fp.removeView(floating);
 
         Context ctx = parent.getContext();
-        ImageButton ghostBtn = newEyeButton(ctx);
+        ImageButton ghostBtn = newEyeButtonStatic(ctx, sourceDir);
 
-        int size = dp(ctx, 35);
+        int size = dpStatic(ctx, 35);
 
         // We use FrameLayout params because most Instagram composer parents are FrameLayouts
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(size, size);
 
         // POSITION: Left side, slightly elevated so it doesn't block the text input or mic
         lp.gravity = Gravity.CENTER_VERTICAL | Gravity.START;
-        lp.setMargins(dp(ctx, 5), 25, 0, 0);
+        lp.setMargins(dpStatic(ctx, 5), 25, 0, 0);
 
         ghostBtn.setLayoutParams(lp);
-        ghostBtn.setOnClickListener(v -> triggerSeenLogic(parent));
+        ghostBtn.setOnClickListener(v -> triggerSeenLogicStatic(parent));
 
         parent.post(() -> {
             // The container may have been re-inflated or detached while posted, and it
             // can have fewer than 3 children on some IG versions: clamp instead of
             // throwing IndexOutOfBoundsException on the main thread.
+            if (!FeatureFlags.isGhostSeen || !FeatureFlags.markReadEyeButton) return;
             if (!parent.isAttachedToWindow() || parent.findViewWithTag(GHOST_BTN_TAG) != null) return;
             parent.addView(ghostBtn, Math.min(3, parent.getChildCount()));
         });
     }
 
-    private void triggerSeenLogic(View view) {
+    private static void triggerSeenLogicStatic(View view) {
         try {
             Context ctx = view.getContext();
             View root = view.getRootView();
@@ -212,7 +386,7 @@ public class GhostDMMarkAsReadHook {
         e.recycle();
     }
 
-    private int dp(Context ctx, int v) {
+    private static int dpStatic(Context ctx, int v) {
         return (int) (v * ctx.getResources().getDisplayMetrics().density);
     }
 }

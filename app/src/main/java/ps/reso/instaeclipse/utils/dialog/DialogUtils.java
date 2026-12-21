@@ -494,9 +494,18 @@ public class DialogUtils {
     private static final Handler SEARCH_HANDLER = new Handler(Looper.getMainLooper());
     private static Runnable pendingSearchRun;
 
-    /** Label of the search result just tapped; its row is scrolled to + highlighted in the section. */
+    /** Target of the search result just tapped; its row is scrolled to + highlighted in the section. */
+    private static String pendingHighlightFlag;
     private static String pendingHighlightLabel;
     private static String pendingHighlightSection;
+
+    /** Maps rendered setting rows to their flag/catalog key so search highlight finds them reliably. */
+    private static final java.util.WeakHashMap<View, String> ROW_FLAGS = new java.util.WeakHashMap<>();
+
+    private static <V extends View> V tagRowFlag(V view, String flag) {
+        if (view != null && flag != null && !flag.isEmpty()) ROW_FLAGS.put(view, flag);
+        return view;
+    }
 
     /** Cached localized search labels/rows, rebuilt only when the locale changes. */
     private static java.util.Locale searchCacheLocale;
@@ -664,36 +673,152 @@ public class DialogUtils {
     }
 
     /** Scrolls the tapped search result's row into view in a freshly opened section and
-     *  washes it with the accent briefly. Consumes the pending target either way. */
-    private static void scrollAndHighlightPending(Context context, ScrollView scroll, View contentRoot) {
+     *  pulses it twice in the accent color (matching the companion app's section-focus flash).
+     *  Consumes the pending target either way. */
+    private static void scrollAndHighlightPending(Context context, ScrollView scroll,
+                                                  ViewGroup scrollContent, View contentRoot) {
+        String flag = pendingHighlightFlag;
         String label = pendingHighlightLabel;
+        pendingHighlightFlag = null;
         pendingHighlightLabel = null;
         pendingHighlightSection = null;
-        if (label == null || scroll == null || contentRoot == null) return;
-        final View target = findRowByLabel(contentRoot, label);
+        if ((flag == null && label == null) || scroll == null || scrollContent == null || contentRoot == null) return;
+        final View target = findTargetRow(contentRoot, flag, label);
         if (target == null) return;
-        scroll.post(() -> {
+
+        final boolean[] ran = {false};
+        Runnable runFocus = () -> {
+            if (ran[0]) return;
+            ran[0] = true;
             try {
-                int[] loc = new int[2], sloc = new int[2];
-                target.getLocationOnScreen(loc);
-                scroll.getLocationOnScreen(sloc);
-                scroll.scrollTo(0, Math.max(0, scroll.getScrollY() + (loc[1] - sloc[1]) - dp(context, 12)));
-                android.graphics.drawable.Drawable prev = target.getForeground();
-                target.setForeground(new ColorDrawable((accent() & 0x00FFFFFF) | C_BLACK_ALPHA_20));
-                target.postDelayed(() -> { try { target.setForeground(prev); } catch (Throwable ignored) {} }, 1500);
+                if (!scroll.isAttachedToWindow() || !target.isAttachedToWindow()) return;
+                android.graphics.Rect rect = new android.graphics.Rect(0, 0, target.getWidth(), target.getHeight());
+                scrollContent.offsetDescendantRectToMyCoords(target, rect);
+                int y = MenuSearch.computeFocusScrollY(
+                        rect.top, target.getHeight(), scroll.getHeight(), scrollContent.getHeight(), dp(context, 24));
+                if (Motion.reduceMotion()) scroll.scrollTo(0, y);
+                else scroll.smoothScrollTo(0, y);
+                long flashDelay = Motion.reduceMotion() ? 60L : Motion.SECTION_ENTER_MS + 40L;
+                target.postDelayed(() -> flashRow(target, accent()), flashDelay);
             } catch (Throwable ignored) {}
+        };
+
+        if (scroll.getHeight() > 0 && target.getHeight() > 0) {
+            scroll.post(runFocus);
+            return;
+        }
+        android.view.ViewTreeObserver vto = scroll.getViewTreeObserver();
+        if (!vto.isAlive()) {
+            scroll.post(runFocus);
+            return;
+        }
+        android.view.ViewTreeObserver.OnGlobalLayoutListener listener =
+                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+                    @Override public void onGlobalLayout() {
+                        if (ran[0] || !scroll.isAttachedToWindow()) {
+                            android.view.ViewTreeObserver o = scroll.getViewTreeObserver();
+                            if (o.isAlive()) o.removeOnGlobalLayoutListener(this);
+                            return;
+                        }
+                        if (scroll.getHeight() > 0 && target.getHeight() > 0) {
+                            android.view.ViewTreeObserver o = scroll.getViewTreeObserver();
+                            if (o.isAlive()) o.removeOnGlobalLayoutListener(this);
+                            scroll.post(runFocus);
+                        }
+                    }
+                };
+        vto.addOnGlobalLayoutListener(listener);
+        scroll.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {}
+            @Override public void onViewDetachedFromWindow(View v) {
+                android.view.ViewTreeObserver o = v.getViewTreeObserver();
+                if (o.isAlive()) o.removeOnGlobalLayoutListener(listener);
+                v.removeOnAttachStateChangeListener(this);
+            }
         });
+    }
+
+    /** Pulses {@code row} twice in {@code accent}, matching the companion app's focus highlight. */
+    private static void flashRow(View row, int accent) {
+        if (row == null || !row.isAttachedToWindow() || row.getWidth() <= 0 || row.getHeight() <= 0) return;
+        final Drawable prevForeground = row.getForeground();
+        final int rgb = accent & 0x00FFFFFF;
+        final int strokePx = Math.max(1, Math.round(1.5f * row.getResources().getDisplayMetrics().density));
+        final GradientDrawable glow = new GradientDrawable();
+        float[] radii = ps.reso.instaeclipse.ui.kit.RowGroup.cornerRadiiOf(row);
+        if (radii != null) glow.setCornerRadii(radii);
+        else glow.setCornerRadius(dp(row.getContext(), 20));
+        final Runnable restore = () -> {
+            try {
+                if (row.getForeground() == glow) {
+                    row.setForeground(prevForeground);
+                    row.invalidate();
+                }
+            } catch (Throwable ignored) {}
+        };
+        if (Motion.reduceMotion() || !ValueAnimator.areAnimatorsEnabled()) {
+            glow.setColor(rgb | (80 << 24));
+            glow.setStroke(strokePx, rgb | (165 << 24));
+            row.setForeground(glow);
+            row.invalidate();
+            row.postDelayed(restore, 1500);
+            return;
+        }
+        glow.setColor(0);
+        glow.setStroke(strokePx, 0);
+        row.setForeground(glow);
+        row.invalidate();
+        ValueAnimator va = ValueAnimator.ofInt(0, 92, 0, 92, 0);
+        va.setDuration(1600);
+        va.addUpdateListener(a -> {
+            int fillAlpha = (int) a.getAnimatedValue();
+            int strokeAlpha = Math.min(210, Math.round(fillAlpha * 2.1f));
+            glow.setColor(rgb | (fillAlpha << 24));
+            glow.setStroke(strokePx, rgb | (strokeAlpha << 24));
+            row.invalidate();
+        });
+        va.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator a) { restore.run(); }
+            @Override public void onAnimationCancel(android.animation.Animator a) { restore.run(); }
+        });
+        row.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {}
+            @Override public void onViewDetachedFromWindow(View v) {
+                va.cancel();
+                restore.run();
+                v.removeOnAttachStateChangeListener(this);
+            }
+        });
+        va.start();
+    }
+
+    /** Finds a rendered row by its tagged flag/catalog key first, then falls back to label matching. */
+    private static View findTargetRow(View root, String flag, String label) {
+        if (flag != null && !flag.isEmpty()) {
+            java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<>();
+            stack.push(root);
+            while (!stack.isEmpty()) {
+                View v = stack.pop();
+                if (flag.equals(ROW_FLAGS.get(v))) return v;
+                if (v instanceof ViewGroup g) {
+                    for (int i = g.getChildCount() - 1; i >= 0; i--) stack.push(g.getChildAt(i));
+                }
+            }
+        }
+        return label == null ? null : findRowByLabel(root, label);
     }
 
     /** Deepest clickable ancestor (bounded walk up) of the TextView carrying {@code label}. */
     private static View findRowByLabel(View root, String label) {
+        String badge = null;
+        try { badge = I18n.t(root.getContext(), R.string.badge_new); } catch (Throwable ignored) {}
         java.util.ArrayDeque<View> stack = new java.util.ArrayDeque<>();
         stack.push(root);
         while (!stack.isEmpty()) {
             View v = stack.pop();
             if (v instanceof TextView) {
                 CharSequence t = ((TextView) v).getText();
-                if (t != null && stripEdgeEmoji(t.toString()).equals(label)) {
+                if (t != null && MenuSearch.matchesRowLabel(stripEdgeEmoji(t.toString()), label, badge)) {
                     View cur = v;
                     for (int depth = 0; depth < 6 && cur != null && cur != root; depth++) {
                         if (cur.hasOnClickListeners() || cur instanceof ToggleRow) return cur;
@@ -733,6 +858,7 @@ public class DialogUtils {
             card.addView(createPlainMenuRow(context, (Integer) r[2], label, () -> {
                 hideImeIfVisible(menuSearchField);
                 if (flag != null) {
+                    pendingHighlightFlag = flag;
                     pendingHighlightLabel = label;
                     pendingHighlightSection = section;
                 }
@@ -759,6 +885,11 @@ public class DialogUtils {
             case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_MESSAGES: return "showMessagesOptions";
             case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PROFILES: return "showProfilesOptions";
             case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS: return "showDownloaderOptions";
+            case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_FEED: return "showFeedOptions";
+            case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PERSONAL: return "showThemeOptions";
+            case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_REELS: return "showReelsOptions";
+            case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_LIKES: return "showLikesCommentsOptions";
+            case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PRIVACY: return "showAdOptions";
             default: return null;
         }
     }
@@ -890,31 +1021,55 @@ public class DialogUtils {
 
     /** Analyzer and Media Center, one tap from the top of the menu. */
     private static View quickButtons(Context context) {
+        boolean stack = context.getResources().getConfiguration().fontScale >= 1.35f;
         LinearLayout row = new LinearLayout(context);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setPadding(dp(context, 4), dp(context, 10), dp(context, 4), 0);
+        row.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(context, 10), 0, dp(context, 2));
         row.addView(quickButton(context, R.drawable.ic_ui_chart_analyzer, I18n.t(context, R.string.menu_quick_analyzer),
+                stack, false,
                 v -> openCompanionScreen(context, ps.reso.instaeclipse.utils.ipc.BrokerPayload.ANALYZER)));
         row.addView(quickButton(context, R.drawable.ic_ui_gallery, I18n.t(context, R.string.menu_quick_media_center),
+                stack, true,
                 v -> openCompanionScreen(context, ps.reso.instaeclipse.utils.ipc.BrokerPayload.MEDIA_CENTER)));
         row.setLayoutParams(new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         return row;
     }
 
-    /** A rounded tonal button: accent icon and label on a card fill, half the row wide. */
-    private static View quickButton(Context context, int iconRes, String label, View.OnClickListener onClick) {
+    /** Linear RGB blend of {@code base} toward {@code tint} by {@code ratio} (0..1), always opaque. */
+    private static int blendOpaque(int base, int tint, float ratio) {
+        float inv = 1f - ratio;
+        int r = Math.round(Color.red(base) * inv + Color.red(tint) * ratio);
+        int g = Math.round(Color.green(base) * inv + Color.green(tint) * ratio);
+        int b = Math.round(Color.blue(base) * inv + Color.blue(tint) * ratio);
+        return Color.rgb(r, g, b);
+    }
+
+    /** A rounded tonal bubble matching our M3 sheet: elevated accent-tinted fill, hairline border, crisp ripple. */
+    private static View quickButton(Context context, int iconRes, String label,
+                                    boolean stacked, boolean second, View.OnClickListener onClick) {
         LinearLayout button = new LinearLayout(context);
         button.setOrientation(LinearLayout.HORIZONTAL);
         button.setGravity(Gravity.CENTER);
         button.setMinimumHeight(dp(context, 48));
-        button.setPadding(dp(context, 12), dp(context, 8), dp(context, 12), dp(context, 8));
-        button.setBackground(roundedColor(C_CARD, dp(context, 24)));
-        button.setForeground(rowRipple(context, dp(context, 24)));
+        button.setPadding(dp(context, 14), dp(context, 10), dp(context, 14), dp(context, 10));
+        int accentColor = accent();
+        int radius = dp(context, 18);
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(blendOpaque(C_HIGH, accentColor, 0.14f));
+        fill.setCornerRadius(radius);
+        fill.setStroke(dp(context, 1), (accentColor & 0x00FFFFFF) | 0x4D000000);
+        try {
+            button.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf((accentColor & 0x00FFFFFF) | 0x33000000),
+                    fill, null));
+        } catch (Throwable t) {
+            button.setBackground(fill);
+        }
         button.setClickable(true);
         button.setFocusable(true);
         button.setContentDescription(label);
-        View icon = glyph(context, iconRes, "", accent(), 20);
+        View icon = glyph(context, iconRes, "", accentColor, 20);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(context, 20), dp(context, 20));
         ilp.setMarginEnd(dp(context, 8));
         button.addView(icon, ilp);
@@ -923,7 +1078,7 @@ public class DialogUtils {
         text.setTextColor(C_TEXT);
         text.setTextSize(LABEL_SP);
         text.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
-        text.setSingleLine(true);
+        text.setMaxLines(2);
         text.setEllipsize(android.text.TextUtils.TruncateAt.END);
         text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         button.addView(text, new LinearLayout.LayoutParams(
@@ -935,8 +1090,10 @@ public class DialogUtils {
             }
         });
         button.setOnClickListener(onClick);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        lp.setMargins(dp(context, 4), 0, dp(context, 4), 0);
+        LinearLayout.LayoutParams lp = stacked
+                ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(context, 4), stacked && second ? dp(context, 8) : 0, dp(context, 4), 0);
         button.setLayoutParams(lp);
         return button;
     }
@@ -1010,7 +1167,7 @@ public class DialogUtils {
         LinearLayout privacy = card(context);
         privacy.addView(menuRow(context, R.drawable.m3_eye, R.string.ig_dialog_section_ghost_mode, "ghost", () -> showGhostOptions(context),
                 sectionCount(context, "ghost",
-                        "isGhostSeen", "markSeenReadLocally", "markReadAfterReply", "seenAfterReacting", "markChatRead",
+                        "isGhostSeen", "markSeenReadLocally", "markReadAfterReply", "seenAfterReacting", "markChatRead", "markReadEyeButton",
                         "readReceiptChats", "isGhostTyping", "secretVoiceNotes", "hideBlendVisits",
                         "isGhostStory", "storySeenAfterInteraction", "isGhostLive",
                         "isGhostScreenshot", "allowScreenshots",
@@ -1267,6 +1424,7 @@ public class DialogUtils {
     /** Switch for FeatureFlags.{flag}: toggling sets the flag, saves, then runs {@code after} (may be null). */
     private static ToggleRow flagSwitch(Context context, int iconRes, String accentHex, int labelRes, String flag, Runnable after) {
         ToggleRow row = createSwitch(context, iconRes, accentHex, restartLabel(context, I18n.t(context, labelRes), flag), flagValue(flag));
+        tagRowFlag(row, flag);
         if (NEW_FLAGS.contains(flag) && pillOnce(row, flag)) row.markNew();
         row.setOnCheckedChangeListener((b, checked) -> {
             setFlagValue(flag, checked);
@@ -1278,6 +1436,7 @@ public class DialogUtils {
 
     /** Greys {@code row} out, with the reason, when this Instagram version has nothing for {@code setting}. */
     private static ToggleRow ifSupported(Context context, ToggleRow row, String setting) {
+        tagRowFlag(row, setting);
         if (!FeatureSupport.isSupported(setting)) row.setUnsupported(I18n.t(context, R.string.feature_unsupported));
         return row;
     }
@@ -2431,7 +2590,11 @@ public class DialogUtils {
         });
 
         // Messages
-        ToggleRow hideSeenRow = flagSwitch(context, R.drawable.ic_eye_off, A_PRIVACY, R.string.ig_dialog_ghost_hide_dm_seen, "isGhostSeen", refreshGhostUi);
+        Runnable refreshMarkReadUi = ps.reso.instaeclipse.mods.ghost.GhostDMMarkAsReadHook::refreshCurrentActivity;
+        ToggleRow hideSeenRow = flagSwitch(context, R.drawable.ic_eye_off, A_PRIVACY, R.string.ig_dialog_ghost_hide_dm_seen, "isGhostSeen", () -> {
+            refreshGhostUi.run();
+            refreshMarkReadUi.run();
+        });
         hideSeenRow.attachQuickStar("quickToggleSeen", refreshGhostUi);
         ToggleRow markReadLocalRow = flagSwitch(context, R.drawable.ic_eye, A_PRIVACY, R.string.ig_dialog_ghost_mark_read_local, "markSeenReadLocally");
         markReadLocalRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_mark_read_local_hint));
@@ -2439,9 +2602,11 @@ public class DialogUtils {
         seenAfterReplyRow.setSummary(I18n.t(context, R.string.ig_feat_mark_read_after_reply_hint));
         ToggleRow seenAfterReactRow = flagSwitch(context, R.drawable.ic_chat, A_PRIVACY, R.string.ig_dialog_ghost_seen_after_reacting, "seenAfterReacting");
         seenAfterReactRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_seen_after_reacting_hint));
-        ToggleRow markChatReadRow = flagSwitch(context, R.drawable.ic_eye, A_PRIVACY, R.string.ig_dialog_ghost_mark_chat_read, "markChatRead");
+        ToggleRow markChatReadRow = flagSwitch(context, R.drawable.ic_eye, A_PRIVACY, R.string.ig_dialog_ghost_mark_chat_read, "markChatRead", refreshMarkReadUi);
         markChatReadRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_mark_chat_read_hint));
-        ToggleRow[] seenChildren = new ToggleRow[]{markReadLocalRow, seenAfterReplyRow, seenAfterReactRow, markChatReadRow};
+        ToggleRow markReadEyeRow = flagSwitch(context, R.drawable.ic_eye, A_PRIVACY, R.string.ig_dialog_ghost_mark_read_eye, "markReadEyeButton", refreshMarkReadUi);
+        markReadEyeRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_mark_read_eye_hint));
+        ToggleRow[] seenChildren = new ToggleRow[]{markReadLocalRow, seenAfterReplyRow, seenAfterReactRow, markChatReadRow, markReadEyeRow};
         for (ToggleRow child : seenChildren) child.setEnabled(FeatureFlags.isGhostSeen);
         hideSeenRow.addOnCheckedChangeListener((b, checked) -> {
             for (ToggleRow child : seenChildren) child.setEnabled(checked);
@@ -2522,7 +2687,7 @@ public class DialogUtils {
 
         layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_ghost_group_messages)));
         layout.addView(cardOf(context, hideSeenRow, markReadLocalRow, seenAfterReplyRow, seenAfterReactRow,
-                markChatReadRow, whitelistRow, hideTypingRow, secretVoiceRow, blendVisitsRow));
+                markChatReadRow, markReadEyeRow, whitelistRow, hideTypingRow, secretVoiceRow, blendVisitsRow));
 
         layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_ghost_group_stories_live)));
         layout.addView(cardOf(context, hideStoryRow, storyInteractRow, hideLiveRow));
@@ -3185,7 +3350,7 @@ public class DialogUtils {
         };
         int[] values = {0, 360, 480, 720, 1080, Integer.MAX_VALUE};
         int current = FeatureFlags.forceReelQuality;
-        LinearLayout qualityCard = card(context);
+        LinearLayout qualityCard = tagRowFlag(card(context), "forceReelQuality");
         RadioRow[] rows = new RadioRow[labels.length];
         for (int i = 0; i < labels.length; i++) {
             int idx = i;
@@ -3559,10 +3724,10 @@ public class DialogUtils {
                     SettingsManager.saveAllFlags();
                     afterChange.run();
                 });
-                return ifSupported(context, row, e.key);
+                return ifSupported(context, tagRowFlag(row, e.key), e.key);
             }
             default: {
-                View row = createActionRow(context, e.icon, label, accentHex, v -> editCatalogValue(context, e, v, afterChange));
+                View row = tagRowFlag(createActionRow(context, e.icon, label, accentHex, v -> editCatalogValue(context, e, v, afterChange)), e.key);
                 CharSequence title = e.isNew() && pillOnce(row, e.key) ? newLabel(context, label) : label;
                 TextView t = (TextView) findFirstText(row);
                 if (t != null) t.setText(title);
@@ -5186,6 +5351,7 @@ public class DialogUtils {
             menuSearchQuery = "";
             menuSearchField = null;
             menuSearchClear = null;
+            pendingHighlightFlag = null;
             pendingHighlightLabel = null;
             pendingHighlightSection = null;
             if (pendingSearchRun != null) { SEARCH_HANDLER.removeCallbacks(pendingSearchRun); pendingSearchRun = null; }
@@ -5378,8 +5544,10 @@ public class DialogUtils {
                     .setInterpolator(Motion.EMPHASIZED)
                     .start();
         }
-        // Search-opened settings: bring their row into view (after the enter settles).
-        if (pendingHighlightLabel != null) scrollAndHighlightPending(context, scrollView, contentLayout);
+        // Search-opened settings: bring their row into view and pulse it once the enter settles.
+        if (pendingHighlightFlag != null || pendingHighlightLabel != null) {
+            scrollAndHighlightPending(context, scrollView, contentWrapper, contentLayout);
+        }
     }
 
 

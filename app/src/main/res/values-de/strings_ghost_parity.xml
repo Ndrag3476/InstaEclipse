@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Gelesen nach Antwort</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Gelesen nach Reaktion</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Sendet Gelesen nach dem Hinzufügen oder Ändern einer Reaktion. Das Entfernen einer Reaktion sendet kein Gelesen.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Chats als gelesen markieren</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">Fügt dem Langdruck-Menü im Postfach „Als gelesen markieren“ hinzu, solange DM-Lesebestätigung verbergen aktiv ist.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Als gelesen markieren in Chataktionen</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Fügt „Als gelesen markieren“ zum InstaEclipse-Chataktionen-Menü hinzu, solange DM-Lesebestätigung verbergen aktiv ist.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Augen-Schaltfläche für Als gelesen markieren</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">Zeigt das Geistmodus-Augensymbol in Chats an, um einen Chat als gelesen zu markieren, solange DM-Lesebestätigung verbergen aktiv ist.</string>
+    <string name="ig_thread_menu_mark_read">Als gelesen markieren</string>
     <string name="ig_dialog_ghost_secret_voice">Sprachnachrichten privat anhören</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Spielt Sprachnachrichten ab, ohne dem Absender mitzuteilen, dass du sie angehört hast.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Blend-Besuche nicht melden</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Sprachnachrichten privat anhören</string>
     <string name="ig_dialog_quick_hide_blend_visits">Blend-Besuche nicht melden</string>
     <string name="ig_dialog_quick_unlimited_replays">Unbegrenzte Einmal-ansehen-Wiederholungen</string>
-    <string name="ig_inbox_mark_read_confirm_title">Chat als gelesen markieren?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Einmal-/Zweimal-ansehen entsperren ist aktiv. Wähle, ob Einmal-ansehen-Medien geschützt bleiben oder ebenfalls als gesehen markiert werden sollen.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Als gelesen markieren (Einmal-ansehen schützen)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Als gelesen markieren und Einmal-ansehen leeren</string>
-    <string name="ig_inbox_mark_read_done">Chat als gelesen markiert</string>
-    <string name="ig_inbox_mark_read_failed">Chat konnte noch nicht als gelesen markiert werden</string>
 </resources>

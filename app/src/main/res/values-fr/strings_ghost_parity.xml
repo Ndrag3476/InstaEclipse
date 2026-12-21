@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Vu après réponse</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Vu après réaction</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Envoie la confirmation de lecture après l\'ajout ou la modification d\'une réaction. Retirer une réaction n\'envoie pas Vu.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Marquer les discussions comme lues</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">Ajoute Marquer comme lu au menu d\'appui long de la boîte de réception tant que Masquer Vu en DM est activé.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Marquer comme lu dans les actions de chat</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Ajoute Marquer comme lu au menu des actions de conversation InstaEclipse tant que Masquer Vu en DM est activé.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Bouton œil Marquer comme lu</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">Affiche le bouton œil du mode fantôme dans les conversations pour marquer une discussion comme lue tant que Masquer Vu en DM est activé.</string>
+    <string name="ig_thread_menu_mark_read">Marquer comme lu</string>
     <string name="ig_dialog_ghost_secret_voice">Écouter les notes vocales en privé</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Lisez les messages vocaux sans informer l\'expéditeur que vous les avez écoutés.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Ne pas signaler les visites Blend</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Écouter les notes vocales en privé</string>
     <string name="ig_dialog_quick_hide_blend_visits">Ne pas signaler les visites Blend</string>
     <string name="ig_dialog_quick_unlimited_replays">Relectures illimitées des vues uniques</string>
-    <string name="ig_inbox_mark_read_confirm_title">Marquer la discussion comme lue ?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Débloquer vue unique / double est activé. Choisissez de garder les médias à vue unique protégés ou de les marquer aussi comme vus.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Marquer comme lu (protéger les vues uniques)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Marquer comme lu et effacer les vues uniques</string>
-    <string name="ig_inbox_mark_read_done">Discussion marquée comme lue</string>
-    <string name="ig_inbox_mark_read_failed">Impossible de marquer la discussion comme lue pour le moment</string>
 </resources>

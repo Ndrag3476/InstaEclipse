@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Visualizzato dopo la risposta</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Visualizzato dopo la reazione</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Invia la conferma di lettura dopo aver aggiunto o cambiato una reazione. Rimuovere una reazione non invia Visualizzato.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Segna le chat come lette</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">Aggiunge Segna come letto al menu a pressione prolungata nei messaggi mentre Nascondi visualizzato DM è attivo.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Segna come letto nelle azioni chat</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Aggiunge Segna come letto al menu azioni chat di InstaEclipse mentre Nascondi visualizzato DM è attivo.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Pulsante occhio Segna come letto</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">Mostra il pulsante occhio della modalità fantasma nelle chat per segnare una conversazione come letta mentre Nascondi visualizzato DM è attivo.</string>
+    <string name="ig_thread_menu_mark_read">Segna come letto</string>
     <string name="ig_dialog_ghost_secret_voice">Ascolta i messaggi vocali in privato</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Riproduci i messaggi vocali senza avvisare il mittente che li hai ascoltati.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Non segnalare le visite a Blend</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Ascolta i messaggi vocali in privato</string>
     <string name="ig_dialog_quick_hide_blend_visits">Non segnalare le visite a Blend</string>
     <string name="ig_dialog_quick_unlimited_replays">Riproduzioni illimitate per visualizza una volta</string>
-    <string name="ig_inbox_mark_read_confirm_title">Segnare la chat come letta?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Sblocca visualizza una/due volte è attivo. Scegli se mantenere protetti i contenuti a visualizzazione singola o segnarli come visti.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Segna come letta (mantieni protetti i visualizza una volta)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Segna come letta e cancella visualizza una volta</string>
-    <string name="ig_inbox_mark_read_done">Chat segnata come letta</string>
-    <string name="ig_inbox_mark_read_failed">Impossibile segnare ancora la chat come letta</string>
 </resources>

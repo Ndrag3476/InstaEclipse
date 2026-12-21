@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Visto al responder</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Visto al reaccionar</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Envía el visto después de añadir o cambiar una reacción. Quitar una reacción no envía visto.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Marcar conversaciones como leídas</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">Añade Marcar como leído al menú de pulsación larga en la bandeja mientras Ocultar visto en DM está activo.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Marcar como leído en acciones de chat</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Añade Marcar como leído al menú de acciones de chat de InstaEclipse mientras Ocultar visto en DM está activo.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Botón de ojo para marcar como leído</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">Muestra el botón de ojo del modo fantasma dentro de los chats para marcar una conversación como leída mientras Ocultar visto en DM está activo.</string>
+    <string name="ig_thread_menu_mark_read">Marcar como leído</string>
     <string name="ig_dialog_ghost_secret_voice">Escuchar notas de voz en privado</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Reproduce mensajes de voz sin avisar al remitente de que los escuchaste.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">No informar visitas a Blend</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Escuchar notas de voz en privado</string>
     <string name="ig_dialog_quick_hide_blend_visits">No informar visitas a Blend</string>
     <string name="ig_dialog_quick_unlimited_replays">Repeticiones ilimitadas de ver una vez</string>
-    <string name="ig_inbox_mark_read_confirm_title">¿Marcar conversación como leída?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Desbloquear ver una/dos veces está activo. Elige si mantener protegido el contenido de una vista o marcarlo también como visto.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Marcar como leído (proteger ver una vez)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Marcar como leído y limpiar ver una vez</string>
-    <string name="ig_inbox_mark_read_done">Conversación marcada como leída</string>
-    <string name="ig_inbox_mark_read_failed">No se pudo marcar la conversación como leída todavía</string>
 </resources>

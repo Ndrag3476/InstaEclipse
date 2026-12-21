@@ -73,4 +73,39 @@ public final class MenuSearch {
         int s = score(query, label);
         return english.isEmpty() ? s : Math.max(s, score(query, english));
     }
+
+    /**
+     * Vertical scroll target to bring a row cleanly into view (upper third of the viewport,
+     * with at least {@code minTopPaddingPx} above it), clamped to the scrollable range.
+     */
+    public static int computeFocusScrollY(int targetTop, int targetHeight, int viewportHeight,
+                                          int contentHeight, int minTopPaddingPx) {
+        int maxScroll = Math.max(0, contentHeight - Math.max(0, viewportHeight));
+        if (maxScroll == 0) return 0;
+        int lead = Math.max(Math.max(0, minTopPaddingPx), (viewportHeight - Math.max(0, targetHeight)) / 3);
+        int desired = Math.max(0, targetTop - lead);
+        return Math.min(desired, maxScroll);
+    }
+
+    /**
+     * True when a rendered row title matches the search label, allowing trailing annotations
+     * appended to rendered rows (e.g. " (Restart Instagram to apply)", " · ...", "\n...", or a
+     * trailing "New" badge) without falsely matching unrelated longer titles.
+     */
+    public static boolean matchesRowLabel(String rendered, String targetLabel, String badgeText) {
+        if (rendered == null || targetLabel == null) return false;
+        String r = rendered.trim();
+        String t = targetLabel.trim();
+        if (t.isEmpty()) return false;
+        if (badgeText != null && !badgeText.isEmpty()) {
+            String suffix = " " + badgeText.trim();
+            if (r.endsWith(suffix)) r = r.substring(0, r.length() - suffix.length()).trim();
+        }
+        if (r.equals(t)) return true;
+        if (!r.startsWith(t) || r.length() <= t.length()) return false;
+        String tail = r.substring(t.length());
+        return tail.startsWith(" (") || tail.startsWith("(") || tail.startsWith(" \uFF08")
+                || tail.startsWith("\uFF08") || tail.startsWith(" \u00B7")
+                || tail.startsWith("\u00B7") || tail.startsWith("\n");
+    }
 }

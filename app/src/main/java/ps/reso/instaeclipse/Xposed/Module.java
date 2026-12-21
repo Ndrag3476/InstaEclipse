@@ -721,11 +721,6 @@ public class Module {
                     }
 
                     try {
-                        if (!skip("GhostInboxMarkAsReadHook")) new ps.reso.instaeclipse.mods.ghost.GhostInboxMarkAsReadHook().install(dexKitBridge, lpparam.classLoader); // Mark conversations as read from inbox
-                    } catch (Throwable ignored) {
-                        ModuleLog.line("(InstaEclipse | InboxMarkRead): ❌ Failed to hook");
-                    }
-                    try {
                         if (!skip("StoryTrayOrderHook")) ps.reso.instaeclipse.mods.ghost.StoryTrayOrderHook.install(dexKitBridge, lpparam.classLoader); // unseen stories first
                     } catch (Throwable ignored) {
                         ModuleLog.line("(InstaEclipse | StoryTrayOrder): ❌ Failed to hook");

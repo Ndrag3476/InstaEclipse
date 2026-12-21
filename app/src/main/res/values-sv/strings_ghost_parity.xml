@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Läst efter svar</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Läst efter reaktion</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Skickar läskvitto när du lägger till eller ändrar en reaktion. Att ta bort en reaktion skickar inget läskvitto.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Markera chattar som lästa</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">Lägger till Markera som läst i långtrycksmenyn i inkorgen när Dölj läst i DM är på.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Markera som läst i chattåtgärder</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Lägger till Markera som läst i InstaEclipse-menyn för chattåtgärder när Dölj läst i DM är på.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Ögonknapp för Markera som läst</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">Visar spöklägets ögonknapp i chattar för att markera en konversation som läst när Dölj läst i DM är på.</string>
+    <string name="ig_thread_menu_mark_read">Markera som läst</string>
     <string name="ig_dialog_ghost_secret_voice">Lyssna på röstmeddelanden privat</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Spela upp röstmeddelanden utan att meddela avsändaren att du lyssnat.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Rapportera inte Blend-besök</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Lyssna på röstmeddelanden privat</string>
     <string name="ig_dialog_quick_hide_blend_visits">Rapportera inte Blend-besök</string>
     <string name="ig_dialog_quick_unlimited_replays">Obegränsade uppspelningar för visa en gång</string>
-    <string name="ig_inbox_mark_read_confirm_title">Markera chatt som läst?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Lås upp visa en/två gånger är på. Välj om engångsmedia ska förbli skyddade eller också markeras som sedda.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Markera som läst (behåll skydd för visa en gång)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Markera som läst och rensa visa en gång</string>
-    <string name="ig_inbox_mark_read_done">Chatten markerades som läst</string>
-    <string name="ig_inbox_mark_read_failed">Kunde inte markera chatten som läst ännu</string>
 </resources>

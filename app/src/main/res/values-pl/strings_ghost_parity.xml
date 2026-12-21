@@ -13,8 +13,11 @@
     <string name="ig_dialog_ghost_seen_after_reply">Wyświetlono po odpowiedzi</string>
     <string name="ig_dialog_ghost_seen_after_reacting">Wyświetlono po reakcji</string>
     <string name="ig_dialog_ghost_seen_after_reacting_hint">Wysyła potwierdzenie odczytu po dodaniu lub zmianie reakcji. Usunięcie reakcji nie wysyła potwierdzenia.</string>
-    <string name="ig_dialog_ghost_mark_chat_read">Oznaczaj rozmowy jako przeczytane</string>
-    <string name="ig_dialog_ghost_mark_chat_read_hint">Dodaje Oznacz jako przeczytane do menu długiego przytrzymania w skrzynce, gdy włączone jest ukrywanie odczytu DM.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Oznacz jako przeczytane w działaniach czatu</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Dodaje Oznacz jako przeczytane do menu działań czatu InstaEclipse, gdy włączone jest ukrywanie odczytu DM.</string>
+    <string name="ig_dialog_ghost_mark_read_eye">Przycisk oka Oznacz jako przeczytane</string>
+    <string name="ig_dialog_ghost_mark_read_eye_hint">Wyświetla przycisk oka trybu ducha w czatach, aby oznaczyć rozmowę jako przeczytaną, gdy włączone jest ukrywanie odczytu DM.</string>
+    <string name="ig_thread_menu_mark_read">Oznacz jako przeczytane</string>
     <string name="ig_dialog_ghost_secret_voice">Prywatne odsłuchiwanie głosówek</string>
     <string name="ig_dialog_ghost_secret_voice_hint">Odtwarzaj wiadomości głosowe bez powiadamiania nadawcy o odsłuchaniu.</string>
     <string name="ig_dialog_ghost_hide_blend_visits">Nie zgłaszaj wizyt w Blend</string>
@@ -29,10 +32,4 @@
     <string name="ig_dialog_quick_secret_voice">Prywatne odsłuchiwanie głosówek</string>
     <string name="ig_dialog_quick_hide_blend_visits">Nie zgłaszaj wizyt w Blend</string>
     <string name="ig_dialog_quick_unlimited_replays">Nieograniczone powtórki wyświetl raz</string>
-    <string name="ig_inbox_mark_read_confirm_title">Oznaczyć rozmowę jako przeczytaną?</string>
-    <string name="ig_inbox_mark_read_confirm_message">Odblokuj wyświetl raz / dwa razy jest włączone. Wybierz, czy zachować ochronę mediów jednorazowych, czy także oznaczyć je jako obejrzane.</string>
-    <string name="ig_inbox_mark_read_keep_vo">Oznacz jako przeczytane (chroń wyświetl raz)</string>
-    <string name="ig_inbox_mark_read_clear_vo">Oznacz jako przeczytane i wyczyść wyświetl raz</string>
-    <string name="ig_inbox_mark_read_done">Rozmowa oznaczona jako przeczytana</string>
-    <string name="ig_inbox_mark_read_failed">Nie udało się jeszcze oznaczyć rozmowy jako przeczytanej</string>
 </resources>
