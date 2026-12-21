@@ -16,12 +16,17 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.os.SystemClock;
+import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -40,7 +45,9 @@ public final class GlassSheetHook {
     private static final String[] CHAIN = {"layout_container_bottom_sheet", "bottom_sheet_container",
             "bottom_sheet_content_container", "bottom_sheet_container_view"};
     private static final Set<View> watched = Collections.newSetFromMap(new WeakHashMap<>());
-    private static int hostId, sheetId;
+    /** Last non-null cover drawable seen for a video box, in case IG drops it while playing. */
+    private static final Map<View, WeakReference<Drawable>> coverCache = new WeakHashMap<>();
+    private static int hostId, sheetId, dimmerId, rootClipsId, clipsPagerId, clipsVideoId;
     private static final int[] chainIds = new int[CHAIN.length];
     private static boolean idsResolved, logged, clearedLogged;
     private static int dumps;
@@ -58,6 +65,10 @@ public final class GlassSheetHook {
                 String pkg = a.getPackageName();
                 hostId = a.getResources().getIdentifier("activity_and_camera_shared_views_main_container", "id", pkg);
                 sheetId = a.getResources().getIdentifier("layout_container_bottom_sheet", "id", pkg);
+                dimmerId = a.getResources().getIdentifier("background_dimmer", "id", pkg);
+                rootClipsId = a.getResources().getIdentifier("root_clips_layout", "id", pkg);
+                clipsPagerId = a.getResources().getIdentifier("clips_viewer_view_pager", "id", pkg);
+                clipsVideoId = a.getResources().getIdentifier("clips_video_container", "id", pkg);
                 for (int i = 0; i < CHAIN.length; i++) chainIds[i] = a.getResources().getIdentifier(CHAIN[i], "id", pkg);
                 idsResolved = true;
             }
@@ -65,15 +76,15 @@ public final class GlassSheetHook {
             View host = a.findViewById(hostId);
             if (!(host instanceof ViewGroup g)) return;
             if (watched.add(host)) {
-                host.getViewTreeObserver().addOnGlobalLayoutListener(() -> apply(g));
+                host.getViewTreeObserver().addOnGlobalLayoutListener(() -> apply(g, false));
             }
-            apply(g);
+            apply(g, true);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ watch: " + t);
         }
     }
 
-    private static void apply(ViewGroup host) {
+    private static void apply(ViewGroup host, boolean fromResume) {
         if (!on() || host.getChildCount() == 0) return;
         try {
             View sheet = host.findViewById(sheetId);
@@ -98,9 +109,14 @@ public final class GlassSheetHook {
                 }
                 return;
             }
-            if (!(carrier.getBackground() instanceof SheetGlass)) {
+            SheetGlass glass;
+            if (carrier.getBackground() instanceof SheetGlass existing) {
+                glass = existing;
+                if (fromResume) glass.refresh(carrier);
+                else if (carrier.isShown()) glass.onLayoutChanged(carrier);
+            } else {
                 float density = carrier.getResources().getDisplayMetrics().density;
-                SheetGlass glass = new SheetGlass(carrier, color, topRadius(carrier.getBackground(), density),
+                glass = new SheetGlass(carrier, color, topRadius(carrier.getBackground(), density),
                         carrier.getBackground(), density);
                 carrier.setBackground(glass);
                 glass.follow(carrier);
@@ -109,7 +125,11 @@ public final class GlassSheetHook {
                     ModuleLog.line(TAG + "✅ sheet glass on " + name(carrier));
                 }
             }
-            clearInner(carrier, color, carrier.getWidth(), 0);
+            int remapped = color;
+            if (IgThemeEngine.isActive()) {
+                try { remapped = IgColorRemapEngine.remap(color); } catch (Throwable ignored) {}
+            }
+            clearInner(carrier, color, remapped, carrier.getWidth(), 0);
             if (dumps < 3 && carrier.getHeight() > 0) {
                 dumps++;
                 StringBuilder sb = new StringBuilder();
@@ -121,20 +141,25 @@ public final class GlassSheetHook {
         }
     }
 
-    private static void clearInner(View v, int color, int width, int depth) {
+    private static void clearInner(View v, int color, int remapped, int width, int depth) {
         if (!(v instanceof ViewGroup g) || depth > 8 || width <= 0) return;
+        int c0 = color | 0xFF000000;
+        int c1 = remapped | 0xFF000000;
         for (int i = 0; i < g.getChildCount(); i++) {
             View ch = g.getChildAt(i);
             if (ch.getWidth() < width * 0.9f) continue;
             int c = fillColor(ch.getBackground());
-            if (c != 0 && Color.alpha(c) > 0 && (c | 0xFF000000) == (color | 0xFF000000)) {
-                ch.setBackground(null);
-                if (!clearedLogged) {
-                    clearedLogged = true;
-                    ModuleLog.line(TAG + "cleared inner fill on " + name(ch));
+            if (c != 0 && Color.alpha(c) > 0) {
+                int opaque = c | 0xFF000000;
+                if (opaque == c0 || opaque == c1) {
+                    ch.setBackground(null);
+                    if (!clearedLogged) {
+                        clearedLogged = true;
+                        ModuleLog.line(TAG + "cleared inner fill on " + name(ch));
+                    }
                 }
             }
-            clearInner(ch, color, width, depth + 1);
+            clearInner(ch, color, remapped, width, depth + 1);
         }
     }
 
@@ -184,24 +209,34 @@ public final class GlassSheetHook {
     /** Glass background of one bottom sheet, wired live to {@link GlassConfig.Surface#SHEETS}. */
     static final class SheetGlass extends Drawable {
         final int color;
-        private final java.lang.ref.WeakReference<View> host;
+        private final WeakReference<View> host;
         private final float radius, density;
         private final Drawable original;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
         private final int[] loc = new int[2];
         private final int[] other = new int[2];
+        private final SheetBackdrop backdrop = new SheetBackdrop();
         private Object clipNode, blurNode, lensShader;
         private int effectKey = Integer.MIN_VALUE;
-        private boolean drawing;
+        private boolean drawing, wasShown;
         private int drawnX = Integer.MIN_VALUE, drawnY = Integer.MIN_VALUE;
+        private int drawnW = -1, drawnH = -1;
+        private long lastLayoutRefreshAt;
+        private final Runnable settle;
 
         SheetGlass(View host, int color, float radius, Drawable original, float density) {
-            this.host = new java.lang.ref.WeakReference<>(host);
+            this.host = new WeakReference<>(host);
             this.color = color;
             this.radius = radius;
             this.original = original;
             this.density = density;
+            this.settle = () -> {
+                View v = this.host.get();
+                if (v != null && on() && v.getBackground() == this && v.isAttachedToWindow() && v.isShown()) {
+                    v.invalidate();
+                }
+            };
             GlassLive.register(host, () -> {
                 effectKey = Integer.MIN_VALUE;
                 View v = this.host.get();
@@ -212,16 +247,50 @@ public final class GlassSheetHook {
         void follow(View v) {
             android.view.ViewTreeObserver.OnPreDrawListener pre = () -> {
                 if (on() && v.getBackground() == this) {
-                    v.getLocationInWindow(other);
-                    if (other[0] != drawnX || other[1] != drawnY) v.invalidate();
+                    boolean shown = v.isShown();
+                    if (shown) {
+                        v.getLocationInWindow(other);
+                        int w = v.getWidth(), h = v.getHeight();
+                        if (!wasShown || other[0] != drawnX || other[1] != drawnY || w != drawnW || h != drawnH) {
+                            wasShown = true;
+                            v.invalidate();
+                            // Re-record once after slide/shrink/fade animations finish settling.
+                            v.removeCallbacks(settle);
+                            v.postDelayed(settle, 260);
+                        }
+                    } else if (wasShown) {
+                        wasShown = false;
+                        v.removeCallbacks(settle);
+                    }
                 }
                 return true;
             };
             v.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View view) { view.getViewTreeObserver().addOnPreDrawListener(pre); }
-                @Override public void onViewDetachedFromWindow(View view) { view.getViewTreeObserver().removeOnPreDrawListener(pre); }
+                @Override public void onViewDetachedFromWindow(View view) {
+                    view.getViewTreeObserver().removeOnPreDrawListener(pre);
+                    view.removeCallbacks(settle);
+                    wasShown = false;
+                }
             });
             if (v.isAttachedToWindow()) v.getViewTreeObserver().addOnPreDrawListener(pre);
+        }
+
+        /** Called on activity resume so returning from a profile refreshes the blurred backdrop. */
+        void refresh(View v) {
+            if (!v.isAttachedToWindow() || !v.isShown()) return;
+            v.invalidate();
+            v.removeCallbacks(settle);
+            v.postDelayed(settle, 260);
+        }
+
+        /** Called on host layout changes (e.g. fragment push/pop) to catch backdrop transitions. */
+        void onLayoutChanged(View v) {
+            long now = SystemClock.uptimeMillis();
+            if (now - lastLayoutRefreshAt < 400) return;
+            lastLayoutRefreshAt = now;
+            v.removeCallbacks(settle);
+            v.postDelayed(settle, 260);
         }
 
         @Override
@@ -325,13 +394,15 @@ public final class GlassSheetHook {
             v.getLocationInWindow(loc);
             drawnX = loc[0];
             drawnY = loc[1];
+            drawnW = v.getWidth();
+            drawnH = v.getHeight();
             float ox = loc[0] + b.left - m, oy = loc[1] + b.top - m;
 
             blur.setPosition(0, 0, bw, bh);
             RecordingCanvas rc = blur.beginRecording(bw, bh);
             try {
                 rc.drawColor(opaque);
-                GlassLook.drawBehindPath(rc, v, ox, oy, bw, bh, other);
+                GlassLook.drawBehindPath(rc, v, ox, oy, bw, bh, other, backdrop);
             } finally {
                 blur.endRecording();
             }
@@ -354,5 +425,185 @@ public final class GlassSheetHook {
         @Override public void setAlpha(int alpha) {}
         @Override public void setColorFilter(ColorFilter cf) {}
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    /**
+     * Keeps sheet blur consistent over Reels and videos:
+     *  - skips the sheet's own {@code background_dimmer} so it doesn't blacken the glass;
+     *  - when a Reel is shrunk into the top preview for the comments sheet, draws the active Reel's
+     *    cover full-bleed across the Reels backdrop so the glass sheet doesn't blur empty black;
+     *  - when a full-screen Reel or feed video plays on a skipped SurfaceView with its cover hidden,
+     *    paints the sibling cover drawable so the sheet still has real content to blur.
+     */
+    private static final class SheetBackdrop implements GlassLook.BackdropIntercept {
+        private final Rect tmpRect = new Rect();
+
+        @Override
+        public boolean skipSibling(View s) {
+            return dimmerId != 0 && s.getId() == dimmerId;
+        }
+
+        @Override
+        public boolean drawGroupContent(Canvas rc, ViewGroup g) {
+            int id = g.getId();
+            if (clipsVideoId != 0 && ((rootClipsId != 0 && id == rootClipsId)
+                    || (clipsPagerId != 0 && id == clipsPagerId))) {
+                View vidBox = findActiveVideoBox(g, 0);
+                if (vidBox != null && vidBox.getParent() instanceof ViewGroup box) {
+                    ImageView cover = findCoverImageView(box, vidBox);
+                    Drawable cached = cacheCover(vidBox, cover);
+                    float effScale = effectiveScaleX(vidBox, g);
+                    if (effScale < 0.95f) {
+                        if (drawCoverFullBleed(rc, cover, cached, g.getWidth(), g.getHeight())) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            int count = g.getChildCount();
+            if (count >= 2 && count <= 8) {
+                View vidChild = findDirectVideoChild(g);
+                if (vidChild != null) {
+                    ImageView cover = findCoverImageView(g, vidChild);
+                    Drawable cached = cacheCover(vidChild, cover);
+                    boolean hidden = cover == null || cover.getVisibility() != View.VISIBLE || cover.getAlpha() < 0.95f;
+                    if (hidden) {
+                        int save = rc.save();
+                        rc.translate(vidChild.getLeft(), vidChild.getTop());
+                        drawCoverFullBleed(rc, cover, cached, vidChild.getWidth(), vidChild.getHeight());
+                        rc.restoreToCount(save);
+                    }
+                }
+            }
+            return false;
+        }
+
+        private View findActiveVideoBox(View v, int depth) {
+            if (depth > 20 || v.getVisibility() != View.VISIBLE || v.getAlpha() <= 0.01f
+                    || v.getWidth() <= 0 || v.getHeight() <= 0) return null;
+            if (v.getId() == clipsVideoId) {
+                return v.getGlobalVisibleRect(tmpRect) ? v : null;
+            }
+            if (!(v instanceof ViewGroup g)) return null;
+            View best = null;
+            long bestArea = 0;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View found = findActiveVideoBox(g.getChildAt(i), depth + 1);
+                if (found != null && found.getGlobalVisibleRect(tmpRect)) {
+                    long area = (long) tmpRect.width() * tmpRect.height();
+                    if (area > bestArea) {
+                        bestArea = area;
+                        best = found;
+                    }
+                }
+            }
+            return best;
+        }
+
+        private static float effectiveScaleX(View v, View stopAt) {
+            float sx = 1f;
+            for (View cur = v; cur != null && cur != stopAt;
+                 cur = cur.getParent() instanceof View pv ? pv : null) {
+                sx *= Math.abs(cur.getScaleX());
+            }
+            return sx;
+        }
+
+        private static View findDirectVideoChild(ViewGroup g) {
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if (c.getVisibility() != View.VISIBLE || c.getWidth() <= 0 || c.getHeight() <= 0) continue;
+                if ((clipsVideoId != 0 && c.getId() == clipsVideoId) || hasDirectSurfaceChild(c)) return c;
+            }
+            return null;
+        }
+
+        private static boolean hasDirectSurfaceChild(View v) {
+            if (v instanceof SurfaceView) return true;
+            if (!(v instanceof ViewGroup g)) return false;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View ch = g.getChildAt(i);
+                if (ch instanceof SurfaceView && ch.getVisibility() == View.VISIBLE) return true;
+            }
+            return false;
+        }
+
+        private static ImageView findCoverImageView(ViewGroup box, View vidChild) {
+            int minW = vidChild.getWidth() / 2;
+            int minH = vidChild.getHeight() / 2;
+            ImageView best = null;
+            long bestArea = -1;
+            ImageView fallback = null;
+            for (int i = 0; i < box.getChildCount(); i++) {
+                View sib = box.getChildAt(i);
+                if (sib == vidChild || !(sib instanceof ImageView iv)) continue;
+                Drawable d = iv.getDrawable();
+                if (d == null) continue;
+                long area = (long) iv.getWidth() * iv.getHeight();
+                if (iv.getWidth() >= minW && iv.getHeight() >= minH && area > bestArea) {
+                    bestArea = area;
+                    best = iv;
+                } else if (fallback == null && iv.getWidth() == 0 && iv.getHeight() == 0
+                        && !d.getClass().getSimpleName().contains("Keyframes")) {
+                    fallback = iv;
+                }
+            }
+            return best != null ? best : fallback;
+        }
+
+        private static Drawable cacheCover(View key, ImageView cover) {
+            Drawable d = cover != null ? cover.getDrawable() : null;
+            if (d != null) {
+                coverCache.put(key, new WeakReference<>(d));
+                return d;
+            }
+            WeakReference<Drawable> ref = coverCache.get(key);
+            return ref != null ? ref.get() : null;
+        }
+
+        private static boolean drawCoverFullBleed(Canvas rc, ImageView cover, Drawable cached,
+                                                  int targetW, int targetH) {
+            if (targetW <= 0 || targetH <= 0) return false;
+            if (cover != null && cover.getDrawable() != null && cover.getWidth() > 0 && cover.getHeight() > 0) {
+                int cw = cover.getWidth(), ch = cover.getHeight();
+                float s = Math.max(targetW / (float) cw, targetH / (float) ch);
+                int save = rc.save();
+                try {
+                    rc.clipRect(0, 0, targetW, targetH);
+                    rc.translate((targetW - cw * s) * 0.5f, (targetH - ch * s) * 0.5f);
+                    rc.scale(s, s);
+                    cover.draw(rc);
+                    return true;
+                } catch (Throwable ignored) {
+                    return false;
+                } finally {
+                    rc.restoreToCount(save);
+                }
+            }
+            Drawable d = cover != null && cover.getDrawable() != null ? cover.getDrawable() : cached;
+            if (d == null) return false;
+            Rect old = d.copyBounds();
+            int iw = d.getIntrinsicWidth(), ih = d.getIntrinsicHeight();
+            int save = rc.save();
+            try {
+                rc.clipRect(0, 0, targetW, targetH);
+                if (iw > 0 && ih > 0) {
+                    float s = Math.max(targetW / (float) iw, targetH / (float) ih);
+                    int dw = Math.round(iw * s), dh = Math.round(ih * s);
+                    int dx = (targetW - dw) / 2, dy = (targetH - dh) / 2;
+                    d.setBounds(dx, dy, dx + dw, dy + dh);
+                } else {
+                    d.setBounds(0, 0, targetW, targetH);
+                }
+                d.draw(rc);
+                return true;
+            } catch (Throwable ignored) {
+                return false;
+            } finally {
+                d.setBounds(old);
+                rc.restoreToCount(save);
+            }
+        }
     }
 }

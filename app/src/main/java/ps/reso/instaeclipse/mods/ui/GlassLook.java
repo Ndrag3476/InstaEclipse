@@ -639,12 +639,24 @@ public final class GlassLook {
     // Hardware-safe backdrop recording (avoids SurfaceView video holes & Ripple RenderThread crashes)
     // ---------------------------------------------------------------------------------------------
 
+    /** Optional hooks for backdrop recording (e.g. skipping sheet dimmers or filling shrunk reels). */
+    interface BackdropIntercept {
+        boolean skipSibling(View s);
+        boolean drawGroupContent(Canvas rc, ViewGroup g);
+    }
+
     /**
      * Draws every sibling rendered before {@code target}, level by level up to
      * {@code android.R.id.content}, farthest back first. Shared by sheets, popups, and chat pills.
      */
     @android.annotation.TargetApi(31)
     static void drawBehindPath(Canvas rc, View target, float ox, float oy, int bw, int bh, int[] scratch) {
+        drawBehindPath(rc, target, ox, oy, bw, bh, scratch, null);
+    }
+
+    @android.annotation.TargetApi(31)
+    static void drawBehindPath(Canvas rc, View target, float ox, float oy, int bw, int bh,
+                               int[] scratch, BackdropIntercept intercept) {
         List<View> path = new ArrayList<>();
         View cur = target;
         while (cur != null) {
@@ -653,21 +665,40 @@ public final class GlassLook {
             ViewParent p = cur.getParent();
             cur = p instanceof View pv ? pv : null;
         }
-        for (int level = 0; level + 1 < path.size(); level++) {
-            if (!(path.get(level) instanceof ViewGroup parent)) return;
-            View branch = path.get(level + 1);
-            int idx = parent.indexOfChild(branch);
-            for (int i = 0; i < idx; i++) {
-                View s = parent.getChildAt(i);
-                if (s.getVisibility() != View.VISIBLE || s.getAlpha() <= 0f || s.getWidth() == 0) continue;
-                s.getLocationInWindow(scratch);
-                float dx = scratch[0] - ox, dy = scratch[1] - oy;
-                if (dx >= bw || dy >= bh || dx + s.getWidth() <= 0 || dy + s.getHeight() <= 0) continue;
-                int save = rc.save();
-                rc.translate(dx - s.getScrollX(), dy - s.getScrollY());
-                drawSkippingVideo(rc, s);
-                rc.restoreToCount(save);
+        if (path.isEmpty()) return;
+        View root = path.get(0);
+        root.getLocationInWindow(scratch);
+        int rootSave = rc.save();
+        try {
+            // Clip to the visible window content so off-screen pager tabs never bleed into the blur margin.
+            if (root.getWidth() > 0 && root.getHeight() > 0) {
+                rc.clipRect(scratch[0] - ox, scratch[1] - oy,
+                        scratch[0] + root.getWidth() - ox, scratch[1] + root.getHeight() - oy);
             }
+            for (int level = 0; level + 1 < path.size(); level++) {
+                if (!(path.get(level) instanceof ViewGroup parent)) return;
+                View branch = path.get(level + 1);
+                int idx = parent.indexOfChild(branch);
+                for (int i = 0; i < idx; i++) {
+                    View s = parent.getChildAt(i);
+                    if (intercept != null && intercept.skipSibling(s)) continue;
+                    float sa = s.getAlpha();
+                    if (s.getVisibility() != View.VISIBLE || sa <= 0.01f || s.getWidth() == 0) continue;
+                    s.getLocationInWindow(scratch);
+                    float dx = scratch[0] - ox, dy = scratch[1] - oy;
+                    if (dx >= bw || dy >= bh || dx + s.getWidth() <= 0 || dy + s.getHeight() <= 0) continue;
+                    int save = rc.save();
+                    rc.translate(dx, dy);
+                    if (sa < 0.995f) {
+                        rc.saveLayerAlpha(0, 0, s.getWidth(), s.getHeight(), Math.round(255 * sa));
+                    }
+                    rc.translate(-s.getScrollX(), -s.getScrollY());
+                    drawSkippingVideo(rc, s, 0, intercept);
+                    rc.restoreToCount(save);
+                }
+            }
+        } finally {
+            rc.restoreToCount(rootSave);
         }
     }
 
@@ -678,11 +709,11 @@ public final class GlassLook {
      */
     @android.annotation.TargetApi(31)
     static void drawSkippingVideo(Canvas rc, View v) {
-        drawSkippingVideo(rc, v, 0);
+        drawSkippingVideo(rc, v, 0, null);
     }
 
     @android.annotation.TargetApi(31)
-    private static void drawSkippingVideo(Canvas rc, View v, int depth) {
+    private static void drawSkippingVideo(Canvas rc, View v, int depth, BackdropIntercept intercept) {
         if (v instanceof android.view.SurfaceView) return;
         if (!(v instanceof ViewGroup g) || depth > 24 || isComposeCanvas(v)) {
             v.draw(rc);
@@ -704,22 +735,29 @@ public final class GlassLook {
                     g.getScrollX() + g.getWidth() - g.getPaddingRight(),
                     g.getScrollY() + g.getHeight() - g.getPaddingBottom());
         }
-        for (int pass = 0; pass < 2; pass++) for (int i = 0; i < g.getChildCount(); i++) {
-            View c = g.getChildAt(i);
-            if ((c.getZ() < 0f) != (pass == 0)) continue;
-            if (c.getVisibility() != View.VISIBLE || c.getAlpha() <= 0f
-                    || c.getWidth() <= 0 || c.getHeight() <= 0) continue;
-            if (c instanceof android.view.SurfaceView) continue;
-            boolean idMatrix = c.getMatrix().isIdentity();
-            if (idMatrix && rc.quickReject(c.getLeft(), c.getTop(), c.getRight(), c.getBottom())) continue;
-            int save = rc.save();
-            rc.translate(c.getLeft(), c.getTop());
-            if (!idMatrix) rc.concat(c.getMatrix());
-            android.graphics.Rect cb = c.getClipBounds();
-            if (cb != null) rc.clipRect(cb);
-            rc.translate(-c.getScrollX(), -c.getScrollY());
-            drawSkippingVideo(rc, c, depth + 1);
-            rc.restoreToCount(save);
+        boolean handled = intercept != null && intercept.drawGroupContent(rc, g);
+        if (!handled) {
+            for (int pass = 0; pass < 2; pass++) for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if ((c.getZ() < 0f) != (pass == 0)) continue;
+                float ca = c.getAlpha();
+                if (c.getVisibility() != View.VISIBLE || ca <= 0.01f
+                        || c.getWidth() <= 0 || c.getHeight() <= 0) continue;
+                if (c instanceof android.view.SurfaceView) continue;
+                boolean idMatrix = c.getMatrix().isIdentity();
+                if (idMatrix && rc.quickReject(c.getLeft(), c.getTop(), c.getRight(), c.getBottom())) continue;
+                int save = rc.save();
+                rc.translate(c.getLeft(), c.getTop());
+                if (!idMatrix) rc.concat(c.getMatrix());
+                android.graphics.Rect cb = c.getClipBounds();
+                if (cb != null) rc.clipRect(cb);
+                if (ca < 0.995f) {
+                    rc.saveLayerAlpha(0, 0, c.getWidth(), c.getHeight(), Math.round(255 * ca));
+                }
+                rc.translate(-c.getScrollX(), -c.getScrollY());
+                drawSkippingVideo(rc, c, depth + 1, intercept);
+                rc.restoreToCount(save);
+            }
         }
         rc.restoreToCount(clipSave);
         if (Build.VERSION.SDK_INT >= 23) {
