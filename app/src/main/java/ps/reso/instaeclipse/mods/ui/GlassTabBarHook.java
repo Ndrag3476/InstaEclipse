@@ -96,6 +96,7 @@ public final class GlassTabBarHook {
     private static boolean floating() { return FeatureFlags.glassTabBar || FeatureFlags.edgeToEdge; }
 
     public static void installEarly(ClassLoader cl) {
+        hookTextureVideo(cl);
         if (!floating() || !DexKitCache.isCacheValid()) return;
         try {
             Method gate = DexKitCache.loadMethod(CACHE_GATE, cl);
@@ -104,6 +105,37 @@ public final class GlassTabBarHook {
             if (apply != null) hookApply(apply);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "early: " + t);
+        }
+    }
+
+    private static boolean textureHooked;
+
+    /**
+     * On real phones Instagram plays Reels in a SurfaceView, which no view can blur: the glass bar
+     * over a reel could only draw a flat frost. Instagram has its own switch to use a TextureView
+     * instead (what it does on emulators); turn it on while the glass bar floats over Reels so the
+     * bar's blur sees the video. Android 12+ only, where the blur exists.
+     */
+    private static synchronized void hookTextureVideo(ClassLoader cl) {
+        if (textureHooked || Build.VERSION.SDK_INT < 31) return;
+        if (!FeatureFlags.glassTabBar || !FeatureFlags.glassReelsBehind) return;
+        textureHooked = true;
+        try {
+            Class<?> layout = Class.forName("com.instagram.ui.simplevideolayout.SimpleVideoLayout", false, cl);
+            Method m = layout.getDeclaredMethod("getEnforceTextureView");
+            if (m.getReturnType() != boolean.class) {
+                ModuleLog.line(TAG + "texture video: getEnforceTextureView returns " + m.getReturnType());
+                return;
+            }
+            XposedBridge.hookMethod(m, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (FeatureFlags.glassTabBar && FeatureFlags.glassReelsBehind) param.setResult(true);
+                }
+            });
+            ModuleLog.line(TAG + "✅ videos play in a TextureView so the glass bar can blur them");
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "texture video: " + t.getClass().getSimpleName() + " " + t.getMessage());
         }
     }
 
