@@ -797,7 +797,7 @@ public final class GlassTabBarHook {
         return byOwn;
     }
 
-    private static int lastFooterOver = Integer.MIN_VALUE;
+    private static int lastFooterOver = Integer.MIN_VALUE, lastFooterState = Integer.MIN_VALUE;
 
     /**
      * Rows Instagram shows under a reel (Not interested / Interested, follow requests, the pause
@@ -809,7 +809,16 @@ public final class GlassTabBarHook {
         if (reelFooterId == 0 || pager == null || !pager.isShown()) return;
         View root = bar.getRootView();
         View footer = root == null ? null : root.findViewById(reelFooterId);
-        if (footer == null || !footer.isShown() || footer.getHeight() <= 0) return;
+        if (footer == null || !footer.isShown() || footer.getHeight() <= 0) {
+            int state = footer == null ? -1 : footer.isShown() ? footer.getHeight() : -2;
+            if (state != lastFooterState) {
+                lastFooterState = state;
+                ModuleLog.line(TAG + "reel footer " + (footer == null ? "not found"
+                        : footer.isShown() ? "empty" : "hidden") + " (row under a reel can't be lifted)");
+            }
+            return;
+        }
+        lastFooterState = 0;
         int[] at = new int[2];
         int barTop = restingBarTop(bar, at);
         footer.getLocationInWindow(at);
