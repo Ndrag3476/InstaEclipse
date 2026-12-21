@@ -292,18 +292,25 @@ public class GhostDMMarkAsReadHook {
         ImageButton ghostBtn = new ImageButton(ctx);
         ghostBtn.setTag(GHOST_BTN_TAG);
         ghostBtn.setContentDescription(I18n.t(ctx, R.string.ig_thread_menu_mark_read));
-        Drawable icon = I18n.drawable(ctx, R.drawable.m3_eye);
+        boolean dark = (ctx.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        // The original two-colour eye (outline + blue pupil), drawn in its own colours: no tint.
+        int eyeRes = dark ? R.drawable.ic_dm_eye : R.drawable.ic_dm_eye_light;
+        Drawable icon = I18n.drawable(ctx, eyeRes);
         if (icon == null) {
             try {
                 @SuppressLint("UseCompatLoadingForDrawables") Drawable legacy =
-                        XModuleResources.createInstance(sourceDir, null).getDrawable(R.drawable.ic_eye, null);
+                        XModuleResources.createInstance(sourceDir, null).getDrawable(eyeRes, null);
                 icon = legacy;
             } catch (Exception ignored) {}
         }
         if (icon != null) {
-            ghostBtn.setImageDrawable(icon);
-            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
-                    () -> ghostBtn.setImageTintList(android.content.res.ColorStateList.valueOf(tint)));
+            Drawable eye = icon;
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                ghostBtn.setImageTintList(null);
+                ghostBtn.setImageDrawable(eye);
+            });
         } else {
             ghostBtn.setImageResource(android.R.drawable.ic_menu_view);
             ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> ghostBtn.setColorFilter(tint));
