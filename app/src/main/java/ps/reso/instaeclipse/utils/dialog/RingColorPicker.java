@@ -485,17 +485,21 @@ public final class RingColorPicker {
     }
 
     private GradientDrawable oval(int color) {
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
-        g.setColor(color);
-        return g;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(color);
+            return g;
+        });
     }
 
     private GradientDrawable round(int color, float radiusDp) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(color);
-        g.setCornerRadius(dp(radiusDp));
-        return g;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(color);
+            g.setCornerRadius(dp(radiusDp));
+            return g;
+        });
     }
 
     private LinearLayout.LayoutParams matchWrap(int topMarginDp) {

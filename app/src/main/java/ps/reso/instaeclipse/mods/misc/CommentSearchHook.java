@@ -472,18 +472,20 @@ public class CommentSearchHook {
                     android.widget.ImageView btn = new android.widget.ImageView(ctx);
                     btn.setTag("ie_comment_search");
                     android.graphics.drawable.Drawable ic = I18n.drawable(ctx, R.drawable.m3_search);
-                    if (ic != null) {
-                        btn.setImageDrawable(ic);
-                        btn.setImageTintList(android.content.res.ColorStateList.valueOf(fg));
-                    }
-                    btn.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-                    int pad = (int) (13 * d);
-                    btn.setPadding(pad, pad, pad, pad);
-                    GradientDrawable bg = new GradientDrawable();
-                    bg.setShape(GradientDrawable.OVAL);
-                    bg.setColor(dark ? 0x26FFFFFF : 0x12000000);
-                    bg.setStroke(Math.max(1, (int) d), border);
-                    btn.setBackground(bg);
+                    ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                        if (ic != null) {
+                            btn.setImageDrawable(ic);
+                            btn.setImageTintList(android.content.res.ColorStateList.valueOf(fg));
+                        }
+                        btn.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+                        int pad = (int) (13 * d);
+                        btn.setPadding(pad, pad, pad, pad);
+                        GradientDrawable bg = new GradientDrawable();
+                        bg.setShape(GradientDrawable.OVAL);
+                        bg.setColor(dark ? 0x26FFFFFF : 0x12000000);
+                        bg.setStroke(Math.max(1, (int) d), border);
+                        btn.setBackground(bg);
+                    });
                     btn.setContentDescription(label);
                     btn.setClickable(true);
                     btn.setFocusable(true);
@@ -507,26 +509,29 @@ public class CommentSearchHook {
         }
 
         LinearLayout pill = new LinearLayout(ctx);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(pill);
         pill.setTag("ie_comment_search");
         pill.setOrientation(LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setMinimumHeight((int) (48 * d));
         pill.setPadding((int) (14 * d), (int) (8 * d), (int) (16 * d), (int) (8 * d));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(surface);
-        bg.setCornerRadius(24 * d);
-        bg.setStroke(Math.max(1, (int) d), border);
-        pill.setBackground(bg);
-        android.graphics.drawable.Drawable ic = I18n.drawable(ctx, R.drawable.m3_search);
-        if (ic != null) {
-            android.widget.ImageView iv = new android.widget.ImageView(ctx);
-            iv.setImageDrawable(ic);
-            iv.setImageTintList(android.content.res.ColorStateList.valueOf(fg));
-            iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams((int) (18 * d), (int) (18 * d));
-            ilp.setMarginEnd((int) (8 * d));
-            pill.addView(iv, ilp);
-        }
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(surface);
+            bg.setCornerRadius(24 * d);
+            bg.setStroke(Math.max(1, (int) d), border);
+            pill.setBackground(bg);
+            android.graphics.drawable.Drawable ic = I18n.drawable(ctx, R.drawable.m3_search);
+            if (ic != null) {
+                android.widget.ImageView iv = new android.widget.ImageView(ctx);
+                iv.setImageDrawable(ic);
+                iv.setImageTintList(android.content.res.ColorStateList.valueOf(fg));
+                iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams((int) (18 * d), (int) (18 * d));
+                ilp.setMarginEnd((int) (8 * d));
+                pill.addView(iv, ilp);
+            }
+        });
         TextView tv = new TextView(ctx);
         tv.setText(label);
         tv.setTextColor(fg);
@@ -630,6 +635,7 @@ public class CommentSearchHook {
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
 
         LinearLayout card = new LinearLayout(ctx);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(card);
         card.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * d);
         card.setPadding(pad, (int) (18 * d), pad, (int) (12 * d));
@@ -662,7 +668,8 @@ public class CommentSearchHook {
         if (searchIc != null) {
             android.widget.ImageView glass = new android.widget.ImageView(ctx);
             glass.setImageDrawable(searchIc);
-            glass.setImageTintList(android.content.res.ColorStateList.valueOf(cSub));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                    () -> glass.setImageTintList(android.content.res.ColorStateList.valueOf(cSub)));
             glass.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams((int) (20 * d), (int) (20 * d));
             glp.setMarginEnd((int) (6 * d));
@@ -752,14 +759,17 @@ public class CommentSearchHook {
         android.widget.ProgressBar bar = new android.widget.ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal);
         bar.setIndeterminate(true);
         bar.setVisibility(View.INVISIBLE);
-        bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(cAccent));
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                () -> bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(cAccent)));
         card.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (6 * d)));
 
         // results
         ListView lv = new ListView(ctx);
-        lv.setDivider(new android.graphics.drawable.ColorDrawable(cDivider));
-        lv.setDividerHeight(Math.max(1, (int) d / 2));
-        lv.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            lv.setDivider(new android.graphics.drawable.ColorDrawable(cDivider));
+            lv.setDividerHeight(Math.max(1, (int) d / 2));
+            lv.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        });
         lv.setVerticalScrollBarEnabled(false);
         android.widget.BaseAdapter ad = new android.widget.BaseAdapter() {
             public int getCount() { return shown.size(); }
@@ -797,9 +807,12 @@ public class CommentSearchHook {
                 av.setTextColor(Color.WHITE);
                 av.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 av.setTextSize(reply ? 12 : 14);
-                GradientDrawable circle = new GradientDrawable();
-                circle.setShape(GradientDrawable.OVAL);
-                circle.setColor(avatarColor(r[0]));
+                GradientDrawable circle = ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                    GradientDrawable c = new GradientDrawable();
+                    c.setShape(GradientDrawable.OVAL);
+                    c.setColor(avatarColor(r[0]));
+                    return c;
+                });
                 av.setBackground(circle);
                 int sz = (int) ((reply ? 28 : 36) * d);
                 row.addView(av, new LinearLayout.LayoutParams(sz, sz));
@@ -959,7 +972,8 @@ public class CommentSearchHook {
             android.widget.ImageView iv = new android.widget.ImageView(ctx);
             iv.setLayoutParams(new LinearLayout.LayoutParams(target, target));
             iv.setImageDrawable(ic);
-            iv.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                    () -> iv.setImageTintList(android.content.res.ColorStateList.valueOf(tint)));
             iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
             int p = (int) (12 * d);
             iv.setPadding(p, p, p, p);
@@ -1346,10 +1360,12 @@ public class CommentSearchHook {
     }
 
     private static GradientDrawable round(int color, float radius) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(color);
-        g.setCornerRadius(radius);
-        return g;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(color);
+            g.setCornerRadius(radius);
+            return g;
+        });
     }
 
     private static final int[] AVATAR_COLORS = {0xFFE1306C, 0xFF833AB4, 0xFFF77737, 0xFF0095F6, 0xFF00A86B, 0xFFC13584, 0xFFFD1D1D, 0xFF5851DB};

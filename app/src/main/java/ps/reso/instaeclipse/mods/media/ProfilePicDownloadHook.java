@@ -311,18 +311,20 @@ public class ProfilePicDownloadHook {
 
         android.widget.ImageView closeBtn = new android.widget.ImageView(ctx);
         android.graphics.drawable.Drawable closeIc = I18n.drawable(ctx, R.drawable.m3_close);
-        if (closeIc != null) {
-            closeBtn.setImageDrawable(closeIc);
-            closeBtn.setImageTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
-        }
-        closeBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-        int cp = (int) (12 * dp);
-        closeBtn.setPadding(cp, cp, cp, cp);
-        GradientDrawable closeBg = new GradientDrawable();
-        closeBg.setShape(GradientDrawable.OVAL);
-        closeBg.setColor(0x661C2126);
-        closeBg.setStroke(Math.max(1, (int) dp), 0x33FFFFFF);
-        closeBtn.setBackground(closeBg);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            if (closeIc != null) {
+                closeBtn.setImageDrawable(closeIc);
+                closeBtn.setImageTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+            }
+            closeBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            int cp = (int) (12 * dp);
+            closeBtn.setPadding(cp, cp, cp, cp);
+            GradientDrawable closeBg = new GradientDrawable();
+            closeBg.setShape(GradientDrawable.OVAL);
+            closeBg.setColor(0x661C2126);
+            closeBg.setStroke(Math.max(1, (int) dp), 0x33FFFFFF);
+            closeBtn.setBackground(closeBg);
+        });
         closeBtn.setContentDescription(I18n.t(ctx, R.string.ig_dialog_close));
         closeBtn.setOnClickListener(v -> dialog.dismiss());
         int closeSz = (int) (48 * dp);
@@ -340,10 +342,12 @@ public class ProfilePicDownloadHook {
         download.setMinHeight((int) (48 * dp));
         int ph = (int) (28 * dp), pv = (int) (12 * dp);
         download.setPadding(ph, pv, ph, pv);
-        GradientDrawable pill = new GradientDrawable();
-        pill.setColor(accent);
-        pill.setCornerRadius(24 * dp);
-        download.setBackground(pill);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(accent);
+            pill.setCornerRadius(24 * dp);
+            download.setBackground(pill);
+        });
         int baseBottom = (int) (24 * dp);
         FrameLayout.LayoutParams dlLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
@@ -377,10 +381,12 @@ public class ProfilePicDownloadHook {
             return insets;
         });
 
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(root);
         dialog.setContentView(root);
         Window w = dialog.getWindow();
         if (w != null) {
-            w.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                    () -> w.setBackgroundDrawable(new ColorDrawable(Color.BLACK)));
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         }
         dialog.show();

@@ -51,6 +51,20 @@ public final class IgColorRemapEngine {
         }
     }
 
+    public static <T> T withBypass(java.util.function.Supplier<T> action) {
+        int depth = BYPASS_DEPTH.get() + 1;
+        BYPASS_DEPTH.set(depth);
+        try {
+            return action.get();
+        } finally {
+            BYPASS_DEPTH.set(depth - 1);
+        }
+    }
+
+    public static void markModuleDialogView(View view) {
+        if (view != null) view.setTag(R.id.tag_module_dialog_root, Boolean.TRUE);
+    }
+
     public static boolean isModuleUiView(View view) {
         for (View current = view; current != null; current = parentView(current)) {
             if (Boolean.TRUE.equals(current.getTag(R.id.tag_module_dialog_root))) return true;

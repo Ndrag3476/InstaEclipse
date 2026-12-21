@@ -276,11 +276,13 @@ final class ThreadHeaderMenu {
         lp.topMargin = Math.round(6 * d);
         btn.setLayoutParams(lp);
         btn.setPadding(pad, pad, pad, pad);
-        android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
-        circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        circle.setColor(night ? 0x26FFFFFF : 0x14000000);
-        btn.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(night ? 0x33FFFFFF : 0x22000000), circle, null));
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
+            circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            circle.setColor(night ? 0x26FFFFFF : 0x14000000);
+            btn.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(night ? 0x33FFFFFF : 0x22000000), circle, null));
+        });
         android.graphics.drawable.Drawable icon =
                 ps.reso.instaeclipse.utils.dialog.DialogUtils.moduleIcon(R.drawable.ic_tune, night ? Color.WHITE : Color.BLACK);
         if (icon != null) btn.setImageDrawable(icon);

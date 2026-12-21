@@ -339,7 +339,8 @@ public class VoiceMessagesHook {
         if (dl == null) dl = DialogUtils.moduleIcon(R.drawable.ic_download, dlg.sub);
         if (dl != null) {
             save.setImageDrawable(dl);
-            save.setImageTintList(android.content.res.ColorStateList.valueOf(dlg.sub));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                    () -> save.setImageTintList(android.content.res.ColorStateList.valueOf(dlg.sub)));
         }
         save.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         save.setPadding(dlg.dp(12), dlg.dp(12), dlg.dp(12), dlg.dp(12));
@@ -353,8 +354,10 @@ public class VoiceMessagesHook {
         SeekBar bar = new SeekBar(a);
         bar.setVisibility(View.GONE);
         try {
-            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(dlg.accent));
-            bar.setThumbTintList(android.content.res.ColorStateList.valueOf(dlg.accent));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                bar.setProgressTintList(android.content.res.ColorStateList.valueOf(dlg.accent));
+                bar.setThumbTintList(android.content.res.ColorStateList.valueOf(dlg.accent));
+            });
         } catch (Throwable ignored) {}
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.topMargin = dlg.dp(6);

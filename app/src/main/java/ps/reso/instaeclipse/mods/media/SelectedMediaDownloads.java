@@ -302,7 +302,8 @@ final class SelectedMediaDownloads {
                 if (tune != null) {
                     ImageView opt = new ImageView(ctx);
                     opt.setImageDrawable(tune);
-                    opt.setImageTintList(ColorStateList.valueOf(dialog.sub));
+                    ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                            () -> opt.setImageTintList(ColorStateList.valueOf(dialog.sub)));
                     opt.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                     opt.setPadding(dialog.dp(12), dialog.dp(12), dialog.dp(12), dialog.dp(12));
                     opt.setContentDescription(I18n.t(ctx, R.string.mc_menu_options));
@@ -324,7 +325,7 @@ final class SelectedMediaDownloads {
             chkLp.setMarginEnd(dialog.dp(4));
             row.addView(checkBadge, chkLp);
 
-            Runnable bind = () -> {
+            Runnable bind = () -> ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
                 boolean on = selected[idx];
                 GradientDrawable bg = dialog.cardBg();
                 if (on) bg.setStroke(Math.max(1, dialog.dp(1.5f)), dialog.accent);
@@ -347,7 +348,7 @@ final class SelectedMediaDownloads {
                     checkBadge.setBackground(circle);
                     checkBadge.setImageDrawable(null);
                 }
-            };
+            });
             rowBinders[idx] = bind;
             bind.run();
 

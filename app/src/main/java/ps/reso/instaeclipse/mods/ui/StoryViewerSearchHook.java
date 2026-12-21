@@ -158,11 +158,13 @@ public class StoryViewerSearchHook {
                 et.setCompoundDrawablePadding((int) (10 * d));
                 et.setCompoundDrawablesRelative(searchIc, null, null, null);
             }
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(fieldBg);
-            bg.setCornerRadius(16 * d);
-            bg.setStroke(Math.max(1, (int) d), borderCol);
-            et.setBackground(bg);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(fieldBg);
+                bg.setCornerRadius(16 * d);
+                bg.setStroke(Math.max(1, (int) d), borderCol);
+                et.setBackground(bg);
+            });
             et.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
                 public void onTextChanged(CharSequence s, int a, int b, int c) {}

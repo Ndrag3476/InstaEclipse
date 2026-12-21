@@ -169,6 +169,7 @@ public final class CustomToast {
             int failed = count(status, FeatureStatusTracker.HealthState.FAILED);
 
             LinearLayout sheet = new LinearLayout(activity);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(sheet);
             sheet.setTag("ps.reso.instaeclipse.feature_health_sheet");
             sheet.setOrientation(LinearLayout.VERTICAL);
             sheet.setPadding(dp(activity, 20), dp(activity, 12), dp(activity, 20), dp(activity, 18));
@@ -184,11 +185,14 @@ public final class CustomToast {
                 v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), baseBottom + nav);
                 return insets;
             });
-            GradientDrawable sheetShape = new GradientDrawable();
-            sheetShape.setColor(sheetBg);
-            float r28 = dp(activity, 28);
-            sheetShape.setCornerRadii(new float[]{r28, r28, r28, r28, 0, 0, 0, 0});
-            sheetShape.setStroke(Math.max(1, dp(activity, 1)), border);
+            GradientDrawable sheetShape = ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                GradientDrawable s = new GradientDrawable();
+                s.setColor(sheetBg);
+                float r28 = dp(activity, 28);
+                s.setCornerRadii(new float[]{r28, r28, r28, r28, 0, 0, 0, 0});
+                s.setStroke(Math.max(1, dp(activity, 1)), border);
+                return s;
+            });
             sheet.setBackground(sheetShape);
 
             View handle = new View(activity);
@@ -311,7 +315,8 @@ public final class CustomToast {
             ImageView iv = new ImageView(ctx);
             iv.setLayoutParams(new LinearLayout.LayoutParams(target, target));
             iv.setImageDrawable(ic);
-            iv.setImageTintList(ColorStateList.valueOf(tint));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                    () -> iv.setImageTintList(ColorStateList.valueOf(tint)));
             iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             int p = dp(ctx, 12);
             iv.setPadding(p, p, p, p);
@@ -421,10 +426,12 @@ public final class CustomToast {
     }
 
     private static GradientDrawable roundRect(int color, float radius, int strokeColor, int strokeWidth) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
-        drawable.setCornerRadius(radius);
-        if (strokeWidth > 0) drawable.setStroke(strokeWidth, strokeColor);
-        return drawable;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable drawable = new GradientDrawable();
+            drawable.setColor(color);
+            drawable.setCornerRadius(radius);
+            if (strokeWidth > 0) drawable.setStroke(strokeWidth, strokeColor);
+            return drawable;
+        });
     }
 }

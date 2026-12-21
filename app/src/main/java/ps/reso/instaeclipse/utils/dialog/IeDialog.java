@@ -70,6 +70,7 @@ public class IeDialog {
         card.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(20);
         card.setPadding(pad, dp(18), pad, dp(16));
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(card);
         GradientDrawable cardBg = round(bg, 28);
         cardBg.setStroke(Math.max(1, dp(1)), border);
         card.setBackground(cardBg);
@@ -118,7 +119,8 @@ public class IeDialog {
             ImageView iv = new ImageView(ctx);
             iv.setLayoutParams(new LinearLayout.LayoutParams(target, target));
             iv.setImageDrawable(icon);
-            iv.setImageTintList(ColorStateList.valueOf(sub));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                    () -> iv.setImageTintList(ColorStateList.valueOf(sub)));
             iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             iv.setPadding(dp(12), dp(12), dp(12), dp(12));
             iv.setContentDescription(label);
@@ -140,10 +142,12 @@ public class IeDialog {
     }
 
     public GradientDrawable round(int color, float radiusDp) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(color);
-        g.setCornerRadius(radiusDp * d);
-        return g;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(color);
+            g.setCornerRadius(radiusDp * d);
+            return g;
+        });
     }
 
     /** Rounded row/card background with a hairline border, so rows stay distinct even when a
@@ -219,7 +223,8 @@ public class IeDialog {
                 if (ic != null) {
                     ImageView iv = new ImageView(ctx);
                     iv.setImageDrawable(ic);
-                    iv.setImageTintList(ColorStateList.valueOf(on ? accent : sub));
+                    ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                            () -> iv.setImageTintList(ColorStateList.valueOf(on ? accent : sub)));
                     iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                     LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(20), dp(20));
                     ilp.setMarginEnd(dp(12));
@@ -247,7 +252,8 @@ public class IeDialog {
                 if (checkIc != null) {
                     ImageView tick = new ImageView(ctx);
                     tick.setImageDrawable(checkIc);
-                    tick.setImageTintList(ColorStateList.valueOf(accent));
+                    ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                            () -> tick.setImageTintList(ColorStateList.valueOf(accent)));
                     tick.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                     LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(dp(20), dp(20));
                     tlp.setMarginStart(dp(8));
@@ -380,7 +386,8 @@ public class IeDialog {
         cb.setChecked(checked);
         cb.setTextColor(text);
         cb.setTextSize(15);
-        cb.setButtonTintList(ColorStateList.valueOf(accent));
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                () -> cb.setButtonTintList(ColorStateList.valueOf(accent)));
         cb.setPadding(dp(6), dp(6), 0, dp(6));
         view(cb);
         return cb;
@@ -452,7 +459,8 @@ public class IeDialog {
         }
         Window w = dialog.getWindow();
         if (w != null) {
-            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                    () -> w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT)));
             w.setLayout((int) (ctx.getResources().getDisplayMetrics().widthPixels * 0.92f), ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         return dialog;

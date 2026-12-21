@@ -240,15 +240,18 @@ public class LockDirectMessagesHook {
 
         // Responsive 1.0 rounded card holding the prompt.
         LinearLayout col = new LinearLayout(a);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(col);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         int pad = dp(a, 24);
         col.setPadding(pad, dp(a, 28), pad, dp(a, 24));
-        android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
-        cardBg.setColor(cardColor);
-        cardBg.setCornerRadius(dp(a, 28));
-        cardBg.setStroke(Math.max(1, dp(a, 1)), borderColor);
-        col.setBackground(cardBg);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
+            cardBg.setColor(cardColor);
+            cardBg.setCornerRadius(dp(a, 28));
+            cardBg.setStroke(Math.max(1, dp(a, 1)), borderColor);
+            col.setBackground(cardBg);
+        });
         int cardW = Math.min(dp(a, 340), Math.round(a.getResources().getDisplayMetrics().widthPixels * 0.88f));
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(cardW, -2);
         clp.gravity = Gravity.CENTER;
@@ -259,16 +262,18 @@ public class LockDirectMessagesHook {
         // Lock vector badge in a soft tonal circle.
         android.widget.ImageView lockBadge = new android.widget.ImageView(a);
         android.graphics.drawable.Drawable lockIcon = I18n.drawable(a, R.drawable.m3_lock);
-        if (lockIcon != null) {
-            lockBadge.setImageDrawable(lockIcon);
-            lockBadge.setImageTintList(android.content.res.ColorStateList.valueOf(accent));
-        }
-        lockBadge.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-        lockBadge.setPadding(dp(a, 14), dp(a, 14), dp(a, 14), dp(a, 14));
-        android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
-        badgeBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        badgeBg.setColor((accent & 0x00FFFFFF) | (dark ? 0x26000000 : 0x1A000000));
-        lockBadge.setBackground(badgeBg);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            if (lockIcon != null) {
+                lockBadge.setImageDrawable(lockIcon);
+                lockBadge.setImageTintList(android.content.res.ColorStateList.valueOf(accent));
+            }
+            lockBadge.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            lockBadge.setPadding(dp(a, 14), dp(a, 14), dp(a, 14), dp(a, 14));
+            android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
+            badgeBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            badgeBg.setColor((accent & 0x00FFFFFF) | (dark ? 0x26000000 : 0x1A000000));
+            lockBadge.setBackground(badgeBg);
+        });
         lockBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams lockLp = new LinearLayout.LayoutParams(dp(a, 56), dp(a, 56));
         lockLp.bottomMargin = dp(a, 14);
@@ -296,11 +301,13 @@ public class LockDirectMessagesHook {
         code.setEms(6);
         code.setMinWidth(0);
         code.setMinimumWidth(0);
-        android.graphics.drawable.GradientDrawable inBg = new android.graphics.drawable.GradientDrawable();
-        inBg.setColor(fieldColor);
-        inBg.setCornerRadius(dp(a, 14));
-        inBg.setStroke(Math.max(1, dp(a, 1)), borderColor);
-        code.setBackground(inBg);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            android.graphics.drawable.GradientDrawable inBg = new android.graphics.drawable.GradientDrawable();
+            inBg.setColor(fieldColor);
+            inBg.setCornerRadius(dp(a, 14));
+            inBg.setStroke(Math.max(1, dp(a, 1)), borderColor);
+            code.setBackground(inBg);
+        });
         int ip = dp(a, 14);
         code.setPadding(ip, dp(a, 12), ip, dp(a, 12));
         LinearLayout.LayoutParams codeLp = new LinearLayout.LayoutParams(-2, -2);
@@ -321,10 +328,12 @@ public class LockDirectMessagesHook {
         unlock.setTextSize(15);
         unlock.setTypeface(null, android.graphics.Typeface.BOLD);
         unlock.setMinHeight(dp(a, 48));
-        android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable();
-        btnBg.setColor(accent);
-        btnBg.setCornerRadius(dp(a, 24));
-        unlock.setBackground(btnBg);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable();
+            btnBg.setColor(accent);
+            btnBg.setCornerRadius(dp(a, 24));
+            unlock.setBackground(btnBg);
+        });
         LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(-1, -2);
         btnLp.topMargin = dp(a, 18);
         unlock.setLayoutParams(btnLp);

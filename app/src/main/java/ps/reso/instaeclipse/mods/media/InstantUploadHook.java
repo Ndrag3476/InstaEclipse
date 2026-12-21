@@ -316,11 +316,13 @@ public class InstantUploadHook {
                     hint.setCompoundDrawablesRelative(check, null, null, null);
                     hint.setCompoundDrawablePadding(dp(act, 6));
                 }
-                GradientDrawable bg = new GradientDrawable();
-                bg.setColor(Color.parseColor("#A6000000"));
-                bg.setStroke(dp(act, 1), Color.parseColor("#26FFFFFF"));
-                bg.setCornerRadius(dp(act, 16));
-                hint.setBackground(bg);
+                ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                    GradientDrawable bg = new GradientDrawable();
+                    bg.setColor(Color.parseColor("#A6000000"));
+                    bg.setStroke(dp(act, 1), Color.parseColor("#26FFFFFF"));
+                    bg.setCornerRadius(dp(act, 16));
+                    hint.setBackground(bg);
+                });
                 hint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -345,15 +347,17 @@ public class InstantUploadHook {
     private static void applyChipState(Activity act, Bitmap bmp) {
         if (chip == null || chipBtn == null) return;
         boolean ready = bmp != null;
-        GradientDrawable disc = new GradientDrawable();
-        disc.setShape(GradientDrawable.OVAL);
-        disc.setColor(Color.parseColor("#33FFFFFF"));       // same grey as IG's flash/flip discs
-        disc.setStroke(dp(act, ready ? 2 : 1), ready ? Color.WHITE : Color.parseColor("#26FFFFFF"));
-        GradientDrawable mask = new GradientDrawable();
-        mask.setShape(GradientDrawable.OVAL);
-        mask.setColor(Color.WHITE);
-        chipBtn.setBackground(new RippleDrawable(
-                ColorStateList.valueOf(Color.parseColor("#40FFFFFF")), disc, mask));
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable disc = new GradientDrawable();
+            disc.setShape(GradientDrawable.OVAL);
+            disc.setColor(Color.parseColor("#33FFFFFF"));       // same grey as IG's flash/flip discs
+            disc.setStroke(dp(act, ready ? 2 : 1), ready ? Color.WHITE : Color.parseColor("#26FFFFFF"));
+            GradientDrawable mask = new GradientDrawable();
+            mask.setShape(GradientDrawable.OVAL);
+            mask.setColor(Color.WHITE);
+            chipBtn.setBackground(new RippleDrawable(
+                    ColorStateList.valueOf(Color.parseColor("#40FFFFFF")), disc, mask));
+        });
         if (chipThumb != null) {
             chipThumb.setImageBitmap(ready ? bmp : null);
             chipThumb.setVisibility(ready ? View.VISIBLE : View.GONE);
@@ -492,7 +496,8 @@ public class InstantUploadHook {
             if (glyph != null) {
                 ImageView iv = new ImageView(act);
                 iv.setImageDrawable(glyph);
-                iv.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+                ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                        () -> iv.setImageTintList(ColorStateList.valueOf(Color.WHITE)));
                 int s = dp(act, 24);
                 iv.setLayoutParams(new FrameLayout.LayoutParams(s, s, Gravity.CENTER));
                 icon = iv;
@@ -511,12 +516,14 @@ public class InstantUploadHook {
             ImageView badge = new ImageView(act);
             Drawable check = moduleDrawable(act, R.drawable.ic_check_circle);
             if (check != null) badge.setImageDrawable(check);
-            badge.setImageTintList(ColorStateList.valueOf(GREEN));
-            GradientDrawable badgeBg = new GradientDrawable();
-            badgeBg.setShape(GradientDrawable.OVAL);
-            badgeBg.setColor(Color.WHITE);                // shows through the check cut-out
-            badgeBg.setStroke(dp(act, 1), Color.BLACK);
-            badge.setBackground(badgeBg);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                badge.setImageTintList(ColorStateList.valueOf(GREEN));
+                GradientDrawable badgeBg = new GradientDrawable();
+                badgeBg.setShape(GradientDrawable.OVAL);
+                badgeBg.setColor(Color.WHITE);                // shows through the check cut-out
+                badgeBg.setStroke(dp(act, 1), Color.BLACK);
+                badge.setBackground(badgeBg);
+            });
             badge.setLayoutParams(new FrameLayout.LayoutParams(badgeSize, badgeSize, Gravity.TOP | Gravity.END));
             badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             badge.setVisibility(View.GONE);

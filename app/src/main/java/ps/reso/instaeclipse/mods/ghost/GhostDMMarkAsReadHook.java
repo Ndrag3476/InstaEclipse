@@ -244,11 +244,13 @@ public class GhostDMMarkAsReadHook {
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
         ImageButton ghostBtn = newEyeButtonStatic(ctx, sourceDir, accent);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        bg.setColor(dark ? 0xEB1C2126 : 0xF5FFF8F8);
-        bg.setStroke(Math.max(1, dpStatic(ctx, 1)), dark ? 0x33FFFFFF : 0x1F000000);
-        ghostBtn.setBackground(bg);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            bg.setColor(dark ? 0xEB1C2126 : 0xF5FFF8F8);
+            bg.setStroke(Math.max(1, dpStatic(ctx, 1)), dark ? 0x33FFFFFF : 0x1F000000);
+            ghostBtn.setBackground(bg);
+        });
         int pad = dpStatic(ctx, 13);
         ghostBtn.setPadding(pad, pad, pad, pad);
         ghostBtn.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
@@ -297,10 +299,11 @@ public class GhostDMMarkAsReadHook {
         }
         if (icon != null) {
             ghostBtn.setImageDrawable(icon);
-            ghostBtn.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                    () -> ghostBtn.setImageTintList(android.content.res.ColorStateList.valueOf(tint)));
         } else {
             ghostBtn.setImageResource(android.R.drawable.ic_menu_view);
-            ghostBtn.setColorFilter(tint);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> ghostBtn.setColorFilter(tint));
         }
         ghostBtn.setBackground(null);
         return ghostBtn;

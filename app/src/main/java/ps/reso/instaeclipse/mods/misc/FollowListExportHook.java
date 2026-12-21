@@ -198,16 +198,19 @@ public class FollowListExportHook {
         String label = I18n.t(ctx, onlyExport ? R.string.ig_follow_export : R.string.ig_follow_list_tools);
 
         android.widget.LinearLayout pill = new android.widget.LinearLayout(ctx);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(pill);
         pill.setTag(UNIFIED_PILL_TAG);
         pill.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setMinimumHeight((int) (48 * d));
         pill.setPadding((int) (16 * d), (int) (10 * d), (int) (18 * d), (int) (10 * d));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(surface);
-        bg.setCornerRadius(24 * d);
-        bg.setStroke(Math.max(1, (int) d), border);
-        pill.setBackground(bg);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(surface);
+            bg.setCornerRadius(24 * d);
+            bg.setStroke(Math.max(1, (int) d), border);
+            pill.setBackground(bg);
+        });
         pill.setElevation(4 * d);
         pill.setClickable(true);
         pill.setFocusable(true);
@@ -216,7 +219,8 @@ public class FollowListExportHook {
         if (ic != null) {
             android.widget.ImageView iv = new android.widget.ImageView(ctx);
             iv.setImageDrawable(ic);
-            iv.setImageTintList(android.content.res.ColorStateList.valueOf(accent));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                    () -> iv.setImageTintList(android.content.res.ColorStateList.valueOf(accent)));
             iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             android.widget.LinearLayout.LayoutParams ilp =
                     new android.widget.LinearLayout.LayoutParams((int) (20 * d), (int) (20 * d));
@@ -563,7 +567,8 @@ public class FollowListExportHook {
                     .cancelable(false); // leaving the list would stop IG's pager
             android.widget.ProgressBar bar = new android.widget.ProgressBar(d.ctx, null, android.R.attr.progressBarStyleHorizontal);
             bar.setIndeterminate(true);
-            bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(d.accent));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                    () -> bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(d.accent)));
             d.view(bar);
             d.primary(I18n.t(ctx, R.string.ig_follow_export_stop), () -> loading = false);
             d.onClose(() -> loading = false);

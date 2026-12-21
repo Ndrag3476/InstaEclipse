@@ -201,7 +201,9 @@ public final class IeToast {
 
     /** The rounded card with the InstaEclipse mark, in the given colours. */
     private LinearLayout card(Context app, float d, int bg, int fg, int stroke, int accent) {
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
         LinearLayout card = new LinearLayout(app);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(card);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding((int) (12 * d), (int) (10 * d), (int) (18 * d), (int) (10 * d));
@@ -261,6 +263,7 @@ public final class IeToast {
             card.setPadding((int) (12 * d), (int) (8 * d), (int) (8 * d), (int) (8 * d));
         }
         return card;
+        });
     }
 
     private static final String TAG = "ps.reso.instaeclipse.toast";

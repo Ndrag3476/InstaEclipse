@@ -3118,7 +3118,7 @@ public class FeedVideoDownloadHook {
             clp.setMarginStart(dialog.dp(8));
             row.addView(checkBadge, clp);
 
-            Runnable bind = () -> {
+            Runnable bind = () -> ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
                 boolean on = selected[idx];
                 android.graphics.drawable.GradientDrawable bg = dialog.cardBg();
                 if (on) bg.setStroke(Math.max(1, dialog.dp(1.5f)), dialog.accent);
@@ -3141,7 +3141,7 @@ public class FeedVideoDownloadHook {
                     checkBadge.setBackground(circle);
                     checkBadge.setImageDrawable(null);
                 }
-            };
+            });
             binders[idx] = bind;
             bind.run();
             row.setOnClickListener(v -> { selected[idx] = !selected[idx]; bind.run(); syncFooter.run(); });

@@ -757,15 +757,19 @@ public class DialogUtils {
             } catch (Throwable ignored) {}
         };
         if (Motion.reduceMotion() || !ValueAnimator.areAnimatorsEnabled()) {
-            glow.setColor(rgb | (80 << 24));
-            glow.setStroke(strokePx, rgb | (165 << 24));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                glow.setColor(rgb | (80 << 24));
+                glow.setStroke(strokePx, rgb | (165 << 24));
+            });
             row.setForeground(glow);
             row.invalidate();
             row.postDelayed(restore, 1500);
             return;
         }
-        glow.setColor(0);
-        glow.setStroke(strokePx, 0);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            glow.setColor(0);
+            glow.setStroke(strokePx, 0);
+        });
         row.setForeground(glow);
         row.invalidate();
         ValueAnimator va = ValueAnimator.ofInt(0, 92, 0, 92, 0);
@@ -773,8 +777,10 @@ public class DialogUtils {
         va.addUpdateListener(a -> {
             int fillAlpha = (int) a.getAnimatedValue();
             int strokeAlpha = Math.min(210, Math.round(fillAlpha * 2.1f));
-            glow.setColor(rgb | (fillAlpha << 24));
-            glow.setStroke(strokePx, rgb | (strokeAlpha << 24));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                glow.setColor(rgb | (fillAlpha << 24));
+                glow.setStroke(strokePx, rgb | (strokeAlpha << 24));
+            });
             row.invalidate();
         });
         va.addListener(new android.animation.AnimatorListenerAdapter() {
@@ -1024,7 +1030,7 @@ public class DialogUtils {
         boolean stack = context.getResources().getConfiguration().fontScale >= 1.35f;
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(stack ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        row.setPadding(0, dp(context, 10), 0, dp(context, 2));
+        row.setPadding(0, dp(context, 12), 0, dp(context, 4));
         row.addView(quickButton(context, R.drawable.ic_ui_chart_analyzer, I18n.t(context, R.string.menu_quick_analyzer),
                 stack, false,
                 v -> openCompanionScreen(context, ps.reso.instaeclipse.utils.ipc.BrokerPayload.ANALYZER)));
@@ -1045,57 +1051,66 @@ public class DialogUtils {
         return Color.rgb(r, g, b);
     }
 
-    /** A rounded tonal bubble matching our M3 sheet: elevated accent-tinted fill, hairline border, crisp ripple. */
+    /** A Material 3 rounded action tile: subtle tonal card, soft hairline border, tinted icon badge, crisp ripple. */
     private static View quickButton(Context context, int iconRes, String label,
                                     boolean stacked, boolean second, View.OnClickListener onClick) {
-        LinearLayout button = new LinearLayout(context);
-        button.setOrientation(LinearLayout.HORIZONTAL);
-        button.setGravity(Gravity.CENTER);
-        button.setMinimumHeight(dp(context, 48));
-        button.setPadding(dp(context, 14), dp(context, 10), dp(context, 14), dp(context, 10));
-        int accentColor = accent();
-        int radius = dp(context, 18);
-        GradientDrawable fill = new GradientDrawable();
-        fill.setColor(blendOpaque(C_HIGH, accentColor, 0.14f));
-        fill.setCornerRadius(radius);
-        fill.setStroke(dp(context, 1), (accentColor & 0x00FFFFFF) | 0x4D000000);
-        try {
-            button.setBackground(new android.graphics.drawable.RippleDrawable(
-                    android.content.res.ColorStateList.valueOf((accentColor & 0x00FFFFFF) | 0x33000000),
-                    fill, null));
-        } catch (Throwable t) {
-            button.setBackground(fill);
-        }
-        button.setClickable(true);
-        button.setFocusable(true);
-        button.setContentDescription(label);
-        View icon = glyph(context, iconRes, "", accentColor, 20);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(context, 20), dp(context, 20));
-        ilp.setMarginEnd(dp(context, 8));
-        button.addView(icon, ilp);
-        TextView text = new TextView(context);
-        text.setText(label);
-        text.setTextColor(C_TEXT);
-        text.setTextSize(LABEL_SP);
-        text.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
-        text.setMaxLines(2);
-        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        button.addView(text, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        button.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName("android.widget.Button");
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            LinearLayout button = new LinearLayout(context);
+            button.setOrientation(LinearLayout.HORIZONTAL);
+            button.setGravity(Gravity.CENTER_VERTICAL);
+            button.setMinimumHeight(dp(context, 52));
+            button.setPaddingRelative(dp(context, 10), dp(context, 10), dp(context, 14), dp(context, 10));
+            int accentColor = accent();
+            int surfaceColor = blendOpaque(0xFF20262D, accentColor, 0.08f);
+            int iconColor = ps.reso.instaeclipse.utils.ui.Contrast.ratio(accentColor, surfaceColor) >= 3.0
+                    ? accentColor : blendOpaque(accentColor, C_TEXT, 0.65f);
+            int radius = dp(context, 20);
+            GradientDrawable fill = new GradientDrawable();
+            fill.setColor(surfaceColor);
+            fill.setCornerRadius(radius);
+            fill.setStroke(Math.max(1, dp(context, 1)), (iconColor & 0x00FFFFFF) | 0x2E000000);
+            try {
+                button.setBackground(new android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf((iconColor & 0x00FFFFFF) | 0x29000000),
+                        fill, null));
+            } catch (Throwable t) {
+                button.setBackground(fill);
             }
+            button.setClickable(true);
+            button.setFocusable(true);
+            button.setContentDescription(label);
+            View icon = glyph(context, iconRes, "", iconColor, 18);
+            int tile = dp(context, 32);
+            int pad = dp(context, 7);
+            icon.setPadding(pad, pad, pad, pad);
+            icon.setBackground(roundedColor((iconColor & 0x00FFFFFF) | 0x24000000, dp(context, 10)));
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(tile, tile);
+            ilp.setMarginEnd(dp(context, 10));
+            button.addView(icon, ilp);
+            TextView text = new TextView(context);
+            text.setText(label);
+            text.setTextColor(C_TEXT);
+            text.setTextSize(LABEL_SP);
+            text.setTypeface(Typeface.create(Typeface.DEFAULT, 500, false));
+            text.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            text.setMaxLines(2);
+            text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            button.addView(text, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            button.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName("android.widget.Button");
+                }
+            });
+            button.setOnClickListener(onClick);
+            LinearLayout.LayoutParams lp = stacked
+                    ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+            lp.setMargins(dp(context, 4), stacked && second ? dp(context, 8) : 0, dp(context, 4), 0);
+            button.setLayoutParams(lp);
+            return button;
         });
-        button.setOnClickListener(onClick);
-        LinearLayout.LayoutParams lp = stacked
-                ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        lp.setMargins(dp(context, 4), stacked && second ? dp(context, 8) : 0, dp(context, 4), 0);
-        button.setLayoutParams(lp);
-        return button;
     }
 
     /** Chips beside each other, or under each other when they don't fit: small screens, large text. */
@@ -1129,10 +1144,7 @@ public class DialogUtils {
         chip.setSingleLine(true);
         chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
         chip.setPadding(dp(context, 12), dp(context, 5), dp(context, 12), dp(context, 5));
-        GradientDrawable fill = new GradientDrawable();
-        fill.setCornerRadius(dp(context, 14));
-        fill.setColor((color & 0x00FFFFFF) | 0x22000000);
-        chip.setBackground(fill);
+        chip.setBackground(roundedColor((color & 0x00FFFFFF) | 0x22000000, dp(context, 14)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(context, 4), dp(context, 3), dp(context, 4), dp(context, 3));
@@ -1649,10 +1661,12 @@ public class DialogUtils {
     }
 
     private static GradientDrawable roundedColor(int color, int radiusDp) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(radiusDp);
-        return d;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable d = new GradientDrawable();
+            d.setColor(color);
+            d.setCornerRadius(radiusDp);
+            return d;
+        });
     }
 
     // Matches a run of emoji-ish codepoints (Unicode "Symbol, Other"/"Symbol, Modifier" plus
@@ -1767,18 +1781,20 @@ public class DialogUtils {
 
     /** Rounded ripple for any tappable row; falls back to a pressed-state drawable if unavailable. */
     private static Drawable rowRipple(Context ctx, int cornerPx) {
-        try {
-            GradientDrawable mask = new GradientDrawable();
-            mask.setColor(Color.WHITE);
-            mask.setCornerRadius(cornerPx);
-            return new android.graphics.drawable.RippleDrawable(
-                    android.content.res.ColorStateList.valueOf(C_HIGH), null, mask);
-        } catch (Throwable t) {
-            StateListDrawable sld = new StateListDrawable();
-            sld.addState(new int[]{android.R.attr.state_pressed}, roundedColor(C_HIGH, cornerPx));
-            sld.addState(new int[]{}, new ColorDrawable(Color.TRANSPARENT));
-            return sld;
-        }
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            try {
+                GradientDrawable mask = new GradientDrawable();
+                mask.setColor(Color.WHITE);
+                mask.setCornerRadius(cornerPx);
+                return new android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf(C_HIGH), null, mask);
+            } catch (Throwable t) {
+                StateListDrawable sld = new StateListDrawable();
+                sld.addState(new int[]{android.R.attr.state_pressed}, roundedColor(C_HIGH, cornerPx));
+                sld.addState(new int[]{}, new ColorDrawable(Color.TRANSPARENT));
+                return sld;
+            }
+        });
     }
 
     /** A group of rows; the group gives each row its background and corners. */
@@ -2047,10 +2063,7 @@ public class DialogUtils {
                 row.setOrientation(LinearLayout.VERTICAL);
                 int pad = dp(context, 20);
                 row.setPadding(pad, dp(context, 12), pad, dp(context, 4));
-                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-                bg.setColor(C_CARD);
-                bg.setCornerRadius(dp(context, 24));
-                row.setBackground(bg);
+                row.setBackground(roundedColor(C_CARD, dp(context, 24)));
 
                 LinearLayout meta = new LinearLayout(context);
                 meta.setGravity(Gravity.CENTER_VERTICAL);
@@ -2207,9 +2220,7 @@ public class DialogUtils {
                 row.setOrientation(LinearLayout.VERTICAL);
                 int pad = dp(context, 14);
                 row.setPadding(pad, dp(context, 11), pad, dp(context, 12));
-                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-                bg.setColor(C_CARD);
-                bg.setCornerRadius(dp(context, 26));
+                GradientDrawable bg = roundedColor(C_CARD, dp(context, 26));
                 bg.setStroke(Math.max(1, dp(context, 1)), 0x33FFFFFF);
                 row.setBackground(bg);
                 TextView meta = new TextView(context);
@@ -3131,7 +3142,8 @@ public class DialogUtils {
                     if (arrow != null) {
                         ImageView iv = new ImageView(context);
                         iv.setImageDrawable(arrow);
-                        iv.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
+                        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                                () -> iv.setImageTintList(android.content.res.ColorStateList.valueOf(tint)));
                         if (dir < 0) iv.setRotation(180f);
                         iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                         int p = dlg.dp(13);
@@ -4967,7 +4979,8 @@ public class DialogUtils {
         try {
             android.app.Dialog dialog = new android.app.Dialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
             android.widget.FrameLayout root = new android.widget.FrameLayout(context);
-            root.setBackgroundColor(Color.BLACK);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(root);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> root.setBackgroundColor(Color.BLACK));
             root.setOnClickListener(v -> dialog.dismiss());
             if (e.video) {
                 android.widget.VideoView vv = new android.widget.VideoView(context);
@@ -5021,17 +5034,15 @@ public class DialogUtils {
             badge.setTextSize(SMALL_LABEL_SP);
             badge.setTypeface(null, android.graphics.Typeface.BOLD);
             badge.setPadding(Math.round(10 * d), Math.round(4 * d), Math.round(10 * d), Math.round(4 * d));
-            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setColor(expired ? C_HIGH : C_PRIMARY_CONTAINER);
-            bg.setCornerRadius(Math.round(12 * d));
-            badge.setBackground(bg);
+            badge.setBackground(roundedColor(expired ? C_HIGH : C_PRIMARY_CONTAINER, Math.round(12 * d)));
             header.addView(badge);
 
             ImageView closeBtn = new ImageView(context);
             android.graphics.drawable.Drawable closeIc = I18n.drawable(context, R.drawable.m3_close);
             if (closeIc != null) {
                 closeBtn.setImageDrawable(closeIc);
-                closeBtn.setImageTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+                ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                        () -> closeBtn.setImageTintList(android.content.res.ColorStateList.valueOf(Color.WHITE)));
             }
             closeBtn.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             int cp = Math.round(12 * d);
@@ -5053,10 +5064,7 @@ public class DialogUtils {
             save.setTextSize(LABEL_SP);
             save.setTypeface(null, android.graphics.Typeface.BOLD);
             save.setPadding(Math.round(20 * d), Math.round(10 * d), Math.round(20 * d), Math.round(10 * d));
-            android.graphics.drawable.GradientDrawable sbg = new android.graphics.drawable.GradientDrawable();
-            sbg.setColor(accentCol);
-            sbg.setCornerRadius(Math.round(24 * d));
-            save.setBackground(sbg);
+            save.setBackground(roundedColor(accentCol, Math.round(24 * d)));
             int baseSaveBottom = Math.round(24 * d);
             android.widget.FrameLayout.LayoutParams sLp = new android.widget.FrameLayout.LayoutParams(-2, -2);
             sLp.gravity = Gravity.BOTTOM | Gravity.END;
@@ -5988,9 +5996,10 @@ public class DialogUtils {
         }
         if (icon == null) return null;
         try {
-            icon = icon.mutate();
-            icon.setColorFilter(new android.graphics.PorterDuffColorFilter(tintColor, android.graphics.PorterDuff.Mode.SRC_IN));
-            return icon;
+            final Drawable target = icon.mutate();
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() ->
+                    target.setColorFilter(new android.graphics.PorterDuffColorFilter(tintColor, android.graphics.PorterDuff.Mode.SRC_IN)));
+            return target;
         } catch (Throwable t) {
             return null;
         }
@@ -6034,11 +6043,13 @@ public class DialogUtils {
 
     /** Sheet background shared by the main menu and section pages: C_SHEET, rounded top corners only. */
     private static GradientDrawable sheetTopBackground(Context context) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(C_SHEET);
-        float r = dp(context, 28);
-        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
-        return bg;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(C_SHEET);
+            float r = dp(context, 28);
+            bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+            return bg;
+        });
     }
 
     /** The muted grab handle at the top of every sheet (main menu and sections alike). */
@@ -6053,6 +6064,7 @@ public class DialogUtils {
     }
 
     private static AlertDialog createFullScreenDialog(Context context, View contentView) {
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(contentView);
         AlertDialog dialog = new AlertDialog(context, android.R.style.Theme_DeviceDefault_NoActionBar) {
             private boolean leaving;
 
@@ -6105,7 +6117,8 @@ public class DialogUtils {
         // Pages draw their own opaque C_SHEET background.
         Window window = dialog.getWindow();
         if (window != null) {
-            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                    () -> window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT)));
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             window.getAttributes().windowAnimations = 0; // pages swap in place; see showSectionDialog
         }

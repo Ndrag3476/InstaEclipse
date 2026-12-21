@@ -404,13 +404,16 @@ public final class BulkUnsend {
 
             overlay = new Overlay(act, this, accent, d);
             bar = new LinearLayout(act);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(bar);
             bar.setGravity(Gravity.CENTER_VERTICAL);
             bar.setPadding((int) (14 * d), (int) (8 * d), (int) (10 * d), (int) (8 * d));
-            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setColor(dark ? 0xF51C2126 : 0xF7FFF8F8);
-            bg.setCornerRadius(28 * d);
-            bg.setStroke(Math.max(1, (int) d), dark ? 0x33FFFFFF : 0x1F000000);
-            bar.setBackground(bg);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(dark ? 0xF51C2126 : 0xF7FFF8F8);
+                bg.setCornerRadius(28 * d);
+                bg.setStroke(Math.max(1, (int) d), dark ? 0x33FFFFFF : 0x1F000000);
+                bar.setBackground(bg);
+            });
             bar.setElevation(4 * d);
             TextView cancel = new TextView(act);
             cancel.setText(I18n.t(act, R.string.ig_dialog_cancel));
@@ -431,10 +434,12 @@ public final class BulkUnsend {
             go.setMinHeight((int) (48 * d));
             go.setMinWidth((int) (48 * d));
             go.setPadding((int) (20 * d), (int) (10 * d), (int) (20 * d), (int) (10 * d));
-            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
-            pill.setColor(accent);
-            pill.setCornerRadius(24 * d);
-            go.setBackground(pill);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+                pill.setColor(accent);
+                pill.setCornerRadius(24 * d);
+                go.setBackground(pill);
+            });
             go.setOnClickListener(v -> unsendSelected());
             bar.addView(go);
             updateBar();

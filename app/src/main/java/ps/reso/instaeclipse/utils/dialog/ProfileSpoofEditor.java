@@ -431,11 +431,13 @@ public final class ProfileSpoofEditor {
     }
 
     private GradientDrawable rounded(int color, float radiusDp, boolean border) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(color);
-        g.setCornerRadius(radiusDp * d);
-        if (border) g.setStroke(Math.max(1, dp(1)), p.border);
-        return g;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(color);
+            g.setCornerRadius(radiusDp * d);
+            if (border) g.setStroke(Math.max(1, dp(1)), p.border);
+            return g;
+        });
     }
 
     private int dp(float v) { return Math.round(v * d); }

@@ -101,10 +101,14 @@ public class RowGroup extends LinearLayout {
         }
 
         private RowBackground(GradientDrawable shape, int color, int ripple) {
-            super(ColorStateList.valueOf(ripple), shape, null);
+            super(bypassedCsl(ripple), shape, null);
             this.shape = shape;
             this.color = color;
-            shape.setColor(color);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> shape.setColor(color));
+        }
+
+        private static ColorStateList bypassedCsl(int color) {
+            return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> ColorStateList.valueOf(color));
         }
 
         void corners(float density, boolean first, boolean last) {

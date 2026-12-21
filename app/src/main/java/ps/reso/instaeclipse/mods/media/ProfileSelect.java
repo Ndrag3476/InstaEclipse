@@ -318,6 +318,7 @@ public final class ProfileSelect {
         }
 
         void buildBar(ViewGroup content) {
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
             Context c = activity;
             float d = c.getResources().getDisplayMetrics().density;
             boolean dark = isDark(c);
@@ -330,6 +331,7 @@ public final class ProfileSelect {
             int onAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(accent);
 
             bar = new FrameLayout(c);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(bar);
             LinearLayout container = new LinearLayout(c);
             container.setOrientation(LinearLayout.VERTICAL);
             container.setPadding((int) (14 * d), (int) (6 * d), (int) (14 * d), (int) (12 * d));
@@ -390,6 +392,7 @@ public final class ProfileSelect {
             bar.setElevation(4 * d);
             content.addView(bar, lp);
             refresh();
+            });
         }
 
         View closeAction(Context c, float d, int tint, View.OnClickListener click) {
