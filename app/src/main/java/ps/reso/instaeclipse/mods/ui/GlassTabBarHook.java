@@ -963,6 +963,7 @@ public final class GlassTabBarHook {
                         seen.add(host);
                         lift(host, -still(host, gap, barTop, itemOffsetY, d));
                     }
+                    liftBottomRows(item, seen, gap, barTop, itemOffsetY, d);
                 }
             }
             if (floating) liftFooter(bar, pager, seen);
@@ -974,6 +975,32 @@ public final class GlassTabBarHook {
         } finally {
             seen.clear();
             liftScratch.clear();
+        }
+    }
+
+    private static boolean loggedBottomRow;
+
+    /**
+     * Rows Instagram adds at the bottom of a reel without an id (the "Not interested /
+     * Interested" pair) sit next to the buttons, under the glass bar: lift them with the rest.
+     */
+    private static void liftBottomRows(View item, Set<View> seen, int gap, int barTop, int itemOffsetY, float d) {
+        if (gap <= 0 || reelLiftIds.length < 2 || reelLiftIds[1] == 0) return;
+        View ufi = item.findViewById(reelLiftIds[1]);
+        if (ufi == null || !(ufi.getParent() instanceof ViewGroup parent) || parent == item) return;
+        int pw = parent.getWidth(), ph = parent.getHeight();
+        if (pw <= 0 || ph <= 0) return;
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View c = parent.getChildAt(i);
+            if (c.getId() != View.NO_ID || seen.contains(c) || c.getVisibility() != View.VISIBLE) continue;
+            int h = c.getHeight();
+            if (h <= 0 || h > 160f * d || c.getWidth() < pw * 0.8f || c.getTop() < ph * 0.75f) continue;
+            seen.add(c);
+            lift(c, -still(c, gap, barTop, itemOffsetY, d));
+            if (!loggedBottomRow) {
+                loggedBottomRow = true;
+                ModuleLog.line(TAG + "row under a reel lifted above the bar: " + c.getClass().getSimpleName() + " " + h + "px");
+            }
         }
     }
 
