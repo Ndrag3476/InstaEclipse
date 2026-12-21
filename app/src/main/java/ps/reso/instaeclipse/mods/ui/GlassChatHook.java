@@ -37,10 +37,15 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Map;
 
+import ps.reso.instaeclipse.compat.XC_MethodHook;
+import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine;
 import ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine;
+import ps.reso.instaeclipse.utils.core.JitGuard;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
 
@@ -70,6 +75,242 @@ public final class GlassChatHook {
     private static final java.util.Set<Integer> loggedHeaderHeights = new java.util.HashSet<>();
 
     private GlassChatHook() {}
+
+    /** The Chat whose message list is {@code rv}, or null. */
+    private static Chat chatForList(View rv) {
+        if (rv == null) return null;
+        for (Chat c : chats.values()) {
+            if (c.restored) continue;
+            if (c.messageListRef.get() == rv || c.paddedListRef.get() == rv) return c;
+        }
+        return null;
+    }
+
+    /**
+     * Instagram's older View chat list (DirectMessageListLinearLayoutManager) follows the newest
+     * message itself: after each layout its "scroll bottom into viewport" helper pulls the newest
+     * row up, but only when it sticks out less than 50dp, and its top-aligned row is sized against
+     * the list's top padding. With Glass chats the list gets extra top padding (it runs under the
+     * glass header), so this hooks two spots of that layout manager:
+     * <ul>
+     *   <li>the private "top padding to keep" getter adds our padding, so Instagram sizes its
+     *       top-aligned row as if the padding were its own;</li>
+     *   <li>after a layout, if the chat sat at the bottom just before it and the newest row now
+     *       ends below the list's visible area (or behind the glass message bar), the list
+     *       scrolls it fully into view, like Instagram does for small overflows.</li>
+     * </ul>
+     */
+    static final class ListFollow {
+        private static final String LM = "instagram.features.direct.messagethread.DirectMessageListLinearLayoutManager";
+        private static volatile boolean tried;
+        private static final Map<Object, Boolean> atBottomBefore = new java.util.WeakHashMap<>();
+        private static boolean padLogged, layoutLogged, followLogged;
+
+        static void install(View list) {
+            if (tried || list == null) return;
+            tried = true;
+            try {
+                Class<?> lm = Class.forName(LM, false, list.getClass().getClassLoader());
+                // androidx names are minified on newer Instagram builds: match by shape.
+                Method padGetter = null, layout = null, completed = null;
+                for (Method m : lm.getDeclaredMethods()) {
+                    int mod = m.getModifiers();
+                    Class<?>[] p = m.getParameterTypes();
+                    if (Modifier.isStatic(mod)) continue;
+                    if (m.getReturnType() == int.class && p.length == 0 && Modifier.isPrivate(mod)) {
+                        if (padGetter != null) { padGetter = null; break; }
+                        padGetter = m;
+                    }
+                }
+                for (Method m : lm.getDeclaredMethods()) {
+                    Class<?>[] p = m.getParameterTypes();
+                    if (Modifier.isStatic(m.getModifiers()) || m.getReturnType() != void.class || p.length != 2) continue;
+                    if (p[0].isPrimitive() || p[1].isPrimitive() || View.class.isAssignableFrom(p[0])
+                            || View.class.isAssignableFrom(p[1]) || p[0] == p[1]) continue;
+                    if (p[0].getName().startsWith("java.") || p[1].getName().startsWith("java.")) continue;
+                    if (layout != null) { layout = null; break; }
+                    layout = m;
+                }
+                if (layout != null) {
+                    Class<?> state = layout.getParameterTypes()[1];
+                    for (Method m : lm.getDeclaredMethods()) {
+                        Class<?>[] p = m.getParameterTypes();
+                        if (Modifier.isStatic(m.getModifiers()) || m.getReturnType() != void.class
+                                || p.length != 1 || p[0] != state) continue;
+                        if (completed != null) { completed = null; break; }
+                        completed = m;
+                    }
+                }
+                int hooked = 0;
+                if (padGetter != null) {
+                    XposedBridge.hookMethod(padGetter, new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            JitGuard.tick(param.method);
+                            if (param.getResult() instanceof Integer r) param.setResult(topPad(param.thisObject, r));
+                        }
+                    });
+                    hooked++;
+                }
+                if (layout != null && completed != null) {
+                    XposedBridge.hookMethod(layout, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            JitGuard.tick(param.method);
+                            before(param.thisObject);
+                        }
+                    });
+                    XposedBridge.hookMethod(completed, new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            JitGuard.tick(param.method);
+                            after(param.thisObject);
+                        }
+                    });
+                    hooked += 2;
+                }
+                ModuleLog.line(TAG + "message list follow: " + hooked + "/3 hooks on " + lm.getSimpleName()
+                        + " (padding " + (padGetter != null ? padGetter.getName() : "-")
+                        + ", layout " + (layout != null ? layout.getName() : "-")
+                        + ", done " + (completed != null ? completed.getName() : "-") + ")");
+            } catch (ClassNotFoundException e) {
+                ModuleLog.line(TAG + "message list follow: no " + LM.substring(LM.lastIndexOf('.') + 1));
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "⚠️ message list follow: " + t);
+            }
+        }
+
+        private static java.lang.reflect.Field lmField;
+
+        /** The layout manager object of a RecyclerView (field found once by value). */
+        private static Object lmOf(View rv) {
+            try {
+                java.lang.reflect.Field f = lmField;
+                if (f != null && f.getDeclaringClass().isInstance(rv)) return f.get(rv);
+                for (Class<?> c = rv.getClass(); c != null && c != View.class; c = c.getSuperclass()) {
+                    if (!c.getName().equals("androidx.recyclerview.widget.RecyclerView")) continue;
+                    for (java.lang.reflect.Field x : c.getDeclaredFields()) {
+                        if (x.getType().isPrimitive() || Modifier.isStatic(x.getModifiers())) continue;
+                        x.setAccessible(true);
+                        Object v = x.get(rv);
+                        if (v != null && v.getClass().getName().equals(LM)) {
+                            lmField = x;
+                            return v;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+            return null;
+        }
+
+        /** The chat message list this layout manager lays out. */
+        private static ViewGroup listOf(Object lm) {
+            for (Chat c : chats.values()) {
+                if (c.restored) continue;
+                ViewGroup rv = c.messageListRef.get();
+                if (rv != null && rv.isAttachedToWindow() && lmOf(rv) == lm) return rv;
+            }
+            return null;
+        }
+
+        private static int topPad(Object lm, int result) {
+            try {
+                if (result != 0) return result;
+                ViewGroup rv = listOf(lm);
+                Chat c = chatForList(rv);
+                if (c == null || c.paddedListRef.get() != rv || c.listPadApplied <= 0) return result;
+                if (!padLogged) {
+                    padLogged = true;
+                    ModuleLog.line(TAG + "message list top row sized for the glass header (" + c.listPadApplied + "px)");
+                }
+                return Math.min(c.listPadApplied, rv.getPaddingTop());
+            } catch (Throwable t) {
+                return result;
+            }
+        }
+
+        /** Bottom of the area where a message row is really visible, in list coordinates. */
+        private static int visibleBottom(ViewGroup rv, Chat c) {
+            int bottom = rv.getHeight() - rv.getPaddingBottom();
+            View bar = c != null ? c.pillTargetRef.get() : null;
+            if (bar != null && bar.isShown() && bar.getHeight() > 0) {
+                int[] at = new int[2];
+                rv.getLocationInWindow(at);
+                int top = at[1];
+                bar.getLocationInWindow(at);
+                int barTop = at[1] - top;
+                if (barTop > 0 && barTop < bottom) bottom = barTop;
+            }
+            return bottom;
+        }
+
+        /** The lowest row (the newest message in Instagram's reversed list), or null. */
+        private static View lowest(ViewGroup rv) {
+            View low = null;
+            for (int i = 0; i < rv.getChildCount(); i++) {
+                View ch = rv.getChildAt(i);
+                if (ch.getVisibility() != View.VISIBLE || ch.getHeight() <= 0) continue;
+                if (low == null || ch.getBottom() > low.getBottom()) low = ch;
+            }
+            return low;
+        }
+
+        private static void before(Object lm) {
+            try {
+                if (!on() || atBottomBefore.containsKey(lm)) return;
+                ViewGroup rv = listOf(lm);
+                Chat c = chatForList(rv);
+                if (c == null) return;
+                View low = lowest(rv);
+                if (low == null) return;
+                int slop = Math.round(24 * rv.getResources().getDisplayMetrics().density);
+                atBottomBefore.put(lm, low.getBottom() <= rv.getHeight() - rv.getPaddingBottom() + slop);
+            } catch (Throwable ignored) {}
+        }
+
+        private static void after(Object lm) {
+            Boolean wasAtBottom = atBottomBefore.remove(lm);
+            try {
+                if (!on()) return;
+                ViewGroup rv = listOf(lm);
+                Chat c = chatForList(rv);
+                if (c == null) return;
+                View newest = lowest(rv);
+                if (newest == null) return;
+                int bottom = newest.getBottom();
+                if (newest.getLayoutParams() instanceof ViewGroup.MarginLayoutParams m) bottom += m.bottomMargin;
+                int visible = visibleBottom(rv, c);
+                int over = bottom - visible;
+                if (!layoutLogged) {
+                    layoutLogged = true;
+                    ModuleLog.line(TAG + "message list " + rv.getHeight() + "px, padding " + rv.getPaddingTop()
+                            + "/" + rv.getPaddingBottom() + ", newest row ends at " + bottom + ", visible to " + visible
+                            + (wasAtBottom == null ? "" : wasAtBottom ? ", at bottom" : ", scrolled up"));
+                }
+                if (over <= 0 || !Boolean.TRUE.equals(wasAtBottom)) return;
+                // A row taller than the visible area keeps its top in view instead.
+                int room = newest.getTop() - rv.getPaddingTop();
+                int dy = Math.min(over, Math.max(0, room));
+                if (dy <= 0) return;
+                final ViewGroup list = rv;
+                final int scroll = dy;
+                list.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+                    @Override
+                    public boolean onPreDraw() {
+                        list.getViewTreeObserver().removeOnPreDrawListener(this);
+                        try { list.scrollBy(0, scroll); } catch (Throwable ignored) {}
+                        return true;
+                    }
+                });
+                if (!followLogged) {
+                    followLogged = true;
+                    ModuleLog.line(TAG + "newest message ended " + over + "px below the visible chat, scrolled it up");
+                }
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "⚠️ message list follow: " + t);
+            }
+        }
+    }
 
     static boolean on() { return FeatureFlags.glassChats && Build.VERSION.SDK_INT >= 31; }
 
@@ -329,11 +570,6 @@ public final class GlassChatHook {
         private int lastSig = Integer.MIN_VALUE;
         private int settleFrames = 4;
         private boolean selfInvalidated;
-        // Newest message kept above the glass message bar (View message list only)
-        private WeakReference<View> lowestRef = new WeakReference<>(null);
-        private int lowestCount = -1;
-        private boolean listAtBottom, listLogged, keptLogged;
-        private final int[] listAt = new int[2];
         final ViewTreeObserver.OnPreDrawListener pre;
         final ViewTreeObserver.OnScrollChangedListener onScroll;
 
@@ -419,6 +655,7 @@ public final class GlassChatHook {
             styleHeader(header);
             if (!logged) {
                 logged = true;
+                ListFollow.install(content);
                 ModuleLog.line(TAG + "chat on: header " + header.getHeight() + "px, content top " + content.getTop()
                         + " (was " + marginWas + ")");
             }
@@ -525,7 +762,10 @@ public final class GlassChatHook {
             ViewGroup msgList = messageListRef.get();
             if (msgList == null || !msgList.isAttachedToWindow()) {
                 msgList = findMessageRecyclerView(cg, cg.getHeight() / 2, 0);
-                if (msgList != null) messageListRef = new WeakReference<>(msgList);
+                if (msgList != null) {
+                    messageListRef = new WeakReference<>(msgList);
+                    ListFollow.install(msgList);
+                }
             }
 
             // Shift top banner container below the header when we pulled content up under it.
@@ -1017,7 +1257,6 @@ public final class GlassChatHook {
                         target.getLocationInWindow(sigAt);
                         sig = sig * 31 + sigAt[1] + target.getHeight();
                     }
-                    keepNewestInView(list, target);
                     if (sig != lastSig || settleFrames > 0) {
                         lastSig = sig;
                         if (settleFrames > 0) settleFrames--;
@@ -1043,61 +1282,6 @@ public final class GlassChatHook {
                 ModuleLog.line(TAG + "⚠️ " + t);
             }
             return true;
-        }
-
-        /**
-         * Keeps a just-added message (one you send, or one that arrives while you are at the
-         * bottom) above the glass message bar. With the list pulled under the glass header,
-         * Instagram's own "scroll to the newest message" sometimes leaves it behind the bar.
-         * Runs only when the chat was resting at the bottom right before the new row appeared.
-         */
-        private void keepNewestInView(ViewGroup list, View composer) {
-            int n = list.getChildCount();
-            View lowest = null;
-            int maxBottom = Integer.MIN_VALUE;
-            for (int i = 0; i < n; i++) {
-                View ch = list.getChildAt(i);
-                if (ch.getVisibility() != View.VISIBLE || ch.getHeight() <= 0) continue;
-                if (ch.getBottom() > maxBottom) {
-                    maxBottom = ch.getBottom();
-                    lowest = ch;
-                }
-            }
-            if (lowest == null) {
-                lowestRef = new WeakReference<>(null);
-                lowestCount = 0;
-                listAtBottom = false;
-                return;
-            }
-            int visibleBottom = list.getHeight() - list.getPaddingBottom();
-            if (composer != null && composer.isShown() && composer.getHeight() > 0) {
-                list.getLocationInWindow(listAt);
-                int listTop = listAt[1];
-                composer.getLocationInWindow(listAt);
-                int barTop = listAt[1] - listTop;
-                if (barTop > 0) visibleBottom = Math.min(visibleBottom, barTop);
-            }
-            int slop = Math.round(12 * list.getResources().getDisplayMetrics().density);
-            if (!listLogged) {
-                listLogged = true;
-                ModuleLog.line(TAG + "message list " + list.getClass().getSimpleName() + " " + list.getHeight()
-                        + "px, padding " + list.getPaddingTop() + "/" + list.getPaddingBottom()
-                        + ", newest row ends at " + maxBottom + ", bar at " + visibleBottom);
-            }
-            boolean newRow = lowest != lowestRef.get() && n >= lowestCount;
-            if (listAtBottom && newRow && maxBottom > visibleBottom + slop) {
-                int dy = maxBottom - visibleBottom;
-                list.scrollBy(0, dy);
-                maxBottom = lowest.getBottom();
-                if (!keptLogged) {
-                    keptLogged = true;
-                    ModuleLog.line(TAG + "newest message was " + dy + "px behind the message bar, scrolled "
-                            + (dy - Math.max(0, maxBottom - visibleBottom)) + "px of it");
-                }
-            }
-            listAtBottom = maxBottom <= visibleBottom + slop;
-            lowestRef = new WeakReference<>(lowest);
-            lowestCount = n;
         }
 
         private void restore() {
