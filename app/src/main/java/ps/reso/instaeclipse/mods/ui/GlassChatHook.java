@@ -704,7 +704,7 @@ public final class GlassChatHook {
         final WeakReference<View> headerRef, contentRef;
         final Drawable headerOriginal;
         final HeaderGlass glass;
-        int marginWas = -1;
+        int marginWas = -1, bottomWas;
         WeakReference<View> pillTargetRef = new WeakReference<>(null);
         Drawable pillOriginalBg;
         boolean pillIsImage;
@@ -807,11 +807,17 @@ public final class GlassChatHook {
             if (frame.getChildAt(frame.getChildCount() - 1) != header) header.bringToFront();
             if (header.getBackground() != glass) header.setBackground(glass);
             if (content.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
-                if (lp.topMargin > 0) {
+                // Instagram's header layout listener resets the content's top margin to the header
+                // height in every layout, so zeroing it started a new layout each frame (the chat
+                // redrew at 60 fps even when idle). Keep its margin; pull the content up under the
+                // header with a translation and a matching negative bottom margin instead.
+                if (lp.topMargin > 0 && (lp.topMargin != marginWas || lp.bottomMargin != bottomWas - lp.topMargin)) {
+                    if (marginWas <= 0) bottomWas = lp.bottomMargin;
                     marginWas = lp.topMargin;
-                    lp.topMargin = 0;
+                    lp.bottomMargin = bottomWas - marginWas;
                     content.setLayoutParams(lp);
                 }
+                if (marginWas > 0 && content.getTranslationY() != -marginWas) content.setTranslationY(-marginWas);
             } else if (!logged) {
                 logged = true;
                 ModuleLog.line(TAG + "chat content has no margin to move: " + content.getLayoutParams().getClass().getSimpleName());
@@ -1500,9 +1506,12 @@ public final class GlassChatHook {
                     blp.topMargin = bannerMarginWas;
                     banner.setLayoutParams(blp);
                 }
-                if (content != null && marginWas > 0 && content.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
-                    lp.topMargin = marginWas;
-                    content.setLayoutParams(lp);
+                if (content != null && marginWas > 0) {
+                    content.setTranslationY(0f);
+                    if (content.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
+                        lp.bottomMargin = bottomWas;
+                        content.setLayoutParams(lp);
+                    }
                 }
                 for (Map.Entry<View, Drawable> e : new java.util.HashMap<>(headerCleared).entrySet()) {
                     if (e.getKey() != null && e.getKey().getBackground() == null) e.getKey().setBackground(e.getValue());
