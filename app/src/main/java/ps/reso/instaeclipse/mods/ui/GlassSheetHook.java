@@ -50,7 +50,8 @@ public final class GlassSheetHook {
     private static final Map<View, Drawable> clearedInner = new WeakHashMap<>();
     private static int hostId, sheetId, dimmerId, rootClipsId, clipsPagerId, clipsVideoId;
     private static final int[] chainIds = new int[CHAIN.length];
-    private static boolean idsResolved, logged, clearedLogged;
+    private static boolean idsResolved, logged, clearedLogged, blurFailLogged, softwareLogged;
+    private static int missLogs;
     private static int dumps;
 
     private GlassSheetHook() {}
@@ -101,8 +102,8 @@ public final class GlassSheetHook {
                 if (c != 0 && Color.alpha(c) > 0) { carrier = v; color = c; break; }
             }
             if (carrier == null) {
-                if (!logged) {
-                    logged = true;
+                if (missLogs < 3) {
+                    missLogs++;
                     StringBuilder sb = new StringBuilder();
                     for (View v : chain) sb.append(' ').append(name(v)).append('=')
                             .append(v.getBackground() == null ? "-" : v.getBackground().getClass().getName());
@@ -313,6 +314,10 @@ public final class GlassSheetHook {
             View v = host.get();
             Rect b = getBounds();
             if (!on() || v == null || b.isEmpty() || drawing || !c.isHardwareAccelerated()) {
+                if (!softwareLogged && on() && v != null && !b.isEmpty() && !drawing) {
+                    softwareLogged = true;
+                    ModuleLog.line(TAG + "sheet drawn without glass: canvas not hardware accelerated");
+                }
                 if (original != null) original.draw(c);
                 return;
             }
@@ -341,6 +346,12 @@ public final class GlassSheetHook {
                     blurred = blur(c, b, v, base | 0xFF000000, p);
                 } catch (Throwable t) {
                     blurred = false;
+                    if (!blurFailLogged) {
+                        blurFailLogged = true;
+                        StackTraceElement[] st = t.getStackTrace();
+                        ModuleLog.line(TAG + "⚠️ sheet blur failed, drawn without glass: " + t
+                                + (st.length > 0 ? " at " + st[0] : ""));
+                    }
                 } finally {
                     drawing = false;
                 }
