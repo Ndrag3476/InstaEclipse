@@ -119,6 +119,7 @@ public class LocationPickerActivity extends AppCompatActivity {
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_location_picker);
         ps.reso.instaeclipse.ui.glass.Appearance.applySystemBars(this);
+        ps.reso.instaeclipse.ui.glass.Appearance.applyStatusBarVisibility(this);
         applyEdgeToEdgeInsets();
 
         map = findViewById(R.id.map);
@@ -282,7 +283,7 @@ public class LocationPickerActivity extends AppCompatActivity {
         for (LocationPresets.Preset p : recent) {
             Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_location_recent_chip, group, false);
             chip.setText(shorten(p.title()));
-            chip.setChipIconResource(R.drawable.ic_timer);
+            chip.setChipIconResource(R.drawable.ic_ui_timer);
             chip.setChipIconVisible(true);
             chip.setOnClickListener(v -> moveTo(p.lat, p.lng, p.label));
             group.addView(chip);
@@ -332,7 +333,6 @@ public class LocationPickerActivity extends AppCompatActivity {
             ps.reso.instaeclipse.utils.toast.IeToast.makeText(this, R.string.loc_picker_search_failed, Toast.LENGTH_SHORT).show();
             return;
         }
-        LayoutInflater inflater = LayoutInflater.from(this);
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
             if (o == null) continue;
@@ -340,30 +340,19 @@ public class LocationPickerActivity extends AppCompatActivity {
             String name = o.optString("display_name", "");
             if (!LocationPresets.valid(lat, lng)) continue;
 
-            View row = inflater.inflate(android.R.layout.simple_list_item_2, resultsList, false);
-            TextView t1 = row.findViewById(android.R.id.text1);
-            TextView t2 = row.findViewById(android.R.id.text2);
             int comma = name.indexOf(',');
-            t1.setText(comma > 0 ? name.substring(0, comma) : name);
-            t2.setText(comma > 0 ? name.substring(comma + 1).trim() : LocationPresets.coords(lat, lng));
-            t1.setTextAppearance(R.style.TextAppearance_IE_Body);
-            t1.setTextColor(com.google.android.material.color.MaterialColors.getColor(t1,
-                    com.google.android.material.R.attr.colorOnSurface));
-            t2.setTextAppearance(R.style.TextAppearance_IE_Footnote);
-            t2.setTextColor(com.google.android.material.color.MaterialColors.getColor(t2,
-                    com.google.android.material.R.attr.colorOnSurfaceVariant));
-            t1.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            t2.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            t2.setMaxLines(1);
-            t2.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            int pad = Math.round(getResources().getDisplayMetrics().density * 20);
-            row.setPaddingRelative(pad, row.getPaddingTop(), pad, row.getPaddingBottom());
+            String primary = comma > 0 ? name.substring(0, comma) : name;
+            String secondary = comma > 0 ? name.substring(comma + 1).trim() : LocationPresets.coords(lat, lng);
+            ps.reso.instaeclipse.ui.kit.Row row = new ps.reso.instaeclipse.ui.kit.Row(this)
+                    .icon(R.drawable.m3_pin)
+                    .title(primary)
+                    .support(secondary)
+                    .tap(() -> {
+                        resultsCard.setVisibility(View.GONE);
+                        moveTo(lat, lng, name);
+                    });
             row.setBackgroundResource(resolveSelectable());
-            row.setOnClickListener(v -> {
-                resultsCard.setVisibility(View.GONE);
-                moveTo(lat, lng, name);
-            });
-            resultsList.addView(row);
+            resultsList.addView(row, ps.reso.instaeclipse.ui.kit.Ui.matchWrap());
         }
         resultsCard.setVisibility(View.VISIBLE);
     }

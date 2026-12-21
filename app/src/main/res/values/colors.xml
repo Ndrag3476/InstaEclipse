@@ -1,19 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Legacy/semantic colors retain their existing meaning. -->
+    <!-- Semantic colors. -->
     <color name="black">#121212</color>
     <color name="red">#FF0000</color>
-    <color name="dark_red">#C3172D</color>
-    <color name="dark_gray">#1E1E1E</color>
     <color name="gray">#3C3C3C</color>
     <color name="white">#FFFFFF</color>
     <color name="accent_blue">#448AFF</color>
-    <color name="warning_yellow">#FFCA28</color>
     <color name="green">#4CAF50</color>
-    <color name="dark_green">#21C063</color>
     <color name="bottom_nav_icon">@color/ie_on_surface_variant</color>
     <color name="bottom_nav_icon_active">@color/ie_primary</color>
-    <color name="purple_200">#9C27B0</color>
 
     <!-- Companion colours, dark. themes_light.xml holds the light values. Instagram's
          own theme engine is separate and never reads these. -->
@@ -82,23 +77,8 @@
     <color name="ie_dialog_glass">#2E2627</color>
     <color name="ie_amoled_black">#000000</color>
 
-    <!-- Category accents (B8 8.0): exact values of the iOS-style palette
-         FeaturesFragment (A_* constants) and the HomeFragment shortcut
-         palette already use; the 8.2 Java pass migrates call sites to these.
-         ie_accent_green is THE green: #30D158 in every dark-context use
-         (Distraction-free / Hide-UI / Nav-tab rows, HomeFragment palette,
-         IG-side DialogUtils). The #32D74B variant seen only in
-         FeaturesFragment's Reels/Stories rows was the same accent in an
-         inconsistent spelling and is deduped to #30D158 there (B8 minimum).
-         Picker RGB channels reuse red/green/blue below
-         (dialog_advanced_color_picker.xml). -->
-    <color name="ie_accent_appearance">#FF375F</color>
-    <color name="ie_accent_privacy">#5E5CE6</color>
-    <color name="ie_accent_media">#FF9F0A</color>
-    <color name="ie_accent_social">#BF5AF2</color>
-    <color name="ie_accent_tools">#8E8E93</color>
+    <!-- RGB channel slider colors for AdvancedColorPickerDialog. -->
     <color name="ie_accent_green">#30D158</color>
     <color name="ie_accent_red">#FF453A</color>
     <color name="ie_accent_blue">#0A84FF</color>
-    <color name="ie_accent_cyan">#64D2FF</color>
 </resources>

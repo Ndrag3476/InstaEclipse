@@ -157,11 +157,11 @@
     <string name="ig_dialog_dev_export">Geliştirici Yapılandırmasını Dışa Aktar</string>
     <string name="ig_dialog_dev_restore_default_config">Varsayılan Yapılandırmayı Geri Yükle</string>
     <string name="ig_dialog_dev_restore_default_config_confirm">Bu, mevcut Geliştirici Yapılandırmasının yerini yerleşik varsayılan ile alacaktır. Devam edilsin mi?</string>
-    <string name="ig_toast_default_config_restored">✅ Varsayılan yapılandırma geri yüklendi.</string>
+    <string name="ig_toast_default_config_restored">Varsayılan yapılandırma geri yüklendi.</string>
     <string name="ig_dialog_dev_remove_build_expired">Süresi Dolmuş Derleme Uyarısını Kaldır</string>
     <string name="ig_dialog_clear_cache">Hook Önbelleğini Temizle</string>
     <string name="ig_dialog_section_clear_cache">Hook Önbelleğini Temizle</string>
-    <string name="ig_dialog_clear_cache_message">⚠️ Bu, InstaEclipse\'i bir sonraki başlatmada Instagram\'ı yeniden taramaya zorlayacak. Uygulama yeniden başlatılacak.</string>
+    <string name="ig_dialog_clear_cache_message">Bu, InstaEclipse\'i bir sonraki başlatmada Instagram\'ı yeniden taramaya zorlayacak. Uygulama yeniden başlatılacak.</string>
     <string name="ig_dialog_clear_cache_now">Önbelleği Temizle &amp; Yeniden Başlat</string>
     <string name="ig_dialog_unable_open_ui">InstaEclipse arayüzü açılamıyor.</string>
     <string name="ig_dialog_instagram_not_ready">Instagram açık değil veya hazır değil.</string>
@@ -171,15 +171,15 @@
     <string name="export_config_success">Yapılandırma başarıyla dışa aktarıldı.</string>
     <string name="export_config_failed">Kaydedilemedi: %1$s</string>
     <string name="export_invalid_uri">Geçersiz URI</string>
-    <string name="ig_toast_config_imported">✅ Yapılandırma içe aktarıldı.</string>
-    <string name="ig_toast_config_import_failed">❌ Yapılandırma içe aktarılamadı.</string>
+    <string name="ig_toast_config_imported">Yapılandırma içe aktarıldı.</string>
+    <string name="ig_toast_config_import_failed">Yapılandırma içe aktarılamadı.</string>
 
     <!-- JsonImportActivity -->
     <string name="json_select_config">JSON Yapılandırması Seç</string>
-    <string name="json_target_not_specified">❌ Hedef paket belirtilmedi.</string>
-    <string name="json_sent">✅ Instagram\'a gönderildi.</string>
-    <string name="json_not_valid">❌ Geçerli bir JSON dosyası değil.</string>
-    <string name="json_read_failed">❌ Dosya okunamadı: %1$s</string>
+    <string name="json_target_not_specified">Hedef paket belirtilmedi.</string>
+    <string name="json_sent">Instagram\'a gönderildi.</string>
+    <string name="json_not_valid">Geçerli bir JSON dosyası değil.</string>
+    <string name="json_read_failed">Dosya okunamadı: %1$s</string>
     <string name="json_cancelled">İptal edildi veya dosya seçilmedi.</string>
 
     <!-- Ghost Mode options -->
@@ -297,14 +297,14 @@
     <string name="ig_comment_select_part">Kopyalanacak Kısmı Seç</string>
     <string name="ig_comment_select_title">Kopyalamak için Seç</string>
     <string name="ig_comment_copy_selected">Seçileni Kopyala</string>
-    <string name="ig_toast_comment_copied">✅ Panoya kopyalandı!</string>
+    <string name="ig_toast_comment_copied">Panoya kopyalandı!</string>
 
     <!-- Caption Copy menu + dialog (runs in IG process) -->
     <string name="ig_caption_copy_menu_item">Açıklamayı Kopyala</string>
     <string name="ig_caption_copy_title">Açıklamayı Kopyala</string>
     <string name="ig_caption_copy_full">Tam Açıklamayı Kopyala</string>
     <string name="ig_caption_copy_none">Bu gönderide açıklama yok</string>
-    <string name="ig_caption_copied">✅ Açıklama panoya kopyalandı!</string>
+    <string name="ig_caption_copied">Açıklama panoya kopyalandı!</string>
 
     <!-- Downloader options -->
     <string name="ig_dialog_downloader_posts">Gönderileri İndir</string>
@@ -329,7 +329,7 @@
     <string name="ig_instant_save_none">Instant medyası bulunamadı</string>
     <string name="ig_instant_upload_title">Galeriden Instant Yükle</string>
     <string name="ig_dialog_misc_upload_instants">Galeriden Instant Yükle</string>
-    <string name="ig_instant_upload_chip">🖼 Galeri</string>
+    <string name="ig_instant_upload_chip">Galeri</string>
     <string name="ig_instant_upload_chip_ready">✓ Hazır: deklanşöre dokun</string>
     <string name="ig_instant_upload_ready">Seçildi! Instant olarak göndermek için deklanşöre dokun</string>
     <string name="ig_instant_upload_fail">Bu görsel yüklenemedi</string>
@@ -342,7 +342,7 @@
     <!-- About -->
 
     <!-- Restart -->
-    <string name="ig_dialog_restart_message">⚠️ Uygulama önbelleğini temizle ve yeniden başlat?</string>
+    <string name="ig_dialog_restart_message">Uygulama önbelleğini temizle ve yeniden başlat?</string>
     <string name="ig_dialog_restart_now">Şimdi Yeniden Başlat</string>
     <string name="ig_dialog_restart_not_found">Yeniden başlatmak için uygulama bulunamadı.</string>
     <string name="ig_dialog_restart_failed">Yeniden başlatma başarısız: %1$s</string>
@@ -352,12 +352,12 @@
     <string name="ig_toast_ghost_pick">Hayalet modunun neleri kapsayacağını seç, sonra açıp kapatmak için DM düğmesine yeniden basılı tut.</string>
     <string name="ig_toast_ghost_enabled">Hayalet modu etkinleştirildi</string>
     <string name="ig_toast_ghost_disabled">Hayalet modu devre dışı bırakıldı</string>
-    <string name="ig_toast_seen_sent">✅ Görüldü gönderildi</string>
-    <string name="ig_toast_channel_seen_sent">✅ Kanal görüldü gönderildi</string>
+    <string name="ig_toast_seen_sent">Görüldü gönderildi</string>
+    <string name="ig_toast_channel_seen_sent">Kanal görüldü gönderildi</string>
 
     <!-- Toast: Follower status -->
-    <string name="ig_toast_follows_you">sizi takip ediyor ✅</string>
-    <string name="ig_toast_not_follows_you">sizi takip etmiyor ❌</string>
+    <string name="ig_toast_follows_you">sizi takip ediyor</string>
+    <string name="ig_toast_not_follows_you">sizi takip etmiyor</string>
 
     <!-- Toast: App settings -->
     <string name="ig_toast_restart_manual">Değişikliklerin geçerli olması için Instagram\'ı manuel olarak kapatın.</string>
@@ -470,7 +470,7 @@
     <string name="ig_dialog_misc_viewer_search">Hikaye İzleyicilerinde Ara</string>
     <string name="ig_viewer_search_hint">İzleyicilerde ara</string>
     <string name="ig_dialog_misc_like_undo">Beğeniler İçin Geri Alma Süresi (4 sn)</string>
-    <string name="ig_like_undo_bar">❤ Beğenildi · GERİ AL</string>
+    <string name="ig_like_undo_bar">Beğenildi · GERİ AL</string>
     <string name="ig_like_undo_cancelled">Beğeni iptal edildi: kalbi güncellemek için yenileyin</string>
     <string name="ig_dialog_misc_exact_timestamps">\"2 sa önce\" Yerine Tam Tarihleri Göster</string>
     <string name="ig_timestamp_format">Tarih biçimi</string>

@@ -139,11 +139,11 @@
     <string name="ig_dialog_dev_export">Xuất tệp cấu hình Dev</string>
     <string name="ig_dialog_dev_restore_default_config">Khôi phục cấu hình mặc định</string>
     <string name="ig_dialog_dev_restore_default_config_confirm">Thao tác này sẽ ghi đè cấu hình Dev hiện tại bằng cấu hình mặc định. Tiếp tục?</string>
-    <string name="ig_toast_default_config_restored">✅ Đã khôi phục cấu hình mặc định.</string>
+    <string name="ig_toast_default_config_restored">Đã khôi phục cấu hình mặc định.</string>
     <string name="ig_dialog_dev_remove_build_expired">Chặn thông báo hết hạn bản Build</string>
     <string name="ig_dialog_clear_cache">Xóa bộ nhớ đệm Hooks</string>
     <string name="ig_dialog_section_clear_cache">Xóa bộ nhớ đệm Hooks</string>
-    <string name="ig_dialog_clear_cache_message">⚠️ Thao tác này sẽ buộc InstaEclipse quét lại Instagram ở lần mở tiếp theo. Ứng dụng sẽ tự khởi động lại.</string>
+    <string name="ig_dialog_clear_cache_message">Thao tác này sẽ buộc InstaEclipse quét lại Instagram ở lần mở tiếp theo. Ứng dụng sẽ tự khởi động lại.</string>
     <string name="ig_dialog_clear_cache_now">Xóa bộ nhớ đệm &amp; Khởi động lại</string>
     <string name="ig_dialog_unable_open_ui">Không thể mở giao diện InstaEclipse.</string>
     <string name="ig_dialog_instagram_not_ready">Instagram chưa được mở hoặc chưa sẵn sàng.</string>
@@ -153,15 +153,15 @@
     <string name="export_config_success">Đã xuất cấu hình thành công.</string>
     <string name="export_config_failed">Lưu tệp thất bại: %1$s</string>
     <string name="export_invalid_uri">Đường dẫn URI không hợp lệ</string>
-    <string name="ig_toast_config_imported">✅ Đã nhập cấu hình thành công.</string>
-    <string name="ig_toast_config_import_failed">❌ Nhập cấu hình thất bại.</string>
+    <string name="ig_toast_config_imported">Đã nhập cấu hình thành công.</string>
+    <string name="ig_toast_config_import_failed">Nhập cấu hình thất bại.</string>
 
     <!-- JsonImportActivity -->
     <string name="json_select_config">Chọn tệp JSON cấu hình</string>
-    <string name="json_target_not_specified">❌ Chưa xác định ứng dụng mục tiêu.</string>
-    <string name="json_sent">✅ Đã gửi tới Instagram.</string>
-    <string name="json_not_valid">❌ Tệp JSON không hợp lệ.</string>
-    <string name="json_read_failed">❌ Không thể đọc tệp: %1$s</string>
+    <string name="json_target_not_specified">Chưa xác định ứng dụng mục tiêu.</string>
+    <string name="json_sent">Đã gửi tới Instagram.</string>
+    <string name="json_not_valid">Tệp JSON không hợp lệ.</string>
+    <string name="json_read_failed">Không thể đọc tệp: %1$s</string>
     <string name="json_cancelled">Đã hủy hoặc không có tệp nào được chọn.</string>
 
     <!-- Ghost Mode options -->
@@ -227,14 +227,14 @@
     <string name="ig_comment_select_part">Chọn đoạn văn bản để sao chép</string>
     <string name="ig_comment_select_title">Chọn nội dung sao chép</string>
     <string name="ig_comment_copy_selected">Sao chép đoạn đã chọn</string>
-    <string name="ig_toast_comment_copied">✅ Đã sao chép vào bộ nhớ tạm!</string>
+    <string name="ig_toast_comment_copied">Đã sao chép vào bộ nhớ tạm!</string>
 
     <!-- Caption Copy menu + dialog (runs in IG process) -->
     <string name="ig_caption_copy_menu_item">Sao chép chú thích</string>
     <string name="ig_caption_copy_title">Sao chép chú thích</string>
     <string name="ig_caption_copy_full">Sao chép toàn bộ chú thích</string>
     <string name="ig_caption_copy_none">Bài viết này không có chú thích</string>
-    <string name="ig_caption_copied">✅ Đã sao chép chú thích vào bộ nhớ tạm!</string>
+    <string name="ig_caption_copied">Đã sao chép chú thích vào bộ nhớ tạm!</string>
 
     <!-- Downloader options -->
     <string name="ig_dialog_downloader_posts">Tải xuống Bài viết</string>
@@ -254,7 +254,7 @@
     <!-- About -->
 
     <!-- Restart -->
-    <string name="ig_dialog_restart_message">⚠️ Xóa bộ nhớ đệm và khởi động lại ứng dụng Instagram?</string>
+    <string name="ig_dialog_restart_message">Xóa bộ nhớ đệm và khởi động lại ứng dụng Instagram?</string>
     <string name="ig_dialog_restart_now">Khởi động lại ngay</string>
     <string name="ig_dialog_restart_not_found">Không tìm thấy ứng dụng Instagram để khởi động lại.</string>
     <string name="ig_dialog_restart_failed">Khởi động lại thất bại: %1$s</string>
@@ -264,12 +264,12 @@
     <string name="ig_toast_ghost_pick">Chọn những gì chế độ ẩn danh áp dụng, rồi nhấn giữ nút tin nhắn lần nữa để bật hoặc tắt.</string>
     <string name="ig_toast_ghost_enabled">Đã bật Chế độ Ẩn danh</string>
     <string name="ig_toast_ghost_disabled">Đã tắt Chế độ Ẩn danh</string>
-    <string name="ig_toast_seen_sent">✅ Đã gửi trạng thái Đã xem</string>
-    <string name="ig_toast_channel_seen_sent">✅ Đã gửi trạng thái Đã xem kênh</string>
+    <string name="ig_toast_seen_sent">Đã gửi trạng thái Đã xem</string>
+    <string name="ig_toast_channel_seen_sent">Đã gửi trạng thái Đã xem kênh</string>
 
     <!-- Toast: Follower status -->
-    <string name="ig_toast_follows_you">đang theo dõi bạn ✅</string>
-    <string name="ig_toast_not_follows_you">không theo dõi bạn ❌</string>
+    <string name="ig_toast_follows_you">đang theo dõi bạn</string>
+    <string name="ig_toast_not_follows_you">không theo dõi bạn</string>
 
     <!-- Toast: App settings -->
     <string name="ig_toast_restart_manual">Vui lòng đóng ứng dụng Instagram thủ công để các thay đổi có hiệu lực.</string>

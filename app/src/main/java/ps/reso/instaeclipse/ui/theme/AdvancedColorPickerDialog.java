@@ -10,19 +10,17 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.fragment.app.DialogFragment;
 
-import ps.reso.instaeclipse.ui.glass.GlassDialogs;
-
-import com.google.android.material.color.MaterialColors;
-import ps.reso.instaeclipse.ui.glass.Appearance;
+import com.google.android.material.slider.Slider;
 
 import ps.reso.instaeclipse.R;
+import ps.reso.instaeclipse.ui.glass.Appearance;
+import ps.reso.instaeclipse.ui.glass.GlassDialogs;
 
-/** Full color editor: HSV picker, per-channel RGBA sliders, and a hex text field, all kept in sync. */
+/** Full color editor: HSV picker, per-channel RGBA M3 sliders, and a hex text field, all kept in sync. */
 public class AdvancedColorPickerDialog extends DialogFragment {
 
     private static final String ARG_TITLE = "title";
@@ -37,10 +35,10 @@ public class AdvancedColorPickerDialog extends DialogFragment {
     private AdvancedColorPickerView pickerView;
     private View previewSwatch;
     private EditText hexInput;
-    private SeekBar alphaBar;
-    private SeekBar redBar;
-    private SeekBar greenBar;
-    private SeekBar blueBar;
+    private Slider alphaBar;
+    private Slider redBar;
+    private Slider greenBar;
+    private Slider blueBar;
     private TextView rgbLabel;
     private TextView alphaLabel;
     private TextView hexError;
@@ -76,7 +74,6 @@ public class AdvancedColorPickerDialog extends DialogFragment {
         hexError = view.findViewById(R.id.color_hex_error);
 
         hexInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(9)});
-        alphaBar.setMax(255);
         pickerView.setColor(initialColor);
         syncUiFromColor(initialColor);
         pickerView.setOnColorChangedListener(this::syncUiFromColor);
@@ -86,8 +83,6 @@ public class AdvancedColorPickerDialog extends DialogFragment {
         bindRgbBar(greenBar, 1);
         bindRgbBar(blueBar, 2);
 
-        // Rotation restore: put back the exact hex text (valid or not), so the
-        // watcher re-validates it and the error / Apply state matches.
         if (savedInstanceState != null) {
             String savedHex = savedInstanceState.getString(STATE_HEX);
             if (savedHex != null) hexInput.setText(savedHex);
@@ -116,7 +111,6 @@ public class AdvancedColorPickerDialog extends DialogFragment {
         if (hexInput != null) outState.putString(STATE_HEX, hexInput.getText().toString());
     }
 
-    /** Inline hex feedback: invalid text shows the error line and disables Apply. */
     private void updateHexValidity(CharSequence text) {
         boolean valid = parseHex(text) != null;
         if (hexError != null) hexError.setVisibility(valid ? View.GONE : View.VISIBLE);
@@ -136,44 +130,32 @@ public class AdvancedColorPickerDialog extends DialogFragment {
     }
 
     private void bindAlphaBar() {
-        alphaBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (!fromUser || updating) return;
-                updating = true;
-                pickerView.setAlphaChannel(progress);
-                syncUiFromColor(pickerView.getColor());
-                updating = false;
-            }
-
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+        alphaBar.addOnChangeListener((slider, value, fromUser) -> {
+            if (!fromUser || updating) return;
+            updating = true;
+            pickerView.setAlphaChannel(Math.round(value));
+            syncUiFromColor(pickerView.getColor());
+            updating = false;
         });
     }
 
-    private void bindRgbBar(SeekBar bar, int channel) {
-        bar.setMax(255);
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (!fromUser || updating) return;
-                int color = pickerView.getColor();
-                int a = Color.alpha(color);
-                int r = Color.red(color);
-                int g = Color.green(color);
-                int b = Color.blue(color);
-                if (channel == 0) r = progress;
-                else if (channel == 1) g = progress;
-                else b = progress;
-                int next = Color.argb(a, r, g, b);
-                updating = true;
-                pickerView.setColor(next);
-                syncUiFromColor(next);
-                updating = false;
-            }
-
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+    private void bindRgbBar(Slider bar, int channel) {
+        bar.addOnChangeListener((slider, value, fromUser) -> {
+            if (!fromUser || updating) return;
+            int color = pickerView.getColor();
+            int a = Color.alpha(color);
+            int r = Color.red(color);
+            int g = Color.green(color);
+            int b = Color.blue(color);
+            int v = Math.round(value);
+            if (channel == 0) r = v;
+            else if (channel == 1) g = v;
+            else b = v;
+            int next = Color.argb(a, r, g, b);
+            updating = true;
+            pickerView.setColor(next);
+            syncUiFromColor(next);
+            updating = false;
         });
     }
 
@@ -214,10 +196,10 @@ public class AdvancedColorPickerDialog extends DialogFragment {
         if (alphaLabel != null) {
             alphaLabel.setText(getString(R.string.theme_alpha_format, Math.round((Color.alpha(color) / 255.0f) * 100.0f)));
         }
-        if (alphaBar != null) alphaBar.setProgress(Color.alpha(color));
-        if (redBar != null) redBar.setProgress(Color.red(color));
-        if (greenBar != null) greenBar.setProgress(Color.green(color));
-        if (blueBar != null) blueBar.setProgress(Color.blue(color));
+        if (alphaBar != null) alphaBar.setValue(Color.alpha(color));
+        if (redBar != null) redBar.setValue(Color.red(color));
+        if (greenBar != null) greenBar.setValue(Color.green(color));
+        if (blueBar != null) blueBar.setValue(Color.blue(color));
         if (hexInput != null && !updating) {
             updating = true;
             hexInput.setText(String.format(java.util.Locale.ROOT, "#%08X", color));

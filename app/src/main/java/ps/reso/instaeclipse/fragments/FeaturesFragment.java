@@ -450,9 +450,7 @@ public class FeaturesFragment extends Fragment {
         public String title;
         public String prefKey;
         public Runnable onClick;
-        public int textColor;
         public int iconRes;
-        public int accentColor;
         public boolean isExtreme;
         public List<String> childKeys;
         /** When this switch is turned ON, also stage this key as true (parent dependency). */
@@ -935,32 +933,29 @@ public class FeaturesFragment extends Fragment {
         return item;
     }
 
-    private FeatureItem createNav(int iconRes, String accentHex, String title, Runnable navAction) {
+    private FeatureItem createNav(int iconRes, String title, Runnable navAction) {
         FeatureItem item = createNav(title, navAction);
         item.iconRes = iconRes;
-        item.accentColor = Color.parseColor(accentHex);
         return item;
     }
 
-    private FeatureItem createClickable(String title, int color, Runnable onClick) {
+    private FeatureItem createClickable(String title, Runnable onClick) {
         FeatureItem item = new FeatureItem();
         item.type = FeatureItem.TYPE_CLICKABLE;
         item.title = title;
-        item.textColor = color;
         item.onClick = onClick;
         return item;
     }
 
-    private FeatureItem createClickable(int iconRes, String accentHex, String title, Runnable onClick) {
-        FeatureItem item = createClickable(title, Color.parseColor(accentHex), onClick);
+    private FeatureItem createClickable(int iconRes, String title, Runnable onClick) {
+        FeatureItem item = createClickable(title, onClick);
         item.iconRes = iconRes;
-        item.accentColor = Color.parseColor(accentHex);
         return item;
     }
 
-    /** Tools action row: own accent, normal title colour, a one-line description and an arrow. */
-    private FeatureItem createTool(int iconRes, String accentHex, String title, String subtitle, Runnable onClick) {
-        FeatureItem item = createNav(iconRes, accentHex, title, onClick);
+    /** Tools action row: normal title colour, a one-line description and an arrow. */
+    private FeatureItem createTool(int iconRes, String title, String subtitle, Runnable onClick) {
+        FeatureItem item = createNav(iconRes, title, onClick);
         item.subtitle = subtitle;
         return item;
     }
@@ -968,21 +963,21 @@ public class FeaturesFragment extends Fragment {
     /** Analyzer switches: keep track of the own lists, and the optional slow full update. */
     private FeatureItem ownAnalyzerSwitch(boolean full) {
         FeatureItem item = full
-                ? createSwitchWithDependency(R.drawable.ic_ui_timer, A_SOCIAL, getString(R.string.an_full_enable), "ownAnalyzerFullUpdate", "ownAnalyzer")
-                : createSwitchWithCascadeOff(R.drawable.ic_ui_chart_analyzer, A_SOCIAL, getString(R.string.an_enable), "ownAnalyzer", "ownAnalyzerFullUpdate");
+                ? createSwitchWithDependency(R.drawable.ic_ui_timer, getString(R.string.an_full_enable), "ownAnalyzerFullUpdate", "ownAnalyzer")
+                : createSwitchWithCascadeOff(R.drawable.ic_ui_chart_analyzer, getString(R.string.an_enable), "ownAnalyzer", "ownAnalyzerFullUpdate");
         item.subtitle = getString(full ? R.string.an_full_enable_sub : R.string.an_enable_sub);
         return item;
     }
 
     /** Safe pacing for bulk actions (default ON); synced to Instagram like every other switch. */
     private FeatureItem safePacingSwitch() {
-        FeatureItem item = createSwitch(R.drawable.ic_ui_timer, "#0A84FF", getString(R.string.ie_safe_pacing), "safePacing");
+        FeatureItem item = createSwitch(R.drawable.ic_ui_timer, getString(R.string.ie_safe_pacing), "safePacing");
         item.subtitle = getString(R.string.ie_safe_pacing_hint);
         return item;
     }
 
     private FeatureItem autoFixesSwitch() {
-        FeatureItem item = createSwitch(R.drawable.ic_ui_timer, "#0A84FF", getString(R.string.ie_auto_fixes), "autoFixes");
+        FeatureItem item = createSwitch(R.drawable.ic_ui_timer, getString(R.string.ie_auto_fixes), "autoFixes");
         item.subtitle = getString(R.string.ie_auto_fixes_hint);
         return item;
     }
@@ -1228,10 +1223,9 @@ public class FeaturesFragment extends Fragment {
     /** Switches added in this release (catalog entries carry their own "since"). */
     private static final java.util.Set<String> NEW_FLAGS = ps.reso.instaeclipse.utils.feature.NewSeen.NEW_FLAGS;
 
-    private FeatureItem createSwitch(int iconRes, String accentHex, String title, String prefKey) {
+    private FeatureItem createSwitch(int iconRes, String title, String prefKey) {
         FeatureItem item = createSwitch(title, prefKey);
         item.iconRes = iconRes;
-        item.accentColor = Color.parseColor(accentHex);
         return item;
     }
 
@@ -1241,10 +1235,9 @@ public class FeaturesFragment extends Fragment {
         return item;
     }
 
-    private FeatureItem createSwitchWithDependency(int iconRes, String accentHex, String title, String prefKey, String dependsOn) {
+    private FeatureItem createSwitchWithDependency(int iconRes, String title, String prefKey, String dependsOn) {
         FeatureItem item = createSwitchWithDependency(title, prefKey, dependsOn);
         item.iconRes = iconRes;
-        item.accentColor = Color.parseColor(accentHex);
         return item;
     }
 
@@ -1254,10 +1247,9 @@ public class FeaturesFragment extends Fragment {
         return item;
     }
 
-    private FeatureItem createSwitchWithCascadeOff(int iconRes, String accentHex, String title, String prefKey, String cascadeOffKey) {
+    private FeatureItem createSwitchWithCascadeOff(int iconRes, String title, String prefKey, String cascadeOffKey) {
         FeatureItem item = createSwitchWithCascadeOff(title, prefKey, cascadeOffKey);
         item.iconRes = iconRes;
-        item.accentColor = Color.parseColor(accentHex);
         return item;
     }
 
@@ -1273,12 +1265,6 @@ public class FeaturesFragment extends Fragment {
     // MENUS
     // =========================================================
 
-    private static final String A_APPEARANCE = "#FF375F", A_PRIVACY = "#5E5CE6", A_MEDIA = "#FF9F0A", A_SOCIAL = "#BF5AF2", A_TOOLS = "#8E8E93";
-    // The one green (B8 dedupe): this value is the dark-context accent every
-    // surface already uses for these rows; the other green spelling in the
-    // Reels/Stories rows was the same accent, inconsistent. Mirrors
-    // @color/ie_accent_green.
-    private static final String A_GREEN = "#30D158";
     private static final int GROUP_APPEARANCE = 0, GROUP_PRIVACY = 1, GROUP_MEDIA = 2, GROUP_SOCIAL = 3, GROUP_TOOLS = 4;
     /** Searchable category that is not listed on the main menu (reached from inside another sub-menu). */
     private static final int GROUP_HIDDEN = -1;
@@ -1293,16 +1279,14 @@ public class FeaturesFragment extends Fragment {
         final String key;
         final int group;
         final int iconRes;
-        final String accentHex;
         final String title;
         final DefsBuilder builder;
         final Runnable loader;
 
-        Category(String key, int group, int iconRes, String accentHex, String title, DefsBuilder builder, Runnable loader) {
+        Category(String key, int group, int iconRes, String title, DefsBuilder builder, Runnable loader) {
             this.key = key;
             this.group = group;
             this.iconRes = iconRes;
-            this.accentHex = accentHex;
             this.title = title;
             this.builder = builder;
             this.loader = loader;
@@ -1312,34 +1296,34 @@ public class FeaturesFragment extends Fragment {
     /** All sub-menus, in main-menu order. Grouped to match the in-IG dialog: Appearance / Privacy / Media / Social / Tools. */
     private List<Category> getCategories() {
         List<Category> c = new ArrayList<>();
-        c.add(new Category("theme", GROUP_APPEARANCE, R.drawable.ic_palette, A_APPEARANCE, getString(R.string.ig_dialog_menu_theme), this::buildThemeDefs, this::loadThemeMenu));
-        c.add(new Category("glass", GROUP_APPEARANCE, R.drawable.ic_sparkle, A_APPEARANCE, getString(R.string.ig_glass_liquid), this::buildGlassDefs, this::loadGlassMenu));
-        c.add(new Category("feed", GROUP_APPEARANCE, R.drawable.ic_sparkle, A_APPEARANCE, getString(R.string.menu_feed), this::buildFeedDefs, this::loadFeedMenu));
-        c.add(new Category("navigation", GROUP_APPEARANCE, R.drawable.ic_tune, A_APPEARANCE, getString(R.string.menu_navigation), this::buildNavigationDefs, this::loadNavigationMenu));
-        c.add(new Category("reels", GROUP_APPEARANCE, R.drawable.ic_movie, A_APPEARANCE, getString(R.string.menu_reels), this::buildReelsDefs, this::loadReelsMenu));
-        c.add(new Category("stories", GROUP_APPEARANCE, R.drawable.ic_story_ring, A_APPEARANCE, getString(R.string.menu_stories), this::buildStoriesDefs, this::loadStoriesMenu));
+        c.add(new Category("theme", GROUP_APPEARANCE, R.drawable.ic_palette, getString(R.string.ig_dialog_menu_theme), this::buildThemeDefs, this::loadThemeMenu));
+        c.add(new Category("glass", GROUP_APPEARANCE, R.drawable.ic_sparkle, getString(R.string.ig_glass_liquid), this::buildGlassDefs, this::loadGlassMenu));
+        c.add(new Category("feed", GROUP_APPEARANCE, R.drawable.ic_sparkle, getString(R.string.menu_feed), this::buildFeedDefs, this::loadFeedMenu));
+        c.add(new Category("navigation", GROUP_APPEARANCE, R.drawable.ic_tune, getString(R.string.menu_navigation), this::buildNavigationDefs, this::loadNavigationMenu));
+        c.add(new Category("reels", GROUP_APPEARANCE, R.drawable.ic_movie, getString(R.string.menu_reels), this::buildReelsDefs, this::loadReelsMenu));
+        c.add(new Category("stories", GROUP_APPEARANCE, R.drawable.ic_story_ring, getString(R.string.menu_stories), this::buildStoriesDefs, this::loadStoriesMenu));
 
-        c.add(new Category("ghost", GROUP_PRIVACY, R.drawable.ic_eye, A_PRIVACY, getString(R.string.ig_dialog_menu_ghost_settings), this::buildGhostDefs, this::loadGhostMenu));
-        c.add(new Category("messages", GROUP_PRIVACY, R.drawable.ic_chat, A_PRIVACY, getString(R.string.menu_messages), this::buildMessagesDefs, this::loadMessagesMenu));
-        c.add(new Category("hidechats", GROUP_PRIVACY, R.drawable.ic_eye_off, A_PRIVACY, getString(R.string.ig_hide_chats_title), this::buildHideChatsDefs, this::loadHideChatsMenu));
-        c.add(new Category("lock", GROUP_PRIVACY, R.drawable.ic_shield, A_PRIVACY, getString(R.string.ig_dialog_misc_lock_section), this::buildLockDefs, this::loadLockMenu));
-        c.add(new Category("ads", GROUP_PRIVACY, R.drawable.ic_block, A_PRIVACY, getString(R.string.menu_ads_tracking), this::buildAdsDefs, this::loadAdsMenu));
-        c.add(new Category("location", GROUP_PRIVACY, R.drawable.ic_pin, A_PRIVACY, getString(R.string.ig_dialog_menu_location), this::buildLocationDefs, this::loadLocationMenu));
-        c.add(new Category("distract", GROUP_PRIVACY, R.drawable.ic_notification, A_PRIVACY, getString(R.string.ig_dialog_menu_distraction_free), this::buildDistractionDefs, this::loadDistractionMenu));
+        c.add(new Category("ghost", GROUP_PRIVACY, R.drawable.ic_eye, getString(R.string.ig_dialog_menu_ghost_settings), this::buildGhostDefs, this::loadGhostMenu));
+        c.add(new Category("messages", GROUP_PRIVACY, R.drawable.ic_chat, getString(R.string.menu_messages), this::buildMessagesDefs, this::loadMessagesMenu));
+        c.add(new Category("hidechats", GROUP_PRIVACY, R.drawable.ic_eye_off, getString(R.string.ig_hide_chats_title), this::buildHideChatsDefs, this::loadHideChatsMenu));
+        c.add(new Category("lock", GROUP_PRIVACY, R.drawable.ic_shield, getString(R.string.ig_dialog_misc_lock_section), this::buildLockDefs, this::loadLockMenu));
+        c.add(new Category("ads", GROUP_PRIVACY, R.drawable.ic_block, getString(R.string.menu_ads_tracking), this::buildAdsDefs, this::loadAdsMenu));
+        c.add(new Category("location", GROUP_PRIVACY, R.drawable.ic_pin, getString(R.string.ig_dialog_menu_location), this::buildLocationDefs, this::loadLocationMenu));
+        c.add(new Category("distract", GROUP_PRIVACY, R.drawable.ic_notification, getString(R.string.ig_dialog_menu_distraction_free), this::buildDistractionDefs, this::loadDistractionMenu));
 
-        c.add(new Category("downloader", GROUP_MEDIA, R.drawable.ic_download, A_MEDIA, getString(R.string.ig_dialog_menu_downloader), this::buildDownloaderDefs, this::loadDownloaderMenu));
-        c.add(new Category("postmenu", GROUP_MEDIA, R.drawable.ic_save, A_MEDIA, getString(R.string.menu_post_menu), this::buildPostMenuDefs, this::loadPostMenuMenu));
-        c.add(new Category("quality", GROUP_MEDIA, R.drawable.ic_ui_gauge, A_MEDIA, getString(R.string.menu_quality), this::buildQualityDefs, this::loadQualityMenu));
-        c.add(new Category("interactions", GROUP_SOCIAL, R.drawable.ic_heart, A_SOCIAL, getString(R.string.menu_likes_comments), this::buildInteractionsDefs, this::loadInteractionsMenu));
-        c.add(new Category("profiles", GROUP_SOCIAL, R.drawable.ic_ui_person, A_SOCIAL, getString(R.string.menu_profiles), this::buildProfilesDefs, this::loadProfilesMenu));
+        c.add(new Category("downloader", GROUP_MEDIA, R.drawable.ic_download, getString(R.string.ig_dialog_menu_downloader), this::buildDownloaderDefs, this::loadDownloaderMenu));
+        c.add(new Category("postmenu", GROUP_MEDIA, R.drawable.ic_save, getString(R.string.menu_post_menu), this::buildPostMenuDefs, this::loadPostMenuMenu));
+        c.add(new Category("quality", GROUP_MEDIA, R.drawable.ic_ui_gauge, getString(R.string.menu_quality), this::buildQualityDefs, this::loadQualityMenu));
+        c.add(new Category("interactions", GROUP_SOCIAL, R.drawable.ic_heart, getString(R.string.menu_likes_comments), this::buildInteractionsDefs, this::loadInteractionsMenu));
+        c.add(new Category("profiles", GROUP_SOCIAL, R.drawable.ic_ui_person, getString(R.string.menu_profiles), this::buildProfilesDefs, this::loadProfilesMenu));
 
-        c.add(new Category("app", GROUP_TOOLS, R.drawable.ic_settings_gear, A_TOOLS, getString(R.string.menu_app), this::buildAppDefs, this::loadAppMenu));
-        c.add(new Category("dev", GROUP_TOOLS, R.drawable.ic_ui_terminal, A_TOOLS, getString(R.string.ig_dialog_menu_dev_options), this::buildDevDefs, this::loadDevMenu));
+        c.add(new Category("app", GROUP_TOOLS, R.drawable.ic_settings_gear, getString(R.string.menu_app), this::buildAppDefs, this::loadAppMenu));
+        c.add(new Category("dev", GROUP_TOOLS, R.drawable.ic_ui_terminal, getString(R.string.ig_dialog_menu_dev_options), this::buildDevDefs, this::loadDevMenu));
 
         // Quick toggles live inside Ghost Mode; searchable, but not a main-menu row.
-        c.add(new Category("qt", GROUP_HIDDEN, R.drawable.ic_tune, A_PRIVACY, getString(R.string.ig_dialog_section_quick_toggle), this::buildQuickTogglesDefs, this::loadQuickTogglesMenu));
+        c.add(new Category("qt", GROUP_HIDDEN, R.drawable.ic_tune, getString(R.string.ig_dialog_section_quick_toggle), this::buildQuickTogglesDefs, this::loadQuickTogglesMenu));
         // Only for search: the main list has its own Appearance row.
-        c.add(new Category("appstyle", GROUP_APPEARANCE, R.drawable.ic_ui_layers_tray, A_APPEARANCE, getString(R.string.feat_appstyle_title), this::buildAppStyleDefs, this::openAppearanceSettings));
+        c.add(new Category("appstyle", GROUP_APPEARANCE, R.drawable.ic_ui_layers_tray, getString(R.string.feat_appstyle_title), this::buildAppStyleDefs, this::openAppearanceSettings));
         return c;
     }
 
@@ -1665,18 +1649,18 @@ public class FeaturesFragment extends Fragment {
         List<Object> defs = new ArrayList<>();
 
         defs.add(getString(R.string.feat_features));
-        defs.add(Arrays.asList(createSwitch(R.drawable.ic_tune, "#0A84FF", getString(R.string.ig_dialog_dev_enable), "isDevEnabled")));
+        defs.add(Arrays.asList(createSwitch(R.drawable.ic_tune, getString(R.string.ig_dialog_dev_enable), "isDevEnabled")));
 
         defs.add(getString(R.string.feat_config));
         defs.add(Arrays.asList(
-                createClickable(R.drawable.ic_download, A_GREEN, getString(R.string.ig_dialog_dev_import), this::importDevConfig),
-                createClickable(R.drawable.ic_upload, "#0A84FF", getString(R.string.ig_dialog_dev_export), this::exportDevConfig),
-                createClickable(R.drawable.ic_restart, "#FF9F0A", getString(R.string.ig_dialog_dev_restore_default_config), this::restoreDefaultConfig)
+                createClickable(R.drawable.ic_download, getString(R.string.ig_dialog_dev_import), this::importDevConfig),
+                createClickable(R.drawable.ic_upload, getString(R.string.ig_dialog_dev_export), this::exportDevConfig),
+                createClickable(R.drawable.ic_restart, getString(R.string.ig_dialog_dev_restore_default_config), this::restoreDefaultConfig)
         ));
 
         defs.add(getString(R.string.feat_options));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_ui_cancel, "#FF453A", getString(R.string.ig_dialog_dev_remove_build_expired), "removeBuildExpiredPopup")));
+                createSwitch(R.drawable.ic_ui_cancel, getString(R.string.ig_dialog_dev_remove_build_expired), "removeBuildExpiredPopup")));
 
         return defs;
     }
@@ -1704,7 +1688,7 @@ public class FeaturesFragment extends Fragment {
     }
 
     private FeatureItem ghostChildSwitch(int iconRes, int titleRes, int hintRes, String prefKey, String parentKey) {
-        FeatureItem item = createSwitch(iconRes, "#5E5CE6", getString(titleRes), prefKey);
+        FeatureItem item = createSwitch(iconRes, getString(titleRes), prefKey);
         item.requiresAnyOf = java.util.Collections.singletonList(parentKey);
         item.subtitle = getString(hintRes);
         return item;
@@ -1720,53 +1704,53 @@ public class FeaturesFragment extends Fragment {
         defs.add(Arrays.asList(
                 createMasterSwitch(getString(R.string.ig_dialog_enable_disable_all),
                         ps.reso.instaeclipse.utils.feature.FeatureFlags.GHOST_MASTER_KEYS),
-                createNav(R.drawable.ic_tune, "#5E5CE6", getString(R.string.ig_dialog_customize_quick_toggle), this::loadQuickTogglesMenu)
+                createNav(R.drawable.ic_tune, getString(R.string.ig_dialog_customize_quick_toggle), this::loadQuickTogglesMenu)
         ));
 
         defs.add(getString(R.string.ig_ghost_group_activity));
         defs.add(Arrays.asList(
-                withQuickStar(createSwitch(R.drawable.ic_ui_eye_off, "#5E5CE6", getString(R.string.ig_dialog_misc_spoof_last_seen), "spoofLastSeen")),
-                createExtrasSwitch("#5E5CE6", "airplaneMode")
+                withQuickStar(createSwitch(R.drawable.ic_ui_eye_off, getString(R.string.ig_dialog_misc_spoof_last_seen), "spoofLastSeen")),
+                createExtrasSwitch("airplaneMode")
         ));
 
         defs.add(getString(R.string.ig_ghost_group_messages));
-        FeatureItem secretVoice = withQuickStar(createSwitch(R.drawable.ic_mic, "#5E5CE6", getString(R.string.ig_dialog_ghost_secret_voice), "secretVoiceNotes"));
+        FeatureItem secretVoice = withQuickStar(createSwitch(R.drawable.ic_mic, getString(R.string.ig_dialog_ghost_secret_voice), "secretVoiceNotes"));
         secretVoice.subtitle = getString(R.string.ig_dialog_ghost_secret_voice_hint);
-        FeatureItem blendVisits = withQuickStar(createSwitch(R.drawable.ic_ui_chat, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_blend_visits), "hideBlendVisits"));
+        FeatureItem blendVisits = withQuickStar(createSwitch(R.drawable.ic_ui_chat, getString(R.string.ig_dialog_ghost_hide_blend_visits), "hideBlendVisits"));
         blendVisits.subtitle = getString(R.string.ig_dialog_ghost_hide_blend_visits_hint);
         defs.add(Arrays.asList(
-                withQuickStar(createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_dm_seen), "isGhostSeen")),
+                withQuickStar(createSwitch(R.drawable.ic_eye_off, getString(R.string.ig_dialog_ghost_hide_dm_seen), "isGhostSeen")),
                 ghostChildSwitch(R.drawable.ic_eye, R.string.ig_dialog_ghost_mark_read_local, R.string.ig_dialog_ghost_mark_read_local_hint, "markSeenReadLocally", "isGhostSeen"),
                 ghostChildSwitch(R.drawable.ic_chat, R.string.ig_dialog_ghost_seen_after_reply, R.string.ig_feat_mark_read_after_reply_hint, "markReadAfterReply", "isGhostSeen"),
                 ghostChildSwitch(R.drawable.ic_chat, R.string.ig_dialog_ghost_seen_after_reacting, R.string.ig_dialog_ghost_seen_after_reacting_hint, "seenAfterReacting", "isGhostSeen"),
                 ghostChildSwitch(R.drawable.ic_eye, R.string.ig_dialog_ghost_mark_chat_read, R.string.ig_dialog_ghost_mark_chat_read_hint, "markChatRead", "isGhostSeen"),
                 ghostChildSwitch(R.drawable.ic_eye, R.string.ig_dialog_ghost_mark_read_eye, R.string.ig_dialog_ghost_mark_read_eye_hint, "markReadEyeButton", "isGhostSeen"),
-                createSwitch(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_ghost_read_receipt_chats), "readReceiptChats"),
-                withQuickStar(createSwitch(R.drawable.ic_chat, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_typing), "isGhostTyping")),
+                createSwitch(R.drawable.ic_eye, getString(R.string.ig_dialog_ghost_read_receipt_chats), "readReceiptChats"),
+                withQuickStar(createSwitch(R.drawable.ic_chat, getString(R.string.ig_dialog_ghost_hide_typing), "isGhostTyping")),
                 secretVoice,
                 blendVisits
         ));
 
         defs.add(getString(R.string.ig_ghost_group_stories_live));
         defs.add(Arrays.asList(
-                withQuickStar(createSwitch(R.drawable.ic_story_ring, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_story_views), "isGhostStory")),
+                withQuickStar(createSwitch(R.drawable.ic_story_ring, getString(R.string.ig_dialog_ghost_hide_story_views), "isGhostStory")),
                 ghostChildSwitch(R.drawable.ic_story_ring, R.string.ig_dialog_ghost_story_seen_interaction, R.string.ig_dialog_ghost_story_seen_interaction_hint, "storySeenAfterInteraction", "isGhostStory"),
-                withQuickStar(createSwitch(R.drawable.ic_live, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_live_presence), "isGhostLive"))
+                withQuickStar(createSwitch(R.drawable.ic_live, getString(R.string.ig_dialog_ghost_hide_live_presence), "isGhostLive"))
         ));
 
         defs.add(getString(R.string.ig_ghost_group_screenshots));
         defs.add(Arrays.asList(
-                withQuickStar(withInfo(createSwitch(R.drawable.ic_camera, "#5E5CE6", getString(R.string.ig_dialog_ghost_bypass_screenshot), "isGhostScreenshot"), R.string.ig_dialog_ghost_screenshots_info)),
-                withQuickStar(withInfo(createSwitch(R.drawable.ic_camera, "#5E5CE6", getString(R.string.ig_dialog_ghost_allow_screenshots_dms), "allowScreenshots"), R.string.ig_dialog_ghost_allow_screenshots_info))
+                withQuickStar(withInfo(createSwitch(R.drawable.ic_camera, getString(R.string.ig_dialog_ghost_bypass_screenshot), "isGhostScreenshot"), R.string.ig_dialog_ghost_screenshots_info)),
+                withQuickStar(withInfo(createSwitch(R.drawable.ic_camera, getString(R.string.ig_dialog_ghost_allow_screenshots_dms), "allowScreenshots"), R.string.ig_dialog_ghost_allow_screenshots_info))
         ));
 
         defs.add(getString(R.string.ig_ghost_group_view_once));
-        FeatureItem unlimitedReplays = withQuickStar(createSwitch(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_ghost_unlimited_replays), "unlimitedViewOnceReplays"));
+        FeatureItem unlimitedReplays = withQuickStar(createSwitch(R.drawable.ic_eye, getString(R.string.ig_dialog_ghost_unlimited_replays), "unlimitedViewOnceReplays"));
         unlimitedReplays.subtitle = getString(R.string.ig_dialog_ghost_unlimited_replays_hint);
         defs.add(Arrays.asList(
-                withQuickStar(withInfo(createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_view_once), "isGhostViewOnce"), R.string.ie_info_hide_view_once)),
+                withQuickStar(withInfo(createSwitch(R.drawable.ic_eye_off, getString(R.string.ig_dialog_ghost_hide_view_once), "isGhostViewOnce"), R.string.ie_info_hide_view_once)),
                 unlimitedReplays,
-                withQuickStar(withInfo(createSwitch(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_ghost_permanent_view_once), "permanentViewMode"), R.string.ie_info_permanent_view))
+                withQuickStar(withInfo(createSwitch(R.drawable.ic_eye, getString(R.string.ig_dialog_ghost_permanent_view_once), "permanentViewMode"), R.string.ie_info_permanent_view))
         ));
 
         return defs;
@@ -1774,10 +1758,10 @@ public class FeaturesFragment extends Fragment {
 
 
     /** A switch for an {@link ps.reso.instaeclipse.utils.feature.ExtrasFeatures} flag, with its label and icon. */
-    private FeatureItem createExtrasSwitch(String accentHex, String flag) {
+    private FeatureItem createExtrasSwitch(String flag) {
         ps.reso.instaeclipse.utils.feature.ExtrasFeatures.Entry e = ps.reso.instaeclipse.utils.feature.ExtrasFeatures.entry(flag);
         if (e == null) throw new IllegalArgumentException("Not an Extras flag: " + flag);
-        return createSwitch(e.icon, accentHex, getString(e.label), flag);
+        return createSwitch(e.icon, getString(e.label), flag);
     }
 
     /** Incoming call blocker: who may call, and the account list the two list modes use. */
@@ -1819,41 +1803,41 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.ie_msg_group_vanish));
         defs.add(Arrays.asList(
-                withInfo(createSwitch(R.drawable.ic_timer, "#5E5CE6", getString(R.string.ig_dialog_ghost_keep_disappearing), "keepEphemeralMessages"), R.string.ie_info_keep_disappearing)
+                withInfo(createSwitch(R.drawable.ic_timer, getString(R.string.ig_dialog_ghost_keep_disappearing), "keepEphemeralMessages"), R.string.ie_info_keep_disappearing)
         ));
 
         defs.add(getString(R.string.ie_msg_group_unsend));
         defs.add(Arrays.asList(
-                withInfo(createSwitch(R.drawable.ic_chat, "#5E5CE6", getString(R.string.ig_dialog_ghost_keep_unsent), "keepUnsentMessages"), R.string.ie_info_keep_unsent),
-                withInfo(createSwitch(R.drawable.ic_chat, "#5E5CE6", getString(R.string.ie_keep_unsent_in_chat), "keepUnsentInChat"), R.string.ie_keep_unsent_in_chat_hint),
-                createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ie_hide_unsent_label), "hideUnsentLabel"),
-                createSwitch(R.drawable.ic_delete, "#5E5CE6", getString(R.string.ie_show_deleted_button), "showDeletedMessagesButton")
+                withInfo(createSwitch(R.drawable.ic_chat, getString(R.string.ig_dialog_ghost_keep_unsent), "keepUnsentMessages"), R.string.ie_info_keep_unsent),
+                withInfo(createSwitch(R.drawable.ic_chat, getString(R.string.ie_keep_unsent_in_chat), "keepUnsentInChat"), R.string.ie_keep_unsent_in_chat_hint),
+                createSwitch(R.drawable.ic_eye_off, getString(R.string.ie_hide_unsent_label), "hideUnsentLabel"),
+                createSwitch(R.drawable.ic_delete, getString(R.string.ie_show_deleted_button), "showDeletedMessagesButton")
         ));
 
         defs.add(getString(R.string.ie_msg_group_edits));
         defs.add(Arrays.asList(
-                withInfo(createSwitch(R.drawable.ic_chat, "#5E5CE6", getString(R.string.ig_dialog_ghost_edit_history), "keepEditHistory"), R.string.ie_info_edit_history)
+                withInfo(createSwitch(R.drawable.ic_chat, getString(R.string.ig_dialog_ghost_edit_history), "keepEditHistory"), R.string.ie_info_edit_history)
         ));
 
         defs.add(getString(R.string.ie_msg_group_chat_tools));
-        FeatureItem callBlocker = createClickable(R.drawable.ic_block, "#5E5CE6", getString(R.string.ig_call_block_title), this::showCallBlockerDialog);
+        FeatureItem callBlocker = createClickable(R.drawable.ic_block, getString(R.string.ig_call_block_title), this::showCallBlockerDialog);
         callBlocker.supportKey = "callBlockMode";
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_jump_first, "#5E5CE6", getString(R.string.ig_dialog_ghost_jump_first), "jumpToFirstMessage"),
-                withInfo(createSwitch(R.drawable.ic_ui_phone_check, "#5E5CE6", getString(R.string.ig_call_confirm), "confirmCalls"), R.string.ie_info_confirm_calls),
+                createSwitch(R.drawable.ic_jump_first, getString(R.string.ig_dialog_ghost_jump_first), "jumpToFirstMessage"),
+                withInfo(createSwitch(R.drawable.ic_ui_phone_check, getString(R.string.ig_call_confirm), "confirmCalls"), R.string.ie_info_confirm_calls),
                 callBlocker,
-                createSwitch(R.drawable.ic_chat, "#5E5CE6", getString(R.string.ig_dialog_translate_messages), "translateMessages"),
-                createSwitch(R.drawable.ic_chat, "#5E5CE6", getString(R.string.ig_dialog_bulk_unsend), "bulkUnsend"),
-                createSwitch(R.drawable.ic_ui_save, "#5E5CE6", getString(R.string.ig_dialog_ghost_chat_export), "chatExport"),
-                createSwitch(R.drawable.ic_mic, "#5E5CE6", getString(R.string.ig_dialog_voice_messages_list), "voiceMessagesList")
+                createSwitch(R.drawable.ic_chat, getString(R.string.ig_dialog_translate_messages), "translateMessages"),
+                createSwitch(R.drawable.ic_chat, getString(R.string.ig_dialog_bulk_unsend), "bulkUnsend"),
+                createSwitch(R.drawable.ic_ui_save, getString(R.string.ig_dialog_ghost_chat_export), "chatExport"),
+                createSwitch(R.drawable.ic_mic, getString(R.string.ig_dialog_voice_messages_list), "voiceMessagesList")
         ));
 
         defs.add(getString(R.string.ie_msg_group_inbox));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_ui_eye_off, "#5E5CE6", getString(R.string.ig_dialog_distraction_hide_notes_tray), "hideNotesTray"),
-                withInfo(createSwitch(R.drawable.ic_ui_person, "#5E5CE6", getString(R.string.ig_hide_dm_suggestions), "hideDmSuggestions"), R.string.ie_info_hide_dm_suggestions),
-                createSwitch(R.drawable.ic_ui_chat, "#5E5CE6", getString(R.string.ig_dialog_hide_dm_blend), "hideDmBlend"),
-                createSwitch(R.drawable.ic_block, "#5E5CE6", getString(R.string.ig_dialog_misc_hide_share_create_group), "hideShareCreateGroup")
+                createSwitch(R.drawable.ic_ui_eye_off, getString(R.string.ig_dialog_distraction_hide_notes_tray), "hideNotesTray"),
+                withInfo(createSwitch(R.drawable.ic_ui_person, getString(R.string.ig_hide_dm_suggestions), "hideDmSuggestions"), R.string.ie_info_hide_dm_suggestions),
+                createSwitch(R.drawable.ic_ui_chat, getString(R.string.ig_dialog_hide_dm_blend), "hideDmBlend"),
+                createSwitch(R.drawable.ic_block, getString(R.string.ig_dialog_misc_hide_share_create_group), "hideShareCreateGroup")
         ));
 
         return defs;
@@ -1877,19 +1861,19 @@ public class FeaturesFragment extends Fragment {
                         "quickToggleViewOnce", "quickToggleUnlimitedReplays", "quickTogglePermanentView",
                         "quickToggleEphemeral"
                 )),
-                createSwitch(R.drawable.ic_ui_eye_off, "#5E5CE6", getString(R.string.ig_dialog_quick_spoof_last_seen), "quickToggleSpoofLastSeen"),
-                createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_seen), "quickToggleSeen"),
-                createSwitch(R.drawable.ic_chat, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_typing), "quickToggleTyping"),
-                createSwitch(R.drawable.ic_mic, "#5E5CE6", getString(R.string.ig_dialog_quick_secret_voice), "quickToggleSecretVoice"),
-                createSwitch(R.drawable.ic_ui_chat, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_blend_visits), "quickToggleBlendVisits"),
-                createSwitch(R.drawable.ic_story_ring, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_story_seen), "quickToggleStory"),
-                createSwitch(R.drawable.ic_live, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_live_seen), "quickToggleLive"),
-                createSwitch(R.drawable.ic_camera, "#5E5CE6", getString(R.string.ig_dialog_quick_disable_screenshot), "quickToggleScreenshot"),
-                createSwitch(R.drawable.ic_camera, "#5E5CE6", getString(R.string.ig_dialog_quick_allow_screenshots), "quickToggleAllowScreenshots"),
-                createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_view_once), "quickToggleViewOnce"),
-                createSwitch(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_quick_unlimited_replays), "quickToggleUnlimitedReplays"),
-                createSwitch(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_quick_permanent_view), "quickTogglePermanentView"),
-                createSwitch(R.drawable.ic_timer, "#5E5CE6", getString(R.string.ig_dialog_quick_keep_ephemeral), "quickToggleEphemeral")
+                createSwitch(R.drawable.ic_ui_eye_off, getString(R.string.ig_dialog_quick_spoof_last_seen), "quickToggleSpoofLastSeen"),
+                createSwitch(R.drawable.ic_eye_off, getString(R.string.ig_dialog_quick_hide_seen), "quickToggleSeen"),
+                createSwitch(R.drawable.ic_chat, getString(R.string.ig_dialog_quick_hide_typing), "quickToggleTyping"),
+                createSwitch(R.drawable.ic_mic, getString(R.string.ig_dialog_quick_secret_voice), "quickToggleSecretVoice"),
+                createSwitch(R.drawable.ic_ui_chat, getString(R.string.ig_dialog_quick_hide_blend_visits), "quickToggleBlendVisits"),
+                createSwitch(R.drawable.ic_story_ring, getString(R.string.ig_dialog_quick_hide_story_seen), "quickToggleStory"),
+                createSwitch(R.drawable.ic_live, getString(R.string.ig_dialog_quick_hide_live_seen), "quickToggleLive"),
+                createSwitch(R.drawable.ic_camera, getString(R.string.ig_dialog_quick_disable_screenshot), "quickToggleScreenshot"),
+                createSwitch(R.drawable.ic_camera, getString(R.string.ig_dialog_quick_allow_screenshots), "quickToggleAllowScreenshots"),
+                createSwitch(R.drawable.ic_eye_off, getString(R.string.ig_dialog_quick_hide_view_once), "quickToggleViewOnce"),
+                createSwitch(R.drawable.ic_eye, getString(R.string.ig_dialog_quick_unlimited_replays), "quickToggleUnlimitedReplays"),
+                createSwitch(R.drawable.ic_eye, getString(R.string.ig_dialog_quick_permanent_view), "quickTogglePermanentView"),
+                createSwitch(R.drawable.ic_timer, getString(R.string.ig_dialog_quick_keep_ephemeral), "quickToggleEphemeral")
         ));
 
         return defs;
@@ -1906,14 +1890,14 @@ public class FeaturesFragment extends Fragment {
         defs.add(getString(R.string.feat_features));
         defs.add(Arrays.asList(
                 createMasterSwitch(getString(R.string.ig_dialog_enable_disable_all), Arrays.asList("isAdBlockEnabled", "isAnalyticsBlocked", "disableTrackingLinks")),
-                createSwitch(R.drawable.ic_shield, "#FF453A", getString(R.string.ig_dialog_ad_block_ads), "isAdBlockEnabled"),
-                createSwitch(R.drawable.ic_shield, "#FF453A", getString(R.string.ig_dialog_ad_block_analytics), "isAnalyticsBlocked"),
-                createSwitch(R.drawable.ic_ui_shield, "#FF453A", getString(R.string.ig_dialog_ad_disable_tracking), "disableTrackingLinks")
+                createSwitch(R.drawable.ic_shield, getString(R.string.ig_dialog_ad_block_ads), "isAdBlockEnabled"),
+                createSwitch(R.drawable.ic_shield, getString(R.string.ig_dialog_ad_block_analytics), "isAnalyticsBlocked"),
+                createSwitch(R.drawable.ic_ui_shield, getString(R.string.ig_dialog_ad_disable_tracking), "disableTrackingLinks")
         ));
         // Outside the master switch: what Instagram keeps about your searches (#280)
         defs.add(getString(R.string.feat_options));
         defs.add(Arrays.asList(
-                withInfo(createSwitch(R.drawable.ic_ui_search_off, "#FF453A", getString(R.string.ig_disable_search_history), "disableSearchHistory"), R.string.ie_info_disable_search_history)
+                withInfo(createSwitch(R.drawable.ic_ui_search_off, getString(R.string.ig_disable_search_history), "disableSearchHistory"), R.string.ie_info_disable_search_history)
         ));
 
         return defs;
@@ -1929,50 +1913,50 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.ig_dialog_menu_clean_feed));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_ui_funnel, "#64D2FF", getString(R.string.ig_dialog_clean_feed_hide_suggested), "hideSuggestionsInFeed"),
-                createSwitch(R.drawable.ic_ui_at, "#64D2FF", getString(R.string.ig_dialog_clean_feed_hide_threads), "hideThreadsSuggestions"),
-                createSwitch(R.drawable.ic_sparkle, "#64D2FF", getString(R.string.ig_dialog_clean_feed_hide_suggested_reels), "hideSuggestionsInReels"),
-                createSwitch(R.drawable.ic_block, "#64D2FF", getString(R.string.ig_dialog_clean_feed_hide_paid), "hidePaidPartnerships"),
-                createSwitch(R.drawable.ic_ui_heart, "#64D2FF", getString(R.string.ig_dialog_clean_feed_hide_liked), "hideLikedPosts"),
-                createSwitch(R.drawable.ic_ui_chat, "#64D2FF", getString(R.string.ig_dialog_clean_feed_hide_community_notes), "hideCommunityNotes"),
-                createSwitch(R.drawable.ic_ui_person, "#64D2FF", getString(R.string.ig_dialog_clean_feed_following_only), "followingOnlyFeed"),
-                createSwitch(R.drawable.ic_ui_search_off, "#64D2FF", getString(R.string.ig_dialog_misc_disable_discover_people), "disableDiscoverPeople")
+                createSwitch(R.drawable.ic_ui_funnel, getString(R.string.ig_dialog_clean_feed_hide_suggested), "hideSuggestionsInFeed"),
+                createSwitch(R.drawable.ic_ui_at, getString(R.string.ig_dialog_clean_feed_hide_threads), "hideThreadsSuggestions"),
+                createSwitch(R.drawable.ic_sparkle, getString(R.string.ig_dialog_clean_feed_hide_suggested_reels), "hideSuggestionsInReels"),
+                createSwitch(R.drawable.ic_block, getString(R.string.ig_dialog_clean_feed_hide_paid), "hidePaidPartnerships"),
+                createSwitch(R.drawable.ic_ui_heart, getString(R.string.ig_dialog_clean_feed_hide_liked), "hideLikedPosts"),
+                createSwitch(R.drawable.ic_ui_chat, getString(R.string.ig_dialog_clean_feed_hide_community_notes), "hideCommunityNotes"),
+                createSwitch(R.drawable.ic_ui_person, getString(R.string.ig_dialog_clean_feed_following_only), "followingOnlyFeed"),
+                createSwitch(R.drawable.ic_ui_search_off, getString(R.string.ig_dialog_misc_disable_discover_people), "disableDiscoverPeople")
         ));
 
         defs.add(getString(R.string.ig_dialog_menu_explore));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_search, "#64D2FF", getString(R.string.ig_explore_hide_grid), "hideExploreGrid"),
-                createSwitch(R.drawable.ic_search, "#64D2FF", getString(R.string.ig_explore_no_personalization), "exploreNoPersonalization"),
-                createSwitch(R.drawable.ic_search, "#64D2FF", getString(R.string.ig_explore_hide_search_suggestions), "hideSearchSuggestions")
+                createSwitch(R.drawable.ic_search, getString(R.string.ig_explore_hide_grid), "hideExploreGrid"),
+                createSwitch(R.drawable.ic_search, getString(R.string.ig_explore_no_personalization), "exploreNoPersonalization"),
+                createSwitch(R.drawable.ic_search, getString(R.string.ig_explore_hide_search_suggestions), "hideSearchSuggestions")
         ));
 
         defs.add(getString(R.string.feat_options));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_ui_expand_more, "#64D2FF", getString(R.string.ig_dialog_clean_feed_expand_captions), "expandCaptions"),
-                createSwitch(R.drawable.ic_timer, "#64D2FF", getString(R.string.ig_dialog_misc_exact_timestamps), "exactTimestamps"),
+                createSwitch(R.drawable.ic_ui_expand_more, getString(R.string.ig_dialog_clean_feed_expand_captions), "expandCaptions"),
+                createSwitch(R.drawable.ic_timer, getString(R.string.ig_dialog_misc_exact_timestamps), "exactTimestamps"),
                 timestampFormatItem(),
-                createSwitch(R.drawable.ic_search, "#64D2FF", getString(R.string.ig_dialog_misc_photo_zoom), "enablePhotoZoom"),
-                createSwitch(R.drawable.ic_ui_block, "#64D2FF", getString(R.string.ig_dialog_misc_disable_video_autoplay), "disableVideoAutoPlay"),
-                withInfo(createSwitch(R.drawable.ic_restart, "#64D2FF", getString(R.string.ig_confirm_refresh), "confirmFeedRefresh"), R.string.ie_info_confirm_refresh),
-                createClickable(R.drawable.ic_sparkle, "#64D2FF", feedCornerText(), this::chooseFeedCorner),
-                createClickable(R.drawable.ic_heart, "#64D2FF", likeAnimText(), this::chooseLikeAnimation)
+                createSwitch(R.drawable.ic_search, getString(R.string.ig_dialog_misc_photo_zoom), "enablePhotoZoom"),
+                createSwitch(R.drawable.ic_ui_block, getString(R.string.ig_dialog_misc_disable_video_autoplay), "disableVideoAutoPlay"),
+                withInfo(createSwitch(R.drawable.ic_restart, getString(R.string.ig_confirm_refresh), "confirmFeedRefresh"), R.string.ie_info_confirm_refresh),
+                createClickable(R.drawable.ic_sparkle, feedCornerText(), this::chooseFeedCorner),
+                createClickable(R.drawable.ic_heart, likeAnimText(), this::chooseLikeAnimation)
         ));
 
         defs.add(getString(R.string.ig_dialog_feed_declutter));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_eye_off, "#64D2FF", getString(R.string.ig_feat_hide_feed_follow), "hideFeedFollowButton")
+                createSwitch(R.drawable.ic_eye_off, getString(R.string.ig_feat_hide_feed_follow), "hideFeedFollowButton")
         ));
 
         defs.add(getString(R.string.ig_dialog_feed_video_controls));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_movie, "#64D2FF", getString(R.string.ig_dialog_feed_video_tap_pause), "feedVideoTapPause"),
-                createSwitch(R.drawable.ic_movie, "#64D2FF", getString(R.string.ig_dialog_feed_video_seek_bar), "feedVideoSeekBar"),
-                createSwitch(R.drawable.ic_movie, "#64D2FF", getString(R.string.ig_dialog_feed_video_hold_2x), "feedVideoHold2x"),
-                createSwitch(R.drawable.ic_movie, "#64D2FF", getString(R.string.ig_dialog_feed_video_double_tap_skip), "feedVideoDoubleTapSkip"),
-                createClickable(R.drawable.ic_timer, "#64D2FF", feedSkipText(), this::chooseFeedSkip)
+                createSwitch(R.drawable.ic_movie, getString(R.string.ig_dialog_feed_video_tap_pause), "feedVideoTapPause"),
+                createSwitch(R.drawable.ic_movie, getString(R.string.ig_dialog_feed_video_seek_bar), "feedVideoSeekBar"),
+                createSwitch(R.drawable.ic_movie, getString(R.string.ig_dialog_feed_video_hold_2x), "feedVideoHold2x"),
+                createSwitch(R.drawable.ic_movie, getString(R.string.ig_dialog_feed_video_double_tap_skip), "feedVideoDoubleTapSkip"),
+                createClickable(R.drawable.ic_timer, feedSkipText(), this::chooseFeedSkip)
         ));
 
-        addCatalog(defs, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_FEED, "#64D2FF");
+        addCatalog(defs, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_FEED);
 
         return defs;
     }
@@ -1991,8 +1975,7 @@ public class FeaturesFragment extends Fragment {
         );
 
         // Extreme Mode: only enabled once the user has selected at least one feature
-        FeatureItem extreme = createSwitch(R.drawable.ic_block, "#FF453A", getString(R.string.ig_dialog_distraction_extreme_mode), "isExtremeMode");
-        extreme.textColor = 0xFFFF453A;
+        FeatureItem extreme = createSwitch(R.drawable.ic_block, getString(R.string.ig_dialog_distraction_extreme_mode), "isExtremeMode");
         extreme.isExtreme = true;
         extreme.requiresAnyOf = distractionKeys;
 
@@ -2003,29 +1986,29 @@ public class FeaturesFragment extends Fragment {
         FeatureItem masterSwitch = createMasterSwitch(getString(R.string.ig_dialog_enable_disable_all), distractionKeys);
         masterSwitch.disabledWhenTrue = "isExtremeMode";
 
-        FeatureItem disableReels = createSwitchWithCascadeOff(R.drawable.ic_movie, A_GREEN, getString(R.string.ig_dialog_distraction_disable_reels), "disableReels", "disableReelsExceptDM");
+        FeatureItem disableReels = createSwitchWithCascadeOff(R.drawable.ic_movie, getString(R.string.ig_dialog_distraction_disable_reels), "disableReels", "disableReelsExceptDM");
         disableReels.disabledWhenTrue = "isExtremeMode";
 
-        FeatureItem disableReelsExceptDM = createSwitchWithDependency(R.drawable.ic_movie, A_GREEN, getString(R.string.ig_dialog_distraction_disable_reels_except_dm), "disableReelsExceptDM", "disableReels");
+        FeatureItem disableReelsExceptDM = createSwitchWithDependency(R.drawable.ic_movie, getString(R.string.ig_dialog_distraction_disable_reels_except_dm), "disableReelsExceptDM", "disableReels");
         disableReelsExceptDM.disabledWhenTrue = "isExtremeMode";
 
         defs.add(getString(R.string.feat_features));
         defs.add(Arrays.asList(
                 masterSwitch,
-                createSwitchLockedByExtreme(R.drawable.ic_story_ring, A_GREEN, getString(R.string.ig_dialog_distraction_disable_stories), "disableStories"),
-                createSwitchLockedByExtreme(R.drawable.ic_block, A_GREEN, getString(R.string.ig_dialog_distraction_disable_feed), "disableFeed"),
+                createSwitchLockedByExtreme(R.drawable.ic_story_ring, getString(R.string.ig_dialog_distraction_disable_stories), "disableStories"),
+                createSwitchLockedByExtreme(R.drawable.ic_block, getString(R.string.ig_dialog_distraction_disable_feed), "disableFeed"),
                 disableReels,
                 disableReelsExceptDM,
-                createSwitchLockedByExtreme(R.drawable.ic_search, A_GREEN, getString(R.string.ig_dialog_distraction_disable_explore), "disableExplore"),
-                createSwitchLockedByExtreme(R.drawable.ic_chat, A_GREEN, getString(R.string.ig_dialog_distraction_disable_comments), "disableComments")
+                createSwitchLockedByExtreme(R.drawable.ic_search, getString(R.string.ig_dialog_distraction_disable_explore), "disableExplore"),
+                createSwitchLockedByExtreme(R.drawable.ic_chat, getString(R.string.ig_dialog_distraction_disable_comments), "disableComments")
         ));
         // Outside extreme mode: parts of the app removed (Meta AI, prompts, upsells)
         defs.add(getString(R.string.feat_options));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_ui_cancel, A_GREEN, getString(R.string.ig_dialog_misc_remove_meta_ai), "removeMetaAI"),
-                createExtrasSwitch(A_GREEN, "hideOnboardingPrompts"),
-                createSwitch(R.drawable.ic_ui_block, A_GREEN, getString(R.string.ig_dialog_clean_feed_hide_plus), "hidePlusUpsells"),
-                withInfo(createSwitch(R.drawable.ic_ui_bolt_off, A_GREEN, getString(R.string.ig_hide_instants), "hideInstants"), R.string.ie_info_hide_instants)
+                createSwitch(R.drawable.ic_ui_cancel, getString(R.string.ig_dialog_misc_remove_meta_ai), "removeMetaAI"),
+                createExtrasSwitch("hideOnboardingPrompts"),
+                createSwitch(R.drawable.ic_ui_block, getString(R.string.ig_dialog_clean_feed_hide_plus), "hidePlusUpsells"),
+                withInfo(createSwitch(R.drawable.ic_ui_bolt_off, getString(R.string.ig_hide_instants), "hideInstants"), R.string.ie_info_hide_instants)
         ));
         return defs;
     }
@@ -2041,23 +2024,23 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.menu_nav_tabs));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_block, A_GREEN, getString(R.string.ig_nav_tab_home), "hideTabHome"),
-                createSwitch(R.drawable.ic_block, A_GREEN, getString(R.string.ig_nav_tab_reels), "hideTabReels"),
-                createSwitch(R.drawable.ic_block, A_GREEN, getString(R.string.ig_nav_tab_create), "hideTabCreate"),
-                createSwitch(R.drawable.ic_block, A_GREEN, getString(R.string.ig_nav_tab_messages), "hideTabMessages"),
-                createSwitch(R.drawable.ic_block, A_GREEN, getString(R.string.ig_nav_tab_activity), "hideTabActivity"),
-                createSwitch(R.drawable.ic_block, A_GREEN, getString(R.string.ig_nav_tab_profile), "hideTabProfile")
+                createSwitch(R.drawable.ic_block, getString(R.string.ig_nav_tab_home), "hideTabHome"),
+                createSwitch(R.drawable.ic_block, getString(R.string.ig_nav_tab_reels), "hideTabReels"),
+                createSwitch(R.drawable.ic_block, getString(R.string.ig_nav_tab_create), "hideTabCreate"),
+                createSwitch(R.drawable.ic_block, getString(R.string.ig_nav_tab_messages), "hideTabMessages"),
+                createSwitch(R.drawable.ic_block, getString(R.string.ig_nav_tab_activity), "hideTabActivity"),
+                createSwitch(R.drawable.ic_block, getString(R.string.ig_nav_tab_profile), "hideTabProfile")
         ));
 
         defs.add(getString(R.string.menu_nav_order));
         defs.add(Arrays.asList(
-                createClickable(R.drawable.ic_tune, A_GREEN, getString(R.string.ig_nav_tab_order), this::showTabOrderDialog),
-                createClickable(R.drawable.ic_tune, A_GREEN, startupTabLabel(), this::showStartupTabDialog)
+                createClickable(R.drawable.ic_tune, getString(R.string.ig_nav_tab_order), this::showTabOrderDialog),
+                createClickable(R.drawable.ic_tune, startupTabLabel(), this::showStartupTabDialog)
         ));
 
         defs.add(getString(R.string.menu_nav_gestures));
-        defs.add(Arrays.asList(createExtrasSwitch(A_GREEN, "disableSwipeToCamera"),
-                withInfo(createSwitch(R.drawable.ic_home, A_GREEN, getString(R.string.ig_back_leaves_home), "backLeavesHome"), R.string.ie_info_back_leaves_home)));
+        defs.add(Arrays.asList(createExtrasSwitch("disableSwipeToCamera"),
+                withInfo(createSwitch(R.drawable.ic_home, getString(R.string.ig_back_leaves_home), "backLeavesHome"), R.string.ie_info_back_leaves_home)));
 
         return defs;
     }
@@ -2179,8 +2162,7 @@ public class FeaturesFragment extends Fragment {
 
     /** Date format row: greyed out until "Show exact dates" is on (#265). */
     private FeatureItem timestampFormatItem() {
-        FeatureItem item = createClickable(R.drawable.ic_ui_timer, "#64D2FF",
-                getString(R.string.ig_timestamp_format) + "  ·  " + timestampFormatName(localCache.getString("exactTimestampFormat", "")),
+        FeatureItem item = createClickable(R.drawable.ic_ui_timer, getString(R.string.ig_timestamp_format) + "  ·  " + timestampFormatName(localCache.getString("exactTimestampFormat", "")),
                 this::showTimestampFormatDialog);
         item.requiresAnyOf = Arrays.asList("exactTimestamps");
         return item;
@@ -2309,10 +2291,9 @@ public class FeaturesFragment extends Fragment {
         return item;
     }
 
-    private FeatureItem createSwitchLockedByExtreme(int iconRes, String accentHex, String title, String prefKey) {
+    private FeatureItem createSwitchLockedByExtreme(int iconRes, String title, String prefKey) {
         FeatureItem item = createSwitchLockedByExtreme(title, prefKey);
         item.iconRes = iconRes;
-        item.accentColor = Color.parseColor(accentHex);
         return item;
     }
 
@@ -2325,13 +2306,13 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.feat_features));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_heart, A_SOCIAL, getString(R.string.ig_dialog_misc_disable_double_tap_like), "disableDoubleTapLike"),
-                createSwitch(R.drawable.ic_heart, A_SOCIAL, getString(R.string.ig_dialog_misc_like_undo), "likeUndo"),
-                withInfo(createSwitch(R.drawable.ic_heart, A_SOCIAL, getString(R.string.ig_confirm_likes), "confirmLikes"), R.string.ie_info_confirm_likes),
-                createSwitch(R.drawable.ic_content_copy, A_SOCIAL, getString(R.string.ig_dialog_misc_copy_comment), "enableCopyComment"),
-                createSwitch(R.drawable.ic_search, A_SOCIAL, getString(R.string.ig_dialog_misc_comment_search), "commentSearch"),
-                createSwitch(R.drawable.ic_content_copy, A_SOCIAL, getString(R.string.ig_dialog_misc_copy_caption), "enableCaptionCopy"),
-                createSwitch(R.drawable.ic_block, A_SOCIAL, getString(R.string.ig_dialog_misc_disable_repost), "disableRepost")
+                createSwitch(R.drawable.ic_heart, getString(R.string.ig_dialog_misc_disable_double_tap_like), "disableDoubleTapLike"),
+                createSwitch(R.drawable.ic_heart, getString(R.string.ig_dialog_misc_like_undo), "likeUndo"),
+                withInfo(createSwitch(R.drawable.ic_heart, getString(R.string.ig_confirm_likes), "confirmLikes"), R.string.ie_info_confirm_likes),
+                createSwitch(R.drawable.ic_content_copy, getString(R.string.ig_dialog_misc_copy_comment), "enableCopyComment"),
+                createSwitch(R.drawable.ic_search, getString(R.string.ig_dialog_misc_comment_search), "commentSearch"),
+                createSwitch(R.drawable.ic_content_copy, getString(R.string.ig_dialog_misc_copy_caption), "enableCaptionCopy"),
+                createSwitch(R.drawable.ic_block, getString(R.string.ig_dialog_misc_disable_repost), "disableRepost")
         ));
 
         return defs;
@@ -2339,13 +2320,13 @@ public class FeaturesFragment extends Fragment {
 
 
     /** Catalog switches of {@code section} under a "More" header; same entries as the in-Instagram menu. */
-    private void addCatalog(List<Object> defs, String section, String accentHex) {
+    private void addCatalog(List<Object> defs, String section) {
         List<FeatureItem> items = new ArrayList<>();
         for (ps.reso.instaeclipse.utils.feature.FeatureCatalog.Entry e : ps.reso.instaeclipse.utils.feature.FeatureCatalog.section(section)) {
             if (e.type != ps.reso.instaeclipse.utils.feature.FeatureCatalog.Type.BOOL) continue; // value rows are edited in Instagram's menu
             FeatureItem item = e.parent == null
-                    ? createSwitch(e.icon, accentHex, getString(e.label), e.key)
-                    : createSwitchWithDependency(e.icon, accentHex, getString(e.label), e.key, e.parent);
+                    ? createSwitch(e.icon, getString(e.label), e.key)
+                    : createSwitchWithDependency(e.icon, getString(e.label), e.key, e.parent);
             if (e.summary != 0) item.subtitle = getString(e.summary);
             item.isNew = e.isNew();
             items.add(item);
@@ -2368,26 +2349,26 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.feat_features));
         defs.add(Arrays.asList(
-                withInfo(createSwitch(R.drawable.ic_content_copy, A_SOCIAL, getString(R.string.ig_profile_menu_tools), "profileMenuTools"), R.string.ie_info_profile_menu_tools),
-                withInfo(createSwitch(R.drawable.ic_heart, A_SOCIAL, getString(R.string.ig_post_counts_feature), "postCountSpoof"), R.string.ig_post_counts_hint),
-                withInfo(createSwitch(R.drawable.ic_eye, A_SOCIAL, getString(R.string.ig_profile_spoofer), "profileSpoofer"), R.string.ig_profile_spoofer_note),
+                withInfo(createSwitch(R.drawable.ic_content_copy, getString(R.string.ig_profile_menu_tools), "profileMenuTools"), R.string.ie_info_profile_menu_tools),
+                withInfo(createSwitch(R.drawable.ic_heart, getString(R.string.ig_post_counts_feature), "postCountSpoof"), R.string.ig_post_counts_hint),
+                withInfo(createSwitch(R.drawable.ic_eye, getString(R.string.ig_profile_spoofer), "profileSpoofer"), R.string.ig_profile_spoofer_note),
                 profileSpoofItem(),
-                withInfo(createSwitch(R.drawable.ic_search, A_SOCIAL, getString(R.string.ig_profile_analyzer), "profileAnalyzer"), R.string.ie_info_profile_analyzer),
-                createTool(R.drawable.ic_ui_chart_analyzer, A_SOCIAL, getString(R.string.an_open), getString(R.string.an_open_sub),
+                withInfo(createSwitch(R.drawable.ic_search, getString(R.string.ig_profile_analyzer), "profileAnalyzer"), R.string.ie_info_profile_analyzer),
+                createTool(R.drawable.ic_ui_chart_analyzer, getString(R.string.an_open), getString(R.string.an_open_sub),
                         () -> startActivity(new android.content.Intent(requireContext(),
                                 ps.reso.instaeclipse.ui.analyzer.AnalyzerActivity.class))),
                 ownAnalyzerSwitch(false),
                 ownAnalyzerSwitch(true),
-                withInfo(createSwitch(R.drawable.ic_notification, A_SOCIAL, getString(R.string.ig_confirm_follows), "confirmFollows"), R.string.ie_info_confirm_follows),
-                createSwitch(R.drawable.ic_notification, A_SOCIAL, getString(R.string.ig_dialog_misc_profile_follows_label), "profileFollowsYouLabel"),
-                createSwitch(R.drawable.ic_notification, A_SOCIAL, getString(R.string.ig_dialog_fancy_bio_font), "fancyBioFont"),
-                createSwitch(R.drawable.ic_block, A_SOCIAL, getString(R.string.ig_dialog_hide_threads_button), "hideThreadsButton"),
-                createSwitch(R.drawable.ic_notification, A_SOCIAL, getString(R.string.ig_dialog_misc_show_follower_toast), "showFollowerToast"),
-                createSwitch(R.drawable.ic_download, A_SOCIAL, getString(R.string.ig_dialog_misc_follow_export), "followListExport"),
-                createSwitch(R.drawable.ic_eye, A_SOCIAL, getString(R.string.ig_feat_followers_history), "followersHistory"),
-                createSwitch(R.drawable.ic_save, A_SOCIAL, getString(R.string.ig_saved_on_profile), "savedOnProfile"),
-                createSwitch(R.drawable.ic_story_ring, A_SOCIAL, getString(R.string.ig_dialog_hide_profile_highlights), "hideProfileHighlights"),
-                createSwitch(R.drawable.ic_block, A_SOCIAL, getString(R.string.ig_dialog_hide_profile_banners), "hideProfileBanners")
+                withInfo(createSwitch(R.drawable.ic_notification, getString(R.string.ig_confirm_follows), "confirmFollows"), R.string.ie_info_confirm_follows),
+                createSwitch(R.drawable.ic_notification, getString(R.string.ig_dialog_misc_profile_follows_label), "profileFollowsYouLabel"),
+                createSwitch(R.drawable.ic_notification, getString(R.string.ig_dialog_fancy_bio_font), "fancyBioFont"),
+                createSwitch(R.drawable.ic_block, getString(R.string.ig_dialog_hide_threads_button), "hideThreadsButton"),
+                createSwitch(R.drawable.ic_notification, getString(R.string.ig_dialog_misc_show_follower_toast), "showFollowerToast"),
+                createSwitch(R.drawable.ic_download, getString(R.string.ig_dialog_misc_follow_export), "followListExport"),
+                createSwitch(R.drawable.ic_eye, getString(R.string.ig_feat_followers_history), "followersHistory"),
+                createSwitch(R.drawable.ic_save, getString(R.string.ig_saved_on_profile), "savedOnProfile"),
+                createSwitch(R.drawable.ic_story_ring, getString(R.string.ig_dialog_hide_profile_highlights), "hideProfileHighlights"),
+                createSwitch(R.drawable.ic_block, getString(R.string.ig_dialog_hide_profile_banners), "hideProfileBanners")
         ));
 
         return defs;
@@ -2403,17 +2384,17 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.feat_features));
         defs.add(Arrays.asList(
-                createExtrasSwitch("#0A84FF", "unlimitedAccounts"),
-                createExtrasSwitch("#0A84FF", "fixNotificationRegistration"),
+                createExtrasSwitch("unlimitedAccounts"),
+                createExtrasSwitch("fixNotificationRegistration"),
                 safePacingSwitch(),
-                createSwitch(R.drawable.ic_notification, "#0A84FF", getString(R.string.ig_notif_group_title), "groupNotifications"),
-                createSwitch(R.drawable.ic_notification, "#0A84FF", getString(R.string.ig_notif_group_by_type), "groupNotificationsByType"),
-                createSwitch(R.drawable.ic_notification, "#0A84FF", getString(R.string.ig_dialog_misc_show_feature_toasts), "showFeatureToasts"),
-                createSwitch(R.drawable.ic_ui_external, "#0A84FF", getString(R.string.ig_dialog_open_links_externally), "openLinksExternally"),
-                createSwitch(R.drawable.ic_timer, "#0A84FF", getString(R.string.ig_stop_background_heartbeat), "stopBackgroundHeartbeat"),
-                createSwitch(R.drawable.ic_timer, "#0A84FF", getString(R.string.ig_stop_upload_alarm), "stopUploadAlarm"),
-                createSwitch(R.drawable.ic_timer, "#0A84FF", getString(R.string.ig_stop_background_prefetch), "stopBackgroundPrefetch"),
-                createClickable(R.drawable.ic_link, "#0A84FF", shareDomainLabel(), this::showShareDomainDialog)
+                createSwitch(R.drawable.ic_notification, getString(R.string.ig_notif_group_title), "groupNotifications"),
+                createSwitch(R.drawable.ic_notification, getString(R.string.ig_notif_group_by_type), "groupNotificationsByType"),
+                createSwitch(R.drawable.ic_notification, getString(R.string.ig_dialog_misc_show_feature_toasts), "showFeatureToasts"),
+                createSwitch(R.drawable.ic_ui_external, getString(R.string.ig_dialog_open_links_externally), "openLinksExternally"),
+                createSwitch(R.drawable.ic_timer, getString(R.string.ig_stop_background_heartbeat), "stopBackgroundHeartbeat"),
+                createSwitch(R.drawable.ic_timer, getString(R.string.ig_stop_upload_alarm), "stopUploadAlarm"),
+                createSwitch(R.drawable.ic_timer, getString(R.string.ig_stop_background_prefetch), "stopBackgroundPrefetch"),
+                createClickable(R.drawable.ic_link, shareDomainLabel(), this::showShareDomainDialog)
         ));
         if (ps.reso.instaeclipse.ota.Ota.available()) {
             defs.add(getString(R.string.ie_updates));
@@ -2434,9 +2415,8 @@ public class FeaturesFragment extends Fragment {
         // Auto-clear cache (mirrors the in-IG dialog's Tools section).
         defs.add(getString(R.string.ig_dialog_section_auto_clear_cache));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_timer, "#FF9F0A", getString(R.string.ig_dialog_auto_clear_cache), "autoClearCache"),
-                createClickable(R.drawable.ic_folder, "#FF9F0A",
-                        getString(R.string.ig_dialog_auto_clear_cache_size, localCache.getInt("autoClearCacheSizeMb", 100)),
+                createSwitch(R.drawable.ic_timer, getString(R.string.ig_dialog_auto_clear_cache), "autoClearCache"),
+                createClickable(R.drawable.ic_folder, getString(R.string.ig_dialog_auto_clear_cache_size, localCache.getInt("autoClearCacheSizeMb", 100)),
                         this::pickAutoClearSize)
         ));
 
@@ -2444,9 +2424,9 @@ public class FeaturesFragment extends Fragment {
         // menu rebuild, next to the other Instagram-runtime actions.
         defs.add(getString(R.string.feat_group_tools));
         defs.add(Arrays.asList(
-                createTool(R.drawable.ic_terminal, "#64D2FF", getString(R.string.tool_patch_diagnostics),
+                createTool(R.drawable.ic_terminal, getString(R.string.tool_patch_diagnostics),
                         getString(R.string.tool_patch_diagnostics_sub), this::runPatchDiagnostics),
-                createTool(R.drawable.ic_ui_shield, "#64D2FF", getString(R.string.ie_crash_raw),
+                createTool(R.drawable.ic_ui_shield, getString(R.string.ie_crash_raw),
                         getString(rawCrashFileWanted() ? R.string.ie_crash_raw_on : R.string.ie_crash_raw_off), this::toggleRawCrashFile)
         ));
 
@@ -2699,7 +2679,7 @@ public class FeaturesFragment extends Fragment {
     }
 
     private FeatureItem limitSwitch(int icon, int label, String key) {
-        FeatureItem item = createSwitch(icon, A_GREEN, getString(label), key);
+        FeatureItem item = createSwitch(icon, getString(label), key);
         item.localChecked = () -> getCurrentState(key);
         item.onLocalToggle = on -> {
             putBoolPref(key, on);
@@ -2712,7 +2692,7 @@ public class FeaturesFragment extends Fragment {
     }
 
     private FeatureItem limitNumber(String label, int title, String key, int def, int max) {
-        return createClickable(R.drawable.ic_tune, A_GREEN, label, () ->
+        return createClickable(R.drawable.ic_tune, label, () ->
                 LimitDialogs.number(requireContext(), title, !"reelsLimitCount".equals(key), localCache.getInt(key, def), max, 5, n -> {
                     putIntPref(key, n);
                     loadReelsMenu();
@@ -2721,7 +2701,7 @@ public class FeaturesFragment extends Fragment {
 
     private FeatureItem focusScheduleItem() {
         String saved = localCache.getString("focusSchedule", "");
-        return createClickable(R.drawable.ic_ui_timer, "#FF9F0A", LimitDialogs.scheduleLabel(requireContext(), saved),
+        return createClickable(R.drawable.ic_ui_timer, LimitDialogs.scheduleLabel(requireContext(), saved),
                 () -> LimitDialogs.schedule(requireContext(), saved, s -> {
                     putStringPref("focusSchedule", s);
                     loadDistractionMenu();
@@ -2733,7 +2713,7 @@ public class FeaturesFragment extends Fragment {
         boolean locked = getCurrentState("isExtremeMode") && left > 0;
         String title = getString(R.string.ig_focus_lock) + (locked ? "  ·  " + getString(R.string.ig_focus_lock_active,
                 ps.reso.instaeclipse.utils.feature.FocusLock.format(left)) : "");
-        return createClickable(R.drawable.ic_ui_timer, "#FF9F0A", title, this::showFocusLockDialog);
+        return createClickable(R.drawable.ic_ui_timer, title, this::showFocusLockDialog);
     }
 
     private void showFocusLockDialog() {
@@ -2814,17 +2794,17 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.feat_features));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_shield, "#5E5CE6", getString(R.string.ig_dialog_misc_lock_dms), "lockDirectMessages"),
-                createSwitch(R.drawable.ic_shield, "#5E5CE6", getString(R.string.ig_dialog_misc_lock_dms_always), "lockDirectAlways"),
-                createSwitch(R.drawable.ic_shield, "#5E5CE6", getString(R.string.ig_dialog_misc_lock_whole_app), "lockWholeApp"),
-                createSwitch(R.drawable.ic_shield, "#5E5CE6", getString(R.string.ig_locked_coll_setting), "lockSavedCollections"),
-                createSwitch(R.drawable.ic_shield, "#5E5CE6", getString(R.string.ig_dialog_misc_lock_fingerprint), "lockUseFingerprint")
+                createSwitch(R.drawable.ic_shield, getString(R.string.ig_dialog_misc_lock_dms), "lockDirectMessages"),
+                createSwitch(R.drawable.ic_shield, getString(R.string.ig_dialog_misc_lock_dms_always), "lockDirectAlways"),
+                createSwitch(R.drawable.ic_shield, getString(R.string.ig_dialog_misc_lock_whole_app), "lockWholeApp"),
+                createSwitch(R.drawable.ic_shield, getString(R.string.ig_locked_coll_setting), "lockSavedCollections"),
+                createSwitch(R.drawable.ic_shield, getString(R.string.ig_dialog_misc_lock_fingerprint), "lockUseFingerprint")
         ));
 
         // The passcode is set from inside Instagram (stored hashed in IG's own prefs), so the app
         // only points there; tapping opens Instagram.
         defs.add(Arrays.asList(
-                createTool(R.drawable.ic_shield, "#5E5CE6", getString(R.string.ig_dialog_misc_lock_dms_set),
+                createTool(R.drawable.ic_shield, getString(R.string.ig_dialog_misc_lock_dms_set),
                         getString(R.string.lock_code_set_in_ig), this::openInstagram)
         ));
 
@@ -2843,8 +2823,8 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.feat_features));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ig_dialog_misc_hide_chats), "hideSpecificChats"),
-                createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ie_show_hide_button), "showHideChatButton")
+                createSwitch(R.drawable.ic_eye_off, getString(R.string.ig_dialog_misc_hide_chats), "hideSpecificChats"),
+                createSwitch(R.drawable.ic_eye_off, getString(R.string.ie_show_hide_button), "showHideChatButton")
         ));
 
         // Note: hiding/unhiding a specific chat is done from inside Instagram.
@@ -2861,7 +2841,7 @@ public class FeaturesFragment extends Fragment {
         List<Object> defs = new ArrayList<>();
 
         defs.add(getString(R.string.feat_features));
-        defs.add(Arrays.asList(createSwitch(R.drawable.ic_pin, "#FFD60A", getString(R.string.ig_dialog_location_spoof_enable), "spoofLocation")));
+        defs.add(Arrays.asList(createSwitch(R.drawable.ic_pin, getString(R.string.ig_dialog_location_spoof_enable), "spoofLocation")));
 
         double lat = 0.0, lng = 0.0;
         try { lat = Double.parseDouble(localCache.getString("spoofLat", "0")); } catch (Throwable ignored) {}
@@ -2873,7 +2853,7 @@ public class FeaturesFragment extends Fragment {
 
         final double curLat = lat, curLng = lng;
         defs.add(getString(R.string.ig_dialog_location_current_title));
-        defs.add(Arrays.asList(createNav(R.drawable.ic_search, "#FFD60A", place, () -> {
+        defs.add(Arrays.asList(createNav(R.drawable.ic_search, place, () -> {
             Intent i = new Intent(requireContext(), LocationPickerActivity.class);
             i.putExtra(LocationPickerActivity.EXTRA_LAT, curLat);
             i.putExtra(LocationPickerActivity.EXTRA_LNG, curLng);
@@ -2885,7 +2865,7 @@ public class FeaturesFragment extends Fragment {
         if (!recent.isEmpty()) {
             List<FeatureItem> rows = new ArrayList<>();
             for (ps.reso.instaeclipse.mods.location.LocationPresets.Preset p : recent) {
-                rows.add(createNav(R.drawable.ic_timer, "#FFD60A", p.title(), () -> {
+                rows.add(createNav(R.drawable.ic_timer, p.title(), () -> {
                     ps.reso.instaeclipse.mods.location.LocationPresets.applyFromCompanion(requireContext(), p);
                     ps.reso.instaeclipse.utils.toast.IeToast.makeText(requireContext(), R.string.ig_dialog_location_applied, Toast.LENGTH_SHORT).show();
                     loadLocationMenu();
@@ -2924,7 +2904,7 @@ public class FeaturesFragment extends Fragment {
     }
 
     private FeatureItem glassSurfaceSwitch(int labelRes, String prefKey) {
-        FeatureItem item = createSwitch(R.drawable.ic_tune, A_APPEARANCE, getString(labelRes), prefKey);
+        FeatureItem item = createSwitch(R.drawable.ic_tune, getString(labelRes), prefKey);
         if (Build.VERSION.SDK_INT < 31) item.subtitle = getString(R.string.ig_glass_requires_android_12);
         return item;
     }
@@ -2938,13 +2918,10 @@ public class FeaturesFragment extends Fragment {
         defs.add(java.util.Collections.singletonList(studio));
 
         defs.add(getString(R.string.ig_glass_section_nav));
-        FeatureItem tabBar = createSwitchWithCascadeOff(R.drawable.ic_tune, A_APPEARANCE,
-                getString(R.string.ig_glass_tab_bar), "glassTabBar", "floatingTabBar");
-        FeatureItem floating = createSwitchWithDependency(R.drawable.ic_tune, A_APPEARANCE,
-                getString(R.string.ig_glass_floating), "floatingTabBar", "glassTabBar");
+        FeatureItem tabBar = createSwitchWithCascadeOff(R.drawable.ic_tune, getString(R.string.ig_glass_tab_bar), "glassTabBar", "floatingTabBar");
+        FeatureItem floating = createSwitchWithDependency(R.drawable.ic_tune, getString(R.string.ig_glass_floating), "floatingTabBar", "glassTabBar");
         floating.cascadeOffKey = "glassReelsBehind";
-        FeatureItem reelsBehind = createSwitchWithDependency(R.drawable.ic_tune, A_APPEARANCE,
-                getString(R.string.ig_glass_reels_behind), "glassReelsBehind", "floatingTabBar");
+        FeatureItem reelsBehind = createSwitchWithDependency(R.drawable.ic_tune, getString(R.string.ig_glass_reels_behind), "glassReelsBehind", "floatingTabBar");
         defs.add(Arrays.asList(tabBar, floating, reelsBehind));
 
         defs.add(getString(R.string.ig_glass_section_surfaces));
@@ -2965,24 +2942,22 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.ig_app_icon_title));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_palette, "#FF375F", getString(R.string.ig_free_app_icons), "freeAppIcons")));
+                createSwitch(R.drawable.ic_palette, getString(R.string.ig_free_app_icons), "freeAppIcons")));
 
         defs.add(getString(R.string.ig_glass_tab_bar_section));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_tune, "#FF375F", getString(R.string.ig_edge_to_edge), "edgeToEdge")));
+                createSwitch(R.drawable.ic_tune, getString(R.string.ig_edge_to_edge), "edgeToEdge")));
 
         defs.add(getString(R.string.theme_section_colors));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_palette, "#FF375F", getString(R.string.theme_enable), "customThemeEnabled"),
-                createClickable(R.drawable.ic_palette, "#FF375F", getString(R.string.theme_customize), () ->
+                createSwitch(R.drawable.ic_palette, getString(R.string.theme_enable), "customThemeEnabled"),
+                createClickable(R.drawable.ic_palette, getString(R.string.theme_customize), () ->
                         themeCustomizerLauncher.launch(new Intent(requireContext(), ThemeCustomizerActivity.class))),
                 // Follows the phone's mode, like the customizer and the in-IG dialog.
                 isNightMode()
-                        ? createClickable(R.drawable.ic_palette, "#FF375F",
-                                getString(R.string.theme_dark_mode) + ": " + darkModeLabel(localCache.getInt("themePresetId", 1)),
+                        ? createClickable(R.drawable.ic_palette, getString(R.string.theme_dark_mode) + ": " + darkModeLabel(localCache.getInt("themePresetId", 1)),
                                 this::pickDarkModeTheme)
-                        : createClickable(R.drawable.ic_palette, "#FF375F",
-                                getString(R.string.theme_light_mode) + ": " + lightModeLabel(localCache.getInt("themeLightPresetId", -1)),
+                        : createClickable(R.drawable.ic_palette, getString(R.string.theme_light_mode) + ": " + lightModeLabel(localCache.getInt("themeLightPresetId", -1)),
                                 this::pickLightModeTheme)
         ));
 
@@ -2990,17 +2965,17 @@ public class FeaturesFragment extends Fragment {
         // recolor works on its own. The accent color itself is picked inside Instagram.
         defs.add(getString(R.string.theme_section_extras));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_palette, "#FF375F", getString(R.string.theme_dynamic_accent), "themeDynamicAccent"),
-                createSwitch(R.drawable.ic_palette, "#FF375F", getString(R.string.theme_oled_surfaces), "themeOledSurfaces"),
-                createSwitch(R.drawable.ic_palette, "#FF375F", getString(R.string.theme_accent_only), "themeAccentOnly")
+                createSwitch(R.drawable.ic_palette, getString(R.string.theme_dynamic_accent), "themeDynamicAccent"),
+                createSwitch(R.drawable.ic_palette, getString(R.string.theme_oled_surfaces), "themeOledSurfaces"),
+                createSwitch(R.drawable.ic_palette, getString(R.string.theme_accent_only), "themeAccentOnly")
         ));
 
         // Fonts & Emoji now live under Custom Theme (mirrors the in-IG dialog). File pickers run
         // inside Instagram; here the companion app only toggles the flags.
         defs.add(getString(R.string.theme_section_fonts));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_ui_text_aa, "#FF375F", getString(R.string.ig_dialog_misc_custom_font), "customFontEnabled"),
-                createSwitch(R.drawable.ic_ui_sticker_face, "#FF375F", getString(R.string.ig_dialog_misc_custom_emoji), "customEmojiEnabled")
+                createSwitch(R.drawable.ic_ui_text_aa, getString(R.string.ig_dialog_misc_custom_font), "customFontEnabled"),
+                createSwitch(R.drawable.ic_ui_sticker_face, getString(R.string.ig_dialog_misc_custom_emoji), "customEmojiEnabled")
         ));
         // Note: font & emoji files are picked from inside Instagram.
 
@@ -3124,15 +3099,15 @@ public class FeaturesFragment extends Fragment {
     private List<Object> buildReelsDefs() {
         List<Object> defs = new ArrayList<>();
         defs.add(Arrays.asList(
-                createExtrasSwitch(A_GREEN, "reelsAutoScroll"),
-                createExtrasSwitch(A_GREEN, "reelsLockScroll"),
-                createSwitch(R.drawable.ic_movie, A_GREEN, getString(R.string.ig_dialog_downloader_reel_scrubber), "forceReelScrubber"),
-                createSwitch(R.drawable.ic_ui_timer, A_GREEN, getString(R.string.ig_dialog_reels_hold_left_slow), "holdLeftSlowMotion"),
-                createSwitch(R.drawable.ic_movie, A_GREEN, getString(R.string.ig_dialog_downloader_offer_speed), "offerPlaybackSpeed"),
-                createSwitch(R.drawable.ic_movie, A_GREEN, getString(R.string.ig_background_play_title), "keepVideoPlayingBackground"),
+                createExtrasSwitch("reelsAutoScroll"),
+                createExtrasSwitch("reelsLockScroll"),
+                createSwitch(R.drawable.ic_movie, getString(R.string.ig_dialog_downloader_reel_scrubber), "forceReelScrubber"),
+                createSwitch(R.drawable.ic_ui_timer, getString(R.string.ig_dialog_reels_hold_left_slow), "holdLeftSlowMotion"),
+                createSwitch(R.drawable.ic_movie, getString(R.string.ig_dialog_downloader_offer_speed), "offerPlaybackSpeed"),
+                createSwitch(R.drawable.ic_movie, getString(R.string.ig_background_play_title), "keepVideoPlayingBackground"),
                 pipItem(),
-                createExtrasSwitch(A_GREEN, "reelsBlurBars"),
-                createExtrasSwitch(A_GREEN, "roundReelCorners")
+                createExtrasSwitch("reelsBlurBars"),
+                createExtrasSwitch("roundReelCorners")
         ));
 
         defs.add(getString(R.string.ig_reels_limit));
@@ -3140,21 +3115,21 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.ig_dialog_reels_clean_up));
         defs.add(Arrays.asList(
-                createExtrasSwitch(A_GREEN, "reelsHideFollow"),
-                createExtrasSwitch(A_GREEN, "reelsHideMetaAi"),
-                createExtrasSwitch(A_GREEN, "reelsHidePills"),
-                createExtrasSwitch(A_GREEN, "reelsHideCommentBar")
+                createExtrasSwitch("reelsHideFollow"),
+                createExtrasSwitch("reelsHideMetaAi"),
+                createExtrasSwitch("reelsHidePills"),
+                createExtrasSwitch("reelsHideCommentBar")
         ));
         defs.add(getString(R.string.ig_reels_filter_section));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_movie, A_GREEN, getString(R.string.ig_reels_filter_caption), "hideReelsByCaption"),
-                createClickable(R.drawable.ic_search, A_GREEN, getString(R.string.ig_reels_filter_caption_title),
+                createSwitch(R.drawable.ic_movie, getString(R.string.ig_reels_filter_caption), "hideReelsByCaption"),
+                createClickable(R.drawable.ic_search, getString(R.string.ig_reels_filter_caption_title),
                         () -> editLinesPref(R.string.ig_reels_filter_caption_title, R.string.ig_reels_filter_caption_hint, "reelsBlockedWords")),
-                createSwitch(R.drawable.ic_movie, A_GREEN, getString(R.string.ig_reels_filter_language), "hideReelsByLanguage"),
-                createClickable(R.drawable.ic_search, A_GREEN, getString(R.string.ig_reels_filter_language_title),
+                createSwitch(R.drawable.ic_movie, getString(R.string.ig_reels_filter_language), "hideReelsByLanguage"),
+                createClickable(R.drawable.ic_search, getString(R.string.ig_reels_filter_language_title),
                         () -> editLinesPref(R.string.ig_reels_filter_language_title, R.string.ig_reels_filter_language_hint, "reelsBlockedLanguages")),
-                createSwitch(R.drawable.ic_movie, A_GREEN, getString(R.string.ig_reels_filter_low_views), "hideLowViewReels"),
-                createClickable(R.drawable.ic_movie, A_GREEN, getString(R.string.ig_reels_filter_threshold_title), this::editReelThresholds)
+                createSwitch(R.drawable.ic_movie, getString(R.string.ig_reels_filter_low_views), "hideLowViewReels"),
+                createClickable(R.drawable.ic_movie, getString(R.string.ig_reels_filter_threshold_title), this::editReelThresholds)
         ));
         return defs;
     }
@@ -3162,7 +3137,7 @@ public class FeaturesFragment extends Fragment {
 
     /** Reels floating window: Instagram only opens it on Android 15+. */
     private FeatureItem pipItem() {
-        FeatureItem item = createSwitch(R.drawable.ic_movie, A_GREEN, getString(R.string.ig_video_pip_title), "videoPictureInPicture");
+        FeatureItem item = createSwitch(R.drawable.ic_movie, getString(R.string.ig_video_pip_title), "videoPictureInPicture");
         if (Build.VERSION.SDK_INT < 35) item.subtitle = getString(R.string.requires_android_15);
         return item;
     }
@@ -3226,19 +3201,18 @@ public class FeaturesFragment extends Fragment {
     private List<Object> buildStoriesDefs() {
         List<Object> defs = new ArrayList<>();
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_story_ring, A_GREEN, getString(R.string.ig_dialog_misc_disable_story_autoswipe), "disableStoryFlipping"),
-                createSwitch(R.drawable.ic_at, A_GREEN, getString(R.string.ig_dialog_misc_view_story_mentions), "enableStoryMentions"),
-                createSwitch(R.drawable.ic_link, A_GREEN, getString(R.string.ig_dialog_misc_story_links), "storyLinks"),
-                createSwitch(R.drawable.ic_info, A_GREEN, getString(R.string.ig_dialog_misc_story_info), "storyInfo"),
-                createSwitch(R.drawable.ic_ui_person, A_GREEN, getString(R.string.ig_dialog_misc_viewer_search), "storyViewerSearch"),
-                createSwitch(R.drawable.ic_ui_person, A_GREEN, getString(R.string.ig_dialog_clean_feed_hide_suggested_stories), "hideStorySuggestions"),
-                createExtrasSwitch(A_GREEN, "hideStoriesTray")
+                createSwitch(R.drawable.ic_story_ring, getString(R.string.ig_dialog_misc_disable_story_autoswipe), "disableStoryFlipping"),
+                createSwitch(R.drawable.ic_at, getString(R.string.ig_dialog_misc_view_story_mentions), "enableStoryMentions"),
+                createSwitch(R.drawable.ic_link, getString(R.string.ig_dialog_misc_story_links), "storyLinks"),
+                createSwitch(R.drawable.ic_info, getString(R.string.ig_dialog_misc_story_info), "storyInfo"),
+                createSwitch(R.drawable.ic_ui_person, getString(R.string.ig_dialog_misc_viewer_search), "storyViewerSearch"),
+                createSwitch(R.drawable.ic_ui_person, getString(R.string.ig_dialog_clean_feed_hide_suggested_stories), "hideStorySuggestions"),
+                createExtrasSwitch("hideStoriesTray")
         ));
         defs.add(Arrays.asList(
-                createClickable(R.drawable.ic_story_ring, A_GREEN,
-                        getString(R.string.ig_story_tray_size) + "  ·  " + localCache.getInt("storyTrayScale", 100) + "%",
+                createClickable(R.drawable.ic_story_ring, getString(R.string.ig_story_tray_size) + "  ·  " + localCache.getInt("storyTrayScale", 100) + "%",
                         this::chooseStoryTraySize),
-                createClickable(R.drawable.ic_palette, A_GREEN, storyRingColorText(), this::chooseStoryRingColor)
+                createClickable(R.drawable.ic_palette, storyRingColorText(), this::chooseStoryRingColor)
         ));
 
         return defs;
@@ -3253,11 +3227,10 @@ public class FeaturesFragment extends Fragment {
         List<Object> defs = new ArrayList<>();
         int current = localCache.getInt("forceReelQuality", 0);
         defs.add(Arrays.asList(
-                createClickable(R.drawable.ic_movie, "#FF9F0A",
-                        getString(R.string.ig_dialog_quality_force_reels) + ": " + qualityLabel(current), () -> pickQuality(current)),
-                createExtrasSwitch("#FF9F0A", "highResolutionImages"),
-                createSwitch(R.drawable.ic_upload, "#FF9F0A", getString(R.string.ig_dialog_max_upload_quality), "maxUploadQuality"),
-                createClickable(R.drawable.ic_movie, "#FF9F0A", spoofDeviceLabel(), this::showSpoofDeviceDialog)
+                createClickable(R.drawable.ic_movie, getString(R.string.ig_dialog_quality_force_reels) + ": " + qualityLabel(current), () -> pickQuality(current)),
+                createExtrasSwitch("highResolutionImages"),
+                createSwitch(R.drawable.ic_upload, getString(R.string.ig_dialog_max_upload_quality), "maxUploadQuality"),
+                createClickable(R.drawable.ic_movie, spoofDeviceLabel(), this::showSpoofDeviceDialog)
         ));
         return defs;
     }
@@ -3379,7 +3352,7 @@ public class FeaturesFragment extends Fragment {
         return ceiling <= 0 ? getString(R.string.ie_download_best) : getString(R.string.ie_download_ceiling, ceiling);
     }
     private FeatureItem profileSpoofItem() {
-        FeatureItem item = createClickable(R.drawable.ic_tune, A_SOCIAL, getString(R.string.ig_profile_spoofer_edit), this::showProfileSpoofDialog);
+        FeatureItem item = createClickable(R.drawable.ic_tune, getString(R.string.ig_profile_spoofer_edit), this::showProfileSpoofDialog);
         item.requiresAnyOf = Arrays.asList("profileSpoofer");
         return item;
     }
@@ -3555,13 +3528,13 @@ public class FeaturesFragment extends Fragment {
         out.add(space);
 
         // Media Center: everything downloaded, in the app
-        FeatureItem keep = createSwitch(R.drawable.ic_ui_save, "#FF9F0A", getString(R.string.mc_keep), "mediaCenter");
+        FeatureItem keep = createSwitch(R.drawable.ic_ui_save, getString(R.string.mc_keep), "mediaCenter");
         keep.subtitle = getString(R.string.mc_keep_sub);
-        FeatureItem byAccount = createSwitch(R.drawable.ic_ui_person, "#FF9F0A", getString(R.string.mc_by_account), "mediaCenterByAccount");
+        FeatureItem byAccount = createSwitch(R.drawable.ic_ui_person, getString(R.string.mc_by_account), "mediaCenterByAccount");
         byAccount.subtitle = getString(R.string.mc_by_account_sub);
         out.add(getString(R.string.mc_section));
         out.add(new ArrayList<>(Arrays.asList(
-                createTool(R.drawable.ic_ui_gallery, "#FF9F0A", getString(R.string.mc_open), getString(R.string.mc_open_sub),
+                createTool(R.drawable.ic_ui_gallery, getString(R.string.mc_open), getString(R.string.mc_open_sub),
                         () -> startActivity(new android.content.Intent(requireContext(),
                                 ps.reso.instaeclipse.ui.mediacenter.MediaCenterActivity.class))),
                 keep, byAccount)));
@@ -3615,7 +3588,7 @@ public class FeaturesFragment extends Fragment {
         }
         more.addAll(0, rows.values());
         if (!localCache.getString("downloaderCustomPath", "").isEmpty()) {
-            more.add(createClickable(getString(R.string.dl_reset), 0, this::resetDownloadFolder));
+            more.add(createClickable(getString(R.string.dl_reset), this::resetDownloadFolder));
         }
         if (!more.isEmpty()) {
             out.add(getString(R.string.dl_more));
@@ -3632,33 +3605,33 @@ public class FeaturesFragment extends Fragment {
                 createMasterSwitch(getString(R.string.ig_dialog_enable_disable_all), Arrays.asList(
                         "enablePostDownload", "enableStoryDownload", "enableReelDownload", "enableProfileDownload"
                 )),
-                createSwitch(R.drawable.ic_ui_gallery, "#FF9F0A", getString(R.string.ig_dialog_downloader_posts), "enablePostDownload"),
-                createSwitch(R.drawable.ic_ui_story_ring, "#FF9F0A", getString(R.string.ig_dialog_downloader_stories), "enableStoryDownload"),
-                createSwitch(R.drawable.ic_ui_movie, "#FF9F0A", getString(R.string.ig_dialog_downloader_reels), "enableReelDownload"),
-                createSwitch(R.drawable.ic_ui_person, "#FF9F0A", getString(R.string.ig_dialog_downloader_profiles), "enableProfileDownload")
+                createSwitch(R.drawable.ic_ui_gallery, getString(R.string.ig_dialog_downloader_posts), "enablePostDownload"),
+                createSwitch(R.drawable.ic_ui_story_ring, getString(R.string.ig_dialog_downloader_stories), "enableStoryDownload"),
+                createSwitch(R.drawable.ic_ui_movie, getString(R.string.ig_dialog_downloader_reels), "enableReelDownload"),
+                createSwitch(R.drawable.ic_ui_person, getString(R.string.ig_dialog_downloader_profiles), "enableProfileDownload")
         ));
 
         defs.add(getString(R.string.feat_options));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_folder, "#FF9F0A", getString(R.string.ig_dialog_downloader_username_subfolder), "downloaderUsernameFolder"),
-                createSwitch(R.drawable.ic_timer, "#FF9F0A", getString(R.string.ig_dialog_downloader_add_timestamp), "downloaderAddTimestamp"),
-                createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_dialog_downloader_voice), "enableVoiceDownload"),
-                withInfo(createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_dialog_downloader_stickers), "enableStickerDownload"), R.string.ie_info_sticker_download),
-                createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_dialog_downloader_dm_media), "enableDmMediaDownload"),
-                createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_dialog_downloader_offer_audio), "offerAudioDownload"),
-                createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_dialog_misc_save_instants), "saveInstants"),
-                createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_instant_history_title), "keepInstantHistory"),
-                createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ig_dialog_misc_cache_stories), "cacheStories")
+                createSwitch(R.drawable.ic_folder, getString(R.string.ig_dialog_downloader_username_subfolder), "downloaderUsernameFolder"),
+                createSwitch(R.drawable.ic_timer, getString(R.string.ig_dialog_downloader_add_timestamp), "downloaderAddTimestamp"),
+                createSwitch(R.drawable.ic_download, getString(R.string.ig_dialog_downloader_voice), "enableVoiceDownload"),
+                withInfo(createSwitch(R.drawable.ic_download, getString(R.string.ig_dialog_downloader_stickers), "enableStickerDownload"), R.string.ie_info_sticker_download),
+                createSwitch(R.drawable.ic_download, getString(R.string.ig_dialog_downloader_dm_media), "enableDmMediaDownload"),
+                createSwitch(R.drawable.ic_download, getString(R.string.ig_dialog_downloader_offer_audio), "offerAudioDownload"),
+                createSwitch(R.drawable.ic_download, getString(R.string.ig_dialog_misc_save_instants), "saveInstants"),
+                createSwitch(R.drawable.ic_download, getString(R.string.ig_instant_history_title), "keepInstantHistory"),
+                createSwitch(R.drawable.ic_download, getString(R.string.ig_dialog_misc_cache_stories), "cacheStories")
         ));
 
         defs.add(getString(R.string.menu_quality));
         List<FeatureItem> quality = new ArrayList<>();
-        quality.add(createTool(R.drawable.ic_download, "#FF9F0A", getString(R.string.ie_download_quality),
+        quality.add(createTool(R.drawable.ic_download, getString(R.string.ie_download_quality),
                 downloadModeLabel(), this::chooseDownloadQuality));
         // "Play everywhere" works in both modes (#309, #311); the lower-quality fallback only in Best.
-        quality.add(createSwitch(R.drawable.ic_tune, "#FF9F0A", getString(R.string.ie_download_compatibility), "downloaderCompatibility"));
+        quality.add(createSwitch(R.drawable.ic_tune, getString(R.string.ie_download_compatibility), "downloaderCompatibility"));
         if (!getCurrentState("downloaderUseOriginal")) {
-            quality.add(createSwitch(R.drawable.ic_download, "#FF9F0A", getString(R.string.ie_download_fallback), "downloaderAllowFallback"));
+            quality.add(createSwitch(R.drawable.ic_download, getString(R.string.ie_download_fallback), "downloaderAllowFallback"));
         }
         defs.add(quality);
 
@@ -3669,10 +3642,10 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.feat_download_folder));
         defs.add(Arrays.asList(
-                createClickable(R.drawable.ic_folder, "#FF9F0A", folderTitle, this::pickDownloadFolder),
-                createClickable(R.drawable.ic_delete, "#FF453A", getString(R.string.feat_downloader_reset_folder), this::resetDownloadFolder)
+                createClickable(R.drawable.ic_folder, folderTitle, this::pickDownloadFolder),
+                createClickable(R.drawable.ic_delete, getString(R.string.feat_downloader_reset_folder), this::resetDownloadFolder)
         ));
-        addCatalog(defs, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS, "#FF9F0A");
+        addCatalog(defs, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS);
 
         return defs;
     }
@@ -3706,13 +3679,13 @@ public class FeaturesFragment extends Fragment {
 
         defs.add(getString(R.string.feat_features));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_ui_content_copy, "#FF9F0A", getString(R.string.ig_dialog_downloader_copy_link), "copyMediaLink"),
-                createSwitch(R.drawable.ic_content_copy, "#FF9F0A", getString(R.string.ig_dialog_downloader_offer_copy_image), "offerCopyImage"),
-                createSwitch(R.drawable.ic_ui_info, "#FF9F0A", getString(R.string.ig_dialog_downloader_offer_media_info), "offerMediaInfo")
+                createSwitch(R.drawable.ic_ui_content_copy, getString(R.string.ig_dialog_downloader_copy_link), "copyMediaLink"),
+                createSwitch(R.drawable.ic_content_copy, getString(R.string.ig_dialog_downloader_offer_copy_image), "offerCopyImage"),
+                createSwitch(R.drawable.ic_ui_info, getString(R.string.ig_dialog_downloader_offer_media_info), "offerMediaInfo")
         ));
         defs.add(getString(R.string.feat_options));
         defs.add(Arrays.asList(
-                createSwitch(R.drawable.ic_upload, "#FF9F0A", getString(R.string.ig_dialog_misc_upload_instants), "uploadInstants")
+                createSwitch(R.drawable.ic_upload, getString(R.string.ig_dialog_misc_upload_instants), "uploadInstants")
         ));
 
         return defs;

@@ -23,7 +23,6 @@ import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -1154,16 +1153,14 @@ public class LoggingFragment extends Fragment {
             }
             holder.levelLabel.setText(label);
             holder.levelLabel.setTextColor(color);
-            // Visible affordance: long-press opens a small menu with Copy, instead
-            // of a hidden instant copy nobody can discover.
+            // Visible affordance: long-press opens a 1.0 Material dialog with the entry and Copy.
             View.OnLongClickListener copyEntry = v -> {
-                PopupMenu menu = new PopupMenu(v.getContext(), v);
-                menu.getMenu().add(0, 1, 0, R.string.logs_copy);
-                menu.setOnMenuItemClickListener(item -> {
-                    copyLogEntry(v, e);
-                    return true;
-                });
-                menu.show();
+                GlassDialogs.builder(v.getContext())
+                        .setTitle(label)
+                        .setMessage(LogExport.redacted(e.full))
+                        .setNegativeButton(R.string.ig_dialog_cancel, null)
+                        .setPositiveButton(R.string.logs_copy, (d, w) -> copyLogEntry(v, e))
+                        .show();
                 return true;
             };
             holder.itemView.setOnLongClickListener(copyEntry);

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Advanced colour picker (dialog body). Hue/saturation pad, hex field in a glass capsule,
-     per-channel sliders and opacity. -->
+<!-- Advanced colour picker (dialog body). Hue/saturation pad, hex field in an M3 pill,
+     per-channel M3 sliders and opacity. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="HardcodedText"
     android:layout_width="match_parent"
@@ -17,41 +18,50 @@
         android:layout_width="match_parent"
         android:layout_height="220dp" />
 
-    <LinearLayout
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:background="@drawable/bg_glass_capsule"
-        android:gravity="center_vertical"
-        android:minHeight="48dp"
-        android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingEnd="16dp">
+        app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="0dp"
+        app:strokeColor="?attr/colorOutlineVariant"
+        app:strokeWidth="1dp">
 
-        <View
-            android:id="@+id/color_preview_swatch"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginEnd="12dp" />
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/color_hex_input"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@null"
-            android:fontFamily="monospace"
-            android:hint="#AARRGGBB"
-            android:importantForAutofill="no"
-            android:inputType="textCapCharacters|textNoSuggestions"
-            android:paddingTop="10dp"
-            android:paddingBottom="10dp"
-            android:singleLine="true"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textColor="?attr/colorOnSurface"
-            android:textColorHint="?attr/colorOnSurfaceVariant"
-            android:textDirection="ltr" />
-    </LinearLayout>
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingEnd="16dp">
+
+            <View
+                android:id="@+id/color_preview_swatch"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginEnd="12dp" />
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/color_hex_input"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@null"
+                android:fontFamily="monospace"
+                android:hint="#AARRGGBB"
+                android:importantForAutofill="no"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:singleLine="true"
+                android:textAppearance="@style/TextAppearance.IE.M3.Row"
+                android:textColor="?attr/colorOnSurface"
+                android:textColorHint="?attr/colorOnSurfaceVariant"
+                android:textDirection="ltr" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <TextView
         android:id="@+id/color_rgb_label"
@@ -63,15 +73,14 @@
         android:paddingEnd="4dp"
         android:fontFamily="monospace"
         android:textAlignment="viewStart"
-        android:textAppearance="?attr/textAppearanceBodySmall"
-        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textAppearance="@style/TextAppearance.IE.M3.Support"
         android:textDirection="ltr" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="40dp"
+        android:minHeight="48dp"
         android:orientation="horizontal">
 
         <TextView
@@ -79,24 +88,28 @@
             android:layout_height="wrap_content"
             android:importantForAccessibility="no"
             android:text="R"
-            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textAppearance="@style/TextAppearance.IE.M3.Section"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <SeekBar
+        <com.google.android.material.slider.Slider
             android:id="@+id/color_red_bar"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:contentDescription="R"
-            android:progressTint="@color/ie_accent_red"
-            android:thumbTint="@color/ie_accent_red" />
+            android:stepSize="1"
+            android:valueFrom="0"
+            android:valueTo="255"
+            app:labelBehavior="gone"
+            app:thumbColor="@color/ie_accent_red"
+            app:trackColorActive="@color/ie_accent_red" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="40dp"
+        android:minHeight="48dp"
         android:orientation="horizontal">
 
         <TextView
@@ -104,24 +117,28 @@
             android:layout_height="wrap_content"
             android:importantForAccessibility="no"
             android:text="G"
-            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textAppearance="@style/TextAppearance.IE.M3.Section"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <SeekBar
+        <com.google.android.material.slider.Slider
             android:id="@+id/color_green_bar"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:contentDescription="G"
-            android:progressTint="@color/ie_accent_green"
-            android:thumbTint="@color/ie_accent_green" />
+            android:stepSize="1"
+            android:valueFrom="0"
+            android:valueTo="255"
+            app:labelBehavior="gone"
+            app:thumbColor="@color/ie_accent_green"
+            app:trackColorActive="@color/ie_accent_green" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="40dp"
+        android:minHeight="48dp"
         android:orientation="horizontal">
 
         <TextView
@@ -129,17 +146,21 @@
             android:layout_height="wrap_content"
             android:importantForAccessibility="no"
             android:text="B"
-            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textAppearance="@style/TextAppearance.IE.M3.Section"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
-        <SeekBar
+        <com.google.android.material.slider.Slider
             android:id="@+id/color_blue_bar"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:contentDescription="B"
-            android:progressTint="@color/ie_accent_blue"
-            android:thumbTint="@color/ie_accent_blue" />
+            android:stepSize="1"
+            android:valueFrom="0"
+            android:valueTo="255"
+            app:labelBehavior="gone"
+            app:thumbColor="@color/ie_accent_blue"
+            app:trackColorActive="@color/ie_accent_blue" />
     </LinearLayout>
 
     <TextView
@@ -149,8 +170,7 @@
         android:layout_marginTop="8dp"
         android:paddingStart="4dp"
         android:paddingEnd="4dp"
-        android:textAppearance="?attr/textAppearanceTitleSmall"
-        android:textColor="?attr/colorOnSurfaceVariant" />
+        android:textAppearance="@style/TextAppearance.IE.M3.Support" />
 
     <TextView
         android:id="@+id/color_hex_error"
@@ -160,18 +180,19 @@
         android:paddingTop="4dp"
         android:paddingEnd="4dp"
         android:text="@string/theme_hex_invalid"
-        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textAppearance="@style/TextAppearance.IE.M3.Support"
         android:textColor="?attr/colorError"
         android:visibility="gone" />
 
-    <SeekBar
+    <com.google.android.material.slider.Slider
         android:id="@+id/color_alpha_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="4dp"
-        android:minHeight="40dp"
         android:contentDescription="@string/theme_alpha_label"
-        android:progressTint="?attr/colorPrimary"
-        android:thumbTint="?attr/colorPrimary" />
+        android:stepSize="1"
+        android:valueFrom="0"
+        android:valueTo="255"
+        app:labelBehavior="gone" />
 
 </LinearLayout>

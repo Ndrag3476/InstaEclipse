@@ -155,11 +155,11 @@
     <string name="ig_dialog_dev_export">Eksportuj konfigurację</string>
     <string name="ig_dialog_dev_restore_default_config">Przywróć do wartości domyślnych</string>
     <string name="ig_dialog_dev_restore_default_config_confirm">Spowoduje to nadpisanie obecnej konfiguracji programistycznej domyślnymi ustawieniami pakietu. Kontynuować?</string>
-    <string name="ig_toast_default_config_restored">✅ Przywrócono domyślne wartości</string>
+    <string name="ig_toast_default_config_restored">Przywrócono domyślne wartości</string>
     <string name="ig_dialog_dev_remove_build_expired">Usuń okienko o wygaśnięciu kompilacji</string>
     <string name="ig_dialog_clear_cache">Wyczyść pamięć podręczną hooków</string>
     <string name="ig_dialog_section_clear_cache">Wyczyść pamięć podręczną hooków</string>
-    <string name="ig_dialog_clear_cache_message">⚠️ Wymusi ponowne przeskanowanie Instagrama przy następnym uruchomieniu. Aplikacja uruchomi się ponownie.</string>
+    <string name="ig_dialog_clear_cache_message">Wymusi ponowne przeskanowanie Instagrama przy następnym uruchomieniu. Aplikacja uruchomi się ponownie.</string>
     <string name="ig_dialog_clear_cache_now">Wyczyść pamięć podręczną i zrestartuj</string>
     <string name="ig_dialog_unable_open_ui">Nie udało się otworzyć interfejsu InstaEclipse.</string>
     <string name="ig_dialog_instagram_not_ready">Instagram nie jest otwarty lub gotowy.</string>
@@ -169,15 +169,15 @@
     <string name="export_config_success">Wyeksportowano konfigurację.</string>
     <string name="export_config_failed">Nie udało się zapisać: %1$s</string>
     <string name="export_invalid_uri">Nieprawidłowy URI</string>
-    <string name="ig_toast_config_imported">✅ Konfiguracja zaimportowana.</string>
-    <string name="ig_toast_config_import_failed">❌ Nie udało się zaimportować konfiguracji.</string>
+    <string name="ig_toast_config_imported">Konfiguracja zaimportowana.</string>
+    <string name="ig_toast_config_import_failed">Nie udało się zaimportować konfiguracji.</string>
 
     <!-- JsonImportActivity -->
     <string name="json_select_config">Wybierz plik JSON zawierający konfigurację</string>
-    <string name="json_target_not_specified">❌ Nie określono pakietu docelowego.</string>
-    <string name="json_sent">✅ Przesłano do Instagrama.</string>
-    <string name="json_not_valid">❌ Nieprawidłowy plik JSON.</string>
-    <string name="json_read_failed">❌ Nie udało się odczytać: %1$s</string>
+    <string name="json_target_not_specified">Nie określono pakietu docelowego.</string>
+    <string name="json_sent">Przesłano do Instagrama.</string>
+    <string name="json_not_valid">Nieprawidłowy plik JSON.</string>
+    <string name="json_read_failed">Nie udało się odczytać: %1$s</string>
     <string name="json_cancelled">Anulowano lub nie wybrano pliku.</string>
 
     <!-- Ghost Mode options -->
@@ -283,7 +283,7 @@
     <string name="ig_dialog_misc_viewer_search">Wyszukuj wśród widzów swojej relacji</string>
     <string name="ig_viewer_search_hint">Szukaj widzów</string>
     <string name="ig_dialog_misc_like_undo">Okno cofania polubień (4 s)</string>
-    <string name="ig_like_undo_bar">❤ Polubiono · COFNIJ</string>
+    <string name="ig_like_undo_bar">Polubiono · COFNIJ</string>
     <string name="ig_like_undo_cancelled">Polubienie anulowane: odśwież, aby zaktualizować serce</string>
     <string name="ig_dialog_misc_exact_timestamps">Pokazuj dokładne daty zamiast „2 godz. temu”</string>
     <string name="ig_timestamp_format">Format daty</string>
@@ -307,7 +307,7 @@
     <string name="ig_comment_select_part">Wybierz część do skopiowania</string>
     <string name="ig_comment_select_title">Zaznacz, aby skopiować</string>
     <string name="ig_comment_copy_selected">Skopiuj zaznaczone</string>
-    <string name="ig_toast_comment_copied">✅ Skopiowano do schowka!</string>
+    <string name="ig_toast_comment_copied">Skopiowano do schowka!</string>
 
     <!-- Caption Copy menu + dialog (runs in IG process) -->
     <string name="ig_caption_copy_menu_item">Skopiuj opis</string>
@@ -317,7 +317,7 @@
     <string name="ig_caption_copy_title">Skopiuj opis</string>
     <string name="ig_caption_copy_full">Skopiuj całość</string>
     <string name="ig_caption_copy_none">Ten post nie posiada opisu</string>
-    <string name="ig_caption_copied">✅ Skopiowano opis do schowka!</string>
+    <string name="ig_caption_copied">Skopiowano opis do schowka!</string>
 
     <!-- Downloader options -->
     <string name="ig_dialog_downloader_posts">Pobieranie postów</string>
@@ -337,7 +337,7 @@
     <!-- About -->
 
     <!-- Restart -->
-    <string name="ig_dialog_restart_message">⚠️ Wyczyścić pamięć podręczną i zrestartować?</string>
+    <string name="ig_dialog_restart_message">Wyczyścić pamięć podręczną i zrestartować?</string>
     <string name="ig_dialog_restart_now">Uruchom ponownie</string>
     <string name="ig_dialog_restart_not_found">Nie udało się znaleźć aplikacji do ponownego uruchomienia.</string>
     <string name="ig_dialog_restart_failed">Nie udało się uruchomić ponownie: %1$s</string>
@@ -347,12 +347,12 @@
     <string name="ig_toast_ghost_pick">Wybierz, co obejmuje tryb ducha, a potem znów przytrzymaj przycisk wiadomości, aby go włączyć lub wyłączyć.</string>
     <string name="ig_toast_ghost_enabled">Włączono tryb ducha</string>
     <string name="ig_toast_ghost_disabled">Wyłączono tryb ducha</string>
-    <string name="ig_toast_seen_sent">✅ Wysłano potwierdzenie odczytania</string>
-    <string name="ig_toast_channel_seen_sent">✅ Potwierdzono odczyt kanału</string>
+    <string name="ig_toast_seen_sent">Wysłano potwierdzenie odczytania</string>
+    <string name="ig_toast_channel_seen_sent">Potwierdzono odczyt kanału</string>
 
     <!-- Toast: Follower status -->
-    <string name="ig_toast_follows_you">obserwuje cię ✅</string>
-    <string name="ig_toast_not_follows_you">nie obserwuje cię ❌</string>
+    <string name="ig_toast_follows_you">obserwuje cię</string>
+    <string name="ig_toast_not_follows_you">nie obserwuje cię</string>
 
     <!-- Toast: App settings -->
     <string name="ig_toast_restart_manual">Wymuś zatrzymanie Instagrama, aby zmiany mogły zostać zastosowane.</string>
@@ -510,7 +510,7 @@
     <string name="ig_instant_save_none">Nie znaleziono multimediów Instant</string>
     <string name="ig_instant_upload_title">Prześlij Instant z galerii</string>
     <string name="ig_dialog_misc_upload_instants">Prześlij Instant z galerii</string>
-    <string name="ig_instant_upload_chip">🖼 Galeria</string>
+    <string name="ig_instant_upload_chip">Galeria</string>
     <string name="ig_instant_upload_chip_ready">✓ Gotowe: dotknij migawki</string>
     <string name="ig_instant_upload_ready">Wybrano! Dotknij migawki, aby wysłać jako Instant</string>
     <string name="ig_instant_upload_fail">Nie udało się wczytać tego obrazu</string>

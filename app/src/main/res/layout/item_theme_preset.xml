@@ -5,10 +5,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="@dimen/space_6"
-    app:cardCornerRadius="@dimen/radius_20"
+    app:cardBackgroundColor="?attr/colorSurfaceContainer"
+    app:cardCornerRadius="@dimen/radius_24"
     app:cardElevation="0.0dp"
-   
- app:strokeWidth="0dp">
+    app:strokeWidth="0dp">
 
     <LinearLayout
         android:orientation="vertical"

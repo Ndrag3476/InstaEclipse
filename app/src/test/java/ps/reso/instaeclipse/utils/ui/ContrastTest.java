@@ -30,4 +30,11 @@ public class ContrastTest {
         int c = Contrast.ensure(0xFFFFCC00, 0xFFFFFFFF, 4.5);
         assertTrue(Contrast.ratio(c, 0xFFFFFFFF) >= 4.5);
     }
+
+    @Test public void onPicksReadableInkForRoseAccents() {
+        assertEquals(0xFF000000, Contrast.on(0xFFFFB1C2));
+        assertEquals(0xFFFFFFFF, Contrast.on(0xFF9A3D58));
+        assertTrue(Contrast.ratio(Contrast.on(0xFFFFB1C2), 0xFFFFB1C2) >= 4.5);
+        assertTrue(Contrast.ratio(Contrast.on(0xFF9A3D58), 0xFF9A3D58) >= 4.5);
+    }
 }
