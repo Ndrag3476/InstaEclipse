@@ -50,7 +50,20 @@ public final class ProfileDownloadAll {
 
     /** Asks how many posts first: the latest N, all of them, or a number typed in. */
     public static void start(Activity a, String username) {
+        start(a, username, -1);
+    }
+
+    /**
+     * Same, with the profile's post count from its User model ({@code -1} when unknown). A profile
+     * with no posts only gets a toast: the grid search below can find another profile's grid
+     * that is still loaded behind this one.
+     */
+    public static void start(Activity a, String username, int mediaCount) {
         if (a == null || busy) return;
+        if (mediaCount == 0) {
+            toast(a, I18n.t(a, R.string.ig_profile_dl_none));
+            return;
+        }
         View decor = a.getWindow().getDecorView();
         View grid = findGrid(decor);
         if (grid == null) {

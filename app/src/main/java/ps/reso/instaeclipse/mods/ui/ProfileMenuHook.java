@@ -695,7 +695,7 @@ public final class ProfileMenuHook {
                     items.add(new ActionItem(
                             R.drawable.ic_ui_download,
                             I18n.t(a, R.string.ig_profile_download_all),
-                            () -> ps.reso.instaeclipse.mods.media.ProfileDownloadAll.start(a, usernameFinal)));
+                            () -> ps.reso.instaeclipse.mods.media.ProfileDownloadAll.start(a, usernameFinal, mediaCount(userFinal))));
                 }
             }
             if (FeatureFlags.profileSpoofer && userFinal != null && !isOwn) {
@@ -948,6 +948,17 @@ public final class ProfileMenuHook {
             card.animate().alpha(1f).scaleY(1f).setDuration(140).start();
         } else {
             anchor.setRotation(180f);
+        }
+    }
+
+    /** The profile's post count from its User model, -1 when unknown. */
+    private static int mediaCount(Object user) {
+        if (user == null) return -1;
+        try {
+            Object v = ps.reso.instaeclipse.utils.core.IgModels.read(user, "media_count");
+            return v instanceof Number n ? n.intValue() : -1;
+        } catch (Throwable ignored) {
+            return -1;
         }
     }
 
