@@ -227,7 +227,7 @@ public class ThemeCustomizerActivity extends SubScreenActivity implements Advanc
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         ImageView chevron = new ImageView(this);
-        chevron.setImageResource(R.drawable.m3_down);
+        chevron.setImageResource(R.drawable.ic_ui_expand_more);
         chevron.setImageTintList(ColorStateList.valueOf(
                 Appearance.color(this, androidx.appcompat.R.attr.colorPrimary)));
         chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);

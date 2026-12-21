@@ -179,8 +179,46 @@ public final class ProfileSelect {
     private static void toggle(View root) {
         if (session != null) { session.end(); return; }
         if (!(InlineDownloadButtons.activityOf(root) instanceof Activity a)) return;
+        if (!hasSelectableMedia(root)) {
+            ps.reso.instaeclipse.utils.toast.IeToast.makeText(
+                    a, I18n.t(a, R.string.ig_profile_dl_none), Toast.LENGTH_SHORT).show();
+            return;
+        }
         session = new Session(a, root);
         session.start();
+    }
+
+    /** True if the active profile tab has at least one selectable media cell on screen. */
+    static boolean hasSelectableMedia(View root) {
+        if (root == null) return false;
+        int cellId = ResIds.id(root.getContext(), "image_button");
+        int clipId = ResIds.id(root.getContext(), "preview_clip_thumbnail");
+        if (cellId == 0 && clipId == 0) return false;
+        int[] rootLoc = new int[2];
+        root.getLocationOnScreen(rootLoc);
+        int rootLeft = rootLoc[0];
+        int rootRight = rootLeft + root.getWidth();
+        int[] loc = new int[2];
+        ArrayDeque<View> st = new ArrayDeque<>();
+        st.push(root);
+        while (!st.isEmpty()) {
+            View v = st.pop();
+            if (v.getVisibility() != View.VISIBLE) continue;
+            int id = v.getId();
+            if ((id == cellId && cellId != 0) || (id == clipId && clipId != 0)) {
+                if (v.getWidth() > 0 && v.getHeight() > 0 && v.getParent() instanceof ViewGroup) {
+                    v.getLocationOnScreen(loc);
+                    boolean inHorizontalBounds = rootRight <= rootLeft
+                            || (loc[0] + v.getWidth() > rootLeft && loc[0] < rootRight);
+                    if (inHorizontalBounds && mediaOfCell(v) != null) return true;
+                }
+                continue;
+            }
+            if (v instanceof ViewGroup g) {
+                for (int i = 0; i < g.getChildCount(); i++) st.push(g.getChildAt(i));
+            }
+        }
+        return false;
     }
 
     // ---- session ------------------------------------------------------------
@@ -284,18 +322,17 @@ public final class ProfileSelect {
             float d = c.getResources().getDisplayMetrics().density;
             boolean dark = isDark(c);
             int bgColor = dark ? 0xF51C2126 : 0xF7FFF8F8;
+            int tonalBg = dark ? 0xFF272D34 : 0xFFEEDCE0;
             int borderColor = dark ? 0x33FFFFFF : 0x1F000000;
             int textColor = dark ? 0xFFF5F5F5 : 0xFF111111;
             int subColor = dark ? 0xFFB4BAC0 : 0xFF524345;
             int accent = accentOf(dark);
             int onAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(accent);
-            boolean large = c.getResources().getConfiguration().fontScale >= 1.3f;
 
             bar = new FrameLayout(c);
             LinearLayout container = new LinearLayout(c);
-            container.setOrientation(large ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-            container.setGravity(large ? Gravity.START : Gravity.CENTER_VERTICAL);
-            container.setPadding((int) (16 * d), (int) (10 * d), (int) (10 * d), (int) (10 * d));
+            container.setOrientation(LinearLayout.VERTICAL);
+            container.setPadding((int) (14 * d), (int) (6 * d), (int) (14 * d), (int) (12 * d));
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(bgColor);
             bg.setCornerRadius(28 * d);
@@ -303,36 +340,45 @@ public final class ProfileSelect {
             container.setBackground(bg);
             container.setClickable(true);
 
+            LinearLayout header = new LinearLayout(c);
+            header.setOrientation(LinearLayout.HORIZONTAL);
+            header.setGravity(Gravity.CENTER_VERTICAL);
+
             count = new TextView(c);
             count.setTextColor(textColor);
             count.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             count.setTypeface(Typeface.DEFAULT_BOLD);
+            count.setSingleLine(true);
+            count.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            count.setPadding((int) (6 * d), 0, (int) (8 * d), 0);
+            header.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            header.addView(closeAction(c, d, subColor, v -> end()));
 
             LinearLayout actions = new LinearLayout(c);
             actions.setOrientation(LinearLayout.HORIZONTAL);
-            actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-            actions.addView(action(c, I18n.t(c, R.string.dl_select_all), false, subColor, accent, onAccent, v -> {
+            actions.setGravity(Gravity.CENTER_VERTICAL);
+            TextView selectAll = pillAction(c, I18n.t(c, R.string.dl_select_all),
+                    textColor, tonalBg, borderColor, v -> {
                 for (Map.Entry<String, Object> e : seen.entrySet()) {
                     if (picked.size() >= MAX) break;
                     picked.put(e.getKey(), e.getValue());
                 }
                 refresh();
-            }));
-            actions.addView(action(c, c.getString(android.R.string.cancel), false, subColor, accent, onAccent, v -> end()));
-            actions.addView(action(c, I18n.t(c, R.string.ig_dl_title), true, subColor, accent, onAccent, v -> download()));
+            });
+            LinearLayout.LayoutParams salp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            salp.setMarginEnd((int) (8 * d));
+            actions.addView(selectAll, salp);
 
-            if (large) {
-                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                clp.bottomMargin = (int) (4 * d);
-                container.addView(count, clp);
-                container.addView(actions, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            } else {
-                container.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                container.addView(actions, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            }
+            TextView dl = pillAction(c, I18n.t(c, R.string.ig_dl_title),
+                    onAccent, accent, Color.TRANSPARENT, v -> download());
+            actions.addView(dl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            container.addView(header, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            alp.topMargin = (int) (4 * d);
+            container.addView(actions, alp);
 
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
@@ -344,6 +390,39 @@ public final class ProfileSelect {
             bar.setElevation(4 * d);
             content.addView(bar, lp);
             refresh();
+        }
+
+        View closeAction(Context c, float d, int tint, View.OnClickListener click) {
+            int size = (int) (48 * d);
+            android.graphics.drawable.Drawable ic = I18n.drawable(c, R.drawable.m3_close);
+            View btn;
+            if (ic != null) {
+                ImageView iv = new ImageView(c);
+                iv.setImageDrawable(ic);
+                iv.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
+                iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                int pad = (int) (14 * d);
+                iv.setPadding(pad, pad, pad, pad);
+                btn = iv;
+            } else {
+                TextView tv = new TextView(c);
+                tv.setText("×");
+                tv.setTextColor(tint);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+                tv.setGravity(Gravity.CENTER);
+                btn = tv;
+            }
+            btn.setContentDescription(c.getString(android.R.string.cancel));
+            btn.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName(Button.class.getName());
+                }
+            });
+            btn.setOnClickListener(click);
+            btn.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+            return btn;
         }
 
         /** Space under the bar: keep it above Instagram's tab bar or system navigation bar. */
@@ -388,24 +467,25 @@ public final class ProfileSelect {
             }
         }
 
-        TextView action(Context c, String label, boolean primary, int subColor, int accent, int onAccent,
-                        View.OnClickListener click) {
+        TextView pillAction(Context c, String label, int textColor, int fillColor, int strokeColor,
+                            View.OnClickListener click) {
             float d = c.getResources().getDisplayMetrics().density;
             TextView t = new TextView(c);
             t.setText(label);
-            t.setTextColor(primary ? onAccent : subColor);
+            t.setTextColor(textColor);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             t.setTypeface(Typeface.DEFAULT_BOLD);
             t.setGravity(Gravity.CENTER);
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             t.setMinHeight((int) (48 * d));
             t.setMinWidth((int) (48 * d));
             t.setPadding((int) (14 * d), (int) (10 * d), (int) (14 * d), (int) (10 * d));
-            if (primary) {
-                GradientDrawable bg = new GradientDrawable();
-                bg.setColor(accent);
-                bg.setCornerRadius(24 * d);
-                t.setBackground(bg);
-            }
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(fillColor);
+            bg.setCornerRadius(24 * d);
+            if (strokeColor != Color.TRANSPARENT) bg.setStroke(Math.max(1, (int) d), strokeColor);
+            t.setBackground(bg);
             t.setAccessibilityDelegate(new View.AccessibilityDelegate() {
                 @Override
                 public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
@@ -414,9 +494,6 @@ public final class ProfileSelect {
                 }
             });
             t.setOnClickListener(click);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMarginStart((int) (4 * d));
-            t.setLayoutParams(lp);
             return t;
         }
 

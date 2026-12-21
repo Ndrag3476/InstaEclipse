@@ -214,12 +214,13 @@ public final class CustomToast {
             ScrollView scroll = new ScrollView(activity);
             scroll.setFillViewport(false);
             scroll.setClipToPadding(false);
+            scroll.setVerticalFadingEdgeEnabled(true);
+            scroll.setFadingEdgeLength(dp(activity, 16));
             LinearLayout body = new LinearLayout(activity);
             body.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            bodyParams.topMargin = dp(activity, 16);
-            scroll.addView(body, bodyParams);
+            body.setPadding(0, dp(activity, 14), 0, dp(activity, 8));
+            scroll.addView(body, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
             LinearLayout counts = new LinearLayout(activity);
             counts.setOrientation(LinearLayout.VERTICAL);

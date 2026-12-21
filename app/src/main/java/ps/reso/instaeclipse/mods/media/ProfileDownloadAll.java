@@ -51,10 +51,51 @@ public final class ProfileDownloadAll {
     /** Asks how many posts first: the latest N, all of them, or a number typed in. */
     public static void start(Activity a, String username) {
         if (a == null || busy) return;
-        if (findGrid(a.getWindow().getDecorView()) == null) {
+        View decor = a.getWindow().getDecorView();
+        View grid = findGrid(decor);
+        if (grid == null) {
             toast(a, I18n.t(a, R.string.ig_profile_dl_none));
             return;
         }
+        if (ProfileSelect.hasSelectableMedia(grid)) {
+            showCountChooser(a, username);
+            return;
+        }
+        // No grid cells currently on screen (0 posts, private account, or pushed below a tall bio).
+        // Snapshot the grid adapter once off the UI thread before opening the chooser.
+        Object adapter = adapterOf(grid);
+        List<Object> roots = snapshotRoots(adapter);
+        busy = true;
+        WORKER.execute(() -> {
+            boolean any = false;
+            try {
+                List<Object> fresh = new ArrayList<>();
+                Set<Object> known = Collections.newSetFromMap(new IdentityHashMap<>());
+                gatherRoots(roots, adapter, known, fresh);
+                for (Object media : fresh) {
+                    try {
+                        SelectedMediaDownloads.Captured c = SelectedMediaDownloads.capture(a, media, "post");
+                        if (username == null || username.isEmpty() || username.equalsIgnoreCase(c.media.owner)) {
+                            any = true;
+                            break;
+                        }
+                    } catch (Throwable ignored) { }
+                }
+            } catch (Throwable ignored) { }
+            final boolean hasPosts = any;
+            MAIN.post(() -> {
+                busy = false;
+                if (a.isFinishing() || a.isDestroyed()) return;
+                if (!hasPosts) {
+                    toast(a, I18n.t(a, R.string.ig_profile_dl_none));
+                    return;
+                }
+                showCountChooser(a, username);
+            });
+        });
+    }
+
+    private static void showCountChooser(Activity a, String username) {
         CharSequence[] labels = new CharSequence[LATEST.length + 2];
         for (int i = 0; i < LATEST.length; i++) labels[i] = I18n.t(a, R.string.ig_profile_dl_latest, LATEST[i]);
         labels[LATEST.length] = I18n.t(a, R.string.ig_profile_dl_all);

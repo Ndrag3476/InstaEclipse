@@ -554,7 +554,7 @@ public final class BulkUnsend {
             ring.setStrokeWidth(2 * d);
             ring.setColor(0xCCFFFFFF);
             fill.setColor(accent);
-            tick.setColor(Color.WHITE);
+            tick.setColor(ps.reso.instaeclipse.utils.ui.Contrast.on(accent));
             tick.setStyle(Paint.Style.STROKE);
             tick.setStrokeWidth(2.2f * d);
             tick.setStrokeCap(Paint.Cap.ROUND);

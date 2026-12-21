@@ -3126,7 +3126,7 @@ public class DialogUtils {
                     boolean on = dir < 0 ? idx > 0 : idx < order.size() - 1;
                     int tint = on ? dlg.accent : (dlg.sub & 0x00FFFFFF) | C_BLACK_ALPHA_33;
                     String cd = I18n.t(context, dir < 0 ? R.string.ig_nav_move_up : R.string.ig_nav_move_down);
-                    android.graphics.drawable.Drawable arrow = I18n.drawable(context, R.drawable.m3_down);
+                    android.graphics.drawable.Drawable arrow = I18n.drawable(context, R.drawable.ic_ui_expand_more);
                     View btn;
                     if (arrow != null) {
                         ImageView iv = new ImageView(context);
