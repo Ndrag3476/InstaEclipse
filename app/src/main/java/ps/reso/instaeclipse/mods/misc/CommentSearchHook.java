@@ -361,7 +361,7 @@ public class CommentSearchHook {
             String[] media = commentMedia(j);
             row[8] = media[0];
             row[9] = media[1];
-            if (row[1].isEmpty() && !media[0].isEmpty()) row[1] = "gif".equals(media[1]) ? "🖼 GIF" : "🖼 Image";
+            if (row[1].isEmpty() && !media[0].isEmpty()) row[1] = "gif".equals(media[1]) ? "[GIF]" : "[Image]";
             ROW_CACHE.put(c, row);
             return row;
         } catch (Throwable t) {
@@ -426,27 +426,24 @@ public class CommentSearchHook {
         if (row != null && row.findViewWithTag("ie_comment_search") != null) return;
         Context ctx = root.getContext();
         float d = ctx.getResources().getDisplayMetrics().density;
-        TextView pill = new TextView(ctx);
-        pill.setTag("ie_comment_search");
-        pill.setText("🔍 " + I18n.t(ctx, R.string.ig_comment_search));
-        pill.setTextColor(Color.WHITE);
-        pill.setTextSize(13);
-        int ph = (int) (12 * d), pv = (int) (6 * d);
-        pill.setPadding(ph, pv, ph, pv);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xCC3A3A3C);
-        bg.setCornerRadius(16 * d);
-        pill.setBackground(bg);
-        pill.setOnClickListener(v -> {
+        boolean dark = (ctx.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int surface = dark ? 0xEB1C2126 : 0xF5FFF8F8;
+        int border = dark ? 0x33FFFFFF : 0x1F000000;
+        int fg = dark ? 0xFFF5F5F5 : 0xFF111111;
+        String label = I18n.t(ctx, R.string.ig_comment_search);
+
+        View.OnClickListener openSearch = v -> {
             try {
                 showSearch(v.getContext());
             } catch (Throwable t) {
                 ModuleLog.line(TAG + "⚠️ search dialog: " + t);
             }
-        });
+        };
         // In the sheet header the bottom sheet's touch handling swallows the click (DOWN/UP reach
         // the pill but performClick never runs), so act on UP ourselves.
-        pill.setOnTouchListener((v, e) -> {
+        View.OnTouchListener sheetTouch = (v, e) -> {
             switch (e.getActionMasked()) {
                 case android.view.MotionEvent.ACTION_DOWN:
                     if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
@@ -462,27 +459,42 @@ public class CommentSearchHook {
                 default:
                     return true;
             }
-        });
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
-        lp.topMargin = (int) (34 * d);   // header row, left of the centered "Comments" title
-        lp.leftMargin = (int) (12 * d);
-        pill.setClickable(true);
-        pill.setElevation(30 * d);
-        pill.setTranslationZ(30 * d);
-        // Preferred: in the sheet's header row next to the "Comments" title (on 452 the list
-        // container starts below the header, so a fixed top margin put the pill on the first comment).
+        };
+
+        // Preferred: a 48dp icon button in the sheet's header row next to the "Comments" title.
         if (row != null) {
             try {
-                ViewGroup.LayoutParams hl = headerParams(row, (int) (12 * d));
+                ViewGroup.LayoutParams hl = headerParams(row, (int) (8 * d));
                 if (hl != null) {
-                    // compact in the header (the full label would cover the centred title)
-                    pill.setText("🔍");
-                    pill.setContentDescription(I18n.t(ctx, R.string.ig_comment_search));
-                    row.addView(pill, hl);
-                    if (!(row instanceof FrameLayout)) { // centred like the title: move it to the row start
-                        final int margin = (int) (12 * d);
-                        pill.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                    int target = (int) (48 * d);
+                    hl.width = target;
+                    hl.height = target;
+                    android.widget.ImageView btn = new android.widget.ImageView(ctx);
+                    btn.setTag("ie_comment_search");
+                    android.graphics.drawable.Drawable ic = I18n.drawable(ctx, R.drawable.m3_search);
+                    if (ic != null) {
+                        btn.setImageDrawable(ic);
+                        btn.setImageTintList(android.content.res.ColorStateList.valueOf(fg));
+                    }
+                    btn.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+                    int pad = (int) (13 * d);
+                    btn.setPadding(pad, pad, pad, pad);
+                    GradientDrawable bg = new GradientDrawable();
+                    bg.setShape(GradientDrawable.OVAL);
+                    bg.setColor(dark ? 0x26FFFFFF : 0x12000000);
+                    bg.setStroke(Math.max(1, (int) d), border);
+                    btn.setBackground(bg);
+                    btn.setContentDescription(label);
+                    btn.setClickable(true);
+                    btn.setFocusable(true);
+                    btn.setElevation(30 * d);
+                    btn.setTranslationZ(30 * d);
+                    btn.setOnClickListener(openSearch);
+                    btn.setOnTouchListener(sheetTouch);
+                    row.addView(btn, hl);
+                    if (!(row instanceof FrameLayout)) {
+                        final int margin = (int) (8 * d);
+                        btn.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                             boolean rtl = row.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
                             v.setTranslationX(rtl ? (row.getWidth() - margin) - r : margin - l);
                         });
@@ -493,6 +505,45 @@ public class CommentSearchHook {
                 ModuleLog.line(TAG + "⚠️ header pill: " + t);
             }
         }
+
+        LinearLayout pill = new LinearLayout(ctx);
+        pill.setTag("ie_comment_search");
+        pill.setOrientation(LinearLayout.HORIZONTAL);
+        pill.setGravity(Gravity.CENTER_VERTICAL);
+        pill.setMinimumHeight((int) (48 * d));
+        pill.setPadding((int) (14 * d), (int) (8 * d), (int) (16 * d), (int) (8 * d));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(surface);
+        bg.setCornerRadius(24 * d);
+        bg.setStroke(Math.max(1, (int) d), border);
+        pill.setBackground(bg);
+        android.graphics.drawable.Drawable ic = I18n.drawable(ctx, R.drawable.m3_search);
+        if (ic != null) {
+            android.widget.ImageView iv = new android.widget.ImageView(ctx);
+            iv.setImageDrawable(ic);
+            iv.setImageTintList(android.content.res.ColorStateList.valueOf(fg));
+            iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams((int) (18 * d), (int) (18 * d));
+            ilp.setMarginEnd((int) (8 * d));
+            pill.addView(iv, ilp);
+        }
+        TextView tv = new TextView(ctx);
+        tv.setText(label);
+        tv.setTextColor(fg);
+        tv.setTextSize(13.5f);
+        tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        pill.addView(tv);
+        pill.setClickable(true);
+        pill.setFocusable(true);
+        pill.setElevation(30 * d);
+        pill.setTranslationZ(30 * d);
+        pill.setOnClickListener(openSearch);
+        pill.setOnTouchListener(sheetTouch);
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        lp.topMargin = (int) (34 * d);
+        lp.leftMargin = (int) (12 * d);
         try {
             if (g instanceof FrameLayout) { g.addView(pill, lp); pill.bringToFront(); }
             else {
@@ -559,13 +610,15 @@ public class CommentSearchHook {
         final float d = ctx.getResources().getDisplayMetrics().density;
         final boolean dark = (ctx.getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        final int cBg = dark ? 0xFF1C1C1E : 0xFFFFFFFF;
-        final int cField = dark ? 0xFF2C2C2E : 0xFFEFEFF2;
+        final int cBg = dark ? 0xFF1C2126 : 0xFFFFF8F8;
+        final int cField = dark ? 0xFF2A3036 : 0xFFF6E4E6;
         final int cText = dark ? 0xFFF5F5F5 : 0xFF111111;
-        final int cSub = dark ? 0xFF9A9AA0 : 0xFF6B6B70;
+        final int cSub = dark ? 0xFFB4BAC0 : 0xFF524345;
+        final int cBorder = dark ? 0x33FFFFFF : 0x1F000000;
         final int cDivider = dark ? 0x22FFFFFF : 0x14000000;
-        final int cAccent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(0xFF0095F6);
-        final int cHighlight = dark ? 0x660095F6 : 0x400095F6;
+        final int cAccent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+        final int cOnAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(cAccent);
+        final int cHighlight = (cAccent & 0x00FFFFFF) | (dark ? 0x55000000 : 0x38000000);
 
         final List<String[]> all = new ArrayList<>(latest);
         final List<Object[]> shown = new ArrayList<>();
@@ -578,11 +631,13 @@ public class CommentSearchHook {
 
         LinearLayout card = new LinearLayout(ctx);
         card.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (18 * d);
-        card.setPadding(pad, pad, pad, (int) (10 * d));
-        card.setBackground(round(cBg, 22 * d));
+        int pad = (int) (20 * d);
+        card.setPadding(pad, (int) (18 * d), pad, (int) (12 * d));
+        GradientDrawable cardBg = round(cBg, 28 * d);
+        cardBg.setStroke(Math.max(1, (int) d), cBorder);
+        card.setBackground(cardBg);
 
-        // header: title + close
+        // header: title + 48dp vector close
         LinearLayout header = new LinearLayout(ctx);
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(ctx);
@@ -591,66 +646,76 @@ public class CommentSearchHook {
         title.setTextSize(19);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView close = new TextView(ctx);
-        close.setText("✕");
-        close.setTextSize(18);
-        close.setTextColor(cSub);
-        close.setPadding((int) (10 * d), (int) (4 * d), (int) (4 * d), (int) (4 * d));
+        View close = iconAction(ctx, R.drawable.m3_close, cSub, I18n.t(ctx, R.string.ig_dialog_close), d);
         close.setOnClickListener(v -> dlg.dismiss());
         header.addView(close);
         card.addView(header);
 
-        // search field with clear button
+        // search field with m3_search icon and 48dp clear button
         LinearLayout field = new LinearLayout(ctx);
         field.setGravity(Gravity.CENTER_VERTICAL);
-        field.setBackground(round(cField, 14 * d));
-        field.setPadding((int) (12 * d), 0, (int) (6 * d), 0);
-        TextView glass = new TextView(ctx);
-        glass.setText("🔍");
-        glass.setTextSize(15);
-        field.addView(glass);
+        GradientDrawable fieldBg = round(cField, 16 * d);
+        fieldBg.setStroke(Math.max(1, (int) d), cBorder);
+        field.setBackground(fieldBg);
+        field.setPadding((int) (12 * d), 0, (int) (4 * d), 0);
+        android.graphics.drawable.Drawable searchIc = I18n.drawable(ctx, R.drawable.m3_search);
+        if (searchIc != null) {
+            android.widget.ImageView glass = new android.widget.ImageView(ctx);
+            glass.setImageDrawable(searchIc);
+            glass.setImageTintList(android.content.res.ColorStateList.valueOf(cSub));
+            glass.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams((int) (20 * d), (int) (20 * d));
+            glp.setMarginEnd((int) (6 * d));
+            field.addView(glass, glp);
+        }
         EditText et = new EditText(ctx);
         et.setSingleLine(true);
         et.setBackground(null);
         et.setTextColor(cText);
         et.setHintTextColor(cSub);
         et.setTextSize(15);
+        et.setMinHeight((int) (48 * d));
         et.setHint(I18n.t(ctx, R.string.ig_comment_search_field_hint));
-        et.setPadding((int) (8 * d), (int) (12 * d), (int) (8 * d), (int) (12 * d));
+        et.setPadding((int) (6 * d), (int) (12 * d), (int) (6 * d), (int) (12 * d));
         field.addView(et, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView clear = new TextView(ctx);
-        clear.setText("✕");
-        clear.setTextColor(cSub);
-        clear.setTextSize(14);
-        clear.setPadding((int) (10 * d), (int) (8 * d), (int) (10 * d), (int) (8 * d));
+        View clear = iconAction(ctx, R.drawable.m3_close, cSub, I18n.t(ctx, R.string.ig_dialog_unsent_clear_yes), d);
         clear.setVisibility(View.GONE);
         clear.setOnClickListener(v -> et.setText(""));
         field.addView(clear);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        flp.topMargin = (int) (14 * d);
+        flp.topMargin = (int) (12 * d);
         card.addView(field, flp);
 
-        // status row: counts + Load all pill
+        // status row: counts + Export / Load all pills (stacks at large font sizes)
+        boolean largeFont = ctx.getResources().getConfiguration().fontScale >= 1.3f;
         LinearLayout status = new LinearLayout(ctx);
-        status.setGravity(Gravity.CENTER_VERTICAL);
+        status.setOrientation(largeFont ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        status.setGravity(largeFont ? Gravity.START : Gravity.CENTER_VERTICAL);
         TextView count = new TextView(ctx);
         count.setTextColor(cSub);
         count.setTextSize(13);
-        status.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout btnRow = new LinearLayout(ctx);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+
         TextView loadBtn = new TextView(ctx);
         loadBtn.setText(I18n.t(ctx, R.string.ig_comment_search_load_all));
-        loadBtn.setTextColor(Color.WHITE);
+        loadBtn.setTextColor(cOnAccent);
         loadBtn.setTextSize(13);
         loadBtn.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        loadBtn.setPadding((int) (14 * d), (int) (7 * d), (int) (14 * d), (int) (7 * d));
-        loadBtn.setBackground(round(cAccent, 16 * d));
+        loadBtn.setGravity(Gravity.CENTER);
+        loadBtn.setMinHeight((int) (44 * d));
+        loadBtn.setPadding((int) (16 * d), (int) (8 * d), (int) (16 * d), (int) (8 * d));
+        loadBtn.setBackground(round(cAccent, 22 * d));
         TextView exportBtn = new TextView(ctx);
         exportBtn.setText(I18n.t(ctx, R.string.ig_comment_export));
         exportBtn.setTextColor(cAccent);
         exportBtn.setTextSize(13);
         exportBtn.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        exportBtn.setPadding((int) (14 * d), (int) (6 * d), (int) (14 * d), (int) (6 * d));
-        GradientDrawable outline = round(Color.TRANSPARENT, 16 * d);
+        exportBtn.setGravity(Gravity.CENTER);
+        exportBtn.setMinHeight((int) (44 * d));
+        exportBtn.setPadding((int) (16 * d), (int) (8 * d), (int) (16 * d), (int) (8 * d));
+        GradientDrawable outline = round(Color.TRANSPARENT, 22 * d);
         outline.setStroke(Math.max(1, (int) (1.5f * d)), cAccent);
         exportBtn.setBackground(outline);
         exportBtn.setOnClickListener(v -> {
@@ -669,8 +734,17 @@ public class CommentSearchHook {
         });
         LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         elp.setMarginEnd((int) (8 * d));
-        status.addView(exportBtn, elp);
-        status.addView(loadBtn);
+        btnRow.addView(exportBtn, elp);
+        btnRow.addView(loadBtn);
+        if (largeFont) {
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.bottomMargin = (int) (6 * d);
+            status.addView(count, clp);
+            status.addView(btnRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            status.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            status.addView(btnRow);
+        }
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.topMargin = (int) (10 * d);
         card.addView(status, slp);
@@ -876,6 +950,35 @@ public class CommentSearchHook {
             w.setLayout((int) (ctx.getResources().getDisplayMetrics().widthPixels * 0.92f), ViewGroup.LayoutParams.WRAP_CONTENT);
             w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
+    }
+
+    private static View iconAction(Context ctx, int resId, int tint, String label, float d) {
+        int target = (int) (48 * d);
+        android.graphics.drawable.Drawable ic = I18n.drawable(ctx, resId);
+        if (ic != null) {
+            android.widget.ImageView iv = new android.widget.ImageView(ctx);
+            iv.setLayoutParams(new LinearLayout.LayoutParams(target, target));
+            iv.setImageDrawable(ic);
+            iv.setImageTintList(android.content.res.ColorStateList.valueOf(tint));
+            iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            int p = (int) (12 * d);
+            iv.setPadding(p, p, p, p);
+            iv.setContentDescription(label);
+            iv.setClickable(true);
+            iv.setFocusable(true);
+            return iv;
+        }
+        TextView tv = new TextView(ctx);
+        tv.setText("✕");
+        tv.setTextSize(18);
+        tv.setTextColor(tint);
+        tv.setGravity(Gravity.CENTER);
+        tv.setMinimumWidth(target);
+        tv.setMinimumHeight(target);
+        tv.setContentDescription(label);
+        tv.setClickable(true);
+        tv.setFocusable(true);
+        return tv;
     }
 
     /** Gives focus back to IG's window (or takes it again) while the dialog stays shown and tappable. */

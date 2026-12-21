@@ -128,67 +128,37 @@ public final class ProfileAnalyzer {
         if (session == s) session = null;
     }
 
-    /** The "Analyze" pill on a profile's Followers / Following tab. */
-    static void addPill(View root, boolean historyShown) {
-        View host = root;
-        while (host != null && !(host instanceof FrameLayout)) host = host.getParent() instanceof View p ? p : null;
-        if (!(host instanceof FrameLayout g) || g.findViewWithTag(PILL_TAG) != null) return;
-        float d = root.getResources().getDisplayMetrics().density;
-        TextView pill = new TextView(root.getContext());
-        pill.setTag(PILL_TAG);
-        pill.setText("🔍 " + I18n.t(root.getContext(), R.string.ig_pa_analyze));
-        pill.setTextColor(Color.WHITE);
-        pill.setTextSize(13);
-        int ph = (int) (14 * d), pv = (int) (8 * d);
-        pill.setPadding(ph, pv, ph, pv);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xEEFF9F0A);
-        bg.setCornerRadius(18 * d);
-        pill.setBackground(bg);
-        pill.setElevation(20 * d);
-        pill.setOnClickListener(v -> {
-            if (FollowListExportHook.isLoading()) { FollowListExportHook.stopLoading(); return; }
-            Object[] vis = FollowListExportHook.visibleList();
-            FollowListExportHook.ListInfo info = vis != null ? FollowListExportHook.listInfo(vis[0]) : null;
-            if (info == null || info.type == null) {
-                IeToast.makeText(v.getContext(), I18n.t(v.getContext(), R.string.ig_pa_wrong_tab), Toast.LENGTH_SHORT).show();
-                return;
-            }
-            Session cur = session;
-            if (cur != null && cur.id.equals(info.owner)) return; // already analyzing this profile
-            String name = info.username != null ? info.username : titleOf(v);
-            if (name == null && info.self != null) {
-                // loadIndex reads + parses a file; keep it off the click (main) thread and begin
-                // once the username fallback resolves. The pill is disabled meanwhile so a second
-                // tap cannot start a duplicate lookup.
-                Context app = v.getContext().getApplicationContext();
-                String self = info.self, owner = info.owner;
-                Context ctx = v.getContext();
-                v.setEnabled(false);
-                new Thread(() -> {
-                    String resolved = null;
-                    try {
-                        WatchlistStore.Entry e = WatchlistStore.find(WatchlistStore.loadIndex(app, self), owner);
-                        if (e != null) resolved = e.username;
-                    } catch (Throwable ignored) {}
-                    final String found = resolved;
-                    H.post(() -> {
-                        v.setEnabled(true);
-                        Session now = session;
-                        if (now == null || !owner.equals(now.id)) begin(ctx, owner, found, false);
-                    });
-                }).start();
-                return;
-            }
-            begin(v.getContext(), info.owner, name, false);
-        });
-        // above the other pills (Export CSV at the bottom, Followers history above it)
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
-        lp.bottomMargin = (int) ((24 + (FeatureFlags.followListExport ? 48 : 0) + (historyShown ? 48 : 0)) * d);
-        lp.rightMargin = (int) (16 * d);
-        g.addView(pill, lp);
-        pill.bringToFront();
+    /** Starts analysis from the unified follow-list action sheet. */
+    static void startFromList(View v, FollowListExportHook.ListInfo info) {
+        if (FollowListExportHook.isLoading()) { FollowListExportHook.stopLoading(); return; }
+        if (info == null || info.type == null) {
+            IeToast.makeText(v.getContext(), I18n.t(v.getContext(), R.string.ig_pa_wrong_tab), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Session cur = session;
+        if (cur != null && cur.id.equals(info.owner)) return;
+        String name = info.username != null ? info.username : titleOf(v);
+        if (name == null && info.self != null) {
+            Context app = v.getContext().getApplicationContext();
+            String self = info.self, owner = info.owner;
+            Context ctx = v.getContext();
+            v.setEnabled(false);
+            new Thread(() -> {
+                String resolved = null;
+                try {
+                    WatchlistStore.Entry e = WatchlistStore.find(WatchlistStore.loadIndex(app, self), owner);
+                    if (e != null) resolved = e.username;
+                } catch (Throwable ignored) {}
+                final String found = resolved;
+                H.post(() -> {
+                    v.setEnabled(true);
+                    Session now = session;
+                    if (now == null || !owner.equals(now.id)) begin(ctx, owner, found, false);
+                });
+            }).start();
+            return;
+        }
+        begin(v.getContext(), info.owner, name, false);
     }
 
     // ---- the driver: wait for the profile's lists, load each to the end ----

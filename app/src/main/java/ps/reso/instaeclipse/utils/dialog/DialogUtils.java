@@ -1534,11 +1534,13 @@ public class DialogUtils {
 
     /** Which enabled features hooked on this Instagram version, and why the others did not. */
     private static void showHealth(Context context) {
+        java.util.Map<String, FeatureStatusTracker.HealthState> health = FeatureStatusTracker.getHealthStatus();
+        if (ps.reso.instaeclipse.utils.toast.CustomToast.showFeatureDetails(context, health)) return;
         java.util.List<String> runtime = new java.util.ArrayList<>();
         java.util.List<String> installed = new java.util.ArrayList<>();
         java.util.List<String> unverified = new java.util.ArrayList<>();
         java.util.List<String> failed = new java.util.ArrayList<>();
-        for (java.util.Map.Entry<String, FeatureStatusTracker.HealthState> e : FeatureStatusTracker.getHealthStatus().entrySet()) {
+        for (java.util.Map.Entry<String, FeatureStatusTracker.HealthState> e : health.entrySet()) {
             String label = FeatureStatusTracker.getLabel(context, e.getKey());
             switch (e.getValue()) {
                 case RUNTIME_OBSERVED: runtime.add(label); break;

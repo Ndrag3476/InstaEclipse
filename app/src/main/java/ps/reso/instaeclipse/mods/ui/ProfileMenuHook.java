@@ -625,30 +625,36 @@ public final class ProfileMenuHook {
             String username = user != null ? invokeUsername(user) : null;
             if (username == null) username = profileUsername(a);
             final String usernameFinal = username;
-            java.util.List<String> labels = new java.util.ArrayList<>();
+            java.util.List<CharSequence> labels = new java.util.ArrayList<>();
+            java.util.List<Integer> icons = new java.util.ArrayList<>();
             java.util.List<Runnable> actions = new java.util.ArrayList<>();
             if (FeatureFlags.profileMenuTools) {
                 if (username != null && !username.isEmpty()) {
                     labels.add(I18n.t(a, R.string.ig_profile_copy_username));
+                    icons.add(R.drawable.m3_copy);
                     actions.add(() -> copy(a, usernameFinal));
                 }
                 String bio = bioOf(userFinal);
                 if (bio != null && !bio.isEmpty()) {
                     final String bioText = bio;
                     labels.add(I18n.t(a, R.string.ig_profile_copy_bio));
+                    icons.add(R.drawable.m3_copy);
                     actions.add(() -> copy(a, bioText));
                     if (ps.reso.instaeclipse.utils.feature.FeatureCatalog.on("select_text")) {
                         labels.add(I18n.t(a, R.string.feed_select_bio));
+                        icons.add(R.drawable.ic_ui_text_aa);
                         actions.add(() -> ps.reso.instaeclipse.utils.dialog.TextSelectDialog.show(a, bioText));
                     }
                 }
                 if (username != null && !username.isEmpty()) {
                     labels.add(I18n.t(a, R.string.ig_profile_download_all));
+                    icons.add(R.drawable.m3_save);
                     actions.add(() -> ps.reso.instaeclipse.mods.media.ProfileDownloadAll.start(a, usernameFinal));
                 }
             }
             if (FeatureFlags.profileSpoofer && userFinal != null && !ProfileSpoofHook.isOwn(userFinal)) {
                 labels.add(I18n.t(a, R.string.ig_profile_spoofer_use_profile));
+                icons.add(R.drawable.m3_user);
                 actions.add(() -> {
                     boolean ok = ProfileSpoofHook.copyProfile(a, userFinal, usernameFinal, bioOf(userFinal));
                     ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, ok
@@ -658,6 +664,7 @@ public final class ProfileMenuHook {
             }
             if (FeatureFlags.profileAnalyzer && userFinal != null) {
                 labels.add(I18n.t(a, R.string.ig_pa_analyze));
+                icons.add(R.drawable.ic_ui_chart_analyzer);
                 actions.add(() -> ps.reso.instaeclipse.mods.misc.ProfileAnalyzer.start(a, userFinal, usernameFinal));
             }
             if (labels.isEmpty()) {
@@ -665,20 +672,20 @@ public final class ProfileMenuHook {
                         I18n.t(a, R.string.ig_pa_nothing), Toast.LENGTH_SHORT).show();
                 return;
             }
-            android.widget.PopupMenu menu = new android.widget.PopupMenu(a, button);
-            for (int i = 0; i < labels.size(); i++) menu.getMenu().add(0, i, i, labels.get(i));
-            try {
-                menu.getClass().getMethod("setOptionalIconsVisible", boolean.class).invoke(menu, true);
-            } catch (Throwable ignored) { }
-            menu.setOnMenuItemClickListener(item -> {
-                try {
-                    actions.get(item.getItemId()).run();
-                } catch (Throwable t) {
-                    ModuleLog.line(TAG + "⚠️ press action: " + t);
-                }
-                return true;
-            });
-            menu.show();
+            int[] iconArr = new int[icons.size()];
+            for (int i = 0; i < icons.size(); i++) iconArr[i] = icons.get(i);
+            String title = usernameFinal != null && !usernameFinal.isEmpty()
+                    ? "@" + usernameFinal : I18n.t(a, R.string.ig_pa_actions);
+            new ps.reso.instaeclipse.utils.dialog.IeDialog(a)
+                    .title(title)
+                    .choicesWithIcons(labels.toArray(new CharSequence[0]), iconArr, -1, which -> {
+                        try {
+                            actions.get(which).run();
+                        } catch (Throwable t) {
+                            ModuleLog.line(TAG + "⚠️ press action: " + t);
+                        }
+                    })
+                    .show();
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ press: " + t);
         }

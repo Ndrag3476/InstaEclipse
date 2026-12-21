@@ -203,7 +203,6 @@ public final class OwnAnalyzer {
         if (info == null || info.type == null || info.self == null || !info.self.equals(info.owner)) return;
         watched.put(root, Boolean.TRUE);
         String list = FollowListExportHook.FOLLOWERS.equals(info.type) ? "followers" : "following";
-        if (FeatureFlags.ownAnalyzerFullUpdate) addFullUpdatePill(root, frag, info.self, list);
         new Runnable() {
             int lastCount = -1, sentCount = -1, stable;
             @Override public void run() {
@@ -372,35 +371,7 @@ public final class OwnAnalyzer {
 
     // ---- full update (opt-in) ----
 
-    private static void addFullUpdatePill(View root, Object frag, String self, String list) {
-        root.post(() -> {
-            View host = root;
-            while (host != null && !(host instanceof FrameLayout)) host = host.getParent() instanceof View p ? p : null;
-            if (!(host instanceof FrameLayout g) || g.findViewWithTag(PILL_TAG) != null) return;
-            float d = root.getResources().getDisplayMetrics().density;
-            TextView pill = new TextView(root.getContext());
-            pill.setTag(PILL_TAG);
-            pill.setText("↻ " + I18n.t(root.getContext(), R.string.an_full_update));
-            pill.setTextColor(Color.WHITE);
-            pill.setTextSize(13);
-            int ph = (int) (14 * d), pv = (int) (8 * d);
-            pill.setPadding(ph, pv, ph, pv);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(0xEE30A46C);
-            bg.setCornerRadius(18 * d);
-            pill.setBackground(bg);
-            pill.setElevation(20 * d);
-            pill.setOnClickListener(v -> askFullUpdate(v.getContext(), root, frag, self, list));
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
-            lp.bottomMargin = (int) (24 * d);
-            lp.leftMargin = (int) (16 * d);
-            g.addView(pill, lp);
-            pill.bringToFront();
-        });
-    }
-
-    private static void askFullUpdate(Context ctx, View root, Object frag, String self, String list) {
+    static void triggerFullUpdate(Context ctx) {
         if (FollowListExportHook.isLoading()) { FollowListExportHook.stopLoading(); return; }
         if (OwnUpdate.running()) return;
         try {

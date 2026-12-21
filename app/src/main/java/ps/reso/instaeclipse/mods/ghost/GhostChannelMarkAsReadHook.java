@@ -75,18 +75,24 @@ public class GhostChannelMarkAsReadHook {
         if (textView.getTag() != null && textView.getTag().equals(CHANNEL_TAG)) return;
         textView.setTag(CHANNEL_TAG);
 
-        // Make it look interactive
-        textView.setTextColor(Color.CYAN); // Distinguish it as a "modded" element
+        Context ctx = textView.getContext();
+        boolean dark = (ctx.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+        textView.setTextColor(accent);
 
-        textView.setOnClickListener(v -> {
-            triggerChannelSeen(textView);
-        });
-
-        // Optional: Append a ghost emoji to indicate it's modded
-        String currentText = textView.getText().toString();
-        if (!currentText.contains("👻")) {
-            textView.setText(currentText + " 👻");
+        android.graphics.drawable.Drawable ghost = I18n.drawable(ctx, R.drawable.ic_ghost);
+        if (ghost != null) {
+            float d = ctx.getResources().getDisplayMetrics().density;
+            int sz = Math.round(14 * d);
+            ghost.setBounds(0, 0, sz, sz);
+            ghost.setTint(accent);
+            textView.setCompoundDrawablePadding(Math.round(4 * d));
+            textView.setCompoundDrawablesRelative(null, null, ghost, null);
         }
+
+        textView.setOnClickListener(v -> triggerChannelSeen(textView));
     }
 
     private void triggerChannelSeen(View view) {

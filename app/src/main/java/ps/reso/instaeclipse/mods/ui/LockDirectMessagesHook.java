@@ -200,11 +200,37 @@ public class LockDirectMessagesHook {
                     android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         } catch (Throwable ignored) {}
 
+        boolean dark = (a.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int scrimColor = dark ? 0xFA12171C : 0xFAFFF8F8;
+        int cardColor = dark ? 0xFF1C2126 : 0xFFFFFFFF;
+        int fieldColor = dark ? 0xFF2A3036 : 0xFFF6E4E6;
+        int borderColor = dark ? 0x33FFFFFF : 0x1F000000;
+        int textColor = dark ? 0xFFF5F5F5 : 0xFF111111;
+        int subColor = dark ? 0xFFB4BAC0 : 0xFF524345;
+        int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+        int onAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(accent);
+        int errColor = dark ? 0xFFFF6B60 : 0xFFBA1A1A;
+
         FrameLayout overlay = new FrameLayout(a);
         overlay.setTag(OVERLAY_TAG);
         overlay.setClickable(true);
-        overlay.setBackgroundColor(Color.parseColor("#FA121214"));
+        overlay.setBackgroundColor(scrimColor);
         overlay.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
+        overlay.setOnApplyWindowInsetsListener((v, insets) -> {
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars()
+                                | android.view.WindowInsets.Type.displayCutout()
+                                | android.view.WindowInsets.Type.ime());
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            } else {
+                v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                        insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            }
+            return insets;
+        });
 
         // Scrollable so the card is always reachable even on short screens with the keyboard up.
         android.widget.ScrollView scroller = new android.widget.ScrollView(a);
@@ -212,32 +238,46 @@ public class LockDirectMessagesHook {
         scroller.setLayoutParams(svLp);
         scroller.setFillViewport(true);
 
-        // Rounded card holding the prompt.
+        // Responsive 1.0 rounded card holding the prompt.
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        int pad = dp(a, 28);
-        col.setPadding(pad, pad, pad, pad);
+        int pad = dp(a, 24);
+        col.setPadding(pad, dp(a, 28), pad, dp(a, 24));
         android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
-        cardBg.setColor(Color.parseColor("#1E1E20"));
-        cardBg.setCornerRadius(dp(a, 22));
+        cardBg.setColor(cardColor);
+        cardBg.setCornerRadius(dp(a, 28));
+        cardBg.setStroke(Math.max(1, dp(a, 1)), borderColor);
         col.setBackground(cardBg);
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(dp(a, 300), -2);
+        int cardW = Math.min(dp(a, 340), Math.round(a.getResources().getDisplayMetrics().widthPixels * 0.88f));
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(cardW, -2);
         clp.gravity = Gravity.CENTER;
-        clp.topMargin = dp(a, 40);
-        clp.bottomMargin = dp(a, 40);
+        clp.topMargin = dp(a, 24);
+        clp.bottomMargin = dp(a, 24);
         col.setLayoutParams(clp);
 
-        TextView lock = new TextView(a);
-        lock.setText("🔒");
-        lock.setTextSize(34);
-        lock.setGravity(Gravity.CENTER);
-        lock.setPadding(0, 0, 0, dp(a, 8));
+        // Lock vector badge in a soft tonal circle.
+        android.widget.ImageView lockBadge = new android.widget.ImageView(a);
+        android.graphics.drawable.Drawable lockIcon = I18n.drawable(a, R.drawable.m3_lock);
+        if (lockIcon != null) {
+            lockBadge.setImageDrawable(lockIcon);
+            lockBadge.setImageTintList(android.content.res.ColorStateList.valueOf(accent));
+        }
+        lockBadge.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        lockBadge.setPadding(dp(a, 14), dp(a, 14), dp(a, 14), dp(a, 14));
+        android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
+        badgeBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        badgeBg.setColor((accent & 0x00FFFFFF) | (dark ? 0x26000000 : 0x1A000000));
+        lockBadge.setBackground(badgeBg);
+        lockBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams lockLp = new LinearLayout.LayoutParams(dp(a, 56), dp(a, 56));
+        lockLp.bottomMargin = dp(a, 14);
+        lockBadge.setLayoutParams(lockLp);
 
         TextView title = new TextView(a);
-        title.setText(wholeApp ? "Enter passcode to open Instagram" : "Enter passcode to open DMs");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(17);
+        title.setText(I18n.t(a, wholeApp ? R.string.ig_lock_title_app : R.string.ig_lock_title_dm));
+        title.setTextColor(textColor);
+        title.setTextSize(18);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, 0, 0, dp(a, 18));
@@ -247,43 +287,46 @@ public class LockDirectMessagesHook {
         code.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         code.setSingleLine(true);
         code.setHint(I18n.t(a, R.string.ig_lock_passcode_hint));
-        code.setTextColor(Color.WHITE);
-        code.setHintTextColor(Color.parseColor("#8E8E93"));
+        code.setTextColor(textColor);
+        code.setHintTextColor(subColor);
         code.setGravity(Gravity.CENTER);
         code.setTextSize(20);
         code.setLetterSpacing(0.15f);
-        // Size the box to a few digits and centre it - no wide empty passcode bar.
+        code.setMinHeight(dp(a, 48));
         code.setEms(6);
         code.setMinWidth(0);
         code.setMinimumWidth(0);
         android.graphics.drawable.GradientDrawable inBg = new android.graphics.drawable.GradientDrawable();
-        inBg.setColor(Color.parseColor("#2C2C2E"));
-        inBg.setCornerRadius(dp(a, 12));
+        inBg.setColor(fieldColor);
+        inBg.setCornerRadius(dp(a, 14));
+        inBg.setStroke(Math.max(1, dp(a, 1)), borderColor);
         code.setBackground(inBg);
-        int ip = dp(a, 12);
-        code.setPadding(ip, dp(a, 10), ip, dp(a, 10));
-        LinearLayout.LayoutParams codeLp = new LinearLayout.LayoutParams(-2, -2); // wrap: hugs the digits
+        int ip = dp(a, 14);
+        code.setPadding(ip, dp(a, 12), ip, dp(a, 12));
+        LinearLayout.LayoutParams codeLp = new LinearLayout.LayoutParams(-2, -2);
         codeLp.gravity = Gravity.CENTER_HORIZONTAL;
         code.setLayoutParams(codeLp);
 
         final TextView error = new TextView(a);
-        error.setTextColor(Color.parseColor("#FF6B6B"));
+        error.setTextColor(errColor);
         error.setTextSize(13);
         error.setGravity(Gravity.CENTER);
         error.setPadding(0, dp(a, 8), 0, 0);
         error.setVisibility(View.GONE);
 
         Button unlock = new Button(a);
-        unlock.setText("Unlock");
+        unlock.setText(I18n.t(a, R.string.ig_lock_unlock));
         unlock.setAllCaps(false);
-        unlock.setTextColor(Color.WHITE);
-        unlock.setTextSize(16);
+        unlock.setTextColor(onAccent);
+        unlock.setTextSize(15);
+        unlock.setTypeface(null, android.graphics.Typeface.BOLD);
+        unlock.setMinHeight(dp(a, 48));
         android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable();
-        btnBg.setColor(Color.parseColor("#0A84FF"));
-        btnBg.setCornerRadius(dp(a, 12));
+        btnBg.setColor(accent);
+        btnBg.setCornerRadius(dp(a, 24));
         unlock.setBackground(btnBg);
-        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(-1, dp(a, 46));
-        btnLp.topMargin = dp(a, 16);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(-1, -2);
+        btnLp.topMargin = dp(a, 18);
         unlock.setLayoutParams(btnLp);
 
         final Runnable attempt = () -> {
@@ -304,7 +347,7 @@ public class LockDirectMessagesHook {
             return false;
         });
 
-        col.addView(lock);
+        col.addView(lockBadge);
         col.addView(title);
         col.addView(code);
         col.addView(error);
@@ -317,6 +360,7 @@ public class LockDirectMessagesHook {
         scroller.addView(inner);
         overlay.addView(scroller);
         content.addView(overlay);
+        overlay.requestApplyInsets();
         FeatureStatusTracker.setHooked(wholeApp ? "LockWholeApp" : "LockDirectMessages");
 
         // Biometric unlock: if the device has an enrolled fingerprint/face and the user hasn't
@@ -458,7 +502,7 @@ public class LockDirectMessagesHook {
     /** Message for a failed attempt: the lockout countdown when one is running. */
     public static String failureText(android.content.Context ctx) {
         int s = lockoutSecondsLeft();
-        return s > 0 ? I18n.t(ctx, R.string.ig_lock_try_again_in, s) : "Wrong passcode";
+        return s > 0 ? I18n.t(ctx, R.string.ig_lock_try_again_in, s) : I18n.t(ctx, R.string.ig_lock_wrong_passcode);
     }
 
     /** Generate + store a fresh random salt (call right before hashing a NEW passcode). */

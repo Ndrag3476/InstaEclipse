@@ -22,6 +22,13 @@
     <string name="ig_lock_biometric_title">Unlock Instagram</string>
     <string name="ig_lock_biometric_description">Unlock with your fingerprint</string>
     <string name="ig_lock_biometric_negative">Use passcode</string>
+    <string name="ig_lock_title_app">Enter passcode to open Instagram</string>
+    <string name="ig_lock_title_dm">Enter passcode to open DMs</string>
+    <string name="ig_lock_unlock">Unlock</string>
+    <string name="ig_lock_wrong_passcode">Wrong passcode</string>
+    <string name="ig_like_undo_message">Liked</string>
+    <string name="ig_like_undo_action">Undo</string>
+    <string name="ig_follow_list_tools">List tools</string>
     <string name="loc_picker_locating">Finding place…</string>
     <string name="loc_picker_unnamed">Unnamed place</string>
     <string name="ig_dialog_location_current_title">Current location</string>

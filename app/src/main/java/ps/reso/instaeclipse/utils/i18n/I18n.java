@@ -119,6 +119,13 @@ public final class I18n {
         if (resId == ps.reso.instaeclipse.R.string.ig_lock_biometric_title) return "Unlock Instagram";
         if (resId == ps.reso.instaeclipse.R.string.ig_lock_biometric_description) return "Unlock with your fingerprint";
         if (resId == ps.reso.instaeclipse.R.string.ig_lock_biometric_negative) return "Use passcode";
+        if (resId == ps.reso.instaeclipse.R.string.ig_lock_title_app) return "Enter passcode to open Instagram";
+        if (resId == ps.reso.instaeclipse.R.string.ig_lock_title_dm) return "Enter passcode to open DMs";
+        if (resId == ps.reso.instaeclipse.R.string.ig_lock_unlock) return "Unlock";
+        if (resId == ps.reso.instaeclipse.R.string.ig_lock_wrong_passcode) return "Wrong passcode";
+        if (resId == ps.reso.instaeclipse.R.string.ig_like_undo_message) return "Liked";
+        if (resId == ps.reso.instaeclipse.R.string.ig_like_undo_action) return "Undo";
+        if (resId == ps.reso.instaeclipse.R.string.ig_follow_list_tools) return "List tools";
         if (resId == ps.reso.instaeclipse.R.string.ig_story_open_failed) return "Couldn't open story";
         if (resId == ps.reso.instaeclipse.R.string.ig_font_picker_failed) return "Can't open file picker here";
         return null;
