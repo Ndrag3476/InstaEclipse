@@ -314,6 +314,175 @@ public final class GlassChatHook {
 
     static boolean on() { return FeatureFlags.glassChats && Build.VERSION.SDK_INT >= 31; }
 
+    /**
+     * Instagram's newer chat header (IG 459/460, e.g. a new chat or the AI chat) is one ComposeView:
+     * its round back / "..." buttons and the name pill under the avatar are Compose fills, so the
+     * View code above can't clear them. Compose draws those fills with Canvas.drawRoundRect while
+     * the header's AndroidComposeView records its drawing, and with a custom theme the
+     * Paint.setColor recolour turns them into solid theme-coloured circles over the glass header.
+     * While that header records, each neutral fully rounded fill of button / pill size is drawn
+     * as a glass drop instead (same look as the classic header's drops), in place, so it sits
+     * exactly where Instagram puts it. Icons, text, the avatar image and accent buttons are left
+     * alone. Compose keeps the recorded drawing, so this costs nothing per frame.
+     */
+    static final class ComposeHeaderFills {
+        private static final String ACV = "androidx.compose.ui.platform.AndroidComposeView";
+        private static volatile boolean tried;
+        private static final Thread MAIN = android.os.Looper.getMainLooper().getThread();
+        private static final Map<View, Boolean> isHeader = new java.util.WeakHashMap<>();
+        private static final RectF rect = new RectF();
+        private static int depth;
+        private static boolean drawing;
+        private static boolean curDark;
+        private static int curColor;
+        private static float curDensity, curMaxW;
+        private static GlassConfig.Params curParams;
+        private static int logBudget = 3, emptyDraws;
+        private static boolean seenFill;
+        private static StringBuilder logSb;
+        private static int replaced, kept;
+
+        static void install(ClassLoader cl) {
+            if (tried || cl == null) return;
+            tried = true;
+            try {
+                Class<?> acv = Class.forName(ACV, false, cl);
+                XposedBridge.hookMethod(acv.getDeclaredMethod("dispatchDraw", Canvas.class), new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        if (!on() || !(param.thisObject instanceof View v) || Thread.currentThread() != MAIN) return;
+                        if (!isHeaderCompose(v)) return;
+                        JitGuard.tick(param.method);
+                        if (depth++ == 0) begin(v);
+                        param.setObjectExtra("ie_hdr", Boolean.TRUE);
+                    }
+
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        if (param.getObjectExtra("ie_hdr") == null) return;
+                        if (depth > 0 && --depth == 0) end();
+                    }
+                });
+                Class<?> rc;
+                try { rc = Class.forName("android.graphics.BaseRecordingCanvas"); }
+                catch (Throwable t) { rc = RecordingCanvas.class; }
+                Method rr = rc.getDeclaredMethod("drawRoundRect", float.class, float.class, float.class,
+                        float.class, float.class, float.class, Paint.class);
+                XposedBridge.hookMethod(rr, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        if (depth == 0 || drawing || Thread.currentThread() != MAIN) return;
+                        JitGuard.tick(param.method);
+                        if (swap((Canvas) param.thisObject, param.args)) param.setResult(null);
+                    }
+                });
+                Method rt = rc.getDeclaredMethod("drawRect", float.class, float.class, float.class,
+                        float.class, Paint.class);
+                XposedBridge.hookMethod(rt, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        if (depth == 0 || drawing || Thread.currentThread() != MAIN) return;
+                        JitGuard.tick(param.method);
+                        if (swap((Canvas) param.thisObject, param.args)) param.setResult(null);
+                    }
+                });
+                ModuleLog.line(TAG + "compose header fills hooked (" + rc.getSimpleName() + " drawRoundRect/drawRect)");
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "⚠️ compose header fills: " + t);
+            }
+        }
+
+        /** The AndroidComposeView sits inside direct_thread_header (a few levels down). */
+        private static boolean isHeaderCompose(View v) {
+            Boolean known = isHeader.get(v);
+            if (known != null) return known;
+            if (headerId == 0 || v.getParent() == null) return false; // not attached yet: ask again later
+            boolean found = false;
+            ViewParent p = v.getParent();
+            for (int i = 0; i < 6 && p instanceof View pv; i++, p = pv.getParent()) {
+                if (pv.getId() == headerId) { found = true; break; }
+            }
+            isHeader.put(v, found);
+            return found;
+        }
+
+        private static void begin(View v) {
+            int eff = rawPageColor(v);
+            if (IgThemeEngine.isActive()) {
+                try { eff = IgColorRemapEngine.remap(eff); } catch (Throwable ignored) {}
+            }
+            curColor = eff | 0xFF000000;
+            curDark = dark(curColor);
+            curParams = GlassConfig.resolve(GlassConfig.Surface.CHATS);
+            curDensity = v.getResources().getDisplayMetrics().density;
+            curMaxW = v.getWidth() * 0.85f;
+            replaced = kept = 0;
+            logSb = logBudget > 0 ? new StringBuilder() : null;
+        }
+
+        private static void end() {
+            if (logSb != null && (replaced > 0 || kept > 0)) {
+                logBudget--;
+                seenFill = true;
+                ModuleLog.line(TAG + "compose header: " + replaced + " round fill(s) drawn as glass, "
+                        + kept + " left as is:" + logSb);
+            } else if (!seenFill && ++emptyDraws == 6) {
+                ModuleLog.line(TAG + "compose header: no button / pill fills seen in 6 draws (drawn some other way)");
+            }
+            logSb = null;
+        }
+
+        /** Draws a glass drop instead of a neutral button / pill fill; true when it did. */
+        private static boolean swap(Canvas c, Object[] a) {
+            boolean roundRect = a.length == 7;
+            if (!(a[a.length - 1] instanceof Paint paint) || paint.getStyle() != Paint.Style.FILL
+                    || paint.getShader() != null) return false;
+            int color = paint.getColor();
+            // faint fills are press / hover overlays (also over the avatar): leave them
+            if ((color >>> 24) < 0x40) return false;
+            float l = (Float) a[0], t = (Float) a[1], r = (Float) a[2], b = (Float) a[3];
+            float w = r - l, h = b - t, s = Math.min(w, h), d = curDensity;
+            if (s < 24f * d || s > 64f * d || w > curMaxW) return false;
+            float rx, ry;
+            if (roundRect) {
+                rx = (Float) a[4];
+                ry = (Float) a[5];
+                // circles and pills only (fully or nearly fully rounded), not cards
+                if (Math.min(rx, ry) < s * 0.25f) return false;
+            } else {
+                // a plain rect here is a fill clipped round by its layer (clip(CircleShape)
+                // then background): only button / pill shapes
+                if (h > 48f * d && w > h * 1.15f) return false;
+                rx = ry = s / 2f;
+            }
+            boolean accent = saturated(color);
+            if (logSb != null && logSb.length() < 400) {
+                logSb.append(' ').append(Math.round(w / d)).append('x').append(Math.round(h / d))
+                        .append("dp").append(roundRect ? " round #" : " rect #")
+                        .append(Integer.toHexString(color)).append(accent ? " kept" : "");
+            }
+            if (accent) { kept++; return false; }
+            replaced++;
+            rect.set(l, t, r, b);
+            float rad = Math.min(Math.min(rx, ry), s / 2f);
+            drawing = true;
+            try {
+                IgColorRemapEngine.withBypass(() ->
+                        GlassLook.chatDrop(c, rect, rad, d, curDark, curColor, curParams));
+            } finally {
+                drawing = false;
+            }
+            return true;
+        }
+
+        /** Accent buttons (blue "Follow", red badges) keep Instagram's own fill. */
+        private static boolean saturated(int color) {
+            int r = (color >> 16) & 0xFF, g = (color >> 8) & 0xFF, b = color & 0xFF;
+            int max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b));
+            return max > 60 && (max - min) / (float) max >= 0.6f;
+        }
+    }
+
     /** True while an active lifted chat holds {@code window}'s transparent status bar. */
     public static boolean ownsWindow(Object window) {
         if (!on() || window == null || chats.isEmpty()) return false;
@@ -358,6 +527,8 @@ public final class GlassChatHook {
                 idsResolved = true;
             }
             if (headerId == 0 || contentId == 0) return;
+            // before any chat opens: Compose keeps a header's first recording
+            ComposeHeaderFills.install(a.getClassLoader());
             View root = a.getWindow().getDecorView();
             if (watched.add(root)) {
                 root.getViewTreeObserver().addOnGlobalLayoutListener(() -> find(root));
@@ -494,7 +665,7 @@ public final class GlassChatHook {
      */
     private static boolean hasVisibleFill(Drawable d) {
         if (d == null) return false;
-        if (d instanceof HeaderGlass || d instanceof PillGlass) return false;
+        if (d instanceof HeaderGlass || d instanceof PillGlass || d instanceof ButtonGlass) return false;
         if (d instanceof ColorDrawable cd) return Color.alpha(cd.getColor()) > 0;
         if (d instanceof GradientDrawable gd) {
             if (gd.getColor() != null) return Color.alpha(gd.getColor().getDefaultColor()) > 0;
@@ -539,7 +710,8 @@ public final class GlassChatHook {
         boolean pillIsImage;
         int areaAlpha = 255;
         PillGlass pill;
-        boolean restored, logged, capsuleLogged, liftLogged;
+        boolean restored, logged, capsuleLogged, liftLogged, pathLogged;
+        final java.util.Set<View> menuButtons = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
         WeakReference<View> insetRef = new WeakReference<>(null);
         int insetWas, headerInset, headerPadWas, headerHeightWas = Integer.MIN_VALUE;
         boolean lifted, insetMargin;
@@ -644,7 +816,15 @@ public final class GlassChatHook {
                 logged = true;
                 ModuleLog.line(TAG + "chat content has no margin to move: " + content.getLayoutParams().getClass().getSimpleName());
             }
-            if (hasComposeDescendant(header, 0)) {
+            boolean compose = hasComposeDescendant(header, 0);
+            glass.composeHeader = compose;
+            if (!pathLogged) {
+                pathLogged = true;
+                ModuleLog.line(TAG + "header path: " + (compose
+                        ? "compose (ComposeView header, round fills drawn as glass in Compose)"
+                        : "classic (View header, drops behind header_left_button / header_right_buttons)"));
+            }
+            if (compose) {
                 if (lifted) unlift();
             } else {
                 lift(header, frame, content);
@@ -652,7 +832,7 @@ public final class GlassChatHook {
             }
             int extraBarH = syncBusinessBar(frame, header);
             syncContentTopClearance(content, header, extraBarH);
-            styleHeader(header);
+            styleHeader(header, compose);
             if (!logged) {
                 logged = true;
                 ListFollow.install(content);
@@ -845,7 +1025,7 @@ public final class GlassChatHook {
             return null;
         }
 
-        private void styleHeader(View header) {
+        private void styleHeader(View header, boolean compose) {
             if (!(header instanceof ViewGroup g) || header.getWidth() == 0) return;
             int hBucket = header.getHeight() / 20;
             if (loggedHeaderHeights.size() < 4 && loggedHeaderHeights.add(hBucket)) {
@@ -853,8 +1033,23 @@ public final class GlassChatHook {
                 describeTree(g, 0, sb);
                 ModuleLog.line(TAG + "header tree (" + header.getHeight() + "px):" + sb);
             }
+            if (compose) {
+                styleMenuButton(header);
+                return;
+            }
             float d = header.getResources().getDisplayMetrics().density;
             scanHeader(g, header, d, 0);
+        }
+
+        /**
+         * Compose header: our menu button floats over the ComposeView, so a drop drawn by the
+         * header background would sit under Compose's top gradient. It gets its own glass drop.
+         */
+        private void styleMenuButton(View header) {
+            View btn = header.findViewWithTag("ie_thread_menu");
+            if (btn == null || btn.getWidth() == 0 || btn.getBackground() instanceof ButtonGlass) return;
+            btn.setBackground(new ButtonGlass(btn, btn.getBackground()));
+            menuButtons.add(btn);
         }
 
         private void describeTree(View v, int depth, StringBuilder sb) {
@@ -1315,6 +1510,10 @@ public final class GlassChatHook {
                 for (Map.Entry<View, ColorStateList> e : new java.util.HashMap<>(headerTintCleared).entrySet()) {
                     if (e.getKey() != null) e.getKey().setBackgroundTintList(e.getValue());
                 }
+                for (View b : new java.util.ArrayList<>(menuButtons)) {
+                    if (b != null && b.getBackground() instanceof ButtonGlass bg) b.setBackground(bg.original);
+                }
+                menuButtons.clear();
                 headerCleared.clear();
                 headerTintCleared.clear();
                 headerPills.clear();
@@ -1356,6 +1555,8 @@ public final class GlassChatHook {
         private final int[] loc = new int[2], other = new int[2];
         private final float[] drawnX = new float[16], drawnY = new float[16];
         private int drawnCount;
+        /** Compose header: its buttons are glassed inside Compose, no drops from here. */
+        boolean composeHeader;
 
         HeaderGlass(View header, Drawable original, int color, float density, java.util.Set<View> pills) {
             this.host = new WeakReference<>(header);
@@ -1404,6 +1605,7 @@ public final class GlassChatHook {
             boolean dark = dark(eff);
             v.getLocationInWindow(loc);
             drawnCount = 0;
+            if (composeHeader) return;
             if (v instanceof ViewGroup g) drawDrops(c, g, dark, eff, p, 0);
             for (View pillView : pills) drawPill(c, pillView, dark, eff, p);
         }
@@ -1451,6 +1653,45 @@ public final class GlassChatHook {
             float x = other[0] - loc[0], y = other[1] - loc[1];
             drop.set(x, y, x + pv.getWidth(), y + pv.getHeight());
             GlassLook.chatDrop(c, drop, drop.height() / 2f, density, dark, effColor, p);
+        }
+
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(ColorFilter cf) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    /** Our menu button over the Compose header: a glass drop the size of the button. */
+    private static final class ButtonGlass extends Drawable {
+        private final WeakReference<View> host;
+        final Drawable original;
+        private final RectF r = new RectF();
+
+        ButtonGlass(View host, Drawable original) {
+            this.host = new WeakReference<>(host);
+            this.original = original;
+        }
+
+        @Override
+        protected void onBoundsChange(Rect b) {
+            if (original != null) original.setBounds(b);
+        }
+
+        @Override
+        public void draw(Canvas c) {
+            View v = host.get();
+            if (v == null || !on() || !c.isHardwareAccelerated()) {
+                if (original != null) original.draw(c);
+                return;
+            }
+            int eff = rawPageColor(v);
+            if (IgThemeEngine.isActive()) {
+                try { eff = IgColorRemapEngine.remap(eff); } catch (Throwable ignored) {}
+            }
+            eff |= 0xFF000000;
+            r.set(getBounds());
+            float d = v.getResources().getDisplayMetrics().density;
+            GlassLook.chatDrop(c, r, Math.min(r.width(), r.height()) / 2f, d, dark(eff), eff,
+                    GlassConfig.resolve(GlassConfig.Surface.CHATS));
         }
 
         @Override public void setAlpha(int alpha) {}
