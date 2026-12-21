@@ -325,6 +325,11 @@ public final class GlassTabBarHook {
         private float shiftedTopBarDelta;
         private float shiftedTopBarSetTo;
         private final int[] loc = new int[2];
+        // applyNow() runs on every frame of the window: keep what it looks up between frames.
+        private WeakReference<View> shadowRef = new WeakReference<>(null);
+        private long shadowSearchedAt;
+        private WeakReference<View> topBarRef = new WeakReference<>(null);
+        private long topBarSearchedAt;
 
         NavController(View bar) {
             this.barRef = new WeakReference<>(bar);
@@ -337,6 +342,7 @@ public final class GlassTabBarHook {
             activeList = new WeakReference<>(null);
             scrollAnchor = new WeakReference<>(null);
             listSearchedAt = 0;
+            topBarSearchedAt = 0;
             applyNow();
         }
 
@@ -582,8 +588,16 @@ public final class GlassTabBarHook {
 
         private void setShadowVisible(View bar, boolean visible) {
             if (tabBarShadowId == 0 || !(bar.getParent() instanceof ViewGroup p)) return;
-            View shadow = p.findViewById(tabBarShadowId);
-            if (shadow == null) return;
+            View shadow = shadowRef.get();
+            if (shadow == null || !shadow.isAttachedToWindow() || shadow.getRootView() != bar.getRootView()) {
+                // A findViewById from the bar's parent walks the whole page: only now and then.
+                long now = SystemClock.uptimeMillis();
+                if (shadow == null && now - shadowSearchedAt < 1000) return;
+                shadowSearchedAt = now;
+                shadow = p.findViewById(tabBarShadowId);
+                shadowRef = new WeakReference<>(shadow);
+                if (shadow == null) return;
+            }
             if (!visible) {
                 if (!hidShadow) {
                     savedShadowAlpha = shadow.getAlpha();
@@ -635,6 +649,26 @@ public final class GlassTabBarHook {
 
         private View findVisibleTopBar(View root) {
             int rootW = root.getWidth();
+            // The search walks the whole window for six ids: reuse the last bar while it's still
+            // on screen, look again twice a second (and right after a tab change).
+            long now = SystemClock.uptimeMillis();
+            View cached = topBarRef.get();
+            boolean cachedOk = cached != null && cached.isAttachedToWindow() && cached.getRootView() == root
+                    && onScreen(cached, rootW);
+            if (now - topBarSearchedAt < (cachedOk ? 500 : 150)) return cachedOk ? cached : null;
+            topBarSearchedAt = now;
+            View found = searchVisibleTopBar(root, rootW);
+            topBarRef = new WeakReference<>(found);
+            return found;
+        }
+
+        private boolean onScreen(View v, int rootW) {
+            if (v.getVisibility() != View.VISIBLE || !v.isShown() || v.getHeight() <= 0 || v.getWidth() <= 0) return false;
+            v.getLocationInWindow(loc);
+            return rootW <= 0 || (loc[0] > -rootW / 2 && loc[0] < rootW / 2);
+        }
+
+        private View searchVisibleTopBar(View root, int rootW) {
             int[] ids = {homeActionBarOuterId, homeActionBarTitleId, sharedActionBarId,
                     exploreActionBarId, profileActionBarId, clipsActionBarId};
             for (int id : ids) {
