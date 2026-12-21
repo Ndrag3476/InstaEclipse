@@ -441,13 +441,23 @@ public final class OwnAnalyzer {
         }
         boolean dark = (ctx.getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        if (ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.themeEnabled()
+                && !ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.isAccentOnlyMode()) {
+            ps.reso.instaeclipse.mods.ui.theme.IgThemePalette pal = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.getActivePalette();
+            if (pal != null) {
+                int bgc = pal.background;
+                double lum = (((bgc >> 16) & 0xFF) * 0.299d + ((bgc >> 8) & 0xFF) * 0.587d + (bgc & 0xFF) * 0.114d) / 255.0d;
+                dark = lum < 0.5d;
+            }
+        }
+        final boolean isDarkHeader = dark;
         ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
-            b.setImageTintList(android.content.res.ColorStateList.valueOf(dark ? Color.WHITE : Color.BLACK));
+            b.setImageTintList(android.content.res.ColorStateList.valueOf(isDarkHeader ? Color.WHITE : Color.BLACK));
             int p = Math.round(7 * d);
             b.setPadding(p, p, p, p);
             GradientDrawable bg = new GradientDrawable();
             bg.setShape(GradientDrawable.OVAL);
-            bg.setColor(dark ? 0x33FFFFFF : 0x14000000);
+            bg.setColor(isDarkHeader ? 0x33FFFFFF : 0x14000000);
             b.setBackground(bg);
         });
         b.setContentDescription(I18n.t(ctx, other ? R.string.ig_pa_analyze : R.string.an_profile_button));

@@ -531,13 +531,13 @@ public class CommentSearchHook {
                 ilp.setMarginEnd((int) (8 * d));
                 pill.addView(iv, ilp);
             }
+            TextView tv = new TextView(ctx);
+            tv.setText(label);
+            tv.setTextColor(fg);
+            tv.setTextSize(13.5f);
+            tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            pill.addView(tv);
         });
-        TextView tv = new TextView(ctx);
-        tv.setText(label);
-        tv.setTextColor(fg);
-        tv.setTextSize(13.5f);
-        tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        pill.addView(tv);
         pill.setClickable(true);
         pill.setFocusable(true);
         pill.setElevation(30 * d);
@@ -548,7 +548,7 @@ public class CommentSearchHook {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
         lp.topMargin = (int) (34 * d);
-        lp.leftMargin = (int) (12 * d);
+        lp.setMarginStart((int) (12 * d));
         try {
             if (g instanceof FrameLayout) { g.addView(pill, lp); pill.bringToFront(); }
             else {
@@ -631,6 +631,7 @@ public class CommentSearchHook {
         final int[] matches = {0};
         final String[] query = {""};
 
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
         android.app.Dialog dlg = new android.app.Dialog(ctx);
         dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
 
@@ -663,7 +664,7 @@ public class CommentSearchHook {
         GradientDrawable fieldBg = round(cField, 16 * d);
         fieldBg.setStroke(Math.max(1, (int) d), cBorder);
         field.setBackground(fieldBg);
-        field.setPadding((int) (12 * d), 0, (int) (4 * d), 0);
+        field.setPaddingRelative((int) (12 * d), 0, (int) (4 * d), 0);
         android.graphics.drawable.Drawable searchIc = I18n.drawable(ctx, R.drawable.m3_search);
         if (searchIc != null) {
             android.widget.ImageView glass = new android.widget.ImageView(ctx);
@@ -779,6 +780,7 @@ public class CommentSearchHook {
             public int getItemViewType(int i) { return (int) shown.get(i)[0]; }
             public boolean isEnabled(int i) { return true; }
             public View getView(int i, View conv, ViewGroup parent) {
+                return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
                 Object[] e = shown.get(i);
                 String[] r = (String[]) e[1];
                 boolean reply = (boolean) e[2];
@@ -786,7 +788,7 @@ public class CommentSearchHook {
                 if ((int) e[0] == 1) { // "View N replies" / "Hide replies"
                     LinearLayout t = new LinearLayout(ctx);
                     t.setGravity(Gravity.CENTER_VERTICAL);
-                    t.setPadding((int) (48 * d), (int) (2 * d), 0, (int) (10 * d));
+                    t.setPaddingRelative((int) (48 * d), (int) (2 * d), 0, (int) (10 * d));
                     View line = new View(ctx);
                     line.setBackgroundColor(cSub);
                     t.addView(line, new LinearLayout.LayoutParams((int) (24 * d), Math.max(1, (int) d)));
@@ -795,30 +797,27 @@ public class CommentSearchHook {
                     tv.setTextColor(cSub);
                     tv.setTextSize(13);
                     tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-                    tv.setPadding((int) (10 * d), 0, 0, 0);
+                    tv.setPaddingRelative((int) (10 * d), 0, 0, 0);
                     t.addView(tv);
                     return t;
                 }
                 LinearLayout row = new LinearLayout(ctx);
-                row.setPadding(indent, (int) ((reply ? 7 : 11) * d), 0, (int) ((reply ? 7 : 11) * d));
+                row.setPaddingRelative(indent, (int) ((reply ? 7 : 11) * d), 0, (int) ((reply ? 7 : 11) * d));
                 TextView av = new TextView(ctx);
                 av.setText(r[0].isEmpty() ? "?" : r[0].substring(0, 1).toUpperCase(Locale.ROOT));
                 av.setGravity(Gravity.CENTER);
                 av.setTextColor(Color.WHITE);
                 av.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 av.setTextSize(reply ? 12 : 14);
-                GradientDrawable circle = ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
-                    GradientDrawable c = new GradientDrawable();
-                    c.setShape(GradientDrawable.OVAL);
-                    c.setColor(avatarColor(r[0]));
-                    return c;
-                });
+                GradientDrawable circle = new GradientDrawable();
+                circle.setShape(GradientDrawable.OVAL);
+                circle.setColor(avatarColor(r[0]));
                 av.setBackground(circle);
                 int sz = (int) ((reply ? 28 : 36) * d);
                 row.addView(av, new LinearLayout.LayoutParams(sz, sz));
                 LinearLayout col = new LinearLayout(ctx);
                 col.setOrientation(LinearLayout.VERTICAL);
-                col.setPadding((int) (12 * d), 0, 0, 0);
+                col.setPaddingRelative((int) (12 * d), 0, 0, 0);
                 LinearLayout top = new LinearLayout(ctx);
                 top.setGravity(Gravity.CENTER_VERTICAL);
                 TextView user = new TextView(ctx);
@@ -847,6 +846,7 @@ public class CommentSearchHook {
                 col.addView(text);
                 row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
                 return row;
+                });
             }
         };
         lv.setAdapter(ad);
@@ -963,6 +963,7 @@ public class CommentSearchHook {
             w.setLayout((int) (ctx.getResources().getDisplayMetrics().widthPixels * 0.92f), ViewGroup.LayoutParams.WRAP_CONTENT);
             w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
+        });
     }
 
     private static View iconAction(Context ctx, int resId, int tint, String label, float d) {

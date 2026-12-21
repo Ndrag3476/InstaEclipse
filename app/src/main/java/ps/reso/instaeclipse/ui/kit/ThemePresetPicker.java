@@ -48,7 +48,7 @@ public final class ThemePresetPicker {
 
         FrameLayout[] cards = new FrameLayout[values.length];
         int[] chosen = {current};
-        Runnable mark = () -> {
+        Runnable mark = () -> ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
             for (int i = 0; i < values.length; i++) {
                 boolean on = values[i] == chosen[0];
                 GradientDrawable g = new GradientDrawable();
@@ -57,7 +57,7 @@ public final class ThemePresetPicker {
                 g.setStroke(Math.round((on ? 3 : 1) * d), on ? accent : 0x33888888);
                 cards[i].setForeground(g);
             }
-        };
+        });
         int gap = Math.round(10 * d);
         LinearLayout row = null;
         for (int i = 0; i < values.length; i++) {
@@ -75,7 +75,7 @@ public final class ThemePresetPicker {
             inner.addView(new Mock(c, palette.apply(id)));
             TextView name = new TextView(c);
             name.setText(label.apply(id));
-            name.setTextColor(textColor);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> name.setTextColor(textColor));
             name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             name.setTypeface(Typeface.DEFAULT_BOLD);
             name.setSingleLine(true);
@@ -95,13 +95,13 @@ public final class ThemePresetPicker {
             cards[i] = card;
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0,
                     LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-            if (i % 2 == 1) clp.leftMargin = gap;
+            if (i % 2 == 1) clp.setMarginStart(gap);
             row.addView(card, clp);
         }
         if (values.length % 2 == 1 && row != null) {
             // Keep the last card half wide like the others.
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, 1, 1);
-            slp.leftMargin = gap;
+            slp.setMarginStart(gap);
             row.addView(new View(c), slp);
         }
         mark.run();

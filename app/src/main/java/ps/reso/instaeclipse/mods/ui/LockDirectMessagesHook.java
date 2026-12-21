@@ -210,10 +210,14 @@ public class LockDirectMessagesHook {
         int textColor = dark ? 0xFFF5F5F5 : 0xFF111111;
         int subColor = dark ? 0xFFB4BAC0 : 0xFF524345;
         int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+        int iconAccent = ps.reso.instaeclipse.utils.ui.Contrast.ratio(accent, cardColor) >= 3.0
+                ? accent : (dark ? 0xFFFFB1C2 : 0xFF9A3D58);
         int onAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(accent);
         int errColor = dark ? 0xFFFF6B60 : 0xFFBA1A1A;
 
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
         FrameLayout overlay = new FrameLayout(a);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(overlay);
         overlay.setTag(OVERLAY_TAG);
         overlay.setClickable(true);
         overlay.setBackgroundColor(scrimColor);
@@ -262,18 +266,16 @@ public class LockDirectMessagesHook {
         // Lock vector badge in a soft tonal circle.
         android.widget.ImageView lockBadge = new android.widget.ImageView(a);
         android.graphics.drawable.Drawable lockIcon = I18n.drawable(a, R.drawable.m3_lock);
-        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
-            if (lockIcon != null) {
-                lockBadge.setImageDrawable(lockIcon);
-                lockBadge.setImageTintList(android.content.res.ColorStateList.valueOf(accent));
-            }
-            lockBadge.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-            lockBadge.setPadding(dp(a, 14), dp(a, 14), dp(a, 14), dp(a, 14));
-            android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
-            badgeBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            badgeBg.setColor((accent & 0x00FFFFFF) | (dark ? 0x26000000 : 0x1A000000));
-            lockBadge.setBackground(badgeBg);
-        });
+        if (lockIcon != null) {
+            lockBadge.setImageDrawable(lockIcon);
+            lockBadge.setImageTintList(android.content.res.ColorStateList.valueOf(iconAccent));
+        }
+        lockBadge.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        lockBadge.setPadding(dp(a, 14), dp(a, 14), dp(a, 14), dp(a, 14));
+        android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
+        badgeBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        badgeBg.setColor((iconAccent & 0x00FFFFFF) | (dark ? 0x26000000 : 0x1A000000));
+        lockBadge.setBackground(badgeBg);
         lockBadge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams lockLp = new LinearLayout.LayoutParams(dp(a, 56), dp(a, 56));
         lockLp.bottomMargin = dp(a, 14);
@@ -298,7 +300,7 @@ public class LockDirectMessagesHook {
         code.setTextSize(20);
         code.setLetterSpacing(0.15f);
         code.setMinHeight(dp(a, 48));
-        code.setEms(6);
+        code.setMinEms(6);
         code.setMinWidth(0);
         code.setMinimumWidth(0);
         ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
@@ -382,6 +384,7 @@ public class LockDirectMessagesHook {
                 try { content.removeView(overlay); } catch (Throwable ignored) {}
             });
         }
+        });
     }
 
     /** True when the device has biometric hardware with something enrolled. */

@@ -286,7 +286,7 @@ public class VoiceMessagesHook {
         Player player = new Player(a);
         TextView note = new TextView(a);
         note.setText(I18n.t(a, voices.isEmpty() ? R.string.ig_voice_messages_empty : R.string.ig_voice_messages_loaded));
-        note.setTextColor(dlg.sub);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> note.setTextColor(dlg.sub));
         note.setTextSize(13);
         dlg.view(note);
         SimpleDateFormat fmt = new SimpleDateFormat("EEE d MMM yyyy, HH:mm", Locale.getDefault());
@@ -310,6 +310,7 @@ public class VoiceMessagesHook {
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
         PlaybackButton play = new PlaybackButton(a, dlg.accent, dlg.onAccent);
+        play.setContentDescription(I18n.t(a, R.string.ig_voice_messages));
         int psz = dlg.dp(48);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(psz, psz);
         plp.setMarginEnd(dlg.dp(12));
@@ -319,7 +320,7 @@ public class VoiceMessagesHook {
         info.setOrientation(LinearLayout.VERTICAL);
         TextView sender = new TextView(a);
         sender.setText(v.sender().isEmpty() ? "?" : v.sender());
-        sender.setTextColor(dlg.accent);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> sender.setTextColor(dlg.accent));
         sender.setTextSize(14);
         sender.setTypeface(Typeface.DEFAULT_BOLD);
         sender.setSingleLine(true);
@@ -329,7 +330,7 @@ public class VoiceMessagesHook {
         String t = v.time() > 0 ? fmt.format(new Date(v.time())) : "";
         if (v.durationMs() > 0) t = (t.isEmpty() ? "" : t + " · ") + clock(v.durationMs());
         when.setText(t);
-        when.setTextColor(dlg.sub);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> when.setTextColor(dlg.sub));
         when.setTextSize(12);
         info.addView(when);
         top.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));

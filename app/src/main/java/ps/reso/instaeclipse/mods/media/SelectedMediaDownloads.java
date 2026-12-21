@@ -291,7 +291,7 @@ final class SelectedMediaDownloads {
             titleTv.setTextSize(15);
             TextView subTv = new TextView(ctx);
             subTv.setText(I18n.t(ctx, isVideo ? R.string.ie_dl_title_video_plain : R.string.ie_dl_title_photo_plain));
-            subTv.setTextColor(dialog.sub);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> subTv.setTextColor(dialog.sub));
             subTv.setTextSize(13);
             textCol.addView(titleTv);
             textCol.addView(subTv);

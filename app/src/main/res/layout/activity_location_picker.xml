@@ -41,7 +41,8 @@
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/search_card"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
                 app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
                 app:cardCornerRadius="28dp"
                 app:cardElevation="2dp"
@@ -50,7 +51,8 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="56dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="4dp"
@@ -68,7 +70,8 @@
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/search_input"
                         android:layout_width="0dp"
-                        android:layout_height="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp"
                         android:layout_weight="1"
                         android:background="@null"
                         android:hint="@string/loc_picker_search_hint"
@@ -117,12 +120,19 @@
                 app:strokeColor="?attr/colorOutlineVariant"
                 app:strokeWidth="1dp">
 
-                <LinearLayout
-                    android:id="@+id/results_list"
+                <ScrollView
+                    android:id="@+id/results_scroll"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingVertical="6dp" />
+                    android:overScrollMode="ifContentScrolls">
+
+                    <LinearLayout
+                        android:id="@+id/results_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingVertical="6dp" />
+                </ScrollView>
             </com.google.android.material.card.MaterialCardView>
 
             <HorizontalScrollView

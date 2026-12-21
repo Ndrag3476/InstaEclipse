@@ -206,7 +206,7 @@ public final class IeToast {
         ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(card);
         card.setOrientation(LinearLayout.HORIZONTAL);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding((int) (12 * d), (int) (10 * d), (int) (18 * d), (int) (10 * d));
+        card.setPaddingRelative((int) (12 * d), (int) (10 * d), (int) (18 * d), (int) (10 * d));
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(bg);
         shape.setCornerRadius(22 * d);
@@ -215,13 +215,18 @@ public final class IeToast {
         card.setElevation(6 * d);
 
         // Accent badge with the InstaEclipse mark.
+        int onAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(accent);
         ImageView mark = new ImageView(app);
         GradientDrawable badge = new GradientDrawable();
         badge.setShape(GradientDrawable.OVAL);
         badge.setColor(accent);
         mark.setBackground(badge);
         Drawable logo = moduleDrawable(app, R.drawable.ic_logo);
-        if (logo != null) mark.setImageDrawable(logo);
+        if (logo != null) {
+            logo = logo.mutate();
+            logo.setTint(onAccent);
+            mark.setImageDrawable(logo);
+        }
         int pad = (int) (5 * d);
         mark.setPadding(pad, pad, pad, pad);
         int size = (int) (28 * d);
@@ -238,12 +243,12 @@ public final class IeToast {
         tv.setEllipsize(TextUtils.TruncateAt.END);
         tv.setMaxWidth((int) (app.getResources().getDisplayMetrics().widthPixels * 0.78f));
         card.addView(tv);
-        tv.setMaxLines(2);
         if (action != null) {
+            tv.setMaxLines(3);
             tv.setMaxWidth((int) (app.getResources().getDisplayMetrics().widthPixels * 0.55f));
             TextView button = new TextView(app);
             button.setText(actionText);
-            button.setTextColor(ps.reso.instaeclipse.utils.ui.Contrast.on(accent));
+            button.setTextColor(onAccent);
             button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             button.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
             button.setSingleLine(true);
@@ -260,7 +265,7 @@ public final class IeToast {
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             blp.setMarginStart((int) (12 * d));
             card.addView(button, blp);
-            card.setPadding((int) (12 * d), (int) (8 * d), (int) (8 * d), (int) (8 * d));
+            card.setPaddingRelative((int) (12 * d), (int) (8 * d), (int) (8 * d), (int) (8 * d));
         }
         return card;
         });
@@ -298,7 +303,11 @@ public final class IeToast {
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        lp.bottomMargin = bottomInset(decor) + (int) (88 * d);
+        String otherTag = action != null ? TAG : ACTION_TAG;
+        android.view.View other = decor.findViewWithTag(otherTag);
+        int stackOffset = (other != null && other.getParent() != null)
+                ? Math.max((int) (68 * d), other.getHeight() + (int) (10 * d)) : 0;
+        lp.bottomMargin = bottomInset(decor) + (int) (88 * d) + stackOffset;
         lp.leftMargin = lp.rightMargin = (int) (16 * d);
         decor.addView(card, lp);
         boolean motion = android.animation.ValueAnimator.areAnimatorsEnabled();

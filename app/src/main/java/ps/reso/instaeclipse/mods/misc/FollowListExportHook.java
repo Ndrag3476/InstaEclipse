@@ -210,29 +210,27 @@ public class FollowListExportHook {
             bg.setCornerRadius(24 * d);
             bg.setStroke(Math.max(1, (int) d), border);
             pill.setBackground(bg);
+            android.graphics.drawable.Drawable ic = I18n.drawable(ctx, iconRes);
+            if (ic != null) {
+                android.widget.ImageView iv = new android.widget.ImageView(ctx);
+                iv.setImageDrawable(ic);
+                iv.setImageTintList(android.content.res.ColorStateList.valueOf(accent));
+                iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                android.widget.LinearLayout.LayoutParams ilp =
+                        new android.widget.LinearLayout.LayoutParams((int) (20 * d), (int) (20 * d));
+                ilp.setMarginEnd((int) (8 * d));
+                pill.addView(iv, ilp);
+            }
+            TextView tv = new TextView(ctx);
+            tv.setText(label);
+            tv.setTextColor(textCol);
+            tv.setTextSize(14);
+            tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            pill.addView(tv);
         });
         pill.setElevation(4 * d);
         pill.setClickable(true);
         pill.setFocusable(true);
-
-        android.graphics.drawable.Drawable ic = I18n.drawable(ctx, iconRes);
-        if (ic != null) {
-            android.widget.ImageView iv = new android.widget.ImageView(ctx);
-            iv.setImageDrawable(ic);
-            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
-                    () -> iv.setImageTintList(android.content.res.ColorStateList.valueOf(accent)));
-            iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            android.widget.LinearLayout.LayoutParams ilp =
-                    new android.widget.LinearLayout.LayoutParams((int) (20 * d), (int) (20 * d));
-            ilp.setMarginEnd((int) (8 * d));
-            pill.addView(iv, ilp);
-        }
-        TextView tv = new TextView(ctx);
-        tv.setText(label);
-        tv.setTextColor(textCol);
-        tv.setTextSize(14);
-        tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        pill.addView(tv);
 
         pill.setOnClickListener(v -> openUnifiedActions(v));
 
@@ -242,20 +240,23 @@ public class FollowListExportHook {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
         lp.bottomMargin = baseBottom + bottomInsetOf(g);
         lp.setMarginEnd(baseEnd);
+        final boolean isRtl = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         pill.setOnApplyWindowInsetsListener((v, insets) -> {
-            int bottom = 0, right = 0;
+            int bottom = 0, left = 0, right = 0;
             if (android.os.Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets bars = insets.getInsets(
                         android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
                 bottom = bars.bottom;
+                left = bars.left;
                 right = bars.right;
             } else {
                 bottom = insets.getSystemWindowInsetBottom();
+                left = insets.getSystemWindowInsetLeft();
                 right = insets.getSystemWindowInsetRight();
             }
             if (v.getLayoutParams() instanceof FrameLayout.LayoutParams flp) {
                 flp.bottomMargin = baseBottom + bottom;
-                flp.setMarginEnd(baseEnd + right);
+                flp.setMarginEnd(baseEnd + (isRtl ? left : right));
                 v.setLayoutParams(flp);
             }
             return insets;
@@ -710,6 +711,7 @@ public class FollowListExportHook {
             if (error != null) head += "\n⚠️ " + error;
             dlg.message(head);
 
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
             if (state.events.isEmpty()) {
                 TextView empty = new TextView(dlg.ctx);
                 empty.setText(I18n.t(ctx, R.string.ig_followers_history_empty));
@@ -717,6 +719,8 @@ public class FollowListExportHook {
                 empty.setTextSize(14);
                 dlg.view(empty);
             } else {
+                int lostCol = dlg.dark ? 0xFFFF6B60 : 0xFFBA1A1A;
+                int gainedCol = dlg.dark ? 0xFF4CC38A : 0xFF1F7A4D;
                 android.widget.LinearLayout rows = new android.widget.LinearLayout(dlg.ctx);
                 rows.setOrientation(android.widget.LinearLayout.VERTICAL);
                 int shown = 0;
@@ -731,7 +735,7 @@ public class FollowListExportHook {
                     int start = sb.length();
                     sb.append("\n").append(I18n.t(ctx, lost ? R.string.ig_followers_history_unfollowed : R.string.ig_followers_history_followed))
                             .append(" · ").append(df.format(new Date(e.ts)));
-                    sb.setSpan(new android.text.style.ForegroundColorSpan(lost ? 0xFFFF453A : 0xFF34C759), start, sb.length(), 0);
+                    sb.setSpan(new android.text.style.ForegroundColorSpan(lost ? lostCol : gainedCol), start, sb.length(), 0);
                     sb.setSpan(new android.text.style.RelativeSizeSpan(0.85f), start, sb.length(), 0);
                     TextView row = new TextView(dlg.ctx);
                     row.setText(sb);
@@ -748,6 +752,7 @@ public class FollowListExportHook {
                 note.setTextSize(12);
                 dlg.view(note);
             }
+            });
             if (state.lastCheck > 0) {
                 dlg.secondary(I18n.t(ctx, R.string.ig_followers_history_clear), () ->
                         new Thread(() -> ps.reso.instaeclipse.utils.users.FollowersHistory.clear(ctx, self)).start());

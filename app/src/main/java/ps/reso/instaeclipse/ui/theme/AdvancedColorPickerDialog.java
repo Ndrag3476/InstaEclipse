@@ -75,8 +75,8 @@ public class AdvancedColorPickerDialog extends DialogFragment {
 
         hexInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(9)});
         pickerView.setColor(initialColor);
-        syncUiFromColor(initialColor);
-        pickerView.setOnColorChangedListener(this::syncUiFromColor);
+        syncUiFromColor(initialColor, true);
+        pickerView.setOnColorChangedListener(color -> syncUiFromColor(color, true));
         hexInput.addTextChangedListener(hexWatcher());
         bindAlphaBar();
         bindRgbBar(redBar, 0);
@@ -134,7 +134,7 @@ public class AdvancedColorPickerDialog extends DialogFragment {
             if (!fromUser || updating) return;
             updating = true;
             pickerView.setAlphaChannel(Math.round(value));
-            syncUiFromColor(pickerView.getColor());
+            syncUiFromColor(pickerView.getColor(), true);
             updating = false;
         });
     }
@@ -154,7 +154,7 @@ public class AdvancedColorPickerDialog extends DialogFragment {
             int next = Color.argb(a, r, g, b);
             updating = true;
             pickerView.setColor(next);
-            syncUiFromColor(next);
+            syncUiFromColor(next, true);
             updating = false;
         });
     }
@@ -174,14 +174,14 @@ public class AdvancedColorPickerDialog extends DialogFragment {
                 }
                 updating = true;
                 pickerView.setColor(color);
-                syncUiFromColor(color);
+                syncUiFromColor(color, false);
                 updating = false;
                 updateHexValidity(s);
             }
         };
     }
 
-    private void syncUiFromColor(int color) {
+    private void syncUiFromColor(int color, boolean syncHex) {
         if (previewSwatch != null) {
             android.graphics.drawable.GradientDrawable sw = new android.graphics.drawable.GradientDrawable();
             sw.setShape(android.graphics.drawable.GradientDrawable.OVAL);
@@ -200,11 +200,12 @@ public class AdvancedColorPickerDialog extends DialogFragment {
         if (redBar != null) redBar.setValue(Color.red(color));
         if (greenBar != null) greenBar.setValue(Color.green(color));
         if (blueBar != null) blueBar.setValue(Color.blue(color));
-        if (hexInput != null && !updating) {
+        if (hexInput != null && syncHex) {
+            boolean wasUpdating = updating;
             updating = true;
             hexInput.setText(String.format(java.util.Locale.ROOT, "#%08X", color));
             hexInput.setSelection(hexInput.getText().length());
-            updating = false;
+            updating = wasUpdating;
             updateHexValidity(hexInput.getText());
         }
     }

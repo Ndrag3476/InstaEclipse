@@ -208,8 +208,9 @@ public class LockedCollectionsHook {
             // keep it just left of Options when Options is right-aligned (e.g. in a FrameLayout)
             final View opt = options;
             final int shift = w;
+            final boolean isRtl = a.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             btn.post(() -> {
-                if (Math.abs(btn.getLeft() - opt.getLeft()) < 4) btn.setTranslationX(-shift);
+                if (Math.abs(btn.getLeft() - opt.getLeft()) < 4) btn.setTranslationX(isRtl ? shift : -shift);
             });
         } catch (Throwable t) {
             ModuleLog.line(TAG + "button: " + t);

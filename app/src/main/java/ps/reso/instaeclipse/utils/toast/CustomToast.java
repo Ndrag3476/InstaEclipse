@@ -258,10 +258,12 @@ public final class CustomToast {
                 FeatureStatusTracker.HealthState state = status.get(key);
                 if (index++ > 0) {
                     View divider = new View(activity);
-                    divider.setBackgroundColor(dividerCol);
+                    ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                            () -> divider.setBackgroundColor(dividerCol));
                     LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(activity, 1)));
-                    dividerParams.setMargins(dp(activity, 34), 0, dp(activity, 14), 0);
+                    dividerParams.setMarginStart(dp(activity, 34));
+                    dividerParams.setMarginEnd(dp(activity, 14));
                     rows.addView(divider, dividerParams);
                 }
                 rows.addView(healthRow(activity, key, state, dark, textPrimary, textSecondary));
@@ -294,7 +296,20 @@ public final class CustomToast {
                 params.gravity = Gravity.BOTTOM;
                 params.dimAmount = 0.58f;
                 window.setAttributes(params);
-                window.setNavigationBarColor(sheetBg);
+                ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                        () -> window.setNavigationBarColor(sheetBg));
+                if (!dark) {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        android.view.WindowInsetsController ctrl = window.getInsetsController();
+                        if (ctrl != null) ctrl.setSystemBarsAppearance(
+                                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+                    } else if (Build.VERSION.SDK_INT >= 26) {
+                        View dec = window.getDecorView();
+                        dec.setSystemUiVisibility(dec.getSystemUiVisibility()
+                                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                    }
+                }
             }
             dialog[0].show();
             if (window != null) window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -341,8 +356,8 @@ public final class CustomToast {
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(summaryTile(context, items[0], items[1], colors[0], cardBg, border, labelColor),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        LinearLayout.LayoutParams right = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        LinearLayout.LayoutParams right = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
         right.setMarginStart(dp(context, 8));
         row.addView(summaryTile(context, items[2], items[3], colors[1], cardBg, border, labelColor), right);
         return row;
@@ -417,12 +432,14 @@ public final class CustomToast {
     }
 
     private static TextView text(Context context, String value, int sp, int color, boolean medium) {
-        TextView view = new TextView(context);
-        view.setText(value);
-        view.setTextColor(color);
-        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        view.setTypeface(Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
-        return view;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            TextView view = new TextView(context);
+            view.setText(value);
+            view.setTextColor(color);
+            view.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+            view.setTypeface(Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
+            return view;
+        });
     }
 
     private static GradientDrawable roundRect(int color, float radius, int strokeColor, int strokeWidth) {

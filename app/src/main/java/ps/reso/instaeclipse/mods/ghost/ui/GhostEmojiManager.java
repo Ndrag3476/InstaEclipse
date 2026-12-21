@@ -107,7 +107,11 @@ public class GhostEmojiManager {
                             .getDrawable(R.drawable.ic_ghost, null).mutate();
                 } catch (Throwable ignored) { }
             }
-            if (ghost != null) ghost.setTint(dark ? 0xFF5E1130 : 0xFFFFFFFF);
+            if (ghost != null) {
+                final Drawable g = ghost;
+                ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                        () -> g.setTint(dark ? 0xFF5E1130 : 0xFFFFFFFF));
+            }
         }
 
         @Override public void draw(Canvas c) {

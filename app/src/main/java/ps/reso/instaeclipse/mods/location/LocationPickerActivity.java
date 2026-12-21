@@ -333,6 +333,17 @@ public class LocationPickerActivity extends AppCompatActivity {
             ps.reso.instaeclipse.utils.toast.IeToast.makeText(this, R.string.loc_picker_search_failed, Toast.LENGTH_SHORT).show();
             return;
         }
+        View resultsScroll = findViewById(R.id.results_scroll);
+        if (resultsScroll != null) {
+            int maxH = Math.round(getResources().getDisplayMetrics().heightPixels * 0.35f);
+            resultsScroll.post(() -> {
+                if (resultsScroll.getHeight() > maxH) {
+                    android.view.ViewGroup.LayoutParams lp = resultsScroll.getLayoutParams();
+                    lp.height = maxH;
+                    resultsScroll.setLayoutParams(lp);
+                }
+            });
+        }
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
             if (o == null) continue;

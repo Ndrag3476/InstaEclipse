@@ -70,6 +70,18 @@
         </com.google.android.material.card.MaterialCardView>
 
         <TextView
+            android:id="@+id/color_hex_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="4dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="4dp"
+            android:text="@string/theme_hex_invalid"
+            android:textAppearance="@style/TextAppearance.IE.M3.Support"
+            android:textColor="?attr/colorError"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/color_rgb_label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -89,8 +101,10 @@
             android:orientation="horizontal">
 
             <TextView
-                android:layout_width="24dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minWidth="24dp"
+                android:layout_marginEnd="4dp"
                 android:importantForAccessibility="no"
                 android:text="R"
                 android:textAppearance="@style/TextAppearance.IE.M3.Section"
@@ -117,8 +131,10 @@
             android:orientation="horizontal">
 
             <TextView
-                android:layout_width="24dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minWidth="24dp"
+                android:layout_marginEnd="4dp"
                 android:importantForAccessibility="no"
                 android:text="G"
                 android:textAppearance="@style/TextAppearance.IE.M3.Section"
@@ -145,8 +161,10 @@
             android:orientation="horizontal">
 
             <TextView
-                android:layout_width="24dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:minWidth="24dp"
+                android:layout_marginEnd="4dp"
                 android:importantForAccessibility="no"
                 android:text="B"
                 android:textAppearance="@style/TextAppearance.IE.M3.Section"
@@ -174,18 +192,6 @@
             android:paddingStart="4dp"
             android:paddingEnd="4dp"
             android:textAppearance="@style/TextAppearance.IE.M3.Support" />
-
-        <TextView
-            android:id="@+id/color_hex_error"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingStart="4dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="4dp"
-            android:text="@string/theme_hex_invalid"
-            android:textAppearance="@style/TextAppearance.IE.M3.Support"
-            android:textColor="?attr/colorError"
-            android:visibility="gone" />
 
         <com.google.android.material.slider.Slider
             android:id="@+id/color_alpha_bar"

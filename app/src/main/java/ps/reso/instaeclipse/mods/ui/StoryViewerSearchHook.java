@@ -142,23 +142,23 @@ public class StoryViewerSearchHook {
             int textCol = dark ? 0xFFF5F5F5 : 0xFF111111;
             int hintCol = dark ? 0xFFB4BAC0 : 0xFF524345;
             EditText et = new EditText(act);
-            et.setHint(I18n.t(act, R.string.ig_viewer_search_hint));
-            et.setSingleLine(true);
-            et.setTextColor(textCol);
-            et.setHintTextColor(hintCol);
-            et.setTextSize(15);
-            et.setMinHeight((int) (48 * d));
-            int ph = (int) (14 * d), pv = (int) (10 * d);
-            et.setPadding(ph, pv, ph, pv);
-            android.graphics.drawable.Drawable searchIc = I18n.drawable(act, R.drawable.m3_search);
-            if (searchIc != null) {
-                int sz = (int) (20 * d);
-                searchIc.setBounds(0, 0, sz, sz);
-                searchIc.setTint(hintCol);
-                et.setCompoundDrawablePadding((int) (10 * d));
-                et.setCompoundDrawablesRelative(searchIc, null, null, null);
-            }
             ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                et.setHint(I18n.t(act, R.string.ig_viewer_search_hint));
+                et.setSingleLine(true);
+                et.setTextColor(textCol);
+                et.setHintTextColor(hintCol);
+                et.setTextSize(15);
+                et.setMinHeight((int) (48 * d));
+                int ph = (int) (14 * d), pv = (int) (10 * d);
+                et.setPadding(ph, pv, ph, pv);
+                android.graphics.drawable.Drawable searchIc = I18n.drawable(act, R.drawable.m3_search);
+                if (searchIc != null) {
+                    int sz = (int) (20 * d);
+                    searchIc.setBounds(0, 0, sz, sz);
+                    searchIc.setTint(hintCol);
+                    et.setCompoundDrawablePadding((int) (10 * d));
+                    et.setCompoundDrawablesRelative(searchIc, null, null, null);
+                }
                 GradientDrawable bg = new GradientDrawable();
                 bg.setColor(fieldBg);
                 bg.setCornerRadius(16 * d);

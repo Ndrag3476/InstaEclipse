@@ -270,6 +270,16 @@ final class ThreadHeaderMenu {
         float d = a.getResources().getDisplayMetrics().density;
         boolean night = (a.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        if (ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.themeEnabled()
+                && !ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.isAccentOnlyMode()) {
+            ps.reso.instaeclipse.mods.ui.theme.IgThemePalette pal = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.getActivePalette();
+            if (pal != null) {
+                int bgc = pal.background;
+                double lum = (((bgc >> 16) & 0xFF) * 0.299d + ((bgc >> 8) & 0xFF) * 0.587d + (bgc & 0xFF) * 0.114d) / 255.0d;
+                night = lum < 0.5d;
+            }
+        }
+        final boolean isDarkHeader = night;
         int sz = Math.round(48 * d), pad = Math.round(12 * d);
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(sz, sz, Gravity.TOP | Gravity.START);
         lp.setMarginStart(Math.round(66 * d));
@@ -279,12 +289,12 @@ final class ThreadHeaderMenu {
         ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
             android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
             circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            circle.setColor(night ? 0x26FFFFFF : 0x14000000);
+            circle.setColor(isDarkHeader ? 0x26FFFFFF : 0x14000000);
             btn.setBackground(new android.graphics.drawable.RippleDrawable(
-                    android.content.res.ColorStateList.valueOf(night ? 0x33FFFFFF : 0x22000000), circle, null));
+                    android.content.res.ColorStateList.valueOf(isDarkHeader ? 0x33FFFFFF : 0x22000000), circle, null));
         });
         android.graphics.drawable.Drawable icon =
-                ps.reso.instaeclipse.utils.dialog.DialogUtils.moduleIcon(R.drawable.ic_tune, night ? Color.WHITE : Color.BLACK);
+                ps.reso.instaeclipse.utils.dialog.DialogUtils.moduleIcon(R.drawable.ic_tune, isDarkHeader ? Color.WHITE : Color.BLACK);
         if (icon != null) btn.setImageDrawable(icon);
     }
 

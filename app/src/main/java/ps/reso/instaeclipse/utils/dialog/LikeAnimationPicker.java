@@ -213,14 +213,16 @@ public final class LikeAnimationPicker {
 
         void setSelected(boolean on) {
             selected = on;
-            GradientDrawable g = dlg.cardBg();
-            if (on) {
-                g.setColor(blend(dlg.field, dlg.accent, dlg.dark ? 0.18f : 0.12f));
-                g.setStroke(Math.max(1, dlg.dp(2)), dlg.accent);
-            }
-            root.setBackground(g);
-            name.setTextColor(on ? dlg.accent : dlg.text);
-            name.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                GradientDrawable g = dlg.cardBg();
+                if (on) {
+                    g.setColor(blend(dlg.field, dlg.accent, dlg.dark ? 0.18f : 0.12f));
+                    g.setStroke(Math.max(1, dlg.dp(2)), dlg.accent);
+                }
+                root.setBackground(g);
+                name.setTextColor(on ? dlg.accent : dlg.text);
+                name.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            });
         }
     }
 

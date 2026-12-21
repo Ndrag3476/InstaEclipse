@@ -258,18 +258,21 @@ public class FeedPhotoZoomHook {
                 Dialog dialog = new Dialog(ctx, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
                 dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
-                ZoomableImageView zoomView = new ZoomableImageView(ctx);
-                zoomView.setImageBitmap(bitmap);
-                zoomView.setBackgroundColor(Color.BLACK);
-                zoomView.setOnDismissRequest(dialog::dismiss);
+                ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                    ZoomableImageView zoomView = new ZoomableImageView(ctx);
+                    ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(zoomView);
+                    zoomView.setImageBitmap(bitmap);
+                    zoomView.setBackgroundColor(Color.BLACK);
+                    zoomView.setOnDismissRequest(dialog::dismiss);
 
-                dialog.setContentView(zoomView);
-                Window w = dialog.getWindow();
-                if (w != null) {
-                    w.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
-                    w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-                }
-                dialog.show();
+                    dialog.setContentView(zoomView);
+                    Window w = dialog.getWindow();
+                    if (w != null) {
+                        w.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+                        w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+                    }
+                    dialog.show();
+                });
             } catch (Throwable t) {
                 ModuleLog.line("(InstaEclipse | PhotoZoom) ❌ overlay: " + t);
             }

@@ -3104,7 +3104,7 @@ public class FeedVideoDownloadHook {
             titleTv.setTextSize(15);
             android.widget.TextView subTv = new android.widget.TextView(ctx);
             subTv.setText(I18n.t(ctx, isVid ? R.string.ie_dl_title_video_plain : R.string.ie_dl_title_photo_plain));
-            subTv.setTextColor(dialog.sub);
+            ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> subTv.setTextColor(dialog.sub));
             subTv.setTextSize(13);
             col.addView(titleTv);
             col.addView(subTv);
@@ -3144,6 +3144,16 @@ public class FeedVideoDownloadHook {
             });
             binders[idx] = bind;
             bind.run();
+            row.setAccessibilityDelegate(new android.view.View.AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(android.view.View host,
+                                                              android.view.accessibility.AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName(android.widget.CheckBox.class.getName());
+                    info.setCheckable(true);
+                    info.setChecked(selected[idx]);
+                }
+            });
             row.setOnClickListener(v -> { selected[idx] = !selected[idx]; bind.run(); syncFooter.run(); });
             android.widget.LinearLayout.LayoutParams rlp = new android.widget.LinearLayout.LayoutParams(
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);

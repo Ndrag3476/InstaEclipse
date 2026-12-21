@@ -71,16 +71,20 @@ public class IeDialog {
         int pad = dp(20);
         card.setPadding(pad, dp(18), pad, dp(16));
         ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(card);
-        GradientDrawable cardBg = round(bg, 28);
-        cardBg.setStroke(Math.max(1, dp(1)), border);
-        card.setBackground(cardBg);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable cardBg = round(bg, 28);
+            cardBg.setStroke(Math.max(1, dp(1)), border);
+            card.setBackground(cardBg);
+        });
 
         LinearLayout header = new LinearLayout(ctx);
         header.setGravity(Gravity.CENTER_VERTICAL);
         titleView = new TextView(ctx);
-        titleView.setTextColor(text);
-        titleView.setTextSize(19);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            titleView.setTextColor(text);
+            titleView.setTextSize(19);
+            titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        });
         header.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         View close = closeControl();
         close.setOnClickListener(v -> { dismiss(); if (onClose != null) onClose.run(); });
@@ -153,9 +157,11 @@ public class IeDialog {
     /** Rounded row/card background with a hairline border, so rows stay distinct even when a
      *  custom theme maps the dialog and row fills to nearly the same colour. */
     public GradientDrawable cardBg() {
-        GradientDrawable g = round(field, 14);
-        g.setStroke(Math.max(1, dp(1)), border);
-        return g;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            GradientDrawable g = round(field, 14);
+            g.setStroke(Math.max(1, dp(1)), border);
+            return g;
+        });
     }
 
     /** In the app itself, its theme's colour; inside Instagram there is no such theme. */
@@ -169,14 +175,16 @@ public class IeDialog {
     public IeDialog title(CharSequence t) { titleView.setText(t); return this; }
 
     public IeDialog message(CharSequence m) {
-        if (messageView == null) {
-            messageView = new TextView(ctx);
-            messageView.setTextColor(text);
-            messageView.setTextSize(15);
-            messageView.setLineSpacing(3 * d, 1f);
-            content.addView(messageView, 0);
-        }
-        messageView.setText(m);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            if (messageView == null) {
+                messageView = new TextView(ctx);
+                messageView.setTextColor(text);
+                messageView.setTextSize(15);
+                messageView.setLineSpacing(3 * d, 1f);
+                content.addView(messageView, 0);
+            }
+            messageView.setText(m);
+        });
         return this;
     }
 
@@ -208,6 +216,7 @@ public class IeDialog {
     /** Choice rows with optional subtitles and leading outline icons. */
     public IeDialog choicesWithIcons(CharSequence[] labels, CharSequence[] subtitles, int[] icons,
                                      int checked, java.util.function.IntConsumer onPick) {
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
             boolean on = i == checked;
@@ -283,25 +292,28 @@ public class IeDialog {
             lp.topMargin = content.getChildCount() > 0 ? dp(8) : 0;
             content.addView(row, lp);
         }
+        });
         return this;
     }
 
     /** A segmented two-option pill switcher (e.g. Standard / Custom mode). */
     public IeDialog segmented(CharSequence firstLabel, CharSequence secondLabel, boolean firstActive,
                               java.util.function.Consumer<Boolean> onPickFirst) {
-        LinearLayout track = new LinearLayout(ctx);
-        track.setOrientation(LinearLayout.HORIZONTAL);
-        track.setPadding(dp(4), dp(4), dp(4), dp(4));
-        GradientDrawable trackBg = round(field, 24);
-        trackBg.setStroke(Math.max(1, dp(1)), border);
-        track.setBackground(trackBg);
-        track.addView(segmentOption(firstLabel, firstActive, () -> {
-            if (!firstActive) { dismiss(); onPickFirst.accept(true); }
-        }));
-        track.addView(segmentOption(secondLabel, !firstActive, () -> {
-            if (firstActive) { dismiss(); onPickFirst.accept(false); }
-        }));
-        view(track);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            LinearLayout track = new LinearLayout(ctx);
+            track.setOrientation(LinearLayout.HORIZONTAL);
+            track.setPadding(dp(4), dp(4), dp(4), dp(4));
+            GradientDrawable trackBg = round(field, 24);
+            trackBg.setStroke(Math.max(1, dp(1)), border);
+            track.setBackground(trackBg);
+            track.addView(segmentOption(firstLabel, firstActive, () -> {
+                if (!firstActive) { dismiss(); onPickFirst.accept(true); }
+            }));
+            track.addView(segmentOption(secondLabel, !firstActive, () -> {
+                if (firstActive) { dismiss(); onPickFirst.accept(false); }
+            }));
+            view(track);
+        });
         return this;
     }
 
@@ -334,63 +346,70 @@ public class IeDialog {
 
     /** A rounded card quoting {@code t} (e.g. the comment being copied), cut at {@code maxLines}. */
     public TextView quote(CharSequence t, int maxLines) {
-        TextView q = new TextView(ctx);
-        q.setText(t);
-        q.setTextColor(text);
-        q.setTextSize(14);
-        q.setMaxLines(maxLines);
-        q.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        q.setPadding(dp(14), dp(12), dp(14), dp(12));
-        q.setBackground(round(field, 14));
-        view(q);
-        return q;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            TextView q = new TextView(ctx);
+            q.setText(t);
+            q.setTextColor(text);
+            q.setTextSize(14);
+            q.setMaxLines(maxLines);
+            q.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            q.setPadding(dp(14), dp(12), dp(14), dp(12));
+            q.setBackground(round(field, 14));
+            view(q);
+            return q;
+        });
     }
 
     /** A read-only, selectable text box (all text pre-selected) for "copy part of it" dialogs. */
     public EditText selectableText(CharSequence t, int maxLines) {
-        EditText et = new EditText(ctx);
-        et.setText(t);
-        et.setTextColor(text);
-        et.setTextIsSelectable(true);
-        et.setFocusableInTouchMode(true);
-        et.setInputType(android.text.InputType.TYPE_NULL);
-        et.setKeyListener(null);
-        et.setHorizontallyScrolling(false);
-        et.setMaxLines(maxLines);
-        et.setTextSize(14);
-        et.setPadding(dp(14), dp(12), dp(14), dp(12));
-        et.setBackground(round(field, 14));
-        et.setSelection(0, et.getText().length());
-        view(et);
-        return et;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            EditText et = new EditText(ctx);
+            et.setText(t);
+            et.setTextColor(text);
+            et.setTextIsSelectable(true);
+            et.setFocusableInTouchMode(true);
+            et.setInputType(android.text.InputType.TYPE_NULL);
+            et.setKeyListener(null);
+            et.setHorizontallyScrolling(false);
+            et.setMaxLines(maxLines);
+            et.setTextSize(14);
+            et.setPadding(dp(14), dp(12), dp(14), dp(12));
+            et.setBackground(round(field, 14));
+            et.setSelection(0, et.getText().length());
+            view(et);
+            return et;
+        });
     }
 
     /** A rounded input in the dialog's style. */
     public EditText input(CharSequence hint) {
-        EditText et = new EditText(ctx);
-        et.setHint(hint);
-        et.setSingleLine(true);
-        et.setTextColor(text);
-        et.setHintTextColor(sub);
-        et.setTextSize(16);
-        et.setBackground(round(field, 14));
-        et.setPadding(dp(16), dp(13), dp(16), dp(13));
-        view(et);
-        return et;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            EditText et = new EditText(ctx);
+            et.setHint(hint);
+            et.setSingleLine(true);
+            et.setTextColor(text);
+            et.setHintTextColor(sub);
+            et.setTextSize(16);
+            et.setBackground(round(field, 14));
+            et.setPadding(dp(16), dp(13), dp(16), dp(13));
+            view(et);
+            return et;
+        });
     }
 
     /** A check box row in the dialog's style. */
     public android.widget.CheckBox checkBox(CharSequence label, boolean checked) {
-        android.widget.CheckBox cb = new android.widget.CheckBox(ctx);
-        cb.setText(label);
-        cb.setChecked(checked);
-        cb.setTextColor(text);
-        cb.setTextSize(15);
-        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
-                () -> cb.setButtonTintList(ColorStateList.valueOf(accent)));
-        cb.setPadding(dp(6), dp(6), 0, dp(6));
-        view(cb);
-        return cb;
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            android.widget.CheckBox cb = new android.widget.CheckBox(ctx);
+            cb.setText(label);
+            cb.setChecked(checked);
+            cb.setTextColor(text);
+            cb.setTextSize(15);
+            cb.setButtonTintList(ColorStateList.valueOf(accent));
+            cb.setPaddingRelative(dp(6), dp(6), 0, dp(6));
+            view(cb);
+            return cb;
+        });
     }
 
     /** Filled accent pill; closes the dialog after {@code action} unless {@code keepOpen}. */
@@ -407,32 +426,34 @@ public class IeDialog {
     }
 
     private TextView button(CharSequence label, Runnable action, boolean filled, boolean keepOpen) {
-        TextView b = new TextView(ctx);
-        b.setText(label);
-        b.setTextSize(14);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(18), dp(10), dp(18), dp(10));
-        b.setMinHeight(dp(48)); // A10: 48dp touch target
-        b.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName(Button.class.getName());
-            }
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            TextView b = new TextView(ctx);
+            b.setText(label);
+            b.setTextSize(14);
+            b.setTypeface(Typeface.DEFAULT_BOLD);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(dp(18), dp(10), dp(18), dp(10));
+            b.setMinHeight(dp(48)); // A10: 48dp touch target
+            b.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName(Button.class.getName());
+                }
+            });
+            b.setTextColor(filled ? onAccent() : sub);
+            if (filled) b.setBackground(round(accent, 24));
+            b.setOnClickListener(v -> {
+                if (!keepOpen) dismiss();
+                if (action != null) action.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (hasButtons) lp.setMarginStart(dp(8));
+            buttons.addView(b, lp);
+            buttons.setVisibility(View.VISIBLE);
+            hasButtons = true;
+            return b;
         });
-        b.setTextColor(filled ? onAccent() : sub);
-        if (filled) b.setBackground(round(accent, 24));
-        b.setOnClickListener(v -> {
-            if (!keepOpen) dismiss();
-            if (action != null) action.run();
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        if (hasButtons) lp.setMarginStart(dp(8));
-        buttons.addView(b, lp);
-        buttons.setVisibility(View.VISIBLE);
-        hasButtons = true;
-        return b;
     }
 
     public IeDialog cancelable(boolean c) {

@@ -301,22 +301,22 @@ public class InstantUploadHook {
             if (decor instanceof ViewGroup) {
                 TextView hint = new TextView(act);
                 hint.setText(cleanLabel(I18n.t(act, R.string.ig_instant_upload_chip_ready)));
-                hint.setTextColor(Color.WHITE);
-                hint.setTextSize(13);
-                hint.setSingleLine(true);
-                hint.setGravity(Gravity.CENTER_VERTICAL);
-                int padH = dp(act, 12), padV = dp(act, 6);
-                hint.setPaddingRelative(dp(act, 8), padV, padH, padV);
-                Drawable check = moduleDrawable(act, R.drawable.ic_check_circle);
-                if (check != null) {
-                    check = check.mutate();
-                    check.setTint(GREEN);
-                    int s = dp(act, 16);
-                    check.setBounds(0, 0, s, s);
-                    hint.setCompoundDrawablesRelative(check, null, null, null);
-                    hint.setCompoundDrawablePadding(dp(act, 6));
-                }
                 ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+                    hint.setTextColor(Color.WHITE);
+                    hint.setTextSize(13);
+                    hint.setSingleLine(true);
+                    hint.setGravity(Gravity.CENTER_VERTICAL);
+                    int padH = dp(act, 12), padV = dp(act, 6);
+                    hint.setPaddingRelative(dp(act, 8), padV, padH, padV);
+                    Drawable check = moduleDrawable(act, R.drawable.ic_check_circle);
+                    if (check != null) {
+                        check = check.mutate();
+                        check.setTint(GREEN);
+                        int s = dp(act, 16);
+                        check.setBounds(0, 0, s, s);
+                        hint.setCompoundDrawablesRelative(check, null, null, null);
+                        hint.setCompoundDrawablePadding(dp(act, 6));
+                    }
                     GradientDrawable bg = new GradientDrawable();
                     bg.setColor(Color.parseColor("#A6000000"));
                     bg.setStroke(dp(act, 1), Color.parseColor("#26FFFFFF"));

@@ -75,8 +75,16 @@ public class DialogUtils {
     private static final int C_PRIMARY_CONTAINER    = 0xFF7B2946;
     private static final int C_ON_PRIMARY_CONTAINER = 0xFFFFD9E0;
 
-    /** Icons, counts and switches: the custom theme's accent when one is on. */
-    private static int accent() { return ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(C_PRIMARY); }
+    /** Icons, counts and switches: the custom theme's accent when one is on, lifted for contrast on our dark sheet. */
+    private static int accent() {
+        int a = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(C_PRIMARY);
+        if (ps.reso.instaeclipse.utils.ui.Contrast.ratio(a, C_CARD) >= 4.5) return a;
+        for (float t = 0.15f; t <= 0.85f; t += 0.1f) {
+            int lifted = blendOpaque(a, 0xFFFFFFFF, t);
+            if (ps.reso.instaeclipse.utils.ui.Contrast.ratio(lifted, C_CARD) >= 4.5) return lifted;
+        }
+        return C_PRIMARY;
+    }
 
     /** Text and marks on top of {@link #accent()}. */
     private static int onAccent() {
@@ -112,6 +120,11 @@ public class DialogUtils {
     private static final float SECTION_TITLE_SP  = 22f;   // title of the menu and of each section
 
     public static void showEclipseOptionsDialog(Context context) {
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                () -> showEclipseOptionsDialogImpl(context));
+    }
+
+    private static void showEclipseOptionsDialogImpl(Context context) {
         if (Module.moduleSourceDir != null
                 && !ps.reso.instaeclipse.compat.XModuleResources.available(Module.moduleSourceDir)
                 && !moduleTableReadable(context)) {
@@ -590,13 +603,15 @@ public class DialogUtils {
 
     /** Rebuilds the scroll content for the current query: main list when empty, results otherwise. */
     private static void applyMenuSearch(Context context, ScrollView scroll, java.util.function.Supplier<? extends View> mainList) {
-        String q = menuSearchField != null && menuSearchField.getText() != null
-                ? menuSearchField.getText().toString() : menuSearchQuery;
-        menuSearchQuery = q;
-        if (menuSearchClear != null) menuSearchClear.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
-        scroll.removeAllViews();
-        scroll.addView(q.trim().isEmpty() ? mainList.get() : buildSearchResults(context, q));
-        scroll.scrollTo(0, 0);
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            String q = menuSearchField != null && menuSearchField.getText() != null
+                    ? menuSearchField.getText().toString() : menuSearchQuery;
+            menuSearchQuery = q;
+            if (menuSearchClear != null) menuSearchClear.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
+            scroll.removeAllViews();
+            scroll.addView(q.trim().isEmpty() ? mainList.get() : buildSearchResults(context, q));
+            scroll.scrollTo(0, 0);
+        });
     }
 
     /** Localized labels/section titles/rows for search, cached per locale (built once, not per keystroke). */
@@ -941,6 +956,10 @@ public class DialogUtils {
 
     /** Opens a main-menu section by its builder name (names come from MenuSearchIndex). */
     static void openSection(Context context, String name) {
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> openSectionImpl(context, name));
+    }
+
+    private static void openSectionImpl(Context context, String name) {
         switch (name) {
             case "showAboutDialog": showAboutDialog(context); break;
             case "showAdOptions": showAdOptions(context); break;
@@ -1613,7 +1632,10 @@ public class DialogUtils {
         }
         row.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(chevron(context));
-        row.setOnClickListener(v -> { currentMenu = menuKey; onClick.run(); });
+        row.setOnClickListener(v -> ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            currentMenu = menuKey;
+            onClick.run();
+        }));
         return row;
     }
 
@@ -1637,7 +1659,6 @@ public class DialogUtils {
 
     private static View chevron(Context context) {
         View v = glyph(context, R.drawable.m3_go, "", C_TEXT2, 24);
-        if (rtl(context)) v.setScaleX(-1f);
         v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(context, 24), dp(context, 24));
         lp.setMarginStart(dp(context, 8));
@@ -4976,6 +4997,10 @@ public class DialogUtils {
 
     /** Opens one cached story full-screen: ImageView for photos, VideoView for videos. */
     private static void openCachedStory(Context context, ps.reso.instaeclipse.utils.media.StoryCache.Entry e) {
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> openCachedStoryImpl(context, e));
+    }
+
+    private static void openCachedStoryImpl(Context context, ps.reso.instaeclipse.utils.media.StoryCache.Entry e) {
         try {
             android.app.Dialog dialog = new android.app.Dialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
             android.widget.FrameLayout root = new android.widget.FrameLayout(context);
@@ -5068,11 +5093,12 @@ public class DialogUtils {
             int baseSaveBottom = Math.round(24 * d);
             android.widget.FrameLayout.LayoutParams sLp = new android.widget.FrameLayout.LayoutParams(-2, -2);
             sLp.gravity = Gravity.BOTTOM | Gravity.END;
-            sLp.rightMargin = pad; sLp.bottomMargin = baseSaveBottom;
+            sLp.setMarginEnd(pad); sLp.bottomMargin = baseSaveBottom;
             save.setLayoutParams(sLp);
             save.setOnClickListener(v -> saveCachedStoryToGallery(context, e));
             root.addView(save);
 
+            final boolean isRtl = rtl(context);
             root.setOnApplyWindowInsetsListener((v, insets) -> {
                 int top = 0, bottom = 0, left = 0, right = 0;
                 if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -5094,7 +5120,7 @@ public class DialogUtils {
                 hLp.rightMargin = pad + right;
                 header.setLayoutParams(hLp);
                 sLp.bottomMargin = baseSaveBottom + bottom;
-                sLp.rightMargin = pad + right;
+                sLp.setMarginEnd(pad + (isRtl ? left : right));
                 save.setLayoutParams(sLp);
                 return insets;
             });
@@ -5432,6 +5458,11 @@ public class DialogUtils {
     }
 
     private static void showSectionDialog(Context context, String title, LinearLayout contentLayout, Runnable onSave) {
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                () -> showSectionDialogImpl(context, title, contentLayout, onSave));
+    }
+
+    private static void showSectionDialogImpl(Context context, String title, LinearLayout contentLayout, Runnable onSave) {
         AlertDialog toDismiss = null, toHide = null;
         String prevSectionTitle = currentSectionTitle;
         String prevMenu = currentMenu;
@@ -5463,7 +5494,6 @@ public class DialogUtils {
         topRow.setGravity(Gravity.CENTER_VERTICAL);
         topRow.setPadding(dp(context, 8), dp(context, 10), dp(context, 8), dp(context, 8));
         View backBtn = iconButton(context, R.drawable.m3_back, sectionStack.isEmpty() ? R.string.menu_back : R.string.back);
-        if (rtl(context)) backBtn.setScaleX(-1f);
         backBtn.setOnClickListener(v -> {
             onSave.run();
             SettingsManager.saveAllFlags();

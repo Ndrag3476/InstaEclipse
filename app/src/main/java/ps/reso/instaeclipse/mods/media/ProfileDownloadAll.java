@@ -57,12 +57,14 @@ public final class ProfileDownloadAll {
             toast(a, I18n.t(a, R.string.ig_profile_dl_none));
             return;
         }
-        if (ProfileSelect.hasSelectableMedia(grid)) {
+        if (ProfileSelect.hasSelectableMedia(grid)
+                && (username == null || username.isEmpty())) {
             showCountChooser(a, username);
             return;
         }
-        // No grid cells currently on screen (0 posts, private account, or pushed below a tall bio).
-        // Snapshot the grid adapter once off the UI thread before opening the chooser.
+        // Snapshot the visible grid adapter once off the UI thread before opening the chooser,
+        // so empty profiles, private accounts, empty tabs, and non-owned tabs show a toast
+        // instead of opening the chooser.
         Object adapter = adapterOf(grid);
         List<Object> roots = snapshotRoots(adapter);
         busy = true;
@@ -85,7 +87,7 @@ public final class ProfileDownloadAll {
             final boolean hasPosts = any;
             MAIN.post(() -> {
                 busy = false;
-                if (a.isFinishing() || a.isDestroyed()) return;
+                if (a.isFinishing() || a.isDestroyed() || !grid.isAttachedToWindow() || !grid.isShown()) return;
                 if (!hasPosts) {
                     toast(a, I18n.t(a, R.string.ig_profile_dl_none));
                     return;
@@ -165,7 +167,9 @@ public final class ProfileDownloadAll {
                             for (Object media : fresh) {
                                 try {
                                     SelectedMediaDownloads.Captured c = SelectedMediaDownloads.capture(a, media, "post");
-                                    if (username.equalsIgnoreCase(c.media.owner)) captured.add(c);
+                                    if (username == null || username.isEmpty() || username.equalsIgnoreCase(c.media.owner)) {
+                                        captured.add(c);
+                                    }
                                 } catch (Throwable ignored) { }
                             }
                         } catch (Throwable t) {
@@ -305,16 +309,22 @@ public final class ProfileDownloadAll {
         try { root.dispatchTouchEvent(e); } finally { e.recycle(); }
     }
 
-    /** The profile's post grid: the tallest shown RecyclerView with id android:id/list. */
+    /** The profile's post grid: the tallest on-screen RecyclerView with id android:id/list. */
     private static View findGrid(View v) {
         View best = null;
+        int screenW = v.getResources().getDisplayMetrics().widthPixels;
+        int[] loc = new int[2];
         java.util.ArrayDeque<View> st = new java.util.ArrayDeque<>();
         st.push(v);
         while (!st.isEmpty()) {
             View x = st.pop();
             if (!x.isShown()) continue;
-            if (x.getId() == android.R.id.list && isRecyclerView(x.getClass())
-                    && (best == null || x.getHeight() > best.getHeight())) best = x;
+            if (x.getId() == android.R.id.list && isRecyclerView(x.getClass())) {
+                x.getLocationOnScreen(loc);
+                int w = x.getWidth();
+                boolean onScreen = w <= 0 || screenW <= 0 || (loc[0] + w > 0 && loc[0] < screenW);
+                if (onScreen && (best == null || x.getHeight() > best.getHeight())) best = x;
+            }
             if (x instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) st.push(g.getChildAt(i));
         }
         return best;

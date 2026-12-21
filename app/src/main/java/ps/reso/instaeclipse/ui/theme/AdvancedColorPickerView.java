@@ -62,6 +62,7 @@ public class AdvancedColorPickerView extends View {
         hue = hsv[0];
         saturation = hsv[1];
         value = hsv[2];
+        updateShaders();
         invalidate();
     }
 
@@ -95,7 +96,7 @@ public class AdvancedColorPickerView extends View {
         if (svRect.width() <= 0.0f || hueRect.width() <= 0.0f) return;
         int hueColor = Color.HSVToColor(new float[]{hue, 1.0f, 1.0f});
         Shader whiteGrad = new LinearGradient(svRect.left, svRect.top, svRect.right, svRect.top, Color.WHITE, hueColor, Shader.TileMode.CLAMP);
-        Shader blackGrad = new LinearGradient(svRect.left, svRect.top, svRect.left, svRect.bottom, 0, Color.BLACK, Shader.TileMode.CLAMP);
+        Shader blackGrad = new LinearGradient(svRect.left, svRect.top, svRect.left, svRect.bottom, Color.WHITE, Color.BLACK, Shader.TileMode.CLAMP);
         svPaint.setShader(new ComposeShader(whiteGrad, blackGrad, PorterDuff.Mode.MULTIPLY));
         int[] hueColors = {Color.RED, Color.YELLOW, Color.GREEN, Color.CYAN, Color.BLUE, Color.MAGENTA, Color.RED};
         huePaint.setShader(new LinearGradient(hueRect.left, 0.0f, hueRect.right, 0.0f, hueColors, null, Shader.TileMode.CLAMP));

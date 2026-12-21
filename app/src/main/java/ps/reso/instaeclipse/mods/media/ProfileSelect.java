@@ -626,11 +626,12 @@ public final class ProfileSelect {
             if (v.getId() == cellId) { cells.add(v); continue; }
             if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) st.push(g.getChildAt(i));
         }
+        final boolean rtl = row.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         cells.sort((a, b) -> {
             int[] la = new int[2], lb = new int[2];
             a.getLocationInWindow(la);
             b.getLocationInWindow(lb);
-            return Integer.compare(la[0], lb[0]);
+            return rtl ? Integer.compare(lb[0], la[0]) : Integer.compare(la[0], lb[0]);
         });
         return cells.indexOf(image);
     }
