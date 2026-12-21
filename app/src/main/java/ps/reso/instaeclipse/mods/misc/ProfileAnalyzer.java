@@ -88,25 +88,34 @@ public final class ProfileAnalyzer {
 
     // ---- entry points ----
 
-    /** "Analyze profile" in the ⋮ menu of {@code username}'s profile ({@code user}: its User model). */
+    /** "Analyze profile" in the profile menu of {@code username}'s profile ({@code user}: its User model). */
     public static void start(Activity a, Object user, String username) {
-        if (!FeatureFlags.profileAnalyzer || a == null) return;
+        start(a, null, user, username);
+    }
+
+    /** Same as {@link #start(Activity, Object, String)}, scoped to the profile holding {@code anchor}. */
+    public static void start(Activity a, View anchor, Object user, String username) {
+        if (!FeatureFlags.profileAnalyzer) return;
+        Activity host = a != null ? a : activityOf(anchor);
+        if (host == null) return;
         String id = user != null ? FollowListExportHook.idOf(user) : null;
         if (id == null) {
-            IeToast.makeText(a, I18n.t(a, R.string.ig_pa_no_id), Toast.LENGTH_SHORT).show();
+            IeToast.makeText(host, I18n.t(host, R.string.ig_pa_no_id), Toast.LENGTH_SHORT).show();
             return;
         }
-        Context app = a.getApplicationContext();
+        Context app = host.getApplicationContext();
         String self = WatchlistStore.self(app);
         if (self != null) new Thread(() -> WatchlistStore.add(app, self, id, username)).start();
         ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("ProfileAnalyzer");
-        Session s = begin(a, id, username, true);
+        Session s = begin(host, id, username, true);
         s.headerFollowers = count(user, "follower_count");
         s.headerFollowing = count(user, "following_count");
-        if (!openFollowers(a)) {
-            ModuleLog.line(TAG + "followers count not found / not tappable on " + ps.reso.instaeclipse.utils.log.LogRedact.id(username));
+        if (!openFollowers(host, anchor)) {
+            ModuleLog.line(TAG + "followers count not found / not tappable on "
+                    + ps.reso.instaeclipse.utils.log.LogRedact.id(username)
+                    + " (activity=" + host.getClass().getSimpleName() + ")");
             end(s);
-            cantOpen(a, s.name());
+            cantOpen(host, s.name());
         }
     }
 
@@ -138,10 +147,11 @@ public final class ProfileAnalyzer {
         Session cur = session;
         if (cur != null && cur.id.equals(info.owner)) return;
         String name = info.username != null ? info.username : titleOf(v);
+        Activity host = activityOf(v);
+        Context ctx = host != null ? host : v.getContext();
         if (name == null && info.self != null) {
-            Context app = v.getContext().getApplicationContext();
+            Context app = ctx.getApplicationContext();
             String self = info.self, owner = info.owner;
-            Context ctx = v.getContext();
             v.setEnabled(false);
             new Thread(() -> {
                 String resolved = null;
@@ -158,7 +168,7 @@ public final class ProfileAnalyzer {
             }).start();
             return;
         }
-        begin(v.getContext(), info.owner, name, false);
+        begin(ctx, info.owner, name, false);
     }
 
     // ---- the driver: wait for the profile's lists, load each to the end ----
@@ -185,7 +195,8 @@ public final class ProfileAnalyzer {
             return;
         }
         View root = (View) vis[1];
-        s.ctx = root.getContext();
+        Activity hostAct = activityOf(root);
+        s.ctx = hostAct != null ? hostAct : root.getContext();
         s.seen = true;
         s.lastSeen = now;
         if (s.self == null) s.self = info.self;
@@ -210,9 +221,11 @@ public final class ProfileAnalyzer {
 
         // the tab may still be fetching its first page: wait until rows are in (or a short while)
         Object frag = vis[0];
+        int expected = FollowListExportHook.FOLLOWERS.equals(type) ? s.headerFollowers : s.headerFollowing;
+        long maxWarm = expected == 0 ? 2500L : 12000L;
         if (FollowListExportHook.listUsers(root).isEmpty()) {
             if (s.warmSince == 0) s.warmSince = now;
-            if (now - s.warmSince < 12000) { H.postDelayed(() -> drive(s), 600); return; }
+            if (now - s.warmSince < maxWarm) { H.postDelayed(() -> drive(s), 600); return; }
         }
         s.warmSince = 0;
         s.busy = true;
@@ -224,6 +237,11 @@ public final class ProfileAnalyzer {
         return FollowListExportHook.FOLLOWERS.equals(type) ? s.followers == null : s.following == null;
     }
 
+    static boolean isListResultValid(boolean complete, int listed, int headerCount) {
+        if (!complete) return false;
+        return listed > 0 || headerCount == 0;
+    }
+
     private static void loaded(Session s, View root, String type, boolean complete) {
         s.busy = false;
         if (session != s) return;
@@ -232,8 +250,9 @@ public final class ProfileAnalyzer {
             for (String[] u : FollowListExportHook.listUsers(root).values())
                 if (u[2] != null && !u[2].equals(s.id)) users.put(u[2], new String[]{u[0], u[1]});
         }
+        int expected = FollowListExportHook.FOLLOWERS.equals(type) ? s.headerFollowers : s.headerFollowing;
         ModuleLog.line(TAG + type + ": " + users.size() + (complete ? "" : " (incomplete)"));
-        if (!complete || users.isEmpty()) {
+        if (!isListResultValid(complete, users.size(), expected)) {
             end(s);
             new IeDialog(s.ctx).title("@" + s.name()).message(I18n.t(s.ctx, R.string.ig_pa_partial)).show();
             return;
@@ -282,53 +301,180 @@ public final class ProfileAnalyzer {
 
     // ---- opening the profile's followers list from its header ----
 
+    private static final String IG_STOCK_PKG = "com.instagram.android";
+    private static final String[] FOLLOWERS_IDS = {
+            "profile_header_followers_stacked_familiar",
+            "profile_header_familiar_followers_value",
+            "profile_header_familiar_followers_label",
+            "row_profile_header_followers_container",
+            "row_profile_header_textview_followers_count"
+    };
+
     /** Taps the profile header's followers count (Instagram opens the follow list screen). */
-    @SuppressLint("DiscouragedApi")
     static boolean openFollowers(Activity a) {
+        return openFollowers(a, null);
+    }
+
+    /**
+     * Taps the followers count on the profile currently in front. When {@code anchor} is given
+     * (e.g. the profile's action bar), the enclosing profile container is searched first so
+     * background profile tabs in the same Activity cannot hijack the tap.
+     */
+    @SuppressLint("DiscouragedApi")
+    static boolean openFollowers(Activity a, View anchor) {
         try {
+            if (a == null) a = activityOf(anchor);
+            if (a == null || a.getWindow() == null) return false;
             android.content.res.Resources res = a.getResources();
             String pkg = a.getPackageName();
             View decor = a.getWindow().getDecorView();
-            for (String n : new String[]{"profile_header_followers_stacked_familiar", "profile_header_familiar_followers_value",
-                    "profile_header_familiar_followers_label", "row_profile_header_followers_container",
-                    "row_profile_header_textview_followers_count"}) {
-                int id = res.getIdentifier(n, "id", pkg);
-                View v = id != 0 ? decor.findViewById(id) : null;
-                if (v != null && v.isShown() && tapUp(v)) { ModuleLog.line(TAG + "opened followers via " + n); return true; }
+            if (decor == null) return false;
+
+            int[] knownIds = new int[FOLLOWERS_IDS.length];
+            for (int i = 0; i < FOLLOWERS_IDS.length; i++) knownIds[i] = resolveId(res, pkg, FOLLOWERS_IDS[i]);
+            int metricsId = resolveId(res, pkg, "profile_header_metrics_full_width");
+            int headerId = resolveId(res, pkg, "profile_header_container");
+
+            // 1. Scope to the exact profile screen holding the tapped button when available.
+            View scope = findProfileScope(anchor, headerId, knownIds);
+            if (scope != null && scope != decor) {
+                if (tryOpenInSubtree(scope, res, pkg, knownIds, metricsId)) return true;
             }
-            // any shown view whose id names the followers count
-            ArrayDeque<View> st = new ArrayDeque<>();
-            st.push(decor);
-            while (!st.isEmpty()) {
-                View v = st.pop();
-                if (!v.isShown()) continue;
-                if (v.getId() != View.NO_ID) {
-                    try {
-                        // ResourceType: @IdRes values are opaque, so compare by owning
-                        // package (host ids only), never by numeric magnitude.
-                        if (pkg.equals(res.getResourcePackageName(v.getId()))) {
-                            String n = res.getResourceEntryName(v.getId());
-                            if (n.contains("followers") && !n.contains("follow_context") && tapUp(v)) {
-                                ModuleLog.line(TAG + "opened followers via " + n);
-                                return true;
-                            }
-                        }
-                    } catch (Throwable ignored) {}
-                }
-                if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) st.push(g.getChildAt(i));
-            }
+            // 2. Fall back to the whole foreground window, picking the top-most visible match.
+            return tryOpenInSubtree(decor, res, pkg, knownIds, metricsId);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ open followers: " + t);
         }
         return false;
     }
 
+    private static View findProfileScope(View anchor, int headerId, int[] knownIds) {
+        if (anchor == null) return null;
+        View cur = anchor;
+        for (int up = 0; up < 12 && cur != null; up++) {
+            if (headerId != 0 && cur.findViewById(headerId) != null) return cur;
+            for (int id : knownIds) if (id != 0 && cur.findViewById(id) != null) return cur;
+            cur = cur.getParent() instanceof View p ? p : null;
+        }
+        return null;
+    }
+
+    static boolean tryOpenInSubtree(View root, android.content.res.Resources res, String pkg,
+                                    int[] knownIds, int metricsId) {
+        // Walk in pre-order collecting all matching views; later matches in tree order sit on top
+        // of earlier stacked fragments, so iterate matches in reverse (top-most first).
+        java.util.List<View> exactOnScreen = new java.util.ArrayList<>();
+        java.util.List<View> exactShown = new java.util.ArrayList<>();
+        java.util.List<View> metricsRows = new java.util.ArrayList<>();
+        java.util.List<View> fallbackOnScreen = new java.util.ArrayList<>();
+        java.util.List<View> fallbackShown = new java.util.ArrayList<>();
+
+        ArrayDeque<View> st = new ArrayDeque<>();
+        st.push(root);
+        android.graphics.Rect rect = new android.graphics.Rect();
+        while (!st.isEmpty()) {
+            View v = st.pop();
+            if (!v.isShown()) continue;
+            int id = v.getId();
+            boolean onScreen = v.getGlobalVisibleRect(rect) && rect.width() > 0 && rect.height() > 0;
+            if (id != View.NO_ID) {
+                if (isKnownId(id, knownIds)) {
+                    (onScreen ? exactOnScreen : exactShown).add(v);
+                } else if (metricsId != 0 && id == metricsId) {
+                    metricsRows.add(v);
+                } else {
+                    try {
+                        String resPkg = res.getResourcePackageName(id);
+                        if (pkg.equals(resPkg) || IG_STOCK_PKG.equals(resPkg)) {
+                            String n = res.getResourceEntryName(id);
+                            if (n.contains("followers") && !n.contains("follow_context")) {
+                                (onScreen ? fallbackOnScreen : fallbackShown).add(v);
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+            if (v instanceof ViewGroup g) {
+                // Push in reverse so pop() visits children in forward tree order; stacked
+                // foreground fragments are added last and end up at the tail of our lists.
+                for (int i = g.getChildCount() - 1; i >= 0; i--) st.push(g.getChildAt(i));
+            }
+        }
+
+        if (tapLastMatch(exactOnScreen, res, "exact-visible")) return true;
+        if (tapLastMatch(exactShown, res, "exact-shown")) return true;
+        // Metrics row fallback: [posts, followers, following]
+        for (int i = metricsRows.size() - 1; i >= 0; i--) {
+            if (metricsRows.get(i) instanceof ViewGroup row && row.getChildCount() >= 3) {
+                View followersCell = row.getChildAt(1);
+                if (followersCell != null && followersCell.isShown() && tapUp(followersCell)) {
+                    ModuleLog.line(TAG + "opened followers via metrics_row[1]");
+                    return true;
+                }
+            }
+        }
+        if (tapLastMatch(fallbackOnScreen, res, "fallback-visible")) return true;
+        return tapLastMatch(fallbackShown, res, "fallback-shown");
+    }
+
+    private static boolean tapLastMatch(java.util.List<View> candidates, android.content.res.Resources res, String kind) {
+        for (int i = candidates.size() - 1; i >= 0; i--) {
+            View v = candidates.get(i);
+            if (tapUp(v)) {
+                String entry = kind;
+                try { if (v.getId() != View.NO_ID) entry = res.getResourceEntryName(v.getId()); } catch (Throwable ignored) {}
+                ModuleLog.line(TAG + "opened followers via " + entry);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isKnownId(int id, int[] knownIds) {
+        for (int k : knownIds) if (k != 0 && k == id) return true;
+        return false;
+    }
+
+    @SuppressLint("DiscouragedApi")
+    private static int resolveId(android.content.res.Resources res, String pkg, String name) {
+        int id = res.getIdentifier(name, "id", pkg);
+        if (id == 0 && !IG_STOCK_PKG.equals(pkg)) id = res.getIdentifier(name, "id", IG_STOCK_PKG);
+        return id;
+    }
+
     /** Clicks the nearest view (itself or a parent, a few levels up) that has a click listener. */
     private static boolean tapUp(View v) {
         View c = v;
-        for (int i = 0; i < 4 && c != null; i++, c = c.getParent() instanceof View p ? p : null)
+        for (int i = 0; i < 6 && c != null; i++, c = c.getParent() instanceof View p ? p : null)
             if (c.isClickable() && c.hasOnClickListeners() && c.isEnabled()) return c.performClick();
         return false;
+    }
+
+    static Activity activityOf(View v) {
+        if (v != null) {
+            Activity a = unwrapActivity(v.getContext());
+            if (a != null) return a;
+            View root = v.getRootView();
+            if (root != null) {
+                a = unwrapActivity(root.getContext());
+                if (a != null) return a;
+            }
+            for (android.view.ViewParent p = v.getParent(); p instanceof View pv; p = pv.getParent()) {
+                a = unwrapActivity(pv.getContext());
+                if (a != null) return a;
+            }
+        }
+        return ps.reso.instaeclipse.mods.ui.UIHookManager.getLastResumedActivity();
+    }
+
+    private static Activity unwrapActivity(Context c) {
+        while (c instanceof android.content.ContextWrapper w) {
+            if (c instanceof Activity a) return a;
+            Context base = w.getBaseContext();
+            if (base == null || base == c) break;
+            c = base;
+        }
+        return null;
     }
 
     private static void cantOpen(Context ctx, String name) {
@@ -567,7 +713,7 @@ public final class ProfileAnalyzer {
     @SuppressLint("DiscouragedApi")
     private static String titleOf(View v) {
         try {
-            int id = v.getResources().getIdentifier("action_bar_title", "id", v.getContext().getPackageName());
+            int id = resolveId(v.getResources(), v.getContext().getPackageName(), "action_bar_title");
             View t = id != 0 ? v.getRootView().findViewById(id) : null;
             if (t instanceof TextView tv && tv.getText() != null) {
                 String s = tv.getText().toString().trim();

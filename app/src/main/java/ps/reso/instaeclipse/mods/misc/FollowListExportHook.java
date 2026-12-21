@@ -392,7 +392,7 @@ public class FollowListExportHook {
         loading = true;
         final Object pg = pager;
         Handler h = new Handler(Looper.getMainLooper());
-        ps.reso.instaeclipse.utils.dialog.IeDialog dlg = progressDialog(root.getContext(), title);
+        ps.reso.instaeclipse.utils.dialog.IeDialog dlg = progressDialog(root, title);
         new Runnable() {
             int idle = 0, ticks = 0;
             long idleSince = 0;
@@ -459,7 +459,7 @@ public class FollowListExportHook {
         final Object pg = pager;
         Handler h = new Handler(Looper.getMainLooper());
         java.util.Random random = new java.util.Random();
-        ps.reso.instaeclipse.utils.dialog.IeDialog dlg = progressDialog(root.getContext(), title);
+        ps.reso.instaeclipse.utils.dialog.IeDialog dlg = progressDialog(root, title);
         new Runnable() {
             int pages = 0, rowsBefore = -1, waits = 0;
             boolean asked = false;
@@ -549,19 +549,10 @@ public class FollowListExportHook {
         }
     }
 
-    private static ps.reso.instaeclipse.utils.dialog.IeDialog progressDialog(android.content.Context c, int titleRes) {
-        return progressDialog(c, I18n.t(c, titleRes));
-    }
-
-    private static ps.reso.instaeclipse.utils.dialog.IeDialog progressDialog(android.content.Context c, CharSequence title) {
+    private static ps.reso.instaeclipse.utils.dialog.IeDialog progressDialog(View root, CharSequence title) {
         try {
-            // the Activity that hosts the list (UIHookManager's current one can be a different, hidden one)
-            android.content.Context ctx = c;
-            while (!(ctx instanceof Activity) && ctx instanceof android.content.ContextWrapper w && w.getBaseContext() != null) ctx = w.getBaseContext();
-            if (!(ctx instanceof Activity)) {
-                Activity act = ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
-                ctx = act != null ? act : c;
-            }
+            Activity host = ProfileAnalyzer.activityOf(root);
+            android.content.Context ctx = host != null ? host : root.getContext();
             ps.reso.instaeclipse.utils.dialog.IeDialog d = new ps.reso.instaeclipse.utils.dialog.IeDialog(ctx)
                     .title(title.toString())
                     .message(I18n.t(ctx, R.string.ig_follow_export_loading, 0))
@@ -609,7 +600,7 @@ public class FollowListExportHook {
             ps.reso.instaeclipse.utils.toast.IeToast.makeText(root.getContext(), I18n.t(root.getContext(), R.string.ig_follow_export_none), Toast.LENGTH_SHORT).show();
             return;
         }
-        Activity act = ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
+        Activity act = ProfileAnalyzer.activityOf(root);
         android.content.Context ctx = act != null ? act : root.getContext();
         String file = "follow_list_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".csv";
         new Thread(() -> writeCsv(ctx, users, file)).start();
@@ -641,7 +632,7 @@ public class FollowListExportHook {
     }
 
     private static void checkHistory(View root, String self, boolean complete) {
-        Activity act = ps.reso.instaeclipse.mods.ui.UIHookManager.getCurrentActivity();
+        Activity act = ProfileAnalyzer.activityOf(root);
         android.content.Context ctx = act != null ? act : root.getContext();
         // Only the list's own rows: under an empty or short list Instagram shows "Suggested for
         // you", and those accounts are not followers. The exact count on the Followers tab says

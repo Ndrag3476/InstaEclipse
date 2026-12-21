@@ -194,7 +194,7 @@
     <string name="an_set_keep">Keep list</string>
     <string name="an_set_keep_sub">Accounts you follow on purpose. They leave Don\'t follow you back.</string>
     <string name="an_set_profile">Analyzer on your profile</string>
-    <string name="an_set_profile_sub">A small button at the top of your own profile.</string>
+    <string name="an_set_profile_sub">Show Analyzer in the profile menu.</string>
     <string name="an_set_keep_for">Keep changes for</string>
     <string name="an_forever">Forever</string>
     <string name="an_days_n">%d days</string>

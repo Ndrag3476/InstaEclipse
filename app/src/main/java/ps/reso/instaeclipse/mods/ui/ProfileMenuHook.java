@@ -79,11 +79,12 @@ public final class ProfileMenuHook {
             }
             if (hooked) {
                 FeatureStatusTracker.setHooked("ProfileMenuTools");
-            } else if (FeatureFlags.profileMenuTools || FeatureFlags.profileAnalyzer || FeatureFlags.profileSpoofer) {
+            } else if (wantedNow()) {
                 FeatureStatusTracker.setBroken("ProfileMenuTools");
             }
             ModuleLog.line(TAG + "✅ installed, bio getter=" + (bioGetter != null ? bioGetter.getName() : "none")
                     + ", flags tools=" + FeatureFlags.profileMenuTools + " analyzer=" + FeatureFlags.profileAnalyzer
+                    + " ownAnalyzer=" + (FeatureFlags.ownAnalyzer && FeatureFlags.ownAnalyzerProfileButton)
                     + ", barHooked=" + hooked);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
@@ -127,7 +128,10 @@ public final class ProfileMenuHook {
     }
 
     private static boolean wantedNow() {
-        return FeatureFlags.profileMenuTools || FeatureFlags.profileAnalyzer || FeatureFlags.profileSpoofer;
+        return FeatureFlags.profileMenuTools
+                || FeatureFlags.profileAnalyzer
+                || FeatureFlags.profileSpoofer
+                || (FeatureFlags.ownAnalyzer && FeatureFlags.ownAnalyzerProfileButton);
     }
 
     private static boolean hookProfileBar(DexKitBridge bridge, ClassLoader cl) {
@@ -267,8 +271,8 @@ public final class ProfileMenuHook {
         BarState s = stateOf(bar);
         String via = "none";
         try {
-            Activity a = activityOf(bar.getContext());
-            String preferred = profileUsername(a);
+            Activity a = activityOf(bar);
+            String preferred = barUsername(bar, a);
             s.user = readUser(model, preferred);
             if (s.user != null) {
                 via = "model";
@@ -608,86 +612,342 @@ public final class ProfileMenuHook {
         return null;
     }
 
+    private static java.lang.ref.WeakReference<android.widget.PopupWindow> activePopup;
+
+    private static final class ActionItem {
+        final int iconRes;
+        final CharSequence label;
+        final Runnable action;
+
+        ActionItem(int iconRes, CharSequence label, Runnable action) {
+            this.iconRes = iconRes;
+            this.label = label;
+            this.action = action;
+        }
+    }
+
     private static void press(View button, View bar) {
         try {
             if (button == null || bar == null) return;
+            android.widget.PopupWindow prev = activePopup != null ? activePopup.get() : null;
+            if (prev != null && prev.isShowing()) {
+                prev.dismiss();
+                return;
+            }
             BarState s = stateOf(bar);
             if (!wantedNow()) return;
-            Activity a = activityOf(button.getContext());
+            Activity a = activityOf(button);
             if (a == null || a.isFinishing() || a.isDestroyed()
                     || !button.isAttachedToWindow() || button.getWindowToken() == null) return;
+            String barName = barUsername(bar, a);
             Object user = s.user;
-            if (user == null) {
-                user = findUser(a, profileUsername(a));
+            if (user != null && barName != null && !ProfileSpoofHook.isOwn(user)) {
+                String cachedName = invokeUsername(user);
+                if (cachedName != null && !barName.equals(cachedName)) user = null;
+            }
+            if (user == null && barName != null) {
+                user = findUser(a, barName);
                 s.user = user;
             }
             final Object userFinal = user;
             String username = user != null ? invokeUsername(user) : null;
-            if (username == null) username = profileUsername(a);
+            if (username == null || username.isEmpty()) username = barName;
             final String usernameFinal = username;
-            java.util.List<CharSequence> labels = new java.util.ArrayList<>();
-            java.util.List<Integer> icons = new java.util.ArrayList<>();
-            java.util.List<Runnable> actions = new java.util.ArrayList<>();
+            final boolean isOwn = (userFinal != null && ProfileSpoofHook.selfId() != null)
+                    ? ProfileSpoofHook.isOwn(userFinal)
+                    : ProfileSpoofHook.ownProfileOnScreen(bar);
+
+            java.util.List<ActionItem> items = new java.util.ArrayList<>();
+            if (isOwn && FeatureFlags.ownAnalyzer && FeatureFlags.ownAnalyzerProfileButton) {
+                items.add(new ActionItem(
+                        R.drawable.ic_ui_chart_analyzer,
+                        I18n.t(a, R.string.an_profile_button),
+                        () -> ps.reso.instaeclipse.mods.misc.OwnAnalyzer.openOwnAnalyzer(a)));
+            }
+            if (FeatureFlags.profileAnalyzer && userFinal != null && (!isOwn || !FeatureFlags.ownAnalyzer)) {
+                items.add(new ActionItem(
+                        R.drawable.ic_ui_chart_analyzer,
+                        I18n.t(a, R.string.ig_pa_analyze),
+                        () -> ps.reso.instaeclipse.mods.misc.ProfileAnalyzer.start(a, bar, userFinal, usernameFinal)));
+            }
             if (FeatureFlags.profileMenuTools) {
-                if (username != null && !username.isEmpty()) {
-                    labels.add(I18n.t(a, R.string.ig_profile_copy_username));
-                    icons.add(R.drawable.m3_copy);
-                    actions.add(() -> copy(a, usernameFinal));
+                if (usernameFinal != null && !usernameFinal.isEmpty()) {
+                    items.add(new ActionItem(
+                            R.drawable.ic_ui_at,
+                            I18n.t(a, R.string.ig_profile_copy_username),
+                            () -> copy(a, usernameFinal)));
                 }
                 String bio = bioOf(userFinal);
                 if (bio != null && !bio.isEmpty()) {
                     final String bioText = bio;
-                    labels.add(I18n.t(a, R.string.ig_profile_copy_bio));
-                    icons.add(R.drawable.m3_copy);
-                    actions.add(() -> copy(a, bioText));
+                    items.add(new ActionItem(
+                            R.drawable.ic_ui_content_copy,
+                            I18n.t(a, R.string.ig_profile_copy_bio),
+                            () -> copy(a, bioText)));
                     if (ps.reso.instaeclipse.utils.feature.FeatureCatalog.on("select_text")) {
-                        labels.add(I18n.t(a, R.string.feed_select_bio));
-                        icons.add(R.drawable.ic_ui_text_aa);
-                        actions.add(() -> ps.reso.instaeclipse.utils.dialog.TextSelectDialog.show(a, bioText));
+                        items.add(new ActionItem(
+                                R.drawable.ic_ui_text_aa,
+                                I18n.t(a, R.string.feed_select_bio),
+                                () -> ps.reso.instaeclipse.utils.dialog.TextSelectDialog.show(a, bioText)));
                     }
                 }
-                if (username != null && !username.isEmpty()) {
-                    labels.add(I18n.t(a, R.string.ig_profile_download_all));
-                    icons.add(R.drawable.m3_save);
-                    actions.add(() -> ps.reso.instaeclipse.mods.media.ProfileDownloadAll.start(a, usernameFinal));
+                if (usernameFinal != null && !usernameFinal.isEmpty()) {
+                    items.add(new ActionItem(
+                            R.drawable.ic_ui_download,
+                            I18n.t(a, R.string.ig_profile_download_all),
+                            () -> ps.reso.instaeclipse.mods.media.ProfileDownloadAll.start(a, usernameFinal)));
                 }
             }
-            if (FeatureFlags.profileSpoofer && userFinal != null && !ProfileSpoofHook.isOwn(userFinal)) {
-                labels.add(I18n.t(a, R.string.ig_profile_spoofer_use_profile));
-                icons.add(R.drawable.m3_user);
-                actions.add(() -> {
-                    boolean ok = ProfileSpoofHook.copyProfile(a, userFinal, usernameFinal, bioOf(userFinal));
-                    ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, ok
-                            ? R.string.ig_profile_spoofer_copied : R.string.ig_profile_spoofer_copy_missing),
-                            Toast.LENGTH_SHORT).show();
-                });
+            if (FeatureFlags.profileSpoofer && userFinal != null && !isOwn) {
+                items.add(new ActionItem(
+                        R.drawable.ic_ui_person,
+                        I18n.t(a, R.string.ig_profile_spoofer_use_profile),
+                        () -> {
+                            boolean ok = ProfileSpoofHook.copyProfile(a, userFinal, usernameFinal, bioOf(userFinal));
+                            ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, ok
+                                    ? R.string.ig_profile_spoofer_copied : R.string.ig_profile_spoofer_copy_missing),
+                                    Toast.LENGTH_SHORT).show();
+                        }));
             }
-            if (FeatureFlags.profileAnalyzer && userFinal != null) {
-                labels.add(I18n.t(a, R.string.ig_pa_analyze));
-                icons.add(R.drawable.ic_ui_chart_analyzer);
-                actions.add(() -> ps.reso.instaeclipse.mods.misc.ProfileAnalyzer.start(a, userFinal, usernameFinal));
-            }
-            if (labels.isEmpty()) {
+            if (items.isEmpty()) {
                 ps.reso.instaeclipse.utils.toast.IeToast.makeText(a,
                         I18n.t(a, R.string.ig_pa_nothing), Toast.LENGTH_SHORT).show();
                 return;
             }
-            int[] iconArr = new int[icons.size()];
-            for (int i = 0; i < icons.size(); i++) iconArr[i] = icons.get(i);
-            String title = usernameFinal != null && !usernameFinal.isEmpty()
-                    ? "@" + usernameFinal : I18n.t(a, R.string.ig_pa_actions);
-            new ps.reso.instaeclipse.utils.dialog.IeDialog(a)
-                    .title(title)
-                    .choicesWithIcons(labels.toArray(new CharSequence[0]), iconArr, -1, which -> {
-                        try {
-                            actions.get(which).run();
-                        } catch (Throwable t) {
-                            ModuleLog.line(TAG + "⚠️ press action: " + t);
-                        }
-                    })
-                    .show();
+            showDropdownMenu(a, button, usernameFinal, items);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ press: " + t);
+        }
+    }
+
+    private static int moduleColor(Context ctx, int resId, int fallback) {
+        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            try {
+                return I18n.moduleResources(ctx).getColor(resId, null);
+            } catch (Throwable ignored) {
+                return fallback;
+            }
+        });
+    }
+
+    private static boolean animationsOn(Context ctx) {
+        try {
+            return android.provider.Settings.Global.getFloat(
+                    ctx.getContentResolver(), android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f;
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
+    @SuppressLint("RtlHardcoded")
+    private static void showDropdownMenu(Activity a, View anchor, String username, java.util.List<ActionItem> items) {
+        final float d = a.getResources().getDisplayMetrics().density;
+        final int screenW = a.getResources().getDisplayMetrics().widthPixels;
+        final int screenH = a.getResources().getDisplayMetrics().heightPixels;
+        final boolean dark = (a.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+
+        final int surfaceColor = moduleColor(a, dark ? R.color.ie_surface_low : R.color.ie_light_surface,
+                dark ? 0xFF221B1C : 0xFFFFF8F8);
+        final int tileColor = moduleColor(a, dark ? R.color.ie_surface_highest : R.color.ie_light_surface_low,
+                dark ? 0xFF393031 : 0xFFF8EAEC);
+        final int onSurface = moduleColor(a, dark ? R.color.ie_on_surface : R.color.ie_light_on_surface,
+                dark ? 0xFFF3DFE1 : 0xFF22191B);
+        final int onSurfaceVariant = moduleColor(a, dark ? R.color.ie_on_surface_variant : R.color.ie_light_on_surface_variant,
+                dark ? 0xFFCFB8BB : 0xFF665154);
+        final int outlineVariant = moduleColor(a, dark ? R.color.ie_outline_variant : R.color.ie_light_outline_variant,
+                dark ? 0xFF524345 : 0xFFD6C2C5);
+        final int separatorColor = (onSurfaceVariant & 0x00FFFFFF) | 0x33000000;
+        final int rippleColor = (onSurface & 0x00FFFFFF) | 0x24000000;
+
+        final int menuWidth = Math.min(Math.round(276 * d), Math.max(Math.round(200 * d), screenW - Math.round(32 * d)));
+        final int shadowPad = Math.round(12 * d);
+        final int maxListHeight = Math.round(screenH * 0.65f);
+        final float cornerRadius = 24f * d;
+
+        final android.widget.FrameLayout wrapper = new android.widget.FrameLayout(a);
+        wrapper.setPadding(shadowPad, shadowPad, shadowPad, shadowPad);
+        wrapper.setClipToPadding(false);
+        wrapper.setClipChildren(false);
+        wrapper.setLayoutDirection(anchor.getLayoutDirection());
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(wrapper);
+
+        final LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setLayoutDirection(anchor.getLayoutDirection());
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(card);
+        card.setElevation(10f * d);
+        card.setClipToOutline(true);
+        card.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), cornerRadius);
+            }
+        });
+
+        final android.widget.PopupWindow popup = new android.widget.PopupWindow(
+                wrapper,
+                menuWidth + shadowPad * 2,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                true);
+        popup.setOutsideTouchable(true);
+        popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+        popup.setInputMethodMode(android.widget.PopupWindow.INPUT_METHOD_NOT_NEEDED);
+
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
+            cardBg.setColor(surfaceColor);
+            cardBg.setCornerRadius(cornerRadius);
+            cardBg.setStroke(Math.max(1, Math.round(1f * d)), outlineVariant);
+            card.setBackground(cardBg);
+
+            String headerText = username != null && !username.isEmpty()
+                    ? "@" + username : I18n.t(a, R.string.ig_pa_actions);
+            TextView header = new TextView(a);
+            header.setText(headerText);
+            header.setTextColor(onSurfaceVariant);
+            header.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+            header.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            header.setSingleLine(true);
+            header.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            header.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            header.setPaddingRelative(Math.round(16 * d), Math.round(14 * d), Math.round(16 * d), Math.round(10 * d));
+            card.addView(header, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            View headerDivider = new View(a);
+            headerDivider.setBackgroundColor(separatorColor);
+            card.addView(headerDivider, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(0.75f * d))));
+
+            android.widget.ScrollView scroll = new android.widget.ScrollView(a) {
+                @Override
+                protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                    int capped = MeasureSpec.makeMeasureSpec(maxListHeight, MeasureSpec.AT_MOST);
+                    super.onMeasure(widthMeasureSpec, capped);
+                }
+            };
+            scroll.setVerticalScrollBarEnabled(false);
+            scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+
+            LinearLayout rows = new LinearLayout(a);
+            rows.setOrientation(LinearLayout.VERTICAL);
+            rows.setLayoutDirection(anchor.getLayoutDirection());
+            rows.setPadding(0, Math.round(4 * d), 0, Math.round(4 * d));
+
+            int tileSize = Math.round(36 * d);
+            int iconSize = Math.round(20 * d);
+            float tileRadius = 11f * d;
+            int dividerInsetStart = Math.round((14 + 36 + 12) * d);
+            int dividerInsetEnd = Math.round(14 * d);
+
+            for (int i = 0; i < items.size(); i++) {
+                final ActionItem item = items.get(i);
+                LinearLayout row = new LinearLayout(a);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setMinimumHeight(Math.round(52 * d));
+                row.setPaddingRelative(Math.round(14 * d), Math.round(8 * d), Math.round(16 * d), Math.round(8 * d));
+                row.setClickable(true);
+                row.setFocusable(true);
+                row.setBackground(new android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf(rippleColor),
+                        null,
+                        new android.graphics.drawable.ColorDrawable(android.graphics.Color.WHITE)));
+                row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                    @Override
+                    public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                        super.onInitializeAccessibilityNodeInfo(host, info);
+                        info.setClassName(android.widget.Button.class.getName());
+                    }
+                });
+
+                android.widget.FrameLayout tile = new android.widget.FrameLayout(a);
+                android.graphics.drawable.GradientDrawable tileBg = new android.graphics.drawable.GradientDrawable();
+                tileBg.setColor(tileColor);
+                tileBg.setCornerRadius(tileRadius);
+                tile.setBackground(tileBg);
+                Drawable ic = ps.reso.instaeclipse.utils.dialog.DialogUtils.moduleIcon(item.iconRes, onSurfaceVariant);
+                if (ic != null) {
+                    ImageView iv = new ImageView(a);
+                    iv.setImageDrawable(ic);
+                    iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                    iv.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    tile.addView(iv, new android.widget.FrameLayout.LayoutParams(
+                            iconSize, iconSize, android.view.Gravity.CENTER));
+                }
+                row.addView(tile, new LinearLayout.LayoutParams(tileSize, tileSize));
+
+                TextView label = new TextView(a);
+                label.setText(item.label);
+                label.setTextColor(onSurface);
+                label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+                label.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                label.setMaxLines(2);
+                label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                label.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                llp.setMarginStart(Math.round(12 * d));
+                row.addView(label, llp);
+
+                row.setOnClickListener(v -> {
+                    popup.dismiss();
+                    try {
+                        item.action.run();
+                    } catch (Throwable t) {
+                        ModuleLog.line(TAG + "⚠️ press action: " + t);
+                    }
+                });
+                rows.addView(row, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+                if (i < items.size() - 1) {
+                    View sep = new View(a);
+                    sep.setBackgroundColor(separatorColor);
+                    LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(0.75f * d)));
+                    slp.setMarginStart(dividerInsetStart);
+                    slp.setMarginEnd(dividerInsetEnd);
+                    rows.addView(sep, slp);
+                }
+            }
+            scroll.addView(rows, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            card.addView(scroll, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        });
+
+        wrapper.addView(card, new android.widget.FrameLayout.LayoutParams(
+                menuWidth, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        int[] loc = new int[2];
+        anchor.getLocationOnScreen(loc);
+        boolean rtl = anchor.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        int margin = Math.round(12 * d);
+        int desiredX = rtl ? (loc[0] + anchor.getWidth() - menuWidth) : loc[0];
+        int clampedX = Math.max(margin, Math.min(desiredX, screenW - menuWidth - margin));
+        int desiredY = loc[1] + anchor.getHeight() + Math.round(4 * d);
+        int popupX = Math.max(0, clampedX - shadowPad);
+        int popupY = Math.max(0, desiredY - shadowPad);
+
+        final boolean animate = animationsOn(a);
+        popup.setOnDismissListener(() -> {
+            if (activePopup != null && activePopup.get() == popup) activePopup = null;
+            if (animate) anchor.animate().rotation(0f).setDuration(150).start();
+            else anchor.setRotation(0f);
+        });
+        activePopup = new java.lang.ref.WeakReference<>(popup);
+        popup.showAtLocation(anchor, android.view.Gravity.TOP | android.view.Gravity.LEFT, popupX, popupY);
+
+        if (animate) {
+            anchor.animate().rotation(180f).setDuration(150).start();
+            card.setAlpha(0f);
+            card.setScaleY(0.95f);
+            card.setPivotY(0f);
+            card.animate().alpha(1f).scaleY(1f).setDuration(140).start();
+        } else {
+            anchor.setRotation(180f);
         }
     }
 
@@ -801,12 +1061,55 @@ public final class ProfileMenuHook {
         }
     }
 
-    private static Activity activityOf(Context c) {
+    private static Activity activityOf(View v) {
+        if (v != null) {
+            Activity a = unwrapActivity(v.getContext());
+            if (a != null) return a;
+            View root = v.getRootView();
+            if (root != null) {
+                a = unwrapActivity(root.getContext());
+                if (a != null) return a;
+            }
+            for (android.view.ViewParent p = v.getParent(); p instanceof View pv; p = pv.getParent()) {
+                a = unwrapActivity(pv.getContext());
+                if (a != null) return a;
+            }
+        }
+        return UIHookManager.getLastResumedActivity();
+    }
+
+    private static Activity unwrapActivity(Context c) {
         while (c instanceof android.content.ContextWrapper w) {
             if (c instanceof Activity act) return act;
-            c = w.getBaseContext();
+            Context base = w.getBaseContext();
+            if (base == null || base == c) break;
+            c = base;
         }
-        return UIHookManager.getCurrentActivity();
+        return null;
+    }
+
+    private static final String IG_STOCK_PKG = "com.instagram.android";
+
+    @SuppressLint("DiscouragedApi")
+    private static int resolveId(android.content.res.Resources r, String pkg, String name) {
+        int id = r.getIdentifier(name, "id", pkg);
+        if (id == 0 && !IG_STOCK_PKG.equals(pkg)) id = r.getIdentifier(name, "id", IG_STOCK_PKG);
+        return id;
+    }
+
+    /** Username shown directly in {@code bar}'s action bar title, falling back to {@link #profileUsername(Activity)}. */
+    private static String barUsername(View bar, Activity a) {
+        if (bar != null) {
+            try {
+                int titleId = resolveId(bar.getResources(), bar.getContext().getPackageName(), "action_bar_title");
+                View t = titleId != 0 ? bar.findViewById(titleId) : null;
+                if (t instanceof TextView tv && tv.getText() != null) {
+                    String s = tv.getText().toString().trim();
+                    if (!s.isEmpty()) return s;
+                }
+            } catch (Throwable ignored) { }
+        }
+        return profileUsername(a);
     }
 
     /** The open profile's username (its header title), or null when no profile is on screen. */
@@ -815,9 +1118,9 @@ public final class ProfileMenuHook {
         if (a == null) return null;
         android.content.res.Resources r = a.getResources();
         String pkg = a.getPackageName();
-        int header = r.getIdentifier("profile_header_container", "id", pkg);
-        int title = r.getIdentifier("action_bar_title", "id", pkg);
-        int bar = r.getIdentifier("profile_action_bar", "id", pkg);
+        int header = resolveId(r, pkg, "profile_header_container");
+        int title = resolveId(r, pkg, "action_bar_title");
+        int bar = resolveId(r, pkg, "profile_action_bar");
         if (header == 0 || title == 0) return null;
         // Profiles stay in the view tree behind other tabs (isShown still true), so both the
         // header and the profile action bar's title must really be on screen.
