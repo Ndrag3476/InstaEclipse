@@ -21,7 +21,7 @@
     <string name="dl_select_max">最多可选择 %1$d 个帖子</string>
     <string name="dl_select_none">点按帖子即可选择</string>
     <string name="dl_profile_select">在主页上选择帖子</string>
-    <string name="dl_profile_select_sub">主页顶部的选择按钮，可选取多个帖子一起下载</string>
+    <string name="dl_profile_select_sub">在主页菜单中选取多个帖子一起下载</string>
     <string name="dl_button_posts">帖子下载按钮</string>
     <string name="dl_button_posts_sub">在每个帖子的操作栏中、收藏按钮左侧显示下载按钮</string>
     <string name="dl_button_reels">Reels 下载按钮</string>

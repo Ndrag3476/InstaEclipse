@@ -21,7 +21,7 @@
     <string name="dl_select_max">Kamu bisa memilih hingga %1$d postingan</string>
     <string name="dl_select_none">Ketuk postingan untuk memilihnya</string>
     <string name="dl_profile_select">Pilih postingan di profil</string>
-    <string name="dl_profile_select_sub">Tombol pilih di atas profil untuk memilih beberapa postingan dan mengunduhnya sekaligus</string>
+    <string name="dl_profile_select_sub">Dari menu profil, pilih beberapa postingan dan unduh sekaligus</string>
     <string name="dl_button_posts">Tombol unduh di postingan</string>
     <string name="dl_button_posts_sub">Tombol unduh di bilah tiap postingan, di kiri tombol Simpan</string>
     <string name="dl_button_reels">Tombol unduh di Reels</string>

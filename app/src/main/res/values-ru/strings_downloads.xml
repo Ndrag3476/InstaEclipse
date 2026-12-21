@@ -21,7 +21,7 @@
     <string name="dl_select_max">Можно выбрать до %1$d публикаций</string>
     <string name="dl_select_none">Нажмите на публикации, чтобы выбрать их</string>
     <string name="dl_profile_select">Выбор публикаций в профилях</string>
-    <string name="dl_profile_select_sub">Кнопка выбора вверху профиля, чтобы отметить несколько публикаций и скачать их вместе</string>
+    <string name="dl_profile_select_sub">В меню профиля отметьте несколько публикаций и скачайте их вместе</string>
     <string name="dl_button_posts">Кнопка загрузки в публикациях</string>
     <string name="dl_button_posts_sub">Кнопка загрузки на панели каждой публикации, слева от «Сохранить»</string>
     <string name="dl_button_reels">Кнопка загрузки в Reels</string>

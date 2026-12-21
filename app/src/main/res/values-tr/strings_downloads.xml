@@ -21,7 +21,7 @@
     <string name="dl_select_max">En fazla %1$d gönderi seçebilirsiniz</string>
     <string name="dl_select_none">Seçmek için gönderilere dokunun</string>
     <string name="dl_profile_select">Profillerde gönderi seçme</string>
-    <string name="dl_profile_select_sub">Profilin üstünde birkaç gönderiyi seçip birlikte indirmek için bir seçim düğmesi</string>
+    <string name="dl_profile_select_sub">Profil menüsünden birkaç gönderiyi seçip birlikte indirin</string>
     <string name="dl_button_posts">Gönderilerde indirme düğmesi</string>
     <string name="dl_button_posts_sub">Her gönderinin düğme çubuğunda, Kaydet\'in solunda bir indirme düğmesi</string>
     <string name="dl_button_reels">Reels\'te indirme düğmesi</string>

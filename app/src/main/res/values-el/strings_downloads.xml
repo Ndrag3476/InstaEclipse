@@ -21,7 +21,7 @@
     <string name="dl_select_max">Μπορείτε να επιλέξετε έως %1$d δημοσιεύσεις</string>
     <string name="dl_select_none">Πατήστε δημοσιεύσεις για να τις επιλέξετε</string>
     <string name="dl_profile_select">Επιλογή δημοσιεύσεων σε προφίλ</string>
-    <string name="dl_profile_select_sub">Ένα κουμπί επιλογής στο πάνω μέρος του προφίλ για να διαλέξετε πολλές δημοσιεύσεις και να τις κατεβάσετε μαζί</string>
+    <string name="dl_profile_select_sub">Από το μενού του προφίλ, διάλεξε πολλές δημοσιεύσεις και κατέβασέ τες μαζί</string>
     <string name="dl_button_posts">Κουμπί λήψης στις δημοσιεύσεις</string>
     <string name="dl_button_posts_sub">Κουμπί λήψης στη γραμμή κάθε δημοσίευσης, αριστερά από την Αποθήκευση</string>
     <string name="dl_button_reels">Κουμπί λήψης στα Reels</string>

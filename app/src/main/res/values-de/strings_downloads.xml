@@ -21,7 +21,7 @@
     <string name="dl_select_max">Du kannst bis zu %1$d Beiträge auswählen</string>
     <string name="dl_select_none">Tippe auf Beiträge, um sie auszuwählen</string>
     <string name="dl_profile_select">Beiträge auf Profilen auswählen</string>
-    <string name="dl_profile_select_sub">Ein Auswahl-Button oben im Profil, um mehrere Beiträge auszuwählen und zusammen herunterzuladen</string>
+    <string name="dl_profile_select_sub">Im Profilmenü mehrere Beiträge auswählen und zusammen herunterladen</string>
     <string name="dl_button_posts">Download-Button bei Beiträgen</string>
     <string name="dl_button_posts_sub">Ein Download-Button in der Leiste jedes Beitrags, links von Speichern</string>
     <string name="dl_button_reels">Download-Button bei Reels</string>

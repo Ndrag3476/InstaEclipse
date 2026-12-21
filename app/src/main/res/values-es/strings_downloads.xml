@@ -21,7 +21,7 @@
     <string name="dl_select_max">Puedes elegir hasta %1$d publicaciones</string>
     <string name="dl_select_none">Toca publicaciones para seleccionarlas</string>
     <string name="dl_profile_select">Seleccionar publicaciones en perfiles</string>
-    <string name="dl_profile_select_sub">Un botón de selección arriba en el perfil para elegir varias publicaciones y descargarlas juntas</string>
+    <string name="dl_profile_select_sub">Desde el menú del perfil, elige varias publicaciones y descárgalas juntas</string>
     <string name="dl_button_posts">Botón de descarga en publicaciones</string>
     <string name="dl_button_posts_sub">Un botón de descarga en la barra de cada publicación, a la izquierda de Guardar</string>
     <string name="dl_button_reels">Botón de descarga en Reels</string>

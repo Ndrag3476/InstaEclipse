@@ -131,7 +131,8 @@ public final class ProfileMenuHook {
         return FeatureFlags.profileMenuTools
                 || FeatureFlags.profileAnalyzer
                 || FeatureFlags.profileSpoofer
-                || (FeatureFlags.ownAnalyzer && FeatureFlags.ownAnalyzerProfileButton);
+                || (FeatureFlags.ownAnalyzer && FeatureFlags.ownAnalyzerProfileButton)
+                || ps.reso.instaeclipse.mods.media.ProfileSelect.available();
     }
 
     private static boolean hookProfileBar(DexKitBridge bridge, ClassLoader cl) {
@@ -695,8 +696,14 @@ public final class ProfileMenuHook {
                     items.add(new ActionItem(
                             R.drawable.ic_ui_download,
                             I18n.t(a, R.string.ig_profile_download_all),
-                            () -> ps.reso.instaeclipse.mods.media.ProfileDownloadAll.start(a, usernameFinal, mediaCount(userFinal))));
+                            () -> ps.reso.instaeclipse.mods.media.ProfileDownloadAll.start(a, usernameFinal, postCount(userFinal, bar))));
                 }
+            }
+            if (ps.reso.instaeclipse.mods.media.ProfileSelect.available()) {
+                items.add(new ActionItem(
+                        R.drawable.ic_ui_check_circle,
+                        I18n.t(a, R.string.dl_select_posts),
+                        () -> ps.reso.instaeclipse.mods.media.ProfileSelect.toggleFrom(bar)));
             }
             if (FeatureFlags.profileSpoofer && userFinal != null && !isOwn) {
                 items.add(new ActionItem(
@@ -949,6 +956,67 @@ public final class ProfileMenuHook {
         } else {
             anchor.setRotation(180f);
         }
+    }
+
+    /**
+     * The profile's post count: from its User model, else from the "posts" number in the
+     * profile header that holds {@code bar} (the own profile's model often has no count).
+     * -1 when unknown.
+     */
+    private static int postCount(Object user, View bar) {
+        int n = mediaCount(user);
+        if (n < 0) n = headerPostCount(bar);
+        return n;
+    }
+
+    private static final String[] POST_COUNT_IDS = {
+            "profile_header_familiar_post_count_value",
+            "row_profile_header_textview_post_count"
+    };
+
+    /** The "posts" number of the profile header around {@code bar}, -1 when not found. */
+    static int headerPostCount(View bar) {
+        if (bar == null) return -1;
+        try {
+            android.content.res.Resources res = bar.getResources();
+            String pkg = bar.getContext().getPackageName();
+            int[] ids = new int[POST_COUNT_IDS.length];
+            for (int i = 0; i < ids.length; i++) ids[i] = resolveId(res, pkg, POST_COUNT_IDS[i]);
+            // Walk up from the bar to the first container that holds a shown post count, so a
+            // profile still loaded behind this one isn't read.
+            View cur = bar;
+            for (int up = 0; up < 14 && cur != null; up++) {
+                for (int id : ids) {
+                    if (id == 0) continue;
+                    View v = cur.findViewById(id);
+                    if (v instanceof TextView tv && tv.isShown()) return parseCount(tv.getText());
+                }
+                cur = cur.getParent() instanceof View p ? p : null;
+            }
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "⚠️ header post count: " + t);
+        }
+        return -1;
+    }
+
+    /** "0" → 0, "1,234" → 1234, "12.5K" → a positive number; -1 when it isn't a count. */
+    static int parseCount(CharSequence text) {
+        if (text == null) return -1;
+        String t = text.toString().trim();
+        if (t.isEmpty()) return -1;
+        boolean digit = false, nonZero = false;
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (Character.isDigit(c)) {
+                digit = true;
+                if (Character.digit(c, 10) != 0) nonZero = true;
+            }
+        }
+        if (!digit) return -1;
+        if (!nonZero) return 0;
+        String plain = t.replaceAll("[\\s,.\u00A0\u202F'’]", "");
+        if (plain.matches("\\d{1,9}")) return Integer.parseInt(plain);
+        return Integer.MAX_VALUE; // abbreviated (12.5K, 1M): more than zero is all that matters
     }
 
     /** The profile's post count from its User model, -1 when unknown. */

@@ -48,7 +48,7 @@ import ps.reso.instaeclipse.utils.ui.ResIds;
 /**
  * Select several posts on a profile and download them (part of the download buttons).
  *
- * <p>A check button goes into the profile action bar ({@code right_action_bar_buttons}). In select
+ * <p>It starts from "Select posts" in the profile dropdown menu (ProfileMenuHook). In select
  * mode every grid cell on screen ({@code image_button}, posts and Reels tabs) gets a layer on top
  * that takes the tap, dims the cell and draws a tick when it's picked. A bar at the bottom shows
  * the count with Select all (every post seen so far), Cancel and Download. Leaving the profile ends
@@ -60,7 +60,6 @@ import ps.reso.instaeclipse.utils.ui.ResIds;
 public final class ProfileSelect {
 
     private static final String TAG = "(InstaEclipse | ProfileSelect) ";
-    private static final String BTN_TAG = "ie_profile_select_btn";
     private static final String LAYER_TAG = "ie_profile_select_layer";
     private static final String FRAGMENT = "com.instagram.profile.fragment.UserDetailFragment";
     private static final int MAX = 100;
@@ -68,7 +67,8 @@ public final class ProfileSelect {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     /** Profiles with a layout listener, each with the token of its one listener. */
-    private static final Map<View, Object> WATCHED = new WeakHashMap<>();
+    /** Profile screens seen so far (weak); the menu picks the one holding its button. */
+    private static final Map<View, Boolean> PROFILES = new WeakHashMap<>();
 
     /** The one select session (one profile on screen at a time). */
     private static Session session;
@@ -91,9 +91,9 @@ public final class ProfileSelect {
                     try { root = (View) param.thisObject.getClass().getMethod("getView").invoke(param.thisObject); }
                     catch (Throwable t) { return; }
                     if (root == null) return;
-                    root.postDelayed(() -> inject(root), 500);
-                    // IG rebuilds the action bar buttons (dropping ours): add again when missing
-                    if (!WATCHED.containsKey(root)) watch(root);
+                    // Selection starts from the profile dropdown menu (ProfileMenuHook); only
+                    // remember the profile screen here so the menu can find its grid.
+                    PROFILES.put(root, Boolean.TRUE);
                 }
             });
             ModuleLog.line(TAG + "installed");
@@ -103,77 +103,46 @@ public final class ProfileSelect {
         }
     }
 
-    /**
-     * Adds the button again after a layout that dropped it. The listener sits on the window, so it
-     * holds the profile weakly and leaves once that profile is gone (one per profile otherwise
-     * piles up, each looking through its profile on every layout of every screen).
-     */
-    private static void watch(View profile) {
-        java.lang.ref.WeakReference<View> ref = new java.lang.ref.WeakReference<>(profile);
-        Object token = new Object();
-        WATCHED.put(profile, token);
-        ViewTreeObserver vto = profile.getViewTreeObserver();
-        vto.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-            @Override public void onGlobalLayout() {
-                View root = ref.get();
-                if (root == null || WATCHED.get(root) != token) {
-                    if (vto.isAlive()) vto.removeOnGlobalLayoutListener(this);
-                    return;
-                }
-                if (on() && root.isShown() && root.findViewWithTag(BTN_TAG) == null) inject(root);
-            }
-        });
-        profile.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override public void onViewAttachedToWindow(View v) { }
-            @Override public void onViewDetachedFromWindow(View v) {
-                if (WATCHED.get(v) == token) WATCHED.remove(v);
-                v.removeOnAttachStateChangeListener(this);
-            }
-        });
-    }
-
     private static boolean isProfileFragment(Object f) {
         for (Class<?> c = f.getClass(); c != null && c != Object.class; c = c.getSuperclass())
             if (c.getName().equals(FRAGMENT)) return true;
         return false;
     }
 
-    private static void inject(View root) {
+    /** True when "Select posts" should be offered in the profile menu. */
+    public static boolean available() {
+        return on();
+    }
+
+    /**
+     * Starts (or ends) selection on the profile screen that holds {@code anchor}, the profile
+     * menu's button. Falls back to the newest shown profile screen.
+     */
+    public static void toggleFrom(View anchor) {
         try {
-            Context ctx = root.getContext();
-            int rightId = ResIds.id(ctx, "right_action_bar_buttons");
-            if (rightId == 0 || !(root.findViewById(rightId) instanceof ViewGroup bar)
-                    || bar.findViewWithTag(BTN_TAG) != null) return;
-            int icon = ResIds.drawable(ctx, "instagram_circle_check_outline_24");
-            if (icon == 0) return;
-            ImageView btn = new ImageView(ctx);
-            btn.setTag(BTN_TAG);
-            btn.setImageResource(icon);
-            ImageView sib = null;
-            for (int i = 0; i < bar.getChildCount() && sib == null; i++)
-                if (bar.getChildAt(i) instanceof ImageView iv) sib = iv;
-            if (sib != null && sib.getImageTintList() != null) btn.setImageTintList(sib.getImageTintList());
-            else if (sib != null && sib.getColorFilter() != null) btn.setColorFilter(sib.getColorFilter());
-            else btn.setColorFilter(textColor(ctx));
-            btn.setScaleType(ImageView.ScaleType.CENTER);
-            btn.setContentDescription(I18n.t(ctx, R.string.dl_select_posts));
-            int w = (int) (48 * ctx.getResources().getDisplayMetrics().density);
-            btn.setLayoutParams(new LinearLayout.LayoutParams(w, ViewGroup.LayoutParams.MATCH_PARENT));
-            btn.setOnClickListener(v -> toggle(root));
-            bar.addView(btn, 0);
-            ModuleLog.line(TAG + "button added");
+            View root = null;
+            for (View p : new java.util.ArrayList<>(PROFILES.keySet())) {
+                if (p == null || !p.isAttachedToWindow()) continue;
+                if (anchor != null && isAncestor(p, anchor)) { root = p; break; }
+                if (p.isShown()) root = p;
+            }
+            if (root == null) {
+                if (session != null) { session.end(); return; }
+                Activity a = InlineDownloadButtons.activityOf(anchor) instanceof Activity x ? x : null;
+                if (a != null) ps.reso.instaeclipse.utils.toast.IeToast.makeText(
+                        a, I18n.t(a, R.string.ig_profile_dl_none), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            toggle(root);
         } catch (Throwable t) {
-            ModuleLog.line(TAG + "⚠️ inject: " + t);
+            ModuleLog.line(TAG + "⚠️ toggle from menu: " + t);
         }
     }
 
-    private static int textColor(Context ctx) {
-        TypedValue tv = new TypedValue();
-        if (ctx.getTheme().resolveAttribute(android.R.attr.textColorPrimary, tv, true)) {
-            try { return ctx.getResources().getColorStateList(tv.resourceId, ctx.getTheme()).getDefaultColor(); }
-            catch (Throwable ignored) { if (tv.data != 0) return tv.data; }
-        }
-        return Color.WHITE;
+    private static boolean isAncestor(View parent, View child) {
+        for (android.view.ViewParent p = child.getParent(); p != null; p = p.getParent())
+            if (p == parent) return true;
+        return false;
     }
 
     private static void toggle(View root) {

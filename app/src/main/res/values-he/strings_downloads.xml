@@ -21,7 +21,7 @@
     <string name="dl_select_max">אפשר לבחור עד %1$d פוסטים</string>
     <string name="dl_select_none">הקש על פוסטים כדי לבחור אותם</string>
     <string name="dl_profile_select">בחירת פוסטים בפרופילים</string>
-    <string name="dl_profile_select_sub">כפתור בחירה בראש הפרופיל כדי לבחור כמה פוסטים ולהוריד אותם יחד</string>
+    <string name="dl_profile_select_sub">מתפריט הפרופיל, בוחרים כמה פוסטים ומורידים אותם יחד</string>
     <string name="dl_button_posts">כפתור הורדה בפוסטים</string>
     <string name="dl_button_posts_sub">כפתור הורדה בסרגל של כל פוסט, משמאל לשמירה</string>
     <string name="dl_button_reels">כפתור הורדה בריילס</string>

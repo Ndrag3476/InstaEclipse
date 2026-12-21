@@ -21,7 +21,7 @@
     <string name="dl_select_max">يمكنك اختيار %1$d منشور كحد أقصى</string>
     <string name="dl_select_none">اضغط على المنشورات لتحديدها</string>
     <string name="dl_profile_select">تحديد منشورات في الملفات الشخصية</string>
-    <string name="dl_profile_select_sub">زر تحديد أعلى الملف الشخصي لاختيار عدة منشورات وتنزيلها معًا</string>
+    <string name="dl_profile_select_sub">من قائمة الملف الشخصي، اختر عدة منشورات ونزّلها معًا</string>
     <string name="dl_button_posts">زر التنزيل في المنشورات</string>
     <string name="dl_button_posts_sub">زر تنزيل في شريط أزرار كل منشور، يسار زر الحفظ</string>
     <string name="dl_button_reels">زر التنزيل في ريلز</string>
