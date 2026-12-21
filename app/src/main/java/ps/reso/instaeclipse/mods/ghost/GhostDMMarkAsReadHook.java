@@ -297,7 +297,10 @@ public class GhostDMMarkAsReadHook {
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
         // The original two-colour eye (outline + blue pupil), drawn in its own colours: no tint.
         int eyeRes = dark ? R.drawable.ic_dm_eye : R.drawable.ic_dm_eye_light;
-        Drawable icon = I18n.drawable(ctx, eyeRes);
+        // Keep the theme colour remap off the eye so the pupil stays blue.
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.markModuleDialogView(ghostBtn);
+        Drawable icon = ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                () -> I18n.drawable(ctx, eyeRes));
         if (icon == null) {
             try {
                 @SuppressLint("UseCompatLoadingForDrawables") Drawable legacy =
