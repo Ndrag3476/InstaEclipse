@@ -179,7 +179,7 @@ public class ChatExportHook {
         dlg.show();
     }
 
-    private static String openThreadId() {
+    static String openThreadId() {
         String tracked = CurrentThreadTracker.currentThreadId();
         if (tracked == null) try { tracked = UnsentThreadButtonHook.openThread.get(); } catch (Throwable ignored) {}
         return tracked;

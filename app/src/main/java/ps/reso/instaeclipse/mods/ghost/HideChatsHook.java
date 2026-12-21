@@ -62,7 +62,9 @@ public class HideChatsHook {
                     if (dtk != null) { String id = firstStringField(dtk); if (id != null) return id; }
                 }
             }
-            return null;
+            // 2. 459's chat gives neither: ask the chat screen that is in front.
+            var open = ps.reso.instaeclipse.utils.ghost.CurrentConversation.resolve(activity);
+            return open != null ? open.threadId : null;
         } catch (Throwable t) { return null; }
     }
 

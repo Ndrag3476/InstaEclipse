@@ -78,25 +78,21 @@ public class ReadReceiptChatHook {
         View header = threadHeaderId != 0 ? a.findViewById(threadHeaderId) : null;
         if (header == null) return false;
         if (ThreadHeaderMenu.has(a, "read")) return true;
-        String threadId = HideChatsHook.resolveThreadId(a);
-        if (threadId == null) return false;
-        return addEntry(a, threadId);
+        return addEntry(a);
     }
 
-    private static boolean addEntry(Activity a, String threadId) {
-        return ThreadHeaderMenu.add(a, "read", () -> I18n.t(a, ReadReceiptWhitelist.isListed(openChat(a, threadId))
+    private static boolean addEntry(Activity a) {
+        return ThreadHeaderMenu.add(a, "read", () -> I18n.t(a, ReadReceiptWhitelist.isListed(HideChatsHook.resolveThreadId(a))
                 ? R.string.ig_read_receipt_chat_off : R.string.ig_read_receipt_chat_on), () -> {
-            String id = openChat(a, threadId);
+            String id = HideChatsHook.resolveThreadId(a);
+            if (id == null) {
+                ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.ig_hide_chat_no_thread), Toast.LENGTH_SHORT).show();
+                return;
+            }
             boolean now = !ReadReceiptWhitelist.isListed(id);
             ReadReceiptWhitelist.set(id, ConversationMenuHook.chatTitle(a), now);
             ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, now ? R.string.ig_toast_read_receipt_on : R.string.ig_toast_read_receipt_off),
                     Toast.LENGTH_SHORT).show();
         });
-    }
-
-    /** The chat that is open now: Instagram can show another one in the same screen. */
-    private static String openChat(Activity a, String known) {
-        String id = HideChatsHook.resolveThreadId(a);
-        return id != null ? id : known;
     }
 }

@@ -172,13 +172,16 @@ public final class ConversationMenuHook {
         }
         /** The chat menu has its button as soon as one of these is on, whatever else is. */
         void syncMenu(Activity a, View header) {
-            int rows = (FeatureFlags.keepUnsentMessages ? 1 : 0) | (FeatureFlags.hideSpecificChats ? 2 : 0);
+            int rows = (FeatureFlags.keepUnsentMessages ? 1 : 0) | (FeatureFlags.hideSpecificChats ? 2 : 0)
+                    | (FeatureFlags.voiceMessagesList ? 4 : 0);
             if (menuHeader.get() == header && menuRows == rows) return;
             menuHeader = new WeakReference<>(header);
             menuRows = rows;
             // Only the row's place: fill() gives it its label and action when the menu opens.
             if ((rows & 1) != 0) ThreadHeaderMenu.add(a, "unsent", "", () -> {}); else ThreadHeaderMenu.remove(a, "unsent");
             if ((rows & 2) != 0) ThreadHeaderMenu.add(a, "hide", "", () -> {}); else ThreadHeaderMenu.remove(a, "hide");
+            // 459's chat never reaches the thread tracker that adds this row elsewhere.
+            if ((rows & 4) != 0) VoiceMessagesHook.addToHeaderMenu(a); else ThreadHeaderMenu.remove(a, "voice");
         }
         void releaseTitleReference() { gesture.release(); }
         void release() {

@@ -142,15 +142,15 @@ public class VoiceMessagesHook {
     // ── entry points ─────────────────────────────────────────────────────────
 
     /** "Voice messages" in the module's thread header menu. True once added (or not placeable). */
-    private static boolean addToHeaderMenu(Activity a) {
+    static boolean addToHeaderMenu(Activity a) {
         try {
             if (!FeatureFlags.voiceMessagesList) return true;
             int headerId = a.getResources().getIdentifier("direct_thread_header", "id", a.getPackageName());
             if (headerId == 0 || a.findViewById(headerId) == null) return false;
             if (ThreadHeaderMenu.has(a, "voice")) return true;
             return ThreadHeaderMenu.add(a, "voice", I18n.t(a, R.string.ig_voice_messages), () -> {
-                String id = CurrentThreadTracker.currentThreadId();
-                if (id == null) try { id = UnsentThreadButtonHook.openThread.get(); } catch (Throwable ignored) {}
+                String id = ChatExportHook.openThreadId();
+                if (id == null) id = HideChatsHook.resolveThreadId(a);
                 show(a, id, null, ConversationMenuHook.chatTitle(a));
             });
         } catch (Throwable t) {
