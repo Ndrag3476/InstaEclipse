@@ -290,10 +290,6 @@ public final class EdgeToEdgeHook {
         final java.util.Set<View> alone = java.util.Collections.newSetFromMap(new WeakHashMap<>());
         final int[] at = new int[2];
         final Scrim bottomScrim = new Scrim();
-        /** Fills the gap under a lifted sheet, behind the navigation buttons, in the sheet's colour. */
-        final ColorDrawable sheetStrip = new ColorDrawable();
-        boolean sheetStripOn;
-        java.lang.ref.WeakReference<View> sheetInner;
         boolean bottomScrimOn, whiteIcons, lightPage;
         int top, bottom, cutout;
         /** Behind the navigation buttons: see-through, or the colour of a bar that isn't floating. */
@@ -389,7 +385,6 @@ public final class EdgeToEdgeHook {
         void sheet(Activity a) {
             View inner = a.findViewById(id(a, "layout_container_bottom_sheet"));
             View sheet = inner;
-            sheetInner = inner == null ? null : new java.lang.ref.WeakReference<>(inner);
             while (sheet != null && sheet.getParent() != coordinator) sheet = sheet.getParent() instanceof View v ? v : null;
             if (sheet == null || bottom == 0) return;
             int now = margin(sheet).bottomMargin, want = margin(coordinator).bottomMargin == 0 ? bottom : 0;
@@ -538,42 +533,6 @@ public final class EdgeToEdgeHook {
             clearBars();
             for (Page p : pages.values()) p.follow(top);
             icons();
-            sheetStrip();
-        }
-
-        /**
-         * A sheet ends above the navigation buttons; with the window see-through there, the page
-         * behind showed in that gap. The strip follows the sheet while it slides or is dragged.
-         */
-        void sheetStrip() {
-            View inner = sheetInner == null ? null : sheetInner.get();
-            boolean show = false;
-            if (inner != null && bottom > 0 && inner.isShown() && inner.isLaidOut() && inner.getHeight() > 0) {
-                int screen = window.getDecorView().getHeight();
-                inner.getLocationInWindow(at);
-                int left = at[0], end = at[1] + inner.getHeight();
-                if (end < screen && end >= screen - bottom - 2) {
-                    coordinator.getLocationInWindow(at);
-                    sheetStrip.setBounds(left - at[0], end - at[1], left - at[0] + inner.getWidth(), screen - at[1]);
-                    sheetStrip.setColor(sheetColor(inner));
-                    show = true;
-                }
-            }
-            if (show != sheetStripOn) {
-                if (show) coordinator.getOverlay().add(sheetStrip); else coordinator.getOverlay().remove(sheetStrip);
-                sheetStripOn = show;
-            }
-        }
-
-        /** The sheet's own background colour, from it or its first children; else the page colour. */
-        int sheetColor(View inner) {
-            View v = inner;
-            for (int depth = 0; v != null && depth < 3; depth++) {
-                int c = solid(v.getBackground());
-                if (c != Color.TRANSPARENT) return c;
-                v = v instanceof ViewGroup g && g.getChildCount() > 0 ? g.getChildAt(0) : null;
-            }
-            return pageColor;
         }
 
         void clearBars() {
@@ -786,15 +745,6 @@ public final class EdgeToEdgeHook {
         int c = d instanceof android.graphics.drawable.ColorDrawable cd ? cd.getColor()
                 : d instanceof GlassTabBarHook.GlassDrawable g ? g.color : Color.TRANSPARENT;
         return Color.alpha(c) == 0 ? Color.TRANSPARENT : c | 0xFF000000;
-    }
-
-    /** A drawable's single, opaque colour, or transparent when it has none. */
-    private static int solid(Drawable d) {
-        int c = Color.TRANSPARENT;
-        if (d instanceof ColorDrawable cd) c = cd.getColor();
-        else if (d instanceof android.graphics.drawable.GradientDrawable gd && gd.getColor() != null)
-            c = gd.getColor().getDefaultColor();
-        return Color.alpha(c) < 0xF0 ? Color.TRANSPARENT : c;
     }
 
     private static ViewGroup.MarginLayoutParams margin(View v) {

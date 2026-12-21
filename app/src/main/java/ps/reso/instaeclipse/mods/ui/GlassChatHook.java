@@ -67,7 +67,7 @@ public final class GlassChatHook {
     private static final Map<View, Chat> chats = new java.util.WeakHashMap<>();
     private static int headerId, contentId, rightButtonsId, leftButtonId, backButtonId;
     private static int textAreaId, textAreaContainerId, composerContainerId;
-    private static int businessBarId, bannerContainerId, lazyHostId;
+    private static int businessBarId, bannerContainerId;
     private static final int[] avatarIds = new int[AVATAR_NAMES.length];
     private static boolean idsResolved, layoutLogged;
     private static int backgroundAttr = -1;
@@ -312,122 +312,6 @@ public final class GlassChatHook {
         }
     }
 
-    /**
-     * Instagram's newer chat header is drawn by Compose: round back / "..." buttons and a title box
-     * (avatar, name, "Active now"). Their fill and rim come from one small colour helper that
-     * only this header uses (IG 459: X.0awq.A01(tint, themeColour, textColorPrimary) returning an
-     * object with two packed Compose colours, A01 = fill and A00 = rim). With Glass chats the solid
-     * grey fill is swapped for the same translucent glass tint as our chat drops, so the frosted
-     * header shows through. Nothing changes when the helper isn't there.
-     */
-    static final class HeaderTint {
-        // helper, method, tint arg, result, header colours class, its shadow colour field, drawer class
-        private static final String[][] SPOTS = {{"X.0awq", "A01", "X.04pZ", "X.0YYd", "X.0tP0", "A05", "X.15cz"}};
-
-        /**
-         * The buttons and title box also draw a soft drop shadow (a colour in the header colours
-         * object), which shows through as a dark blob once the fill is see-through. The drawers
-         * that take that object get the shadow colour cleared first.
-         */
-        private static int hookShadow(ClassLoader cl, String coloursName, String shadowField, String drawerName) {
-            int n = 0;
-            try {
-                Class<?> colours = Class.forName(coloursName, false, cl);
-                java.lang.reflect.Field shadow = colours.getDeclaredField(shadowField);
-                if (shadow.getType() != long.class) return 0;
-                shadow.setAccessible(true);
-                Class<?> drawer = Class.forName(drawerName, false, cl);
-                for (Method m : drawer.getDeclaredMethods()) {
-                    int at = -1;
-                    Class<?>[] p = m.getParameterTypes();
-                    for (int i = 0; i < p.length; i++) if (p[i] == colours) at = i;
-                    if (at < 0 || !Modifier.isStatic(m.getModifiers())) continue;
-                    final int arg = at;
-                    XposedBridge.hookMethod(m, new XC_MethodHook() {
-                        @Override
-                        protected void beforeHookedMethod(MethodHookParam param) {
-                            if (!on() || param.args[arg] == null) return;
-                            try { shadow.setLong(param.args[arg], 0L); } catch (Throwable ignored) {}
-                        }
-                    });
-                    n++;
-                }
-            } catch (Throwable ignored) {}
-            return n;
-        }
-        private static volatile boolean tried;
-        private static boolean logged;
-
-        static void install(ClassLoader cl) {
-            if (tried || cl == null) return;
-            tried = true;
-            for (String[] s : SPOTS) {
-                try {
-                    Class<?> owner = Class.forName(s[0], false, cl);
-                    Class<?> tint = Class.forName(s[2], false, cl);
-                    Method m = owner.getDeclaredMethod(s[1], tint, long.class, long.class);
-                    if (!Modifier.isStatic(m.getModifiers()) || !m.getReturnType().getName().equals(s[3])) continue;
-                    java.lang.reflect.Field fill = m.getReturnType().getDeclaredField("A01");
-                    java.lang.reflect.Field rim = m.getReturnType().getDeclaredField("A00");
-                    if (fill.getType() != long.class || rim.getType() != long.class) continue;
-                    fill.setAccessible(true);
-                    rim.setAccessible(true);
-                    XposedBridge.hookMethod(m, new XC_MethodHook() {
-                        @Override
-                        protected void afterHookedMethod(MethodHookParam param) {
-                            JitGuard.tick(param.method);
-                            if (!on() || param.getResult() == null) return;
-                            try {
-                                int text = argb((Long) param.args[2]);
-                                boolean dark = GlassLook.luminance(text) >= 0.5f;
-                                fill.setLong(param.getResult(), packed(fillColour(dark)));
-                                rim.setLong(param.getResult(), packed(rimColour(dark)));
-                                if (!logged) {
-                                    logged = true;
-                                    ModuleLog.line(TAG + "compose header buttons on glass (" + (dark ? "dark" : "light") + ")");
-                                }
-                            } catch (Throwable ignored) {}
-                        }
-                    });
-                    ModuleLog.line(TAG + "compose header tint hook on " + s[0] + "." + s[1]
-                            + ", shadow off in " + hookShadow(cl, s[4], s[5], s[6]) + " drawers");
-                    return;
-                } catch (Throwable ignored) {}
-            }
-            ModuleLog.line(TAG + "compose header tint: no colour helper on this Instagram");
-        }
-
-        /** Same fill as {@link GlassLook#chatDrop} for the active chat glass style. */
-        private static int fillColour(boolean dark) {
-            GlassConfig.Params p = GlassConfig.resolve(GlassConfig.Surface.CHATS);
-            float t = p.tint / 100f;
-            if (p.style == GlassConfig.Style.SOLID) return dark ? 0xFF282C34 : 0xFFE9EDF2;
-            float a = p.style == GlassConfig.Style.CLEAR
-                    ? (dark ? 0.08f + 0.18f * t : 0.22f + 0.25f * t)
-                    : p.style == GlassConfig.Style.FROSTED
-                    ? (dark ? 0.24f + 0.34f * t : 0.42f + 0.34f * t)
-                    : (dark ? 0.10f + 0.24f * t : 0.28f + 0.32f * t);
-            int rgb = p.tintMode == GlassConfig.TintMode.NEUTRAL ? (dark ? 0x1E222A : 0xF5F7FB) : 0xFFFFFF;
-            return (Math.round(255 * a) << 24) | rgb;
-        }
-
-        private static int rimColour(boolean dark) {
-            GlassConfig.Params p = GlassConfig.resolve(GlassConfig.Surface.CHATS);
-            float a = (dark ? 0.22f : 0.55f) * (p.edgeHighlight > 0 ? p.edgeFactor() : 0f);
-            return (Math.round(255 * Math.min(1f, a)) << 24) | 0xFFFFFF;
-        }
-
-        /** Compose Color: sRGB colours keep ARGB in the high 32 bits (colour space id 0). */
-        private static long packed(int argb) {
-            return ((long) argb & 0xFFFFFFFFL) << 32;
-        }
-
-        private static int argb(long composeColour) {
-            if ((composeColour & 0x3FL) == 0) return (int) (composeColour >>> 32);
-            return Color.WHITE;
-        }
-    }
-
     static boolean on() { return FeatureFlags.glassChats && Build.VERSION.SDK_INT >= 31; }
 
     /** True while an active lifted chat holds {@code window}'s transparent status bar. */
@@ -457,7 +341,6 @@ public final class GlassChatHook {
     public static void watchActivity(Activity a) {
         if (a == null || !on()) return;
         try {
-            HeaderTint.install(a.getClassLoader());
             if (!idsResolved) {
                 String pkg = a.getPackageName();
                 headerId = a.getResources().getIdentifier("direct_thread_header", "id", pkg);
@@ -470,7 +353,6 @@ public final class GlassChatHook {
                 composerContainerId = a.getResources().getIdentifier("row_thread_composer_container", "id", pkg);
                 businessBarId = a.getResources().getIdentifier("direct_thread_business_chat_action_bar", "id", pkg);
                 bannerContainerId = a.getResources().getIdentifier("banner_container", "id", pkg);
-                lazyHostId = a.getResources().getIdentifier("direct_thread_lazy_column_host", "id", pkg);
                 for (int i = 0; i < AVATAR_NAMES.length; i++)
                     avatarIds[i] = a.getResources().getIdentifier(AVATAR_NAMES[i], "id", pkg);
                 idsResolved = true;
@@ -651,9 +533,7 @@ public final class GlassChatHook {
         final WeakReference<View> headerRef, contentRef;
         final Drawable headerOriginal;
         final HeaderGlass glass;
-        int marginWas = -1, marginResets;
-        long marginResetsSince;
-        boolean keepMargin;
+        int marginWas = -1;
         WeakReference<View> pillTargetRef = new WeakReference<>(null);
         Drawable pillOriginalBg;
         boolean pillIsImage;
@@ -755,19 +635,10 @@ public final class GlassChatHook {
             if (frame.getChildAt(frame.getChildCount() - 1) != header) header.bringToFront();
             if (header.getBackground() != glass) header.setBackground(glass);
             if (content.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
-                if (lp.topMargin > 0 && !keepMargin) {
-                    String why = listAlreadyUnderHeader(content) ? "Instagram already runs the messages under the header"
-                            : marginWas > 0 && marginPutBack() ? "Instagram keeps putting the margin back" : null;
-                    if (why != null) {
-                        // Moving the content would only fight Instagram's layout (a relayout every frame).
-                        keepMargin = true;
-                        marginWas = -1;
-                        ModuleLog.line(TAG + "chat content left below the header: " + why);
-                    } else {
-                        marginWas = lp.topMargin;
-                        lp.topMargin = 0;
-                        content.setLayoutParams(lp);
-                    }
+                if (lp.topMargin > 0) {
+                    marginWas = lp.topMargin;
+                    lp.topMargin = 0;
+                    content.setLayoutParams(lp);
                 }
             } else if (!logged) {
                 logged = true;
@@ -955,27 +826,6 @@ public final class GlassChatHook {
             }
             paddedListRef = new WeakReference<>(null);
             listPadApplied = 0;
-        }
-
-        /** Counts Instagram undoing our margin; true once it did so 4 times within a second. */
-        private boolean marginPutBack() {
-            long now = android.os.SystemClock.uptimeMillis();
-            if (now - marginResetsSince > 1000) {
-                marginResetsSince = now;
-                marginResets = 0;
-            }
-            return ++marginResets > 3;
-        }
-
-        /** True when Instagram's Compose message list already starts above the content (under the header). */
-        private boolean listAlreadyUnderHeader(View content) {
-            if (lazyHostId == 0) return false;
-            View host = content.findViewById(lazyHostId);
-            if (host == null || host.getVisibility() != View.VISIBLE || host.getHeight() <= 0) return false;
-            int[] a = new int[2], b = new int[2];
-            host.getLocationInWindow(a);
-            content.getLocationInWindow(b);
-            return a[1] < b[1];
         }
 
         private ViewGroup findMessageRecyclerView(ViewGroup g, int minHeight, int depth) {

@@ -334,6 +334,41 @@ public final class GlassLook {
     private static final Path glowClip = new Path();
 
     /**
+     * Tiny main-thread cache of geometry- and colour-stable {@link LinearGradient}s. The glass
+     * surfaces redraw on every scroll frame but their gradients only change when the surface
+     * resizes or its colours change, so without this a fresh Shader was allocated per draw (GC
+     * churn → scroll stutter). Each cache keeps a few slots so sibling surfaces drawn in the same
+     * frame (header + capsule + nav bar) don't evict each other. Main thread only, so no locking.
+     */
+    private static final class GradCache {
+        private final long[] keys = new long[16];
+        private final LinearGradient[] vals = new LinearGradient[16];
+        private int clock;
+
+        LinearGradient get(long key) {
+            for (int i = 0; i < keys.length; i++) if (vals[i] != null && keys[i] == key) return vals[i];
+            return null;
+        }
+
+        LinearGradient put(long key, LinearGradient g) {
+            int s = clock++ & 15;
+            keys[s] = key;
+            vals[s] = g;
+            return g;
+        }
+    }
+
+    private static long mix(long k, int v) { return k * 31 + v; }
+    private static long mix(long k, float v) { return k * 31 + Math.round(v); }
+
+    private static final GradCache glowCache = new GradCache();
+    private static final GradCache rimCache = new GradCache();
+    private static final GradCache lensSheenCache = new GradCache();
+    private static final GradCache lensRimCache = new GradCache();
+    private static final GradCache dropSheenCache = new GradCache();
+    private static final GradCache dropRimCache = new GradCache();
+
+    /**
      * Volumetric internal glass glow: a soft luminous top-edge sheen + subtle lower bounce light,
      * plus an interactive touch glow when {@code press > 0}. Main thread only.
      */
@@ -355,10 +390,16 @@ public final class GlassLook {
                 ? blendRgb(0xFFFFFFFF, resolveTintColor(Color.WHITE, dark, p), 0.25f) & 0x00FFFFFF
                 : 0x00FFFFFF;
         glowPaint.setStyle(Paint.Style.FILL);
-        glowPaint.setShader(new LinearGradient(0, r.top, 0, r.bottom,
-                new int[]{(topAlpha << 24) | hiCol, (midAlpha << 24) | hiCol, 0x00FFFFFF,
-                        (botAlpha << 24) | (dark ? hiCol : 0x00000000)},
-                new float[]{0f, 0.32f, 0.68f, 1f}, Shader.TileMode.CLAMP));
+        long gk = mix(mix(mix(mix(mix(mix(mix(1125899906842597L, r.top), r.bottom),
+                topAlpha), midAlpha), botAlpha), hiCol), dark ? 1 : 0);
+        LinearGradient gg = glowCache.get(gk);
+        if (gg == null) {
+            gg = glowCache.put(gk, new LinearGradient(0, r.top, 0, r.bottom,
+                    new int[]{(topAlpha << 24) | hiCol, (midAlpha << 24) | hiCol, 0x00FFFFFF,
+                            (botAlpha << 24) | (dark ? hiCol : 0x00000000)},
+                    new float[]{0f, 0.32f, 0.68f, 1f}, Shader.TileMode.CLAMP));
+        }
+        glowPaint.setShader(gg);
         c.drawRoundRect(r, rad, rad, glowPaint);
 
         // Interactive press bloom radiating under the touched tab/control.
@@ -423,8 +464,13 @@ public final class GlassLook {
         float scale = p.style == GlassConfig.Style.FROSTED ? f * 0.65f : f;
         int hi = (Math.round(255 * (dark ? 0.62f : 0.88f) * scale) << 24) | 0x00FFFFFF;
         int mid = (Math.round(255 * (dark ? 0.14f : 0.24f) * scale) << 24) | 0x00FFFFFF;
-        rimPaint.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom,
-                new int[]{hi, mid, mid, hi}, new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+        long rk = mix(mix(mix(mix(mix(mix(3367900313L, r.left), r.top), r.right), r.bottom), hi), mid);
+        LinearGradient rg = rimCache.get(rk);
+        if (rg == null) {
+            rg = rimCache.put(rk, new LinearGradient(r.left, r.top, r.right, r.bottom,
+                    new int[]{hi, mid, mid, hi}, new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+        }
+        rimPaint.setShader(rg);
         c.drawRoundRect(tmp, rr, rr, rimPaint);
     }
 
@@ -535,9 +581,15 @@ public final class GlassLook {
         int topSheen = (Math.round(255 * (dark ? 0.24f : 0.42f) * glowF) << 24) | 0x00FFFFFF;
         int botShade = (Math.round(255 * (dark ? 0.14f : 0.08f) * glowF) << 24);
         bubbleSheen.setStyle(Paint.Style.FILL);
-        bubbleSheen.setShader(new LinearGradient(r.centerX() + tiltX, r.top, r.centerX() - tiltX, r.bottom,
-                new int[]{topSheen, 0x00FFFFFF, 0x00000000, botShade},
-                new float[]{0f, 0.46f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+        long sk = mix(mix(mix(mix(mix(mix(1125899906842597L, r.centerX()), tiltX),
+                r.top), r.bottom), topSheen), botShade);
+        LinearGradient sg = lensSheenCache.get(sk);
+        if (sg == null) {
+            sg = lensSheenCache.put(sk, new LinearGradient(r.centerX() + tiltX, r.top, r.centerX() - tiltX, r.bottom,
+                    new int[]{topSheen, 0x00FFFFFF, 0x00000000, botShade},
+                    new float[]{0f, 0.46f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+        }
+        bubbleSheen.setShader(sg);
         c.drawRoundRect(r, radius, radius, bubbleSheen);
 
         if (p.edgeHighlight > 0) {
@@ -548,8 +600,14 @@ public final class GlassLook {
             int c1 = (Math.round(255 * (dark ? 0.18f : 0.28f) * edgeF) << 24) | 0x00FFFFFF;
             int c2 = (Math.round(255 * (dark ? 0.16f : 0.10f) * edgeF) << 24) | (dark ? 0x00FFFFFF : 0x00000000);
             int c3 = (Math.round(255 * (dark ? 0.48f : 0.24f) * edgeF) << 24) | (dark ? 0x00FFFFFF : 0x00000000);
-            bubbleRim.setShader(new LinearGradient(r.left + tiltX, r.top, r.right - tiltX, r.bottom,
-                    new int[]{c0, c1, c2, c3}, new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+            long lrk = mix(mix(mix(mix(mix(mix(mix(mix(3367900313L, r.left), r.right), tiltX),
+                    r.top), r.bottom), c0), c1), c3);
+            LinearGradient lrg = lensRimCache.get(lrk);
+            if (lrg == null) {
+                lrg = lensRimCache.put(lrk, new LinearGradient(r.left + tiltX, r.top, r.right - tiltX, r.bottom,
+                        new int[]{c0, c1, c2, c3}, new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+            }
+            bubbleRim.setShader(lrg);
             tmp.set(r);
             tmp.inset(sw / 2f, sw / 2f);
             float rr = Math.max(0f, radius - sw / 2f);
@@ -623,9 +681,14 @@ public final class GlassLook {
             dropSheen.setStyle(Paint.Style.FILL);
             int topA = Math.round(255 * (dark ? 0.16f : 0.36f) * gf);
             int botA = Math.round(255 * (dark ? 0.10f : 0.06f) * gf);
-            dropSheen.setShader(new LinearGradient(0, r.top, 0, r.bottom,
-                    new int[]{(topA << 24) | 0x00FFFFFF, 0x00FFFFFF, 0x00000000, (botA << 24)},
-                    new float[]{0f, 0.45f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+            long dsk = mix(mix(mix(1125899906842597L, r.top), r.bottom), (topA << 8) | botA);
+            LinearGradient dsg = dropSheenCache.get(dsk);
+            if (dsg == null) {
+                dsg = dropSheenCache.put(dsk, new LinearGradient(0, r.top, 0, r.bottom,
+                        new int[]{(topA << 24) | 0x00FFFFFF, 0x00FFFFFF, 0x00000000, (botA << 24)},
+                        new float[]{0f, 0.45f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+            }
+            dropSheen.setShader(dsg);
             c.drawRoundRect(r, rad, rad, dropSheen);
         }
 
@@ -638,8 +701,14 @@ public final class GlassLook {
             int c1 = (Math.round(255 * (dark ? 0.16f : 0.24f) * ef) << 24) | 0x00FFFFFF;
             int c2 = (Math.round(255 * (dark ? 0.12f : 0.10f) * ef) << 24) | (dark ? 0x00FFFFFF : 0x00000000);
             int c3 = (Math.round(255 * (dark ? 0.50f : 0.26f) * ef) << 24) | (dark ? 0x00FFFFFF : 0x00000000);
-            dropRim.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom,
-                    new int[]{c0, c1, c2, c3}, new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+            long drk = mix(mix(mix(mix(mix(mix(mix(3367900313L, r.left), r.top), r.right), r.bottom),
+                    c0), c1), c3);
+            LinearGradient drg = dropRimCache.get(drk);
+            if (drg == null) {
+                drg = dropRimCache.put(drk, new LinearGradient(r.left, r.top, r.right, r.bottom,
+                        new int[]{c0, c1, c2, c3}, new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+            }
+            dropRim.setShader(drg);
             tmp.set(r);
             tmp.inset(sw / 2f, sw / 2f);
             float rr = Math.max(0f, rad - sw / 2f);
