@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_ghost_status_active">已啟用 %1$d / %2$d 項保護</string>
+    <string name="ig_ghost_status_none">所有保護已關閉</string>
+    <string name="ig_ghost_star_hint">輕點列上的星號即可將其加入快速切換。</string>
+    <string name="ig_ghost_star_add">加入快速切換</string>
+    <string name="ig_ghost_star_remove">從快速切換移除</string>
+    <string name="ig_ghost_group_activity">上線狀態</string>
+    <string name="ig_ghost_group_messages">訊息</string>
+    <string name="ig_ghost_group_stories_live">限時動態與直播</string>
+    <string name="ig_ghost_group_screenshots">截圖與錄影</string>
+    <string name="ig_ghost_group_view_once">檢視一次</string>
+    <string name="ig_dialog_ghost_seen_after_reply">回覆後標示已讀</string>
+    <string name="ig_dialog_ghost_seen_after_reacting">傳送心情後標示已讀</string>
+    <string name="ig_dialog_ghost_seen_after_reacting_hint">新增或變更訊息心情後傳送已讀。移除心情不會傳送已讀。</string>
+    <string name="ig_dialog_ghost_mark_chat_read">將對話標示為已讀</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">開啟隱藏私訊已讀時，在收件匣長按選單加入「標示為已讀」。</string>
+    <string name="ig_dialog_ghost_secret_voice">私密聆聽語音訊息</string>
+    <string name="ig_dialog_ghost_secret_voice_hint">播放語音訊息而不通知傳送者你已聆聽。</string>
+    <string name="ig_dialog_ghost_hide_blend_visits">不回報 Blend 造訪</string>
+    <string name="ig_dialog_ghost_hide_blend_visits_hint">開啟聊天室的 Blend 動態而不回報你的造訪。</string>
+    <string name="ig_dialog_ghost_story_seen_interaction">互動後將限時動態標示為已看</string>
+    <string name="ig_dialog_ghost_story_seen_interaction_hint">對限時動態按讚、傳送心情或回覆後自動標示為已看。</string>
+    <string name="ig_dialog_ghost_unlimited_replays">無限次重播檢視一次媒體</string>
+    <string name="ig_dialog_ghost_unlimited_replays_hint">重複觀看單次檢視與可重播媒體，不回報重播也不消耗檢視次數。</string>
+    <string name="ig_dialog_ghost_screenshots_info">封鎖截圖與螢幕錄影偵測（包含 Android 14 與 15+ 系統回呼），避免通知對方。</string>
+    <string name="ig_dialog_ghost_allow_screenshots_info">解除 Instagram 在聊天室與檢視一次媒體中對截圖與錄影的限制。請同時開啟略過截圖偵測以免通知對方。</string>
+    <string name="ig_dialog_quick_spoof_last_seen">隱藏上線 / 最後上線時間</string>
+    <string name="ig_dialog_quick_secret_voice">私密聆聽語音訊息</string>
+    <string name="ig_dialog_quick_hide_blend_visits">不回報 Blend 造訪</string>
+    <string name="ig_dialog_quick_unlimited_replays">無限次重播檢視一次媒體</string>
+    <string name="ig_inbox_mark_read_confirm_title">要將對話標示為已讀嗎？</string>
+    <string name="ig_inbox_mark_read_confirm_message">「解鎖檢視一次/兩次」已開啟。請選擇維持檢視一次媒體受保護，或一併標示為已看。</string>
+    <string name="ig_inbox_mark_read_keep_vo">標示為已讀（保留檢視一次保護）</string>
+    <string name="ig_inbox_mark_read_clear_vo">標示為已讀並清除檢視一次</string>
+    <string name="ig_inbox_mark_read_done">已將對話標示為已讀</string>
+    <string name="ig_inbox_mark_read_failed">目前無法將對話標示為已讀</string>
+</resources>

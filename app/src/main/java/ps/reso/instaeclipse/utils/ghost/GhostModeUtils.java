@@ -22,10 +22,14 @@ public class GhostModeUtils {
         if (picked(FeatureFlags.quickToggleTyping, "quickToggleTyping") && FeatureFlags.isGhostTyping) return true;
         if (picked(FeatureFlags.quickToggleScreenshot, "quickToggleScreenshot") && FeatureFlags.isGhostScreenshot) return true;
         if (picked(FeatureFlags.quickToggleViewOnce, "quickToggleViewOnce") && FeatureFlags.isGhostViewOnce) return true;
+        if (picked(FeatureFlags.quickToggleUnlimitedReplays, "quickToggleUnlimitedReplays") && FeatureFlags.unlimitedViewOnceReplays) return true;
         if (picked(FeatureFlags.quickToggleStory, "quickToggleStory") && FeatureFlags.isGhostStory) return true;
         if (picked(FeatureFlags.quickToggleLive, "quickToggleLive") && FeatureFlags.isGhostLive) return true;
         if (picked(FeatureFlags.quickToggleEphemeral, "quickToggleEphemeral") && FeatureFlags.keepEphemeralMessages) return true;
         if (picked(FeatureFlags.quickTogglePermanentView, "quickTogglePermanentView") && FeatureFlags.permanentViewMode) return true;
+        if (picked(FeatureFlags.quickToggleSpoofLastSeen, "quickToggleSpoofLastSeen") && FeatureFlags.spoofLastSeen) return true;
+        if (picked(FeatureFlags.quickToggleSecretVoice, "quickToggleSecretVoice") && FeatureFlags.secretVoiceNotes) return true;
+        if (picked(FeatureFlags.quickToggleBlendVisits, "quickToggleBlendVisits") && FeatureFlags.hideBlendVisits) return true;
         return picked(FeatureFlags.quickToggleAllowScreenshots, "quickToggleAllowScreenshots") && FeatureFlags.allowScreenshots;
     }
 
@@ -50,6 +54,10 @@ public class GhostModeUtils {
             anySelected = true;
             if (FeatureFlags.isGhostViewOnce) shouldDisable = true;
         }
+        if (picked(FeatureFlags.quickToggleUnlimitedReplays, "quickToggleUnlimitedReplays")) {
+            anySelected = true;
+            if (FeatureFlags.unlimitedViewOnceReplays) shouldDisable = true;
+        }
         if (picked(FeatureFlags.quickToggleStory, "quickToggleStory")) {
             anySelected = true;
             if (FeatureFlags.isGhostStory) shouldDisable = true;
@@ -69,6 +77,18 @@ public class GhostModeUtils {
         if (picked(FeatureFlags.quickToggleAllowScreenshots, "quickToggleAllowScreenshots")) {
             anySelected = true;
             if (FeatureFlags.allowScreenshots) shouldDisable = true;
+        }
+        if (picked(FeatureFlags.quickToggleSpoofLastSeen, "quickToggleSpoofLastSeen")) {
+            anySelected = true;
+            if (FeatureFlags.spoofLastSeen) shouldDisable = true;
+        }
+        if (picked(FeatureFlags.quickToggleSecretVoice, "quickToggleSecretVoice")) {
+            anySelected = true;
+            if (FeatureFlags.secretVoiceNotes) shouldDisable = true;
+        }
+        if (picked(FeatureFlags.quickToggleBlendVisits, "quickToggleBlendVisits")) {
+            anySelected = true;
+            if (FeatureFlags.hideBlendVisits) shouldDisable = true;
         }
 
         if (!anySelected) {
@@ -90,11 +110,15 @@ public class GhostModeUtils {
         if (picked(FeatureFlags.quickToggleTyping, "quickToggleTyping")) FeatureFlags.isGhostTyping = newState;
         if (picked(FeatureFlags.quickToggleScreenshot, "quickToggleScreenshot")) FeatureFlags.isGhostScreenshot = newState;
         if (picked(FeatureFlags.quickToggleViewOnce, "quickToggleViewOnce")) FeatureFlags.isGhostViewOnce = newState;
+        if (picked(FeatureFlags.quickToggleUnlimitedReplays, "quickToggleUnlimitedReplays")) FeatureFlags.unlimitedViewOnceReplays = newState;
         if (picked(FeatureFlags.quickToggleStory, "quickToggleStory")) FeatureFlags.isGhostStory = newState;
         if (picked(FeatureFlags.quickToggleLive, "quickToggleLive")) FeatureFlags.isGhostLive = newState;
         if (picked(FeatureFlags.quickToggleEphemeral, "quickToggleEphemeral")) FeatureFlags.keepEphemeralMessages = newState;
         if (picked(FeatureFlags.quickTogglePermanentView, "quickTogglePermanentView")) FeatureFlags.permanentViewMode = newState;
         if (picked(FeatureFlags.quickToggleAllowScreenshots, "quickToggleAllowScreenshots")) FeatureFlags.allowScreenshots = newState;
+        if (picked(FeatureFlags.quickToggleSpoofLastSeen, "quickToggleSpoofLastSeen")) FeatureFlags.spoofLastSeen = newState;
+        if (picked(FeatureFlags.quickToggleSecretVoice, "quickToggleSecretVoice")) FeatureFlags.secretVoiceNotes = newState;
+        if (picked(FeatureFlags.quickToggleBlendVisits, "quickToggleBlendVisits")) FeatureFlags.hideBlendVisits = newState;
 
         // Save changes
         SettingsManager.saveAllFlags();

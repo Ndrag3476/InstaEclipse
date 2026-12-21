@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_ghost_status_active">%1$d dari %2$d perlindungan aktif</string>
+    <string name="ig_ghost_status_none">Semua perlindungan mati</string>
+    <string name="ig_ghost_star_hint">Ketuk bintang di baris mana pun untuk memasukkannya ke Tombol Cepat.</string>
+    <string name="ig_ghost_star_add">Tambahkan ke Tombol Cepat</string>
+    <string name="ig_ghost_star_remove">Hapus dari Tombol Cepat</string>
+    <string name="ig_ghost_group_activity">Aktivitas</string>
+    <string name="ig_ghost_group_messages">Pesan</string>
+    <string name="ig_ghost_group_stories_live">Cerita dan Siaran Langsung</string>
+    <string name="ig_ghost_group_screenshots">Tangkapan dan rekaman layar</string>
+    <string name="ig_ghost_group_view_once">Sekali lihat</string>
+    <string name="ig_dialog_ghost_seen_after_reply">Tandai dibaca setelah membalas</string>
+    <string name="ig_dialog_ghost_seen_after_reacting">Tandai dibaca setelah bereaksi</string>
+    <string name="ig_dialog_ghost_seen_after_reacting_hint">Mengirim tanda dibaca setelah menambah atau mengubah reaksi. Menghapus reaksi tidak mengirim tanda dibaca.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Tandai obrolan sudah dibaca</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Menambahkan Tandai sudah dibaca ke menu tekan lama kotak masuk saat Sembunyikan status dibaca DM aktif.</string>
+    <string name="ig_dialog_ghost_secret_voice">Dengarkan pesan suara secara privat</string>
+    <string name="ig_dialog_ghost_secret_voice_hint">Putar pesan suara tanpa memberi tahu pengirim bahwa kamu sudah mendengarkannya.</string>
+    <string name="ig_dialog_ghost_hide_blend_visits">Jangan laporkan kunjungan Blend</string>
+    <string name="ig_dialog_ghost_hide_blend_visits_hint">Buka feed Blend obrolan tanpa melaporkan bahwa kamu mengunjunginya.</string>
+    <string name="ig_dialog_ghost_story_seen_interaction">Tandai cerita dilihat setelah interaksi</string>
+    <string name="ig_dialog_ghost_story_seen_interaction_hint">Otomatis menandai cerita sebagai dilihat setelah kamu menyukai, bereaksi, atau membalasnya.</string>
+    <string name="ig_dialog_ghost_unlimited_replays">Putar ulang sekali lihat tanpa batas</string>
+    <string name="ig_dialog_ghost_unlimited_replays_hint">Putar ulang media sekali lihat dan yang bisa diputar ulang tanpa melapor atau menghabiskan batas lihat.</string>
+    <string name="ig_dialog_ghost_screenshots_info">Memblokir deteksi tangkapan layar dan perekaman layar (termasuk callback sistem Android 14 dan 15+) agar lawan bicara tidak diberi tahu.</string>
+    <string name="ig_dialog_ghost_allow_screenshots_info">Membuka blokir Instagram untuk tangkapan layar dan perekaman layar di obrolan serta media sekali lihat. Aktifkan juga Lewati deteksi tangkapan layar agar tidak ada notifikasi.</string>
+    <string name="ig_dialog_quick_spoof_last_seen">Sembunyikan online / terakhir dilihat</string>
+    <string name="ig_dialog_quick_secret_voice">Dengarkan pesan suara secara privat</string>
+    <string name="ig_dialog_quick_hide_blend_visits">Jangan laporkan kunjungan Blend</string>
+    <string name="ig_dialog_quick_unlimited_replays">Putar ulang sekali lihat tanpa batas</string>
+    <string name="ig_inbox_mark_read_confirm_title">Tandai obrolan sudah dibaca?</string>
+    <string name="ig_inbox_mark_read_confirm_message">Buka kunci sekali/dua kali lihat sedang aktif. Pilih untuk tetap melindungi media sekali lihat atau ikut menandainya sudah dilihat.</string>
+    <string name="ig_inbox_mark_read_keep_vo">Tandai dibaca (tetap lindungi sekali lihat)</string>
+    <string name="ig_inbox_mark_read_clear_vo">Tandai dibaca dan bersihkan sekali lihat</string>
+    <string name="ig_inbox_mark_read_done">Obrolan ditandai sudah dibaca</string>
+    <string name="ig_inbox_mark_read_failed">Belum bisa menandai obrolan sebagai dibaca</string>
+</resources>

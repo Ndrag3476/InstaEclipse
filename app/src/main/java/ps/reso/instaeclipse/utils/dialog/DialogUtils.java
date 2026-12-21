@@ -1009,7 +1009,13 @@ public class DialogUtils {
 
         LinearLayout privacy = card(context);
         privacy.addView(menuRow(context, R.drawable.m3_eye, R.string.ig_dialog_section_ghost_mode, "ghost", () -> showGhostOptions(context),
-                sectionCount(context, "ghost", "isGhostSeen", "isGhostTyping", "isGhostStory", "isGhostLive", "isGhostScreenshot", "allowScreenshots", "isGhostViewOnce", "permanentViewMode", "readReceiptChats", "spoofLastSeen", "airplaneMode", "markSeenReadLocally")));
+                sectionCount(context, "ghost",
+                        "isGhostSeen", "markSeenReadLocally", "markReadAfterReply", "seenAfterReacting", "markChatRead",
+                        "readReceiptChats", "isGhostTyping", "secretVoiceNotes", "hideBlendVisits",
+                        "isGhostStory", "storySeenAfterInteraction", "isGhostLive",
+                        "isGhostScreenshot", "allowScreenshots",
+                        "isGhostViewOnce", "unlimitedViewOnceReplays", "permanentViewMode",
+                        "spoofLastSeen", "airplaneMode")));
         privacy.addView(withNew(context, menuRow(context, R.drawable.m3_chat, R.string.menu_messages, "messages", () -> showMessagesOptions(context),
                 sectionCount(context, "messages", "keepEphemeralMessages", "keepUnsentMessages", "keepUnsentInChat", "showDeletedMessagesButton", "keepEditHistory", "jumpToFirstMessage", "translateMessages", "bulkUnsend", "chatExport", "hideNotesTray", "hideDmBlend", "hideShareCreateGroup", "confirmCalls", "hideDmSuggestions", "hideInstants", "hideUnsentLabel", "voiceMessagesList")),
                 sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_MESSAGES)));
@@ -1517,77 +1523,60 @@ public class DialogUtils {
 
 
     public static void showGhostQuickToggleOptions(Context context) {
+        showGhostQuickToggleOptions(context, null);
+    }
+
+    private static void showGhostQuickToggleOptions(Context context, Runnable onDismiss) {
         LinearLayout layout = createSwitchLayout(context);
 
-        // Create switches for customizing what gets toggled
+        final String[] keys = {
+                "quickToggleSpoofLastSeen",
+                "quickToggleSeen",
+                "quickToggleTyping",
+                "quickToggleSecretVoice",
+                "quickToggleBlendVisits",
+                "quickToggleStory",
+                "quickToggleLive",
+                "quickToggleScreenshot",
+                "quickToggleAllowScreenshots",
+                "quickToggleViewOnce",
+                "quickToggleUnlimitedReplays",
+                "quickTogglePermanentView",
+                "quickToggleEphemeral"
+        };
+
         ToggleRow[] toggleSwitches = new ToggleRow[]{
-                ifSupported(context, createSwitch(context, R.drawable.ic_eye_off, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_hide_seen),           FeatureFlags.quickToggleSeen), "quickToggleSeen"),
-                ifSupported(context, createSwitch(context, R.drawable.ic_chat, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_hide_typing),         FeatureFlags.quickToggleTyping), "quickToggleTyping"),
-                ifSupported(context, createSwitch(context, R.drawable.ic_camera, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_disable_screenshot),  FeatureFlags.quickToggleScreenshot), "quickToggleScreenshot"),
-                ifSupported(context, createSwitch(context, R.drawable.ic_eye_off, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_hide_view_once),      FeatureFlags.quickToggleViewOnce), "quickToggleViewOnce"),
-                ifSupported(context, createSwitch(context, R.drawable.ic_story_ring, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_hide_story_seen),     FeatureFlags.quickToggleStory), "quickToggleStory"),
-                ifSupported(context, createSwitch(context, R.drawable.ic_live, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_hide_live_seen),      FeatureFlags.quickToggleLive), "quickToggleLive"),
-                ifSupported(context, createSwitch(context, R.drawable.ic_timer, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_keep_ephemeral),      FeatureFlags.quickToggleEphemeral), "quickToggleEphemeral"),
-                ifSupported(context, createSwitch(context, R.drawable.ic_eye, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_permanent_view),      FeatureFlags.quickTogglePermanentView), "quickTogglePermanentView"),
-                ifSupported(context, createSwitch(context, R.drawable.ic_camera, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_allow_screenshots),   FeatureFlags.quickToggleAllowScreenshots), "quickToggleAllowScreenshots")};
+                ifSupported(context, createSwitch(context, R.drawable.ic_ui_eye_off, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_spoof_last_seen), FeatureFlags.quickToggleSpoofLastSeen), "quickToggleSpoofLastSeen"),
+                ifSupported(context, createSwitch(context, R.drawable.ic_eye_off, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_hide_seen), FeatureFlags.quickToggleSeen), "quickToggleSeen"),
+                ifSupported(context, createSwitch(context, R.drawable.ic_chat, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_hide_typing), FeatureFlags.quickToggleTyping), "quickToggleTyping"),
+                ifSupported(context, createSwitch(context, R.drawable.ic_mic, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_secret_voice), FeatureFlags.quickToggleSecretVoice), "quickToggleSecretVoice"),
+                ifSupported(context, createSwitch(context, R.drawable.ic_ui_chat, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_hide_blend_visits), FeatureFlags.quickToggleBlendVisits), "quickToggleBlendVisits"),
+                ifSupported(context, createSwitch(context, R.drawable.ic_story_ring, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_hide_story_seen), FeatureFlags.quickToggleStory), "quickToggleStory"),
+                ifSupported(context, createSwitch(context, R.drawable.ic_live, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_hide_live_seen), FeatureFlags.quickToggleLive), "quickToggleLive"),
+                ifSupported(context, createSwitch(context, R.drawable.ic_camera, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_disable_screenshot), FeatureFlags.quickToggleScreenshot), "quickToggleScreenshot"),
+                ifSupported(context, createSwitch(context, R.drawable.ic_camera, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_allow_screenshots), FeatureFlags.quickToggleAllowScreenshots), "quickToggleAllowScreenshots"),
+                ifSupported(context, createSwitch(context, R.drawable.ic_eye_off, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_hide_view_once), FeatureFlags.quickToggleViewOnce), "quickToggleViewOnce"),
+                ifSupported(context, createSwitch(context, R.drawable.ic_eye, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_unlimited_replays), FeatureFlags.quickToggleUnlimitedReplays), "quickToggleUnlimitedReplays"),
+                ifSupported(context, createSwitch(context, R.drawable.ic_eye, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_permanent_view), FeatureFlags.quickTogglePermanentView), "quickTogglePermanentView"),
+                ifSupported(context, createSwitch(context, R.drawable.ic_timer, A_PRIVACY, I18n.t(context, R.string.ig_dialog_quick_keep_ephemeral), FeatureFlags.quickToggleEphemeral), "quickToggleEphemeral")
+        };
 
-        // Create Enable/Disable All switch
         ToggleRow enableAllSwitch = createSwitch(context, I18n.t(context, R.string.ig_dialog_enable_disable_all), areAllEnabled(toggleSwitches));
+        CompoundButton.OnCheckedChangeListener flipAll = (buttonView, isChecked) -> {
+            for (ToggleRow s : toggleSwitches) s.setChecked(isChecked);
+        };
+        enableAllSwitch.setOnCheckedChangeListener(flipAll);
 
-        // Master listener
-        enableAllSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            for (ToggleRow s :toggleSwitches) {
-                s.setChecked(isChecked);
-            }
-        });
-
-        // Individual switch listeners (update master switch automatically)
         for (int i = 0; i < toggleSwitches.length; i++) {
-            final int index = i;
+            final String flagKey = keys[i];
             toggleSwitches[i].setOnCheckedChangeListener((buttonView, isChecked) -> {
                 enableAllSwitch.setOnCheckedChangeListener(null);
                 enableAllSwitch.setChecked(areAllEnabled(toggleSwitches));
-                enableAllSwitch.setOnCheckedChangeListener((buttonView2, isChecked2) -> {
-                    for (ToggleRow s2 :toggleSwitches) {
-                        s2.setChecked(isChecked2);
-                    }
-                });
+                enableAllSwitch.setOnCheckedChangeListener(flipAll);
 
-                // Update corresponding FeatureFlag instantly
-                switch (index) {
-                    case 0:
-                        FeatureFlags.quickToggleSeen = isChecked;
-                        break;
-                    case 1:
-                        FeatureFlags.quickToggleTyping = isChecked;
-                        break;
-                    case 2:
-                        FeatureFlags.quickToggleScreenshot = isChecked;
-                        break;
-                    case 3:
-                        FeatureFlags.quickToggleViewOnce = isChecked;
-                        break;
-                    case 4:
-                        FeatureFlags.quickToggleStory = isChecked;
-                        break;
-                    case 5:
-                        FeatureFlags.quickToggleLive = isChecked;
-                        break;
-                    case 6:
-                        FeatureFlags.quickToggleEphemeral = isChecked;
-                        break;
-                    case 7:
-                        FeatureFlags.quickTogglePermanentView = isChecked;
-                        break;
-                    case 8:
-                        FeatureFlags.quickToggleAllowScreenshots = isChecked;
-                        break;
-                }
-
-                // Save immediately
+                setQuickToggleFlag(flagKey, isChecked);
                 SettingsManager.saveAllFlags();
 
-                // Update ghost emoji immediately
                 Activity activity = UIHookManager.getCurrentActivity();
                 if (activity != null) {
                     GhostEmojiManager.addGhostEmojiNextToInbox(activity, GhostModeUtils.isGhostModeActive());
@@ -1595,20 +1584,28 @@ public class DialogUtils {
             });
         }
 
+        layout.addView(createDivider(context));
+        layout.addView(createEnableAllSwitch(context, enableAllSwitch));
+        layout.addView(createDivider(context));
+        layout.addView(cardOf(context, (View[]) toggleSwitches));
 
-        // Add views to layout
-        layout.addView(createDivider(context)); // Divider above
-        layout.addView(createEnableAllSwitch(context, enableAllSwitch)); // Styled enable all switch
-        layout.addView(createDivider(context)); // Divider below
-
-        for (ToggleRow s :toggleSwitches) {
-            layout.addView(s);
-        }
-
-        // Show dialog
         showSectionDialog(context, I18n.t(context, R.string.ig_dialog_section_quick_toggle), layout, () -> {
+            if (onDismiss != null) onDismiss.run();
         });
+    }
 
+    private static boolean getQuickToggleFlag(String key) {
+        try {
+            return FeatureFlags.class.getField(key).getBoolean(null);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static void setQuickToggleFlag(String key, boolean value) {
+        try {
+            FeatureFlags.class.getField(key).setBoolean(null, value);
+        } catch (Throwable ignored) {}
     }
 
 
@@ -2390,41 +2387,151 @@ public class DialogUtils {
     private static void showGhostOptions(Context context) {
         LinearLayout layout = createSwitchLayout(context);
 
-        layout.addView(createActionRow(context, R.drawable.ic_tune, I18n.t(context, R.string.ig_dialog_customize_quick_toggle), A_PRIVACY, v -> showGhostQuickToggleOptions(context)));
+        // Live Ghost protection count + inline quick-toggle star hint
+        LinearLayout statusCard = new LinearLayout(context);
+        statusCard.setOrientation(LinearLayout.VERTICAL);
+        statusCard.setPaddingRelative(dp(context, 4), dp(context, 2), dp(context, 4), dp(context, 8));
+        TextView statusTitle = new TextView(context);
+        statusTitle.setTextSize(14f);
+        statusTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        statusTitle.setTextColor(accent());
+        statusTitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        TextView statusHint = new TextView(context);
+        statusHint.setTextSize(LABEL_SP);
+        statusHint.setTextColor(C_TEXT2);
+        statusHint.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        statusHint.setText(I18n.t(context, R.string.ig_ghost_star_hint));
+        statusCard.addView(statusTitle);
+        statusCard.addView(statusHint);
+        layout.addView(statusCard);
 
-        // Each ghost toggle applies at once and refreshes the ghost emoji next to the inbox.
-        Runnable refreshGhostEmoji = () -> {
+        Runnable updateStatusText = () -> {
+            int active = ps.reso.instaeclipse.utils.ghost.GhostPolicy.activeProtectionCount();
+            int total = ps.reso.instaeclipse.utils.ghost.GhostPolicy.PROTECTION_KEYS.size();
+            statusTitle.setText(active > 0
+                    ? I18n.t(context, R.string.ig_ghost_status_active, active, total)
+                    : I18n.t(context, R.string.ig_ghost_status_none));
+        };
+        updateStatusText.run();
+
+        Runnable refreshGhostUi = () -> {
+            updateStatusText.run();
             Activity activity = UIHookManager.getCurrentActivity();
             if (activity != null) {
                 GhostEmojiManager.addGhostEmojiNextToInbox(activity, GhostModeUtils.isGhostModeActive());
             }
         };
-        ToggleRow hideSeenRow = flagSwitch(context, R.drawable.ic_eye_off, A_PRIVACY, R.string.ig_dialog_ghost_hide_dm_seen, "isGhostSeen", refreshGhostEmoji);
-        addMasterGroup(context, layout,
-                hideSeenRow,
-                flagSwitch(context, R.drawable.ic_chat, A_PRIVACY, R.string.ig_dialog_ghost_hide_typing, "isGhostTyping", refreshGhostEmoji),
-                flagSwitch(context, R.drawable.ic_story_ring, A_PRIVACY, R.string.ig_dialog_ghost_hide_story_views, "isGhostStory", refreshGhostEmoji),
-                flagSwitch(context, R.drawable.ic_live, A_PRIVACY, R.string.ig_dialog_ghost_hide_live_presence, "isGhostLive", refreshGhostEmoji),
-                flagSwitch(context, R.drawable.ic_camera, A_PRIVACY, R.string.ig_dialog_ghost_bypass_screenshot, "isGhostScreenshot", refreshGhostEmoji),
-                flagSwitch(context, R.drawable.ic_camera, A_PRIVACY, R.string.ig_dialog_ghost_allow_screenshots_dms, "allowScreenshots", refreshGhostEmoji),
-                flagSwitch(context, R.drawable.ic_eye_off, A_PRIVACY, R.string.ig_dialog_ghost_hide_view_once, "isGhostViewOnce", refreshGhostEmoji),
-                flagSwitch(context, R.drawable.ic_eye, A_PRIVACY, R.string.ig_dialog_ghost_permanent_view_once, "permanentViewMode", refreshGhostEmoji));
 
-        // Child of Hide DM Seen: also clear the chat's "new messages" highlight on THIS device
-        // (the seen receipt stays hidden either way). Off = leave chats showing as unread.
-        // Only meaningful while Hide DM Seen is on, so it follows that switch's enabled state.
+        // Activity
+        ToggleRow spoofLastSeenRow = flagSwitch(context, R.drawable.ic_timer, A_PRIVACY, R.string.ig_dialog_misc_spoof_last_seen, "spoofLastSeen", refreshGhostUi);
+        spoofLastSeenRow.attachQuickStar("quickToggleSpoofLastSeen", refreshGhostUi);
+        ToggleRow airplaneRow = extraSwitch(context, A_PRIVACY, "airplaneMode", () -> {
+            ps.reso.instaeclipse.mods.extras.AirplaneModeHook.apply();
+            refreshGhostUi.run();
+        });
+
+        // Messages
+        ToggleRow hideSeenRow = flagSwitch(context, R.drawable.ic_eye_off, A_PRIVACY, R.string.ig_dialog_ghost_hide_dm_seen, "isGhostSeen", refreshGhostUi);
+        hideSeenRow.attachQuickStar("quickToggleSeen", refreshGhostUi);
         ToggleRow markReadLocalRow = flagSwitch(context, R.drawable.ic_eye, A_PRIVACY, R.string.ig_dialog_ghost_mark_read_local, "markSeenReadLocally");
-        markReadLocalRow.setEnabled(FeatureFlags.isGhostSeen);
-        hideSeenRow.addOnCheckedChangeListener((b, checked) -> markReadLocalRow.setEnabled(checked));
-        layout.addView(cardOf(context, markReadLocalRow));
-        layout.addView(createInfoSection(context, "", I18n.t(context, R.string.ig_dialog_ghost_mark_read_local_hint)));
-        // Outside the master switch: last-seen spoofing and airplane mode.
+        markReadLocalRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_mark_read_local_hint));
+        ToggleRow seenAfterReplyRow = flagSwitch(context, R.drawable.ic_chat, A_PRIVACY, R.string.ig_dialog_ghost_seen_after_reply, "markReadAfterReply");
+        seenAfterReplyRow.setSummary(I18n.t(context, R.string.ig_feat_mark_read_after_reply_hint));
+        ToggleRow seenAfterReactRow = flagSwitch(context, R.drawable.ic_chat, A_PRIVACY, R.string.ig_dialog_ghost_seen_after_reacting, "seenAfterReacting");
+        seenAfterReactRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_seen_after_reacting_hint));
+        ToggleRow markChatReadRow = flagSwitch(context, R.drawable.ic_eye, A_PRIVACY, R.string.ig_dialog_ghost_mark_chat_read, "markChatRead");
+        markChatReadRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_mark_chat_read_hint));
+        ToggleRow[] seenChildren = new ToggleRow[]{markReadLocalRow, seenAfterReplyRow, seenAfterReactRow, markChatReadRow};
+        for (ToggleRow child : seenChildren) child.setEnabled(FeatureFlags.isGhostSeen);
+        hideSeenRow.addOnCheckedChangeListener((b, checked) -> {
+            for (ToggleRow child : seenChildren) child.setEnabled(checked);
+        });
+        ToggleRow whitelistRow = flagSwitch(context, R.drawable.ic_eye, A_PRIVACY, R.string.ig_dialog_ghost_read_receipt_chats, "readReceiptChats");
+        ToggleRow hideTypingRow = flagSwitch(context, R.drawable.ic_chat, A_PRIVACY, R.string.ig_dialog_ghost_hide_typing, "isGhostTyping", refreshGhostUi);
+        hideTypingRow.attachQuickStar("quickToggleTyping", refreshGhostUi);
+        ToggleRow secretVoiceRow = flagSwitch(context, R.drawable.ic_mic, A_PRIVACY, R.string.ig_dialog_ghost_secret_voice, "secretVoiceNotes", refreshGhostUi);
+        secretVoiceRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_secret_voice_hint));
+        secretVoiceRow.attachQuickStar("quickToggleSecretVoice", refreshGhostUi);
+        ToggleRow blendVisitsRow = flagSwitch(context, R.drawable.ic_ui_chat, A_PRIVACY, R.string.ig_dialog_ghost_hide_blend_visits, "hideBlendVisits", refreshGhostUi);
+        blendVisitsRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_hide_blend_visits_hint));
+        blendVisitsRow.attachQuickStar("quickToggleBlendVisits", refreshGhostUi);
+
+        // Stories & Live
+        ToggleRow hideStoryRow = flagSwitch(context, R.drawable.ic_story_ring, A_PRIVACY, R.string.ig_dialog_ghost_hide_story_views, "isGhostStory", refreshGhostUi);
+        hideStoryRow.attachQuickStar("quickToggleStory", refreshGhostUi);
+        ToggleRow storyInteractRow = flagSwitch(context, R.drawable.ic_story_ring, A_PRIVACY, R.string.ig_dialog_ghost_story_seen_interaction, "storySeenAfterInteraction");
+        storyInteractRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_story_seen_interaction_hint));
+        storyInteractRow.setEnabled(FeatureFlags.isGhostStory);
+        hideStoryRow.addOnCheckedChangeListener((b, checked) -> storyInteractRow.setEnabled(checked));
+        ToggleRow hideLiveRow = flagSwitch(context, R.drawable.ic_live, A_PRIVACY, R.string.ig_dialog_ghost_hide_live_presence, "isGhostLive", refreshGhostUi);
+        hideLiveRow.attachQuickStar("quickToggleLive", refreshGhostUi);
+
+        // Screenshots & Recording
+        ToggleRow bypassScreenshotRow = flagSwitch(context, R.drawable.ic_camera, A_PRIVACY, R.string.ig_dialog_ghost_bypass_screenshot, "isGhostScreenshot", refreshGhostUi);
+        bypassScreenshotRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_screenshots_info));
+        bypassScreenshotRow.attachQuickStar("quickToggleScreenshot", refreshGhostUi);
+        ToggleRow allowScreenshotRow = flagSwitch(context, R.drawable.ic_camera, A_PRIVACY, R.string.ig_dialog_ghost_allow_screenshots_dms, "allowScreenshots", refreshGhostUi);
+        allowScreenshotRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_allow_screenshots_info));
+        allowScreenshotRow.attachQuickStar("quickToggleAllowScreenshots", refreshGhostUi);
+
+        // View Once
+        ToggleRow hideViewOnceRow = flagSwitch(context, R.drawable.ic_eye_off, A_PRIVACY, R.string.ig_dialog_ghost_hide_view_once, "isGhostViewOnce", refreshGhostUi);
+        hideViewOnceRow.attachQuickStar("quickToggleViewOnce", refreshGhostUi);
+        ToggleRow unlimitedReplaysRow = flagSwitch(context, R.drawable.ic_eye, A_PRIVACY, R.string.ig_dialog_ghost_unlimited_replays, "unlimitedViewOnceReplays", refreshGhostUi);
+        unlimitedReplaysRow.setSummary(I18n.t(context, R.string.ig_dialog_ghost_unlimited_replays_hint));
+        unlimitedReplaysRow.attachQuickStar("quickToggleUnlimitedReplays", refreshGhostUi);
+        ToggleRow permanentViewRow = flagSwitch(context, R.drawable.ic_eye, A_PRIVACY, R.string.ig_dialog_ghost_permanent_view_once, "permanentViewMode", refreshGhostUi);
+        permanentViewRow.attachQuickStar("quickTogglePermanentView", refreshGhostUi);
+
+        ToggleRow[] starredRows = new ToggleRow[]{
+                spoofLastSeenRow, hideSeenRow, hideTypingRow, secretVoiceRow, blendVisitsRow,
+                hideStoryRow, hideLiveRow, bypassScreenshotRow, allowScreenshotRow,
+                hideViewOnceRow, unlimitedReplaysRow, permanentViewRow
+        };
+
+        // Master switch matching FeatureFlags.GHOST_MASTER_KEYS (8 core Ghost rows)
+        ToggleRow[] masterRows = new ToggleRow[]{
+                hideSeenRow, hideTypingRow,
+                hideStoryRow, hideLiveRow, bypassScreenshotRow, allowScreenshotRow,
+                hideViewOnceRow, permanentViewRow
+        };
+        ToggleRow master = createSwitch(context, I18n.t(context, R.string.ig_dialog_enable_disable_all), areAllEnabled(masterRows));
+        master.markCountExcluded();
+        CompoundButton.OnCheckedChangeListener flipAll = (b, checked) -> {
+            for (ToggleRow r : masterRows) r.setChecked(checked);
+            refreshGhostUi.run();
+        };
+        master.setOnCheckedChangeListener(flipAll);
+        for (ToggleRow r : masterRows) {
+            r.addOnCheckedChangeListener((b, checked) -> {
+                master.setOnCheckedChangeListener(null);
+                master.setChecked(areAllEnabled(masterRows));
+                master.setOnCheckedChangeListener(flipAll);
+            });
+        }
+
+        layout.addView(createEnableAllSwitch(context, master));
         layout.addView(createDivider(context));
-        layout.addView(cardOf(context,
-                flagSwitch(context, R.drawable.ic_eye, A_PRIVACY, R.string.ig_dialog_ghost_read_receipt_chats, "readReceiptChats"),
-                flagSwitch(context, R.drawable.ic_timer, A_PRIVACY, R.string.ig_dialog_misc_spoof_last_seen, "spoofLastSeen"),
-                // Airplane mode takes effect at once: stop / restart the live MQTT connection.
-                extraSwitch(context, A_PRIVACY, "airplaneMode", ps.reso.instaeclipse.mods.extras.AirplaneModeHook::apply)));
+        layout.addView(createActionRow(context, R.drawable.ic_tune, I18n.t(context, R.string.ig_dialog_customize_quick_toggle), A_PRIVACY,
+                v -> showGhostQuickToggleOptions(context, () -> {
+                    for (ToggleRow r : starredRows) r.refreshQuickStar();
+                })));
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_ghost_group_activity)));
+        layout.addView(cardOf(context, spoofLastSeenRow, airplaneRow));
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_ghost_group_messages)));
+        layout.addView(cardOf(context, hideSeenRow, markReadLocalRow, seenAfterReplyRow, seenAfterReactRow,
+                markChatReadRow, whitelistRow, hideTypingRow, secretVoiceRow, blendVisitsRow));
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_ghost_group_stories_live)));
+        layout.addView(cardOf(context, hideStoryRow, storyInteractRow, hideLiveRow));
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_ghost_group_screenshots)));
+        layout.addView(cardOf(context, bypassScreenshotRow, allowScreenshotRow));
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_ghost_group_view_once)));
+        layout.addView(cardOf(context, hideViewOnceRow, unlimitedReplaysRow, permanentViewRow));
 
         registerSectionToggleRows("ghost", layout);
         showSectionDialog(context, I18n.t(context, R.string.ig_dialog_section_ghost_mode), layout, () -> {});
@@ -2462,7 +2569,6 @@ public class DialogUtils {
                         v -> showCallBlockerOptions(context)), "callBlockMode"),
                 flagSwitch(context, R.drawable.ic_block, A_PRIVACY, R.string.ig_hide_dm_suggestions, "hideDmSuggestions"),
                 flagSwitch(context, R.drawable.ic_ui_bolt_off, A_PRIVACY, R.string.ig_hide_instants, "hideInstants")));
-        layout.addView(createInfoSection(context, "", I18n.t(context, R.string.ig_feat_mark_read_after_reply_hint)));
         layout.addView(createInfoSection(context, "", I18n.t(context, R.string.ie_keep_unsent_in_chat_hint)));
         registerSectionToggleRows("messages", layout);
         showSectionDialog(context, I18n.t(context, R.string.menu_messages), layout, () -> {});
@@ -5369,8 +5475,53 @@ public class DialogUtils {
         }
 
         private boolean unsupported;
+        private ImageView quickStarView;
+        private String quickStarKey;
 
         boolean isUnsupported() { return unsupported; }
+
+        /** Adds a 48dp inline quick-toggle star before the switch for Ghost rows. */
+        void attachQuickStar(String quickToggleKey, Runnable onToggle) {
+            if (unsupported || quickToggleKey == null) return;
+            quickStarKey = quickToggleKey;
+            Context ctx = getContext();
+            if (quickStarView == null) {
+                quickStarView = new ImageView(ctx);
+                int target = dp(ctx, 48);
+                int pad = dp(ctx, 12);
+                quickStarView.setPadding(pad, pad, pad, pad);
+                quickStarView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                quickStarView.setClickable(true);
+                quickStarView.setFocusable(true);
+                LayoutParams slp = new LayoutParams(target, target);
+                slp.setMarginEnd(dp(ctx, 4));
+                quickStarView.setLayoutParams(slp);
+                if (texts.getLayoutParams() instanceof LayoutParams tlp) {
+                    tlp.setMarginEnd(dp(ctx, 4));
+                }
+                int toggleIdx = indexOfChild(toggle);
+                addView(quickStarView, toggleIdx >= 0 ? toggleIdx : getChildCount());
+            }
+            quickStarView.setOnClickListener(v -> {
+                boolean next = !getQuickToggleFlag(quickToggleKey);
+                setQuickToggleFlag(quickToggleKey, next);
+                SettingsManager.saveAllFlags();
+                refreshQuickStar();
+                if (onToggle != null) onToggle.run();
+            });
+            refreshQuickStar();
+        }
+
+        void refreshQuickStar() {
+            if (quickStarView == null || quickStarKey == null) return;
+            boolean on = getQuickToggleFlag(quickStarKey);
+            Drawable icon = loadModuleIcon(
+                    on ? R.drawable.ic_ui_star_filled : R.drawable.ic_ui_star,
+                    on ? accent() : C_TEXT2);
+            if (icon != null) quickStarView.setImageDrawable(icon);
+            quickStarView.setContentDescription(I18n.t(getContext(),
+                    on ? R.string.ig_ghost_star_remove : R.string.ig_ghost_star_add));
+        }
 
         /**
          * This Instagram version has nothing for the switch: it stays visible in its saved position

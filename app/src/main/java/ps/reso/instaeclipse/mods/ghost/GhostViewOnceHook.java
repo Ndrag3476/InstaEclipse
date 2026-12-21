@@ -96,7 +96,10 @@ public class GhostViewOnceHook {
                 // "raven_media" on 447 / hardcoded "visual_item_seen" on 436). Skipping it
                 // suppresses just the view-once "seen/opened" report; voice/other sends are
                 // different methods and are untouched.
-                if (FeatureFlags.isGhostViewOnce) param.setResult(null);
+                if ((FeatureFlags.isGhostViewOnce || FeatureFlags.permanentViewMode)
+                        && !GhostVisualReadBypass.isAnyActive()) {
+                    param.setResult(null);
+                }
             }
         };
     }

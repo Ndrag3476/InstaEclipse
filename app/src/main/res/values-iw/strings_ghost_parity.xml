@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_ghost_status_active">%1$d מתוך %2$d הגנות פעילות</string>
+    <string name="ig_ghost_status_none">כל ההגנות כבויות</string>
+    <string name="ig_ghost_star_hint">הקש על הכוכב בשורה כדי לכלול אותה במתג המהיר.</string>
+    <string name="ig_ghost_star_add">הוסף למתג המהיר</string>
+    <string name="ig_ghost_star_remove">הסר מהמתג המהיר</string>
+    <string name="ig_ghost_group_activity">פעילות</string>
+    <string name="ig_ghost_group_messages">הודעות</string>
+    <string name="ig_ghost_group_stories_live">סטוריז ושידור חי</string>
+    <string name="ig_ghost_group_screenshots">צילומי והקלטת מסך</string>
+    <string name="ig_ghost_group_view_once">צפייה חד-פעמית</string>
+    <string name="ig_dialog_ghost_seen_after_reply">נראה לאחר תשובה</string>
+    <string name="ig_dialog_ghost_seen_after_reacting">נראה לאחר תגובה</string>
+    <string name="ig_dialog_ghost_seen_after_reacting_hint">שולח אישור קריאה לאחר הוספה או שינוי של אימוג\'י תגובה. הסרת תגובה אינה שולחת נראה.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">סימון שיחות כנקראו</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">מוסיף סימון כנקרא לתפריט הלחיצה הארוכה בתיבת הדואר הנכנס בזמן שהסתרת נראה בהודעות פעילה.</string>
+    <string name="ig_dialog_ghost_secret_voice">האזנה פרטית להודעות קוליות</string>
+    <string name="ig_dialog_ghost_secret_voice_hint">השמע הודעות קוליות בלי שהשולח יראה שהאזנת להן.</string>
+    <string name="ig_dialog_ghost_hide_blend_visits">אל תדווח על ביקורים ב-Blend</string>
+    <string name="ig_dialog_ghost_hide_blend_visits_hint">פתח את פיד ה-Blend של שיחה בלי לדווח שביקרת בו.</string>
+    <string name="ig_dialog_ghost_story_seen_interaction">סמן סטורי כנצפה לאחר אינטראקציה</string>
+    <string name="ig_dialog_ghost_story_seen_interaction_hint">מסמן סטורי כנצפה אוטומטית לאחר לייק, תגובה או מענה.</string>
+    <string name="ig_dialog_ghost_unlimited_replays">השמעות חוזרות ללא הגבלה לצפייה חד-פעמית</string>
+    <string name="ig_dialog_ghost_unlimited_replays_hint">צפה שוב במדיה חד-פעמית או חוזרת בלי לדווח על צפייה חוזרת ובלי לבזבז צפיות.</string>
+    <string name="ig_dialog_ghost_screenshots_info">חוסם זיהוי צילומי מסך והקלטת מסך (כולל קריאות מערכת של Android 14 ו-15+) כך שהצד השני לא יקבל התראה.</string>
+    <string name="ig_dialog_ghost_allow_screenshots_info">מסיר את חסימת אינסטגרם לצילום והקלטת מסך בצ\'אטים ובמדיה חד-פעמית. הפעל גם עקיפת זיהוי צילום מסך כדי שלא תישלח התראה.</string>
+    <string name="ig_dialog_quick_spoof_last_seen">הסתר מחובר / נראה לאחרונה</string>
+    <string name="ig_dialog_quick_secret_voice">האזנה פרטית להודעות קוליות</string>
+    <string name="ig_dialog_quick_hide_blend_visits">אל תדווח על ביקורים ב-Blend</string>
+    <string name="ig_dialog_quick_unlimited_replays">השמעות חוזרות ללא הגבלה לצפייה חד-פעמית</string>
+    <string name="ig_inbox_mark_read_confirm_title">לסמן שיחה כנקראה?</string>
+    <string name="ig_inbox_mark_read_confirm_message">פתיחת צפייה חד/דו-פעמית מופעלת. בחר אם להשאיר מדיה חד-פעמית מוגנת או לסמן גם אותה כנצפתה.</string>
+    <string name="ig_inbox_mark_read_keep_vo">סמן כנקרא (שמור על הגנת צפייה חד-פעמית)</string>
+    <string name="ig_inbox_mark_read_clear_vo">סמן כנקרא ונקה צפייה חד-פעמית</string>
+    <string name="ig_inbox_mark_read_done">השיחה סומנה כנקראה</string>
+    <string name="ig_inbox_mark_read_failed">לא ניתן היה לסמן את השיחה כנקראה כרגע</string>
+</resources>

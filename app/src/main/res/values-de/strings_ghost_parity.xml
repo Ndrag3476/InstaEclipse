@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_ghost_status_active">%1$d von %2$d Schutzfunktionen aktiv</string>
+    <string name="ig_ghost_status_none">Alle Schutzfunktionen aus</string>
+    <string name="ig_ghost_star_hint">Tippe auf den Stern einer Zeile, um sie zum Schnellschalter hinzuzufügen.</string>
+    <string name="ig_ghost_star_add">Zum Schnellschalter hinzufügen</string>
+    <string name="ig_ghost_star_remove">Aus Schnellschalter entfernen</string>
+    <string name="ig_ghost_group_activity">Aktivität</string>
+    <string name="ig_ghost_group_messages">Nachrichten</string>
+    <string name="ig_ghost_group_stories_live">Stories und Live</string>
+    <string name="ig_ghost_group_screenshots">Screenshots und Aufnahme</string>
+    <string name="ig_ghost_group_view_once">Einmal ansehen</string>
+    <string name="ig_dialog_ghost_seen_after_reply">Gelesen nach Antwort</string>
+    <string name="ig_dialog_ghost_seen_after_reacting">Gelesen nach Reaktion</string>
+    <string name="ig_dialog_ghost_seen_after_reacting_hint">Sendet Gelesen nach dem Hinzufügen oder Ändern einer Reaktion. Das Entfernen einer Reaktion sendet kein Gelesen.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Chats als gelesen markieren</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Fügt dem Langdruck-Menü im Postfach „Als gelesen markieren“ hinzu, solange DM-Lesebestätigung verbergen aktiv ist.</string>
+    <string name="ig_dialog_ghost_secret_voice">Sprachnachrichten privat anhören</string>
+    <string name="ig_dialog_ghost_secret_voice_hint">Spielt Sprachnachrichten ab, ohne dem Absender mitzuteilen, dass du sie angehört hast.</string>
+    <string name="ig_dialog_ghost_hide_blend_visits">Blend-Besuche nicht melden</string>
+    <string name="ig_dialog_ghost_hide_blend_visits_hint">Öffne den Blend-Feed eines Chats, ohne deinen Besuch zu melden.</string>
+    <string name="ig_dialog_ghost_story_seen_interaction">Story nach Interaktion als gesehen markieren</string>
+    <string name="ig_dialog_ghost_story_seen_interaction_hint">Markiert eine Story automatisch als gesehen, nachdem du sie likest, darauf reagierst oder antwortest.</string>
+    <string name="ig_dialog_ghost_unlimited_replays">Unbegrenzte Einmal-ansehen-Wiederholungen</string>
+    <string name="ig_dialog_ghost_unlimited_replays_hint">Spiele Einmal-ansehen- und wiederholbare Medien erneut ab, ohne Wiederholungen zu melden oder Ansichten aufzubrauchen.</string>
+    <string name="ig_dialog_ghost_screenshots_info">Blockiert die Erkennung von Screenshots und Bildschirmaufnahmen (inkl. Android 14- und 15+-System-Callbacks), sodass niemand benachrichtigt wird.</string>
+    <string name="ig_dialog_ghost_allow_screenshots_info">Hebt Instagrams Sperre für Screenshots und Bildschirmaufnahmen in Chats und Einmal-ansehen-Medien auf. Aktiviere auch Screenshot-Erkennung umgehen, um Benachrichtigungen zu verhindern.</string>
+    <string name="ig_dialog_quick_spoof_last_seen">Online / Zuletzt gesehen verbergen</string>
+    <string name="ig_dialog_quick_secret_voice">Sprachnachrichten privat anhören</string>
+    <string name="ig_dialog_quick_hide_blend_visits">Blend-Besuche nicht melden</string>
+    <string name="ig_dialog_quick_unlimited_replays">Unbegrenzte Einmal-ansehen-Wiederholungen</string>
+    <string name="ig_inbox_mark_read_confirm_title">Chat als gelesen markieren?</string>
+    <string name="ig_inbox_mark_read_confirm_message">Einmal-/Zweimal-ansehen entsperren ist aktiv. Wähle, ob Einmal-ansehen-Medien geschützt bleiben oder ebenfalls als gesehen markiert werden sollen.</string>
+    <string name="ig_inbox_mark_read_keep_vo">Als gelesen markieren (Einmal-ansehen schützen)</string>
+    <string name="ig_inbox_mark_read_clear_vo">Als gelesen markieren und Einmal-ansehen leeren</string>
+    <string name="ig_inbox_mark_read_done">Chat als gelesen markiert</string>
+    <string name="ig_inbox_mark_read_failed">Chat konnte noch nicht als gelesen markiert werden</string>
+</resources>

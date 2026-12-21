@@ -691,9 +691,39 @@ public class Module {
                     }
 
                     try {
+                        if (!skip("GhostViewOnceReplayHook")) new ps.reso.instaeclipse.mods.ghost.GhostViewOnceReplayHook().install(dexKitBridge, lpparam.classLoader); // Unlimited view-once replays
+                    } catch (Throwable ignored) {
+                        ModuleLog.line("(InstaEclipse | ViewOnceReplay): ❌ Failed to hook");
+                    }
+
+                    try {
+                        if (!skip("GhostBlendVisitsHook")) new ps.reso.instaeclipse.mods.ghost.GhostBlendVisitsHook().install(dexKitBridge, lpparam.classLoader); // Hide Blend visits
+                    } catch (Throwable ignored) {
+                        ModuleLog.line("(InstaEclipse | BlendVisits): ❌ Failed to hook");
+                    }
+
+                    try {
+                        if (!skip("DirectMutationGhostHook")) new ps.reso.instaeclipse.mods.ghost.DirectMutationGhostHook().install(dexKitBridge, lpparam.classLoader); // Voice privacy + Seen after reply/reaction + Story reply seen
+                    } catch (Throwable ignored) {
+                        ModuleLog.line("(InstaEclipse | DirectMutation): ❌ Failed to hook");
+                    }
+
+                    try {
                         if (!skip("GhostStorySeenHook")) new GhostStorySeenHook().handleStorySeenBlock(dexKitBridge); // Story Seen
                     } catch (Throwable ignored) {
                         ModuleLog.line("(InstaEclipse | GhostStorySeen): ❌ Failed to hook");
+                    }
+
+                    try {
+                        if (!skip("GhostStoryInteractionHook")) new ps.reso.instaeclipse.mods.ghost.GhostStoryInteractionHook().install(dexKitBridge, lpparam.classLoader); // Story seen after like
+                    } catch (Throwable ignored) {
+                        ModuleLog.line("(InstaEclipse | StoryInteraction): ❌ Failed to hook");
+                    }
+
+                    try {
+                        if (!skip("GhostInboxMarkAsReadHook")) new ps.reso.instaeclipse.mods.ghost.GhostInboxMarkAsReadHook().install(dexKitBridge, lpparam.classLoader); // Mark conversations as read from inbox
+                    } catch (Throwable ignored) {
+                        ModuleLog.line("(InstaEclipse | InboxMarkRead): ❌ Failed to hook");
                     }
                     try {
                         if (!skip("StoryTrayOrderHook")) ps.reso.instaeclipse.mods.ghost.StoryTrayOrderHook.install(dexKitBridge, lpparam.classLoader); // unseen stories first

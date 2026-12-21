@@ -469,6 +469,8 @@ public class FeaturesFragment extends Fragment {
 
         /** Setting whose support greys the row, for rows without a switch (default: prefKey). */
         public String supportKey;
+        /** Optional Quick Toggle preference key for an inline star button on Ghost rows. */
+        public String quickToggleKey;
 
         /** Secondary line under the title (e.g. "3 on" on main-menu category rows). */
         public String subtitle;
@@ -502,7 +504,7 @@ public class FeaturesFragment extends Fragment {
 
     static class ItemViewHolder extends RecyclerView.ViewHolder {
         final TextView tvTitle, tvNew, tvSubtitle, tvEnd;
-        final ImageView ivIcon, ivChevron, ivInfo;
+        final ImageView ivIcon, ivChevron, ivInfo, ivQuickStar;
         final MaterialSwitch swToggle;
         ItemViewHolder(View v) {
             super(v);
@@ -513,6 +515,7 @@ public class FeaturesFragment extends Fragment {
             ivIcon = v.findViewById(R.id.iv_icon);
             ivChevron = v.findViewById(R.id.iv_chevron);
             ivInfo = v.findViewById(R.id.iv_info);
+            ivQuickStar = v.findViewById(R.id.iv_quick_star);
             swToggle = v.findViewById(R.id.sw_toggle);
             // The whole row is the switch: one touch target and one TalkBack item.
             v.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -634,6 +637,25 @@ public class FeaturesFragment extends Fragment {
             row.ivInfo.setOnClickListener(item.info == null ? null : v -> GlassDialogs.builder(ctx)
                     .setTitle(item.title).setMessage(item.info)
                     .setPositiveButton(android.R.string.ok, null).show());
+            if (item.quickToggleKey != null && supported) {
+                boolean starred = getCurrentState(item.quickToggleKey);
+                row.ivQuickStar.setVisibility(View.VISIBLE);
+                row.ivQuickStar.setImageResource(starred ? R.drawable.ic_ui_star_filled : R.drawable.ic_ui_star);
+                row.ivQuickStar.setImageTintList(android.content.res.ColorStateList.valueOf(Appearance.color(ctx,
+                        starred ? androidx.appcompat.R.attr.colorPrimary
+                                : com.google.android.material.R.attr.colorOnSurfaceVariant)));
+                row.ivQuickStar.setContentDescription(getString(
+                        starred ? R.string.ig_ghost_star_remove : R.string.ig_ghost_star_add));
+                row.ivQuickStar.setOnClickListener(v -> {
+                    boolean next = !getCurrentState(item.quickToggleKey);
+                    applySwitches(next, item.quickToggleKey);
+                    int pos = row.getBindingAdapterPosition();
+                    if (pos != RecyclerView.NO_POSITION) notifyItemChanged(pos);
+                });
+            } else {
+                row.ivQuickStar.setVisibility(View.GONE);
+                row.ivQuickStar.setOnClickListener(null);
+            }
 
             boolean enabled = true;
             if (item.requiresAnyOf != null) {
@@ -709,6 +731,7 @@ public class FeaturesFragment extends Fragment {
                     if (items.get(i).type == FeatureItem.TYPE_SWITCH) notifyItemChanged(i);
                 }
                 refreshConditionalItems();
+                updateGhostHeaderSubtitle();
             } else if (item.prefKey != null) {
                 applySwitches(checked, item.prefKey);
                 // Auto-enable parent dependency chain (e.g. glassReelsBehind -> floatingTabBar -> glassTabBar)
@@ -731,6 +754,7 @@ public class FeaturesFragment extends Fragment {
                 }
                 updateMasterSwitches();
                 refreshConditionalItems();
+                updateGhostHeaderSubtitle();
             }
         }
 
@@ -879,7 +903,7 @@ public class FeaturesFragment extends Fragment {
     private String menuDescription(String key) {
         if (key == null) return null;
         switch (key) {
-            case "ghost": return getString(R.string.menu_desc_ghost);
+            case "ghost": return ghostStatusSubtitle();
             case "hidechats": return getString(R.string.menu_desc_hidechats);
             case "lock": return getString(R.string.menu_desc_lock);
             case "ads": return getString(R.string.menu_desc_ads);
@@ -1658,6 +1682,34 @@ public class FeaturesFragment extends Fragment {
     }
 
 
+    private String ghostStatusSubtitle() {
+        int active = ps.reso.instaeclipse.utils.ghost.GhostPolicy.activeProtectionCount(this::getCurrentState);
+        int total = ps.reso.instaeclipse.utils.ghost.GhostPolicy.PROTECTION_KEYS.size();
+        String status = active > 0
+                ? getString(R.string.ig_ghost_status_active, active, total)
+                : getString(R.string.ig_ghost_status_none);
+        return status + " · " + getString(R.string.ig_ghost_star_hint);
+    }
+
+    private void updateGhostHeaderSubtitle() {
+        if ("ghost".equals(currentMenu) && tvHeaderSubtitle != null) {
+            tvHeaderSubtitle.setText(ghostStatusSubtitle());
+            tvHeaderSubtitle.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private FeatureItem withQuickStar(FeatureItem item) {
+        item.quickToggleKey = ps.reso.instaeclipse.utils.ghost.GhostPolicy.quickToggleKeyFor(item.prefKey);
+        return item;
+    }
+
+    private FeatureItem ghostChildSwitch(int iconRes, int titleRes, int hintRes, String prefKey, String parentKey) {
+        FeatureItem item = createSwitch(iconRes, "#5E5CE6", getString(titleRes), prefKey);
+        item.requiresAnyOf = java.util.Collections.singletonList(parentKey);
+        item.subtitle = getString(hintRes);
+        return item;
+    }
+
     private void loadGhostMenu() {
         showMenu("ghost", getString(R.string.ig_dialog_section_ghost_mode), buildGhostDefs());
     }
@@ -1665,29 +1717,55 @@ public class FeaturesFragment extends Fragment {
     private List<Object> buildGhostDefs() {
         List<Object> defs = new ArrayList<>();
 
-        defs.add(getString(R.string.feat_quick_toggle));
-        defs.add(Arrays.asList(createNav(R.drawable.ic_tune, "#5E5CE6", getString(R.string.ig_dialog_customize_quick_toggle), this::loadQuickTogglesMenu)));
-
-        defs.add(getString(R.string.feat_features));
         defs.add(Arrays.asList(
-                createMasterSwitch(getString(R.string.ig_dialog_enable_disable_all), Arrays.asList(
-                        "isGhostSeen", "isGhostTyping", "isGhostStory", "isGhostLive",
-                        "isGhostScreenshot"
-                )),
-                createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_dm_seen), "isGhostSeen"),
-                createSwitch(R.drawable.ic_chat, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_typing), "isGhostTyping"),
-                createSwitch(R.drawable.ic_story_ring, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_story_views), "isGhostStory"),
-                createSwitch(R.drawable.ic_live, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_live_presence), "isGhostLive"),
-                withInfo(createSwitch(R.drawable.ic_camera, "#5E5CE6", getString(R.string.ig_dialog_ghost_bypass_screenshot), "isGhostScreenshot"), R.string.ie_info_bypass_screenshot)
+                createMasterSwitch(getString(R.string.ig_dialog_enable_disable_all),
+                        ps.reso.instaeclipse.utils.feature.FeatureFlags.GHOST_MASTER_KEYS),
+                createNav(R.drawable.ic_tune, "#5E5CE6", getString(R.string.ig_dialog_customize_quick_toggle), this::loadQuickTogglesMenu)
         ));
 
-        // Outside the master switch
-        defs.add(getString(R.string.feat_options));
+        defs.add(getString(R.string.ig_ghost_group_activity));
         defs.add(Arrays.asList(
-                markReadLocalItem(),
-                createSwitch(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_ghost_read_receipt_chats), "readReceiptChats"),
-                createSwitch(R.drawable.ic_ui_eye_off, "#5E5CE6", getString(R.string.ig_dialog_misc_spoof_last_seen), "spoofLastSeen"),
+                withQuickStar(createSwitch(R.drawable.ic_ui_eye_off, "#5E5CE6", getString(R.string.ig_dialog_misc_spoof_last_seen), "spoofLastSeen")),
                 createExtrasSwitch("#5E5CE6", "airplaneMode")
+        ));
+
+        defs.add(getString(R.string.ig_ghost_group_messages));
+        FeatureItem secretVoice = withQuickStar(createSwitch(R.drawable.ic_mic, "#5E5CE6", getString(R.string.ig_dialog_ghost_secret_voice), "secretVoiceNotes"));
+        secretVoice.subtitle = getString(R.string.ig_dialog_ghost_secret_voice_hint);
+        FeatureItem blendVisits = withQuickStar(createSwitch(R.drawable.ic_ui_chat, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_blend_visits), "hideBlendVisits"));
+        blendVisits.subtitle = getString(R.string.ig_dialog_ghost_hide_blend_visits_hint);
+        defs.add(Arrays.asList(
+                withQuickStar(createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_dm_seen), "isGhostSeen")),
+                ghostChildSwitch(R.drawable.ic_eye, R.string.ig_dialog_ghost_mark_read_local, R.string.ig_dialog_ghost_mark_read_local_hint, "markSeenReadLocally", "isGhostSeen"),
+                ghostChildSwitch(R.drawable.ic_chat, R.string.ig_dialog_ghost_seen_after_reply, R.string.ig_feat_mark_read_after_reply_hint, "markReadAfterReply", "isGhostSeen"),
+                ghostChildSwitch(R.drawable.ic_chat, R.string.ig_dialog_ghost_seen_after_reacting, R.string.ig_dialog_ghost_seen_after_reacting_hint, "seenAfterReacting", "isGhostSeen"),
+                ghostChildSwitch(R.drawable.ic_eye, R.string.ig_dialog_ghost_mark_chat_read, R.string.ig_dialog_ghost_mark_chat_read_hint, "markChatRead", "isGhostSeen"),
+                createSwitch(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_ghost_read_receipt_chats), "readReceiptChats"),
+                withQuickStar(createSwitch(R.drawable.ic_chat, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_typing), "isGhostTyping")),
+                secretVoice,
+                blendVisits
+        ));
+
+        defs.add(getString(R.string.ig_ghost_group_stories_live));
+        defs.add(Arrays.asList(
+                withQuickStar(createSwitch(R.drawable.ic_story_ring, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_story_views), "isGhostStory")),
+                ghostChildSwitch(R.drawable.ic_story_ring, R.string.ig_dialog_ghost_story_seen_interaction, R.string.ig_dialog_ghost_story_seen_interaction_hint, "storySeenAfterInteraction", "isGhostStory"),
+                withQuickStar(createSwitch(R.drawable.ic_live, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_live_presence), "isGhostLive"))
+        ));
+
+        defs.add(getString(R.string.ig_ghost_group_screenshots));
+        defs.add(Arrays.asList(
+                withQuickStar(withInfo(createSwitch(R.drawable.ic_camera, "#5E5CE6", getString(R.string.ig_dialog_ghost_bypass_screenshot), "isGhostScreenshot"), R.string.ig_dialog_ghost_screenshots_info)),
+                withQuickStar(withInfo(createSwitch(R.drawable.ic_camera, "#5E5CE6", getString(R.string.ig_dialog_ghost_allow_screenshots_dms), "allowScreenshots"), R.string.ig_dialog_ghost_allow_screenshots_info))
+        ));
+
+        defs.add(getString(R.string.ig_ghost_group_view_once));
+        FeatureItem unlimitedReplays = withQuickStar(createSwitch(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_ghost_unlimited_replays), "unlimitedViewOnceReplays"));
+        unlimitedReplays.subtitle = getString(R.string.ig_dialog_ghost_unlimited_replays_hint);
+        defs.add(Arrays.asList(
+                withQuickStar(withInfo(createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_view_once), "isGhostViewOnce"), R.string.ie_info_hide_view_once)),
+                unlimitedReplays,
+                withQuickStar(withInfo(createSwitch(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_ghost_permanent_view_once), "permanentViewMode"), R.string.ie_info_permanent_view))
         ));
 
         return defs;
@@ -1699,14 +1777,6 @@ public class FeaturesFragment extends Fragment {
         ps.reso.instaeclipse.utils.feature.ExtrasFeatures.Entry e = ps.reso.instaeclipse.utils.feature.ExtrasFeatures.entry(flag);
         if (e == null) throw new IllegalArgumentException("Not an Extras flag: " + flag);
         return createSwitch(e.icon, accentHex, getString(e.label), flag);
-    }
-
-    /** Child of Hide DM Seen: the chat still reads as opened on this phone. */
-    private FeatureItem markReadLocalItem() {
-        FeatureItem item = createSwitchWithDependency(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_ghost_mark_read_local),
-                "markSeenReadLocally", "isGhostSeen");
-        item.subtitle = getString(R.string.ig_dialog_ghost_mark_read_local_hint);
-        return item;
     }
 
     /** Incoming call blocker: who may call, and the account list the two list modes use. */
@@ -1746,12 +1816,6 @@ public class FeaturesFragment extends Fragment {
     private List<Object> buildMessagesDefs() {
         List<Object> defs = new ArrayList<>();
 
-        defs.add(getString(R.string.ie_msg_group_view_once));
-        defs.add(Arrays.asList(
-                withInfo(createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ig_dialog_ghost_hide_view_once), "isGhostViewOnce"), R.string.ie_info_hide_view_once),
-                withInfo(createSwitch(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_ghost_permanent_view_once), "permanentViewMode"), R.string.ie_info_permanent_view)
-        ));
-
         defs.add(getString(R.string.ie_msg_group_vanish));
         defs.add(Arrays.asList(
                 withInfo(createSwitch(R.drawable.ic_timer, "#5E5CE6", getString(R.string.ig_dialog_ghost_keep_disappearing), "keepEphemeralMessages"), R.string.ie_info_keep_disappearing)
@@ -1769,11 +1833,6 @@ public class FeaturesFragment extends Fragment {
         defs.add(Arrays.asList(
                 withInfo(createSwitch(R.drawable.ic_chat, "#5E5CE6", getString(R.string.ig_dialog_ghost_edit_history), "keepEditHistory"), R.string.ie_info_edit_history)
         ));
-
-        defs.add(getString(R.string.ie_msg_group_screenshots));
-        FeatureItem allowScreenshots = withInfo(createSwitch(R.drawable.ic_camera, "#5E5CE6", getString(R.string.ig_dialog_ghost_allow_screenshots_dms), "allowScreenshots"), R.string.ie_info_allow_screenshots);
-        allowScreenshots.subtitle = getString(R.string.ie_msg_screenshots_hint);
-        defs.add(Arrays.asList(allowScreenshots));
 
         defs.add(getString(R.string.ie_msg_group_chat_tools));
         FeatureItem callBlocker = createClickable(R.drawable.ic_block, "#5E5CE6", getString(R.string.ig_call_block_title), this::showCallBlockerDialog);
@@ -1810,20 +1869,26 @@ public class FeaturesFragment extends Fragment {
         defs.add(getString(R.string.feat_features));
         defs.add(Arrays.asList(
                 createMasterSwitch(getString(R.string.ig_dialog_enable_disable_all), Arrays.asList(
-                        "quickToggleSeen", "quickToggleTyping", "quickToggleScreenshot",
-                        "quickToggleViewOnce", "quickToggleStory", "quickToggleLive",
-                        "quickToggleEphemeral", "quickTogglePermanentView",
-                        "quickToggleAllowScreenshots"
+                        "quickToggleSpoofLastSeen", "quickToggleSeen", "quickToggleTyping",
+                        "quickToggleSecretVoice", "quickToggleBlendVisits",
+                        "quickToggleStory", "quickToggleLive",
+                        "quickToggleScreenshot", "quickToggleAllowScreenshots",
+                        "quickToggleViewOnce", "quickToggleUnlimitedReplays", "quickTogglePermanentView",
+                        "quickToggleEphemeral"
                 )),
+                createSwitch(R.drawable.ic_ui_eye_off, "#5E5CE6", getString(R.string.ig_dialog_quick_spoof_last_seen), "quickToggleSpoofLastSeen"),
                 createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_seen), "quickToggleSeen"),
                 createSwitch(R.drawable.ic_chat, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_typing), "quickToggleTyping"),
-                createSwitch(R.drawable.ic_camera, "#5E5CE6", getString(R.string.ig_dialog_quick_disable_screenshot), "quickToggleScreenshot"),
-                createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_view_once), "quickToggleViewOnce"),
+                createSwitch(R.drawable.ic_mic, "#5E5CE6", getString(R.string.ig_dialog_quick_secret_voice), "quickToggleSecretVoice"),
+                createSwitch(R.drawable.ic_ui_chat, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_blend_visits), "quickToggleBlendVisits"),
                 createSwitch(R.drawable.ic_story_ring, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_story_seen), "quickToggleStory"),
                 createSwitch(R.drawable.ic_live, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_live_seen), "quickToggleLive"),
-                createSwitch(R.drawable.ic_timer, "#5E5CE6", getString(R.string.ig_dialog_quick_keep_ephemeral), "quickToggleEphemeral"),
+                createSwitch(R.drawable.ic_camera, "#5E5CE6", getString(R.string.ig_dialog_quick_disable_screenshot), "quickToggleScreenshot"),
+                createSwitch(R.drawable.ic_camera, "#5E5CE6", getString(R.string.ig_dialog_quick_allow_screenshots), "quickToggleAllowScreenshots"),
+                createSwitch(R.drawable.ic_eye_off, "#5E5CE6", getString(R.string.ig_dialog_quick_hide_view_once), "quickToggleViewOnce"),
+                createSwitch(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_quick_unlimited_replays), "quickToggleUnlimitedReplays"),
                 createSwitch(R.drawable.ic_eye, "#5E5CE6", getString(R.string.ig_dialog_quick_permanent_view), "quickTogglePermanentView"),
-                createSwitch(R.drawable.ic_camera, "#5E5CE6", getString(R.string.ig_dialog_quick_allow_screenshots), "quickToggleAllowScreenshots")
+                createSwitch(R.drawable.ic_timer, "#5E5CE6", getString(R.string.ig_dialog_quick_keep_ephemeral), "quickToggleEphemeral")
         ));
 
         return defs;

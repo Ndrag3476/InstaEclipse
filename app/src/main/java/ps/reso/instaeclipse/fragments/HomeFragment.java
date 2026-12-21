@@ -78,8 +78,9 @@ public class HomeFragment extends Fragment {
      */
     private static final String[] FEATURE_KEYS = {
             // Ghost mode
-            "isGhostSeen", "isGhostTyping", "isGhostStory", "isGhostLive", "allowScreenshots",
-            "isGhostScreenshot", "isGhostViewOnce", "permanentViewMode", "keepEphemeralMessages",
+            "isGhostSeen", "isGhostTyping", "isGhostStory", "storySeenAfterInteraction", "isGhostLive", "allowScreenshots",
+            "isGhostScreenshot", "isGhostViewOnce", "unlimitedViewOnceReplays", "permanentViewMode", "keepEphemeralMessages",
+            "markReadAfterReply", "seenAfterReacting", "markChatRead", "secretVoiceNotes", "hideBlendVisits",
             "keepUnsentMessages", "keepEditHistory", "jumpToFirstMessage", "translateMessages", "bulkUnsend", "chatExport",
             // Ads & analytics
             "isAdBlockEnabled", "isAnalyticsBlocked", "disableTrackingLinks", "openLinksExternally",

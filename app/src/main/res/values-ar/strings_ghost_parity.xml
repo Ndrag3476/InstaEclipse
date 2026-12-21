@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_ghost_status_active">%1$d من %2$d حماية مفعّلة</string>
+    <string name="ig_ghost_status_none">جميع الحمايات متوقفة</string>
+    <string name="ig_ghost_star_hint">اضغط على النجمة في أي صف لإضافته إلى التبديل السريع.</string>
+    <string name="ig_ghost_star_add">إضافة إلى التبديل السريع</string>
+    <string name="ig_ghost_star_remove">إزالة من التبديل السريع</string>
+    <string name="ig_ghost_group_activity">النشاط</string>
+    <string name="ig_ghost_group_messages">الرسائل</string>
+    <string name="ig_ghost_group_stories_live">القصص والبث المباشر</string>
+    <string name="ig_ghost_group_screenshots">لقطات وتسجيل الشاشة</string>
+    <string name="ig_ghost_group_view_once">العرض لمرة واحدة</string>
+    <string name="ig_dialog_ghost_seen_after_reply">إرسال تمت القراءة بعد الرد</string>
+    <string name="ig_dialog_ghost_seen_after_reacting">إرسال تمت القراءة بعد التفاعل</string>
+    <string name="ig_dialog_ghost_seen_after_reacting_hint">يرسل إشعار القراءة بعد إضافة تفاعل أو تغييره. إزالة التفاعل لا ترسل إشعار القراءة.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">تمييز المحادثات كمقروءة</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">يضيف خيار تمييز كمقروء إلى قائمة الضغط المطوّل في البريد الوارد أثناء تفعيل إخفاء قراءة الرسائل.</string>
+    <string name="ig_dialog_ghost_secret_voice">الاستماع للرسائل الصوتية بسرية</string>
+    <string name="ig_dialog_ghost_secret_voice_hint">تشغيل الرسائل الصوتية دون إخبار المرسل بأنك استمعت إليها.</string>
+    <string name="ig_dialog_ghost_hide_blend_visits">عدم الإبلاغ عن زيارات Blend</string>
+    <string name="ig_dialog_ghost_hide_blend_visits_hint">افتح موجز Blend للمحادثة دون إبلاغ الطرف الآخر بزيارتك.</string>
+    <string name="ig_dialog_ghost_story_seen_interaction">تمييز القصة كمشاهدة بعد التفاعل</string>
+    <string name="ig_dialog_ghost_story_seen_interaction_hint">يميّز القصة كمشاهدة تلقائياً بعد الإعجاب بها أو التفاعل معها أو الرد عليها.</string>
+    <string name="ig_dialog_ghost_unlimited_replays">إعادة تشغيل غير محدودة للعرض مرة واحدة</string>
+    <string name="ig_dialog_ghost_unlimited_replays_hint">أعد عرض الوسائط المؤقتة والقابلة للإعادة دون الإبلاغ عن الإعادة أو استهلاك المشاهدات.</string>
+    <string name="ig_dialog_ghost_screenshots_info">يحظر اكتشاف لقطات وتسجيل الشاشة (بما في ذلك استدعاءات النظام في Android 14 و15+) حتى لا يتلقى الطرف الآخر إشعاراً.</string>
+    <string name="ig_dialog_ghost_allow_screenshots_info">يرفع حظر Instagram على لقطات وتسجيل الشاشة في المحادثات ووسائط العرض مرة واحدة. فعّل تجاوز اكتشاف اللقطات أيضاً لعدم إشعار الطرف الآخر.</string>
+    <string name="ig_dialog_quick_spoof_last_seen">إخفاء الظهور وآخر نشاط</string>
+    <string name="ig_dialog_quick_secret_voice">الاستماع للرسائل الصوتية بسرية</string>
+    <string name="ig_dialog_quick_hide_blend_visits">عدم الإبلاغ عن زيارات Blend</string>
+    <string name="ig_dialog_quick_unlimited_replays">إعادة تشغيل غير محدودة للعرض مرة واحدة</string>
+    <string name="ig_inbox_mark_read_confirm_title">تمييز المحادثة كمقروءة؟</string>
+    <string name="ig_inbox_mark_read_confirm_message">خيار فتح العرض لمرة أو مرتين مفعّل. اختر إبقاء وسائط العرض لمرة واحدة محمية أو تمييزها كمشاهدة أيضاً.</string>
+    <string name="ig_inbox_mark_read_keep_vo">تمييز كمقروء (إبقاء العرض لمرة محمياً)</string>
+    <string name="ig_inbox_mark_read_clear_vo">تمييز كمقروء ومحو العرض لمرة واحدة</string>
+    <string name="ig_inbox_mark_read_done">تم تمييز المحادثة كمقروءة</string>
+    <string name="ig_inbox_mark_read_failed">تعذّر تمييز المحادثة كمقروءة حالياً</string>
+</resources>

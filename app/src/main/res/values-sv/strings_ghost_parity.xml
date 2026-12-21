@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_ghost_status_active">%1$d av %2$d skydd aktiva</string>
+    <string name="ig_ghost_status_none">Alla skydd avstängda</string>
+    <string name="ig_ghost_star_hint">Tryck på stjärnan på en rad för att inkludera den i snabbväxlingen.</string>
+    <string name="ig_ghost_star_add">Lägg till i snabbväxling</string>
+    <string name="ig_ghost_star_remove">Ta bort från snabbväxling</string>
+    <string name="ig_ghost_group_activity">Aktivitet</string>
+    <string name="ig_ghost_group_messages">Meddelanden</string>
+    <string name="ig_ghost_group_stories_live">Händelser och Live</string>
+    <string name="ig_ghost_group_screenshots">Skärmdumpar och inspelning</string>
+    <string name="ig_ghost_group_view_once">Visa en gång</string>
+    <string name="ig_dialog_ghost_seen_after_reply">Läst efter svar</string>
+    <string name="ig_dialog_ghost_seen_after_reacting">Läst efter reaktion</string>
+    <string name="ig_dialog_ghost_seen_after_reacting_hint">Skickar läskvitto när du lägger till eller ändrar en reaktion. Att ta bort en reaktion skickar inget läskvitto.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Markera chattar som lästa</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Lägger till Markera som läst i långtrycksmenyn i inkorgen när Dölj läst i DM är på.</string>
+    <string name="ig_dialog_ghost_secret_voice">Lyssna på röstmeddelanden privat</string>
+    <string name="ig_dialog_ghost_secret_voice_hint">Spela upp röstmeddelanden utan att meddela avsändaren att du lyssnat.</string>
+    <string name="ig_dialog_ghost_hide_blend_visits">Rapportera inte Blend-besök</string>
+    <string name="ig_dialog_ghost_hide_blend_visits_hint">Öppna en chatts Blend-flöde utan att rapportera ditt besök.</string>
+    <string name="ig_dialog_ghost_story_seen_interaction">Markera händelse som sedd efter interaktion</string>
+    <string name="ig_dialog_ghost_story_seen_interaction_hint">Markerar automatiskt en händelse som sedd när du gillar, reagerar eller svarar på den.</string>
+    <string name="ig_dialog_ghost_unlimited_replays">Obegränsade uppspelningar för visa en gång</string>
+    <string name="ig_dialog_ghost_unlimited_replays_hint">Spela upp engångs- och upprepningsbara media igen utan att rapportera uppspelningar eller förbruka visningar.</string>
+    <string name="ig_dialog_ghost_screenshots_info">Blockerar upptäckt av skärmdumpar och skärminspelning (inklusive systemanrop i Android 14 och 15+) så att den andra personen inte aviseras.</string>
+    <string name="ig_dialog_ghost_allow_screenshots_info">Tar bort Instagrams spärr för skärmdumpar och skärminspelning i chattar och engångsmedia. Slå även på Kringgå skärmdumpsupptäckt för att undvika aviseringar.</string>
+    <string name="ig_dialog_quick_spoof_last_seen">Dölj online / senast sedd</string>
+    <string name="ig_dialog_quick_secret_voice">Lyssna på röstmeddelanden privat</string>
+    <string name="ig_dialog_quick_hide_blend_visits">Rapportera inte Blend-besök</string>
+    <string name="ig_dialog_quick_unlimited_replays">Obegränsade uppspelningar för visa en gång</string>
+    <string name="ig_inbox_mark_read_confirm_title">Markera chatt som läst?</string>
+    <string name="ig_inbox_mark_read_confirm_message">Lås upp visa en/två gånger är på. Välj om engångsmedia ska förbli skyddade eller också markeras som sedda.</string>
+    <string name="ig_inbox_mark_read_keep_vo">Markera som läst (behåll skydd för visa en gång)</string>
+    <string name="ig_inbox_mark_read_clear_vo">Markera som läst och rensa visa en gång</string>
+    <string name="ig_inbox_mark_read_done">Chatten markerades som läst</string>
+    <string name="ig_inbox_mark_read_failed">Kunde inte markera chatten som läst ännu</string>
+</resources>

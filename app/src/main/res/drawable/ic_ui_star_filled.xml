@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- InstaEclipse original: five-point filled star matching ic_ui_star geometry. Tint via app:tint. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="256"
+    android:viewportHeight="256">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M128.0,26.0 L155.0,96.8 L230.7,100.6 L171.7,148.2 L191.5,221.4 L128.0,180.0 L64.5,221.4 L84.3,148.2 L25.3,100.6 L101.0,96.8 Z" />
+</vector>

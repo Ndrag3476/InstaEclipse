@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_ghost_status_active">%1$d of %2$d protections active</string>
+    <string name="ig_ghost_status_none">All protections off</string>
+    <string name="ig_ghost_star_hint">Tap the star on a row to include it in Quick Toggle.</string>
+    <string name="ig_ghost_star_add">Add to Quick Toggle</string>
+    <string name="ig_ghost_star_remove">Remove from Quick Toggle</string>
+    <string name="ig_ghost_group_activity">Activity</string>
+    <string name="ig_ghost_group_messages">Messages</string>
+    <string name="ig_ghost_group_stories_live">Stories and Live</string>
+    <string name="ig_ghost_group_screenshots">Screenshots and recording</string>
+    <string name="ig_ghost_group_view_once">View once</string>
+    <string name="ig_dialog_ghost_seen_after_reply">Seen after reply</string>
+    <string name="ig_dialog_ghost_seen_after_reacting">Seen after reacting</string>
+    <string name="ig_dialog_ghost_seen_after_reacting_hint">Sends Seen after you add or change a reaction. Removing a reaction does not send Seen.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Mark conversations as read</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Adds Mark as read to the inbox long-press menu while Hide DM seen is on.</string>
+    <string name="ig_dialog_ghost_secret_voice">Listen to voice notes privately</string>
+    <string name="ig_dialog_ghost_secret_voice_hint">Play voice messages without telling the sender you listened to them.</string>
+    <string name="ig_dialog_ghost_hide_blend_visits">Don\'t report Blend visits</string>
+    <string name="ig_dialog_ghost_hide_blend_visits_hint">Open a chat\'s Blend feed without reporting that you visited it.</string>
+    <string name="ig_dialog_ghost_story_seen_interaction">Mark story as seen after interaction</string>
+    <string name="ig_dialog_ghost_story_seen_interaction_hint">Automatically marks a story as seen after you like, react to, or reply to it.</string>
+    <string name="ig_dialog_ghost_unlimited_replays">Unlimited view-once replays</string>
+    <string name="ig_dialog_ghost_unlimited_replays_hint">Replay view-once and replayable media without reporting replays or using up views.</string>
+    <string name="ig_dialog_ghost_screenshots_info">Blocks screenshot and screen recording detection (including Android 14 and 15+ system callbacks) so the other person is not notified.</string>
+    <string name="ig_dialog_ghost_allow_screenshots_info">Lifts Instagram\'s block on screenshots and screen recording in chats and view-once media. Turn on Bypass screenshot detection too so the other person is not notified.</string>
+    <string name="ig_dialog_quick_spoof_last_seen">Hide online / last seen</string>
+    <string name="ig_dialog_quick_secret_voice">Listen to voice notes privately</string>
+    <string name="ig_dialog_quick_hide_blend_visits">Don\'t report Blend visits</string>
+    <string name="ig_dialog_quick_unlimited_replays">Unlimited view-once replays</string>
+    <string name="ig_inbox_mark_read_confirm_title">Mark conversation as read?</string>
+    <string name="ig_inbox_mark_read_confirm_message">Unlock view-once / twice is on. Choose whether to keep view-once media protected or also mark it seen.</string>
+    <string name="ig_inbox_mark_read_keep_vo">Mark as read (keep view-once protected)</string>
+    <string name="ig_inbox_mark_read_clear_vo">Mark as read and clear view-once</string>
+    <string name="ig_inbox_mark_read_done">Marked conversation as read</string>
+    <string name="ig_inbox_mark_read_failed">Couldn\'t mark conversation as read yet</string>
+</resources>

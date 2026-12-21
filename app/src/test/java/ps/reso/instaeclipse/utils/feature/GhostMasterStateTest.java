@@ -39,7 +39,7 @@ public class GhostMasterStateTest {
     }
 
     @Test
-    public void bothVariantsCoverTheSameEightFeatures() {
+    public void bothVariantsCoverAllMasterFeatures() {
         assertEquals(8, FeatureFlags.GHOST_MASTER_KEYS.size());
         // Turning off any single master key must turn the live-flag master off too.
         for (String key : FeatureFlags.GHOST_MASTER_KEYS) {

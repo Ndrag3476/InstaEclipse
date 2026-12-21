@@ -2,12 +2,19 @@ package ps.reso.instaeclipse.mods.ghost;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Window;
 import android.view.WindowManager;
 
+import java.util.Collections;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
+
 import ps.reso.instaeclipse.compat.XC_MethodHook;
-import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
@@ -15,16 +22,29 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
 
 /**
  * Strips FLAG_SECURE from every Window.setFlags / Window.addFlags call so the
- * user can take screenshots even when Instagram would normally block them.
- *
- * Instagram sets FLAG_SECURE on several windows (DM threads, stories, reels)
- * which causes the system to show "App doesn't allow screenshots" and renders
- * secure surfaces black on virtual-display mirrors. We intercept both entry
- * points before the flag reaches the WindowManager, and also strip it from
- * live window attributes after Activity/Dialog creation (windows whose secure
- * flag comes from their initial LayoutParams never pass through setFlags).
+ * user can take screenshots and record the screen even when Instagram would normally block them,
+ * and suppresses Android 14+ screen-capture callbacks and Android 15+ screen-recording callbacks
+ * when either Allow screenshots or Bypass screenshot detection is enabled.
  */
 public class ScreenshotPermissionHook {
+
+    /** Consumers whose addScreenRecordingCallback registration was suppressed. */
+    private static final Set<Object> SUPPRESSED_RECORDING =
+            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    /** Original Consumer -> guarded wrapper Consumer for callbacks registered while off. */
+    private static final Map<Object, Object> WRAPPED_RECORDING =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** Callbacks whose Android 14+ registerScreenCaptureCallback was suppressed. */
+    private static final Set<Object> SUPPRESSED_CAPTURE =
+            Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    /** Original ScreenCaptureCallback -> guarded wrapper for callbacks registered while off. */
+    private static final Map<Object, Object> WRAPPED_CAPTURE =
+            Collections.synchronizedMap(new WeakHashMap<>());
+
+    static boolean shouldBlockCaptureCallbacks() {
+        return FeatureFlags.allowScreenshots || FeatureFlags.isGhostScreenshot;
+    }
 
     public void install(ClassLoader classLoader) {
         try {
@@ -91,11 +111,122 @@ public class ScreenshotPermissionHook {
                 ModuleLog.line("(InstaEclipse | ScreenshotPermission): setSecure hook: " + t.getMessage());
             }
 
+            installScreenCaptureCallbackBlock();
+            installScreenRecordingCallbackBlock();
+
             ModuleLog.line("(InstaEclipse | ScreenshotPermission): ✅ Hooked Window.setFlags + addFlags");
             FeatureStatusTracker.setHooked("AllowScreenshots");
 
         } catch (Throwable e) {
             ModuleLog.line("(InstaEclipse | ScreenshotPermission): ❌ " + e.getMessage());
+        }
+    }
+
+    /** Android 14+ (API 34+): block Activity.registerScreenCaptureCallback notifications. */
+    private static void installScreenCaptureCallbackBlock() {
+        if (Build.VERSION.SDK_INT < 34) return;
+        try {
+            Class<?> cbClass = XposedHelpers.findClassIfExists(
+                    "android.app.Activity$ScreenCaptureCallback", ClassLoader.getSystemClassLoader());
+            if (cbClass == null) return;
+
+            XposedHelpers.findAndHookMethod(Activity.class, "registerScreenCaptureCallback",
+                    Executor.class, cbClass, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                            Object cb = param.args[1];
+                            if (cb == null) return;
+                            if (shouldBlockCaptureCallbacks()) {
+                                SUPPRESSED_CAPTURE.add(cb);
+                                param.setResult(null);
+                                return;
+                            }
+                            Object proxy = java.lang.reflect.Proxy.newProxyInstance(
+                                    cbClass.getClassLoader(),
+                                    new Class<?>[]{cbClass},
+                                    (p, m, args) -> {
+                                        if ("onScreenCaptured".equals(m.getName()) && shouldBlockCaptureCallbacks()) {
+                                            return null;
+                                        }
+                                        return m.invoke(cb, args);
+                                    });
+                            WRAPPED_CAPTURE.put(cb, proxy);
+                            param.args[1] = proxy;
+                        }
+                    });
+
+            XposedHelpers.findAndHookMethod(Activity.class, "unregisterScreenCaptureCallback",
+                    cbClass, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                            Object cb = param.args[0];
+                            if (cb == null) return;
+                            if (SUPPRESSED_CAPTURE.remove(cb)) {
+                                param.setResult(null);
+                                return;
+                            }
+                            Object wrapped = WRAPPED_CAPTURE.remove(cb);
+                            if (wrapped != null) param.args[0] = wrapped;
+                        }
+                    });
+            ModuleLog.line("(InstaEclipse | ScreenshotPermission): ✅ Hooked Activity.registerScreenCaptureCallback (API 34+)");
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | ScreenshotPermission): ⚠️ ScreenCaptureCallback hook: " + t.getMessage());
+        }
+    }
+
+    /** Android 15+ (API 35+): block WindowManager.addScreenRecordingCallback notifications. */
+    @SuppressWarnings("unchecked")
+    private static void installScreenRecordingCallbackBlock() {
+        if (Build.VERSION.SDK_INT < 35) return;
+        try {
+            Class<?> wmImpl = XposedHelpers.findClassIfExists(
+                    "android.view.WindowManagerImpl", ClassLoader.getSystemClassLoader());
+            if (wmImpl == null) return;
+
+            XposedHelpers.findAndHookMethod(wmImpl, "addScreenRecordingCallback",
+                    Executor.class, Consumer.class, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                            Object consumer = param.args[1];
+                            if (consumer == null) return;
+                            if (shouldBlockCaptureCallbacks()) {
+                                SUPPRESSED_RECORDING.add(consumer);
+                                // WindowManager.SCREEN_RECORDING_STATE_NOT_VISIBLE == 0
+                                param.setResult(0);
+                                return;
+                            }
+                            Consumer<Integer> original = (Consumer<Integer>) consumer;
+                            Consumer<Integer> guarded = state -> {
+                                if (shouldBlockCaptureCallbacks()) return;
+                                original.accept(state);
+                            };
+                            WRAPPED_RECORDING.put(original, guarded);
+                            param.args[1] = guarded;
+                        }
+                    });
+
+            XposedHelpers.findAndHookMethod(wmImpl, "removeScreenRecordingCallback",
+                    Consumer.class, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                            Object consumer = param.args[0];
+                            if (consumer == null) return;
+                            if (SUPPRESSED_RECORDING.remove(consumer)) {
+                                param.setResult(null);
+                                return;
+                            }
+                            Object wrapped = WRAPPED_RECORDING.remove(consumer);
+                            if (wrapped != null) param.args[0] = wrapped;
+                        }
+                    });
+            ModuleLog.line("(InstaEclipse | ScreenshotPermission): ✅ Hooked WindowManagerImpl.addScreenRecordingCallback (API 35+)");
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | ScreenshotPermission): ⚠️ ScreenRecordingCallback hook: " + t.getMessage());
         }
     }
 

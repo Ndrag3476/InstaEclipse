@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_ghost_status_active">Đang bật %1$d/%2$d lớp bảo vệ</string>
+    <string name="ig_ghost_status_none">Đã tắt tất cả bảo vệ</string>
+    <string name="ig_ghost_star_hint">Chạm vào ngôi sao trên một dòng để thêm vào Bật/tắt nhanh.</string>
+    <string name="ig_ghost_star_add">Thêm vào Bật/tắt nhanh</string>
+    <string name="ig_ghost_star_remove">Bỏ khỏi Bật/tắt nhanh</string>
+    <string name="ig_ghost_group_activity">Hoạt động</string>
+    <string name="ig_ghost_group_messages">Tin nhắn</string>
+    <string name="ig_ghost_group_stories_live">Tin và Phát trực tiếp</string>
+    <string name="ig_ghost_group_screenshots">Ảnh chụp và quay màn hình</string>
+    <string name="ig_ghost_group_view_once">Xem một lần</string>
+    <string name="ig_dialog_ghost_seen_after_reply">Đã xem sau khi trả lời</string>
+    <string name="ig_dialog_ghost_seen_after_reacting">Đã xem sau khi thả cảm xúc</string>
+    <string name="ig_dialog_ghost_seen_after_reacting_hint">Gửi trạng thái đã xem sau khi bạn thêm hoặc đổi biểu cảm. Gỡ biểu cảm sẽ không gửi đã xem.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Đánh dấu cuộc trò chuyện đã đọc</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Thêm mục Đánh dấu đã đọc vào menu nhấn giữ hộp thư khi đang bật Ẩn đã xem DM.</string>
+    <string name="ig_dialog_ghost_secret_voice">Nghe tin nhắn thoại riêng tư</string>
+    <string name="ig_dialog_ghost_secret_voice_hint">Phát tin nhắn thoại mà không báo cho người gửi biết bạn đã nghe.</string>
+    <string name="ig_dialog_ghost_hide_blend_visits">Không báo lượt xem Blend</string>
+    <string name="ig_dialog_ghost_hide_blend_visits_hint">Mở bảng tin Blend của đoạn chat mà không báo rằng bạn đã ghé xem.</string>
+    <string name="ig_dialog_ghost_story_seen_interaction">Đánh dấu tin đã xem sau khi tương tác</string>
+    <string name="ig_dialog_ghost_story_seen_interaction_hint">Tự động đánh dấu tin đã xem sau khi bạn thích, thả cảm xúc hoặc trả lời tin đó.</string>
+    <string name="ig_dialog_ghost_unlimited_replays">Xem lại không giới hạn nội dung xem một lần</string>
+    <string name="ig_dialog_ghost_unlimited_replays_hint">Xem lại ảnh/video xem một lần hoặc cho phát lại mà không báo xem lại hay mất lượt xem.</string>
+    <string name="ig_dialog_ghost_screenshots_info">Chặn phát hiện chụp ảnh và quay màn hình (gồm cả callback hệ thống Android 14 và 15+) để người kia không nhận thông báo.</string>
+    <string name="ig_dialog_ghost_allow_screenshots_info">Gỡ chặn chụp ảnh và quay màn hình của Instagram trong đoạn chat và nội dung xem một lần. Hãy bật thêm Bỏ qua phát hiện chụp màn hình để tránh thông báo.</string>
+    <string name="ig_dialog_quick_spoof_last_seen">Ẩn trực tuyến / lần hoạt động cuối</string>
+    <string name="ig_dialog_quick_secret_voice">Nghe tin nhắn thoại riêng tư</string>
+    <string name="ig_dialog_quick_hide_blend_visits">Không báo lượt xem Blend</string>
+    <string name="ig_dialog_quick_unlimited_replays">Xem lại không giới hạn nội dung xem một lần</string>
+    <string name="ig_inbox_mark_read_confirm_title">Đánh dấu cuộc trò chuyện đã đọc?</string>
+    <string name="ig_inbox_mark_read_confirm_message">Mở khóa xem một/hai lần đang bật. Hãy chọn giữ bảo vệ nội dung xem một lần hay đánh dấu đã xem luôn.</string>
+    <string name="ig_inbox_mark_read_keep_vo">Đánh dấu đã đọc (giữ bảo vệ xem một lần)</string>
+    <string name="ig_inbox_mark_read_clear_vo">Đánh dấu đã đọc và xóa xem một lần</string>
+    <string name="ig_inbox_mark_read_done">Đã đánh dấu cuộc trò chuyện là đã đọc</string>
+    <string name="ig_inbox_mark_read_failed">Chưa thể đánh dấu cuộc trò chuyện là đã đọc</string>
+</resources>

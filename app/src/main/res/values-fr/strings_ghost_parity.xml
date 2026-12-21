@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_ghost_status_active">%1$d protections actives sur %2$d</string>
+    <string name="ig_ghost_status_none">Toutes les protections désactivées</string>
+    <string name="ig_ghost_star_hint">Appuyez sur l\'étoile d\'une ligne pour l\'inclure dans la bascule rapide.</string>
+    <string name="ig_ghost_star_add">Ajouter à la bascule rapide</string>
+    <string name="ig_ghost_star_remove">Retirer de la bascule rapide</string>
+    <string name="ig_ghost_group_activity">Activité</string>
+    <string name="ig_ghost_group_messages">Messages</string>
+    <string name="ig_ghost_group_stories_live">Stories et Direct</string>
+    <string name="ig_ghost_group_screenshots">Captures et enregistrement</string>
+    <string name="ig_ghost_group_view_once">Vue unique</string>
+    <string name="ig_dialog_ghost_seen_after_reply">Vu après réponse</string>
+    <string name="ig_dialog_ghost_seen_after_reacting">Vu après réaction</string>
+    <string name="ig_dialog_ghost_seen_after_reacting_hint">Envoie la confirmation de lecture après l\'ajout ou la modification d\'une réaction. Retirer une réaction n\'envoie pas Vu.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Marquer les discussions comme lues</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Ajoute Marquer comme lu au menu d\'appui long de la boîte de réception tant que Masquer Vu en DM est activé.</string>
+    <string name="ig_dialog_ghost_secret_voice">Écouter les notes vocales en privé</string>
+    <string name="ig_dialog_ghost_secret_voice_hint">Lisez les messages vocaux sans informer l\'expéditeur que vous les avez écoutés.</string>
+    <string name="ig_dialog_ghost_hide_blend_visits">Ne pas signaler les visites Blend</string>
+    <string name="ig_dialog_ghost_hide_blend_visits_hint">Ouvrez le flux Blend d\'une discussion sans signaler votre visite.</string>
+    <string name="ig_dialog_ghost_story_seen_interaction">Marquer la story comme vue après interaction</string>
+    <string name="ig_dialog_ghost_story_seen_interaction_hint">Marque automatiquement une story comme vue après un j\'aime, une réaction ou une réponse.</string>
+    <string name="ig_dialog_ghost_unlimited_replays">Relectures illimitées des vues uniques</string>
+    <string name="ig_dialog_ghost_unlimited_replays_hint">Relisez les médias à vue unique et rejouables sans signaler de relecture ni consommer les vues.</string>
+    <string name="ig_dialog_ghost_screenshots_info">Bloque la détection des captures et enregistrements d\'écran (y compris les callbacks système Android 14 et 15+) afin de ne pas prévenir votre interlocuteur.</string>
+    <string name="ig_dialog_ghost_allow_screenshots_info">Lève le blocage d\'Instagram sur les captures et enregistrements d\'écran dans les discussions et médias à vue unique. Activez aussi Contourner la détection de capture pour éviter toute notification.</string>
+    <string name="ig_dialog_quick_spoof_last_seen">Masquer en ligne / dernière activité</string>
+    <string name="ig_dialog_quick_secret_voice">Écouter les notes vocales en privé</string>
+    <string name="ig_dialog_quick_hide_blend_visits">Ne pas signaler les visites Blend</string>
+    <string name="ig_dialog_quick_unlimited_replays">Relectures illimitées des vues uniques</string>
+    <string name="ig_inbox_mark_read_confirm_title">Marquer la discussion comme lue ?</string>
+    <string name="ig_inbox_mark_read_confirm_message">Débloquer vue unique / double est activé. Choisissez de garder les médias à vue unique protégés ou de les marquer aussi comme vus.</string>
+    <string name="ig_inbox_mark_read_keep_vo">Marquer comme lu (protéger les vues uniques)</string>
+    <string name="ig_inbox_mark_read_clear_vo">Marquer comme lu et effacer les vues uniques</string>
+    <string name="ig_inbox_mark_read_done">Discussion marquée comme lue</string>
+    <string name="ig_inbox_mark_read_failed">Impossible de marquer la discussion comme lue pour le moment</string>
+</resources>

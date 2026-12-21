@@ -64,6 +64,7 @@ public class GhostDMSeenHook {
     /** Thread id -> args of its latest held-back sender call, replayed by the Mark as Read buttons. */
     private static final Map<String, Object[]> heldBack = new ConcurrentHashMap<>();
     private static volatile Method sender;
+    private static volatile Method markUnreadMethod;
     private static final ThreadLocal<Boolean> FORCE_SEND = new ThreadLocal<>();
 
     /**
@@ -114,7 +115,14 @@ public class GhostDMSeenHook {
                     }
                     return;
                 }
-                if (!allow) param.setResult(null);
+                if (!allow) {
+                    if (threadId != null && param.method instanceof Method m) {
+                        sender = m;
+                        if (heldBack.size() > 512) heldBack.clear();
+                        heldBack.put(threadId, param.args.clone());
+                    }
+                    param.setResult(null);
+                }
             }
         };
 
@@ -122,6 +130,7 @@ public class GhostDMSeenHook {
         if (DexKitCache.isCacheValid()) {
             Method cached = DexKitCache.loadMethod("GhostSeen", Module.hostClassLoader);
             if (cached != null) {
+                registerSender(cached);
                 XposedBridge.hookMethod(cached, hook);
                 ModuleLog.line("(InstaEclipse | GhostModeSeen): ✅ Hooked: " + cached.getDeclaringClass().getName() + "." + cached.getName());
                 FeatureStatusTracker.setHooked("GhostSeen");
@@ -161,6 +170,7 @@ public class GhostDMSeenHook {
 
                     try {
                         DexKitCache.saveMethod("GhostSeen", reflectMethod);
+                        registerSender(reflectMethod);
                         XposedBridge.hookMethod(reflectMethod, hook);
 
                         ModuleLog.line("(InstaEclipse | GhostModeSeen): ✅ Hooked: " +
@@ -179,26 +189,64 @@ public class GhostDMSeenHook {
         }
     }
 
+    private static void registerSender(Method m) {
+        if (m == null) return;
+        m.setAccessible(true);
+        sender = m;
+        // Resolve the sibling static (UserSession, DirectThreadKey, boolean) -> void mark-unread helper.
+        Method found = null;
+        int count = 0;
+        for (Method cand : m.getDeclaringClass().getDeclaredMethods()) {
+            if (!Modifier.isStatic(cand.getModifiers()) || cand.getReturnType() != void.class) continue;
+            Class<?>[] p = cand.getParameterTypes();
+            if (p.length == 3
+                    && "com.instagram.common.session.UserSession".equals(p[0].getName())
+                    && DTK.equals(p[1].getName())
+                    && p[2] == boolean.class) {
+                found = cand;
+                count++;
+            }
+        }
+        if (count == 1 && found != null) {
+            found.setAccessible(true);
+            markUnreadMethod = found;
+        }
+    }
+
+    /** Declaring class of the {@code mark_thread_seen-} sender helper, if resolved. */
+    static Class<?> senderDeclaringClass() {
+        Method m = sender;
+        return m != null ? m.getDeclaringClass() : null;
+    }
+
+    /** Registers the static {@code (UserSession, DirectThreadKey, boolean) -> void} mark-unread helper. */
+    static void registerMarkUnreadMethod(Method m) {
+        if (m == null) return;
+        m.setAccessible(true);
+        markUnreadMethod = m;
+    }
+
     /**
-     * Mark as Read buttons: once a chat is read locally, Instagram no longer calls the sender for
-     * it (it checks the local seen state first), so scrolling alone would not send "Seen" any more.
-     * This replays the latest held-back sender call for the thread with sending allowed.
+     * Mark as Read buttons, Seen after reply/reacting, and Inbox Mark as read: replays the latest
+     * held-back seen execution or sender call for {@code threadId} with sending allowed.
      *
      * @return true when a held-back call was replayed.
      */
     public static boolean sendHeldBackSeen(String threadId) {
-        if (!localSeenMode || threadId == null) return false;
-        if (sendHeldExecution(threadId)) {
+        if (threadId == null || threadId.isEmpty()) return false;
+        if (localSeenMode && sendHeldExecution(threadId)) {
             heldBack.remove(threadId);
             return true;
         }
         Object[] args = heldBack.get(threadId);
         Method m = sender;
         if (args == null || m == null) return false;
+        remember(threadId, true);
         FORCE_SEND.set(Boolean.TRUE);
-        try {
+        try (GhostSeenBypass.Window ignored = GhostSeenBypass.begin()) {
             m.setAccessible(true);
             m.invoke(null, args);
+            heldBack.remove(threadId);
             ModuleLog.line("(InstaEclipse | GhostModeSeen): sent held-back seen for thread " + ps.reso.instaeclipse.utils.log.LogRedact.id(threadId));
             return true;
         } catch (Throwable t) {
@@ -207,6 +255,79 @@ public class GhostDMSeenHook {
         } finally {
             FORCE_SEND.remove();
         }
+    }
+
+    /**
+     * Dispatches a fresh DM seen receipt for {@code threadId} using Instagram's own
+     * {@code mark_thread_seen-} sender, falling back to held-back calls if already queued.
+     */
+    public static boolean sendSeenForThread(Object userSession, Object threadKey, String threadId) {
+        String tid = threadId != null && !threadId.isEmpty() ? threadId : threadIdOfKey(threadKey);
+        if (tid == null || tid.isEmpty()) return false;
+        // Prefer an explicit message-id dispatch when we have a fresher incoming message in store;
+        // otherwise replay whatever Instagram already prepared.
+        UnsentMessageResolver resolver = UnsentMessageResolver.current();
+        UnsentMessageResolver.LatestIncoming latest =
+                (resolver != null && userSession != null && threadKey != null)
+                        ? resolver.latestIncoming(userSession, threadKey) : null;
+        if (latest != null && dispatchSeen(userSession, tid, latest.itemId, latest.senderId)) {
+            heldExec.remove(tid);
+            heldBack.remove(tid);
+            return true;
+        }
+        return sendHeldBackSeen(tid);
+    }
+
+    /**
+     * Invokes Instagram's static {@code mark_thread_seen-} method directly with
+     * {@code (UserSession, callback=null, threadId, itemId, senderId)}.
+     */
+    public static boolean dispatchSeen(Object userSession, String threadId, String itemId, String senderId) {
+        Method m = sender;
+        if (m == null || userSession == null || threadId == null || threadId.isEmpty()
+                || itemId == null || itemId.isEmpty() || senderId == null || senderId.isEmpty()) {
+            return false;
+        }
+        Class<?>[] p = m.getParameterTypes();
+        if (p.length != 5 || !p[0].isInstance(userSession)
+                || p[2] != String.class || p[3] != String.class || p[4] != String.class) {
+            return false;
+        }
+        remember(threadId, true);
+        FORCE_SEND.set(Boolean.TRUE);
+        try (GhostSeenBypass.Window ignored = GhostSeenBypass.begin()) {
+            m.setAccessible(true);
+            m.invoke(null, userSession, null, threadId, itemId, senderId);
+            ModuleLog.line("(InstaEclipse | GhostModeSeen): dispatched seen for thread "
+                    + ps.reso.instaeclipse.utils.log.LogRedact.id(threadId));
+            return true;
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | GhostModeSeen): ⚠️ dispatchSeen failed: " + t);
+            return false;
+        } finally {
+            FORCE_SEND.remove();
+        }
+    }
+
+    /** Sets or clears a conversation's manual unread flag in Instagram's inbox. */
+    public static boolean markThreadUnread(Object userSession, Object threadKey, boolean unread) {
+        Method m = markUnreadMethod;
+        if (m == null || userSession == null || threadKey == null) return false;
+        try {
+            m.invoke(null, userSession, threadKey, unread);
+            return true;
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | GhostModeSeen): ⚠️ markThreadUnread failed: " + t);
+            return false;
+        }
+    }
+
+    /** Clears held-back seen state for {@code threadId} (e.g. when the user marks it unread). */
+    public static void forgetThread(String threadId) {
+        if (threadId == null || threadId.isEmpty()) return;
+        heldExec.remove(threadId);
+        heldBack.remove(threadId);
+        sendAllowed.remove(threadId);
     }
 
     /**

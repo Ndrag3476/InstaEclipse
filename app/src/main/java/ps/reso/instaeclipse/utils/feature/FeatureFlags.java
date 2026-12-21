@@ -31,12 +31,18 @@ public class FeatureFlags {
     public static volatile boolean isGhostTyping = false;
     public static volatile boolean isGhostScreenshot = false;
     public static volatile boolean isGhostViewOnce = false;
+    public static volatile boolean unlimitedViewOnceReplays = false;
     public static volatile boolean isGhostStory = false;
+    public static volatile boolean storySeenAfterInteraction = false;
     public static volatile boolean isGhostLive = false;
     public static volatile boolean allowScreenshots = false;
     public static volatile boolean keepEphemeralMessages = false;
     public static volatile boolean permanentViewMode = false;
     public static volatile boolean keepUnsentMessages = false;
+    public static volatile boolean seenAfterReacting = false;
+    public static volatile boolean markChatRead = false;
+    public static volatile boolean secretVoiceNotes = false;
+    public static volatile boolean hideBlendVisits = false;
 
     // Auto-clear cache
     public static volatile boolean autoClearCache = false;
@@ -106,11 +112,15 @@ public class FeatureFlags {
     public static volatile boolean quickToggleTyping = false;
     public static volatile boolean quickToggleScreenshot = false;
     public static volatile boolean quickToggleViewOnce = false;
+    public static volatile boolean quickToggleUnlimitedReplays = false;
     public static volatile boolean quickToggleStory = false;
     public static volatile boolean quickToggleLive = false;
     public static volatile boolean quickToggleEphemeral = false;
     public static volatile boolean quickTogglePermanentView = false;
     public static volatile boolean quickToggleAllowScreenshots = false;
+    public static volatile boolean quickToggleSpoofLastSeen = false;
+    public static volatile boolean quickToggleSecretVoice = false;
+    public static volatile boolean quickToggleBlendVisits = false;
 
 
     // Distraction Free

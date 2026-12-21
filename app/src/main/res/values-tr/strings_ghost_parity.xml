@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_ghost_status_active">%2$d korumadan %1$d tanesi aktif</string>
+    <string name="ig_ghost_status_none">Tüm korumalar kapalı</string>
+    <string name="ig_ghost_star_hint">Hızlı Geçişe eklemek için bir satırdaki yıldıza dokunun.</string>
+    <string name="ig_ghost_star_add">Hızlı Geçişe ekle</string>
+    <string name="ig_ghost_star_remove">Hızlı Geçişten çıkar</string>
+    <string name="ig_ghost_group_activity">Etkinlik</string>
+    <string name="ig_ghost_group_messages">Mesajlar</string>
+    <string name="ig_ghost_group_stories_live">Hikayeler ve Canlı</string>
+    <string name="ig_ghost_group_screenshots">Ekran görüntüsü ve kayıt</string>
+    <string name="ig_ghost_group_view_once">Bir kez görüntüle</string>
+    <string name="ig_dialog_ghost_seen_after_reply">Yanıtladıktan sonra görüldü</string>
+    <string name="ig_dialog_ghost_seen_after_reacting">Tepki verdikten sonra görüldü</string>
+    <string name="ig_dialog_ghost_seen_after_reacting_hint">Bir tepki ekledikten veya değiştirdikten sonra Görüldü gönderir. Tepkiyi kaldırmak Görüldü göndermez.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Sohbetleri okundu olarak işaretle</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">DM görüldü gizleme açıkken gelen kutusu uzun basma menüsüne Okundu olarak işaretle ekler.</string>
+    <string name="ig_dialog_ghost_secret_voice">Sesli mesajları gizlice dinle</string>
+    <string name="ig_dialog_ghost_secret_voice_hint">Gönderene dinlediğini bildirmeden sesli mesajları oynat.</string>
+    <string name="ig_dialog_ghost_hide_blend_visits">Blend ziyaretlerini bildirme</string>
+    <string name="ig_dialog_ghost_hide_blend_visits_hint">Ziyaret ettiğini bildirmeden bir sohbetin Blend akışını aç.</string>
+    <string name="ig_dialog_ghost_story_seen_interaction">Etkileşimden sonra hikayeyi görüldü yap</string>
+    <string name="ig_dialog_ghost_story_seen_interaction_hint">Bir hikayeyi beğendikten, tepki verdikten veya yanıtladıktan sonra otomatik olarak görüldü işaretler.</string>
+    <string name="ig_dialog_ghost_unlimited_replays">Sınırsız bir kez görüntüleme tekrarı</string>
+    <string name="ig_dialog_ghost_unlimited_replays_hint">Tekrar bildirimi göndermeden veya görüntüleme hakkını tüketmeden bir kezlik ve tekrarlanabilir medyaları yeniden oynat.</string>
+    <string name="ig_dialog_ghost_screenshots_info">Ekran görüntüsü ve ekran kaydı algılamasını (Android 14 ve 15+ sistem geri çağrıları dahil) engelleyerek karşı tarafa bildirim gitmesini önler.</string>
+    <string name="ig_dialog_ghost_allow_screenshots_info">Sohbetlerde ve bir kez görüntülenen medyalarda Instagram\'ın ekran görüntüsü ve kayıt engelini kaldırır. Karşı tarafa bildirim gitmemesi için algılamayı atlamayı da açın.</string>
+    <string name="ig_dialog_quick_spoof_last_seen">Çevrimiçi / son görülmeyi gizle</string>
+    <string name="ig_dialog_quick_secret_voice">Sesli mesajları gizlice dinle</string>
+    <string name="ig_dialog_quick_hide_blend_visits">Blend ziyaretlerini bildirme</string>
+    <string name="ig_dialog_quick_unlimited_replays">Sınırsız bir kez görüntüleme tekrarı</string>
+    <string name="ig_inbox_mark_read_confirm_title">Sohbet okundu olarak işaretlensin mi?</string>
+    <string name="ig_inbox_mark_read_confirm_message">Bir/iki kez görüntülemeyi aç özelliği açık. Bir kezlik medyaların korunmasını mı yoksa görüldü olarak işaretlenmesini mi istediğini seç.</string>
+    <string name="ig_inbox_mark_read_keep_vo">Okundu işaretle (bir kez görüntülemeyi koru)</string>
+    <string name="ig_inbox_mark_read_clear_vo">Okundu işaretle ve bir kez görüntülemeyi temizle</string>
+    <string name="ig_inbox_mark_read_done">Sohbet okundu olarak işaretlendi</string>
+    <string name="ig_inbox_mark_read_failed">Sohbet henüz okundu olarak işaretlenemedi</string>
+</resources>

@@ -263,12 +263,15 @@ public class IGNetworkInterceptor {
                                     if (FeatureFlags.isGhostScreenshot) {
                                         shouldDrop |= uri.getPath().endsWith("/screenshot/") || uri.getPath().endsWith("/ephemeral_screenshot/");
                                     }
-                                    if (FeatureFlags.isGhostViewOnce) {
+                                    if (FeatureFlags.unlimitedViewOnceReplays || FeatureFlags.permanentViewMode) {
                                         shouldDrop |= uri.getPath().endsWith("/item_replayed/");
+                                    }
+                                    if ((FeatureFlags.isGhostViewOnce || FeatureFlags.permanentViewMode)
+                                            && !ps.reso.instaeclipse.mods.ghost.GhostVisualReadBypass.isAllowedPath(uri.getPath())) {
                                         shouldDrop |= (uri.getPath().contains("/direct") && uri.getPath().endsWith("/item_seen/"));
                                         shouldDrop |= (uri.getPath().contains("/visual_threads/") && uri.getPath().endsWith("/seen/"));
                                     }
-                                    if (FeatureFlags.isGhostStory) {
+                                    if (FeatureFlags.isGhostStory && !ps.reso.instaeclipse.mods.ghost.GhostStorySeenHook.isTransportAllowed()) {
                                         // Version-agnostic: getPath() excludes the ?reel=... query, so it
                                         // reads /api/vN/media/seen/ on both old (v2) and new (447: v1) builds.
                                         shouldDrop |= uri.getPath().contains("/media/seen/");

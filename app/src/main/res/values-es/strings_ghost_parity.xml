@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_ghost_status_active">%1$d de %2$d protecciones activas</string>
+    <string name="ig_ghost_status_none">Todas las protecciones desactivadas</string>
+    <string name="ig_ghost_star_hint">Toca la estrella de una fila para incluirla en el interruptor rápido.</string>
+    <string name="ig_ghost_star_add">Añadir al interruptor rápido</string>
+    <string name="ig_ghost_star_remove">Quitar del interruptor rápido</string>
+    <string name="ig_ghost_group_activity">Actividad</string>
+    <string name="ig_ghost_group_messages">Mensajes</string>
+    <string name="ig_ghost_group_stories_live">Historias y en vivo</string>
+    <string name="ig_ghost_group_screenshots">Capturas y grabación</string>
+    <string name="ig_ghost_group_view_once">Ver una vez</string>
+    <string name="ig_dialog_ghost_seen_after_reply">Visto al responder</string>
+    <string name="ig_dialog_ghost_seen_after_reacting">Visto al reaccionar</string>
+    <string name="ig_dialog_ghost_seen_after_reacting_hint">Envía el visto después de añadir o cambiar una reacción. Quitar una reacción no envía visto.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Marcar conversaciones como leídas</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Añade Marcar como leído al menú de pulsación larga en la bandeja mientras Ocultar visto en DM está activo.</string>
+    <string name="ig_dialog_ghost_secret_voice">Escuchar notas de voz en privado</string>
+    <string name="ig_dialog_ghost_secret_voice_hint">Reproduce mensajes de voz sin avisar al remitente de que los escuchaste.</string>
+    <string name="ig_dialog_ghost_hide_blend_visits">No informar visitas a Blend</string>
+    <string name="ig_dialog_ghost_hide_blend_visits_hint">Abre el feed Blend de un chat sin notificar que lo visitaste.</string>
+    <string name="ig_dialog_ghost_story_seen_interaction">Marcar historia como vista tras interactuar</string>
+    <string name="ig_dialog_ghost_story_seen_interaction_hint">Marca automáticamente una historia como vista después de dar me gusta, reaccionar o responder.</string>
+    <string name="ig_dialog_ghost_unlimited_replays">Repeticiones ilimitadas de ver una vez</string>
+    <string name="ig_dialog_ghost_unlimited_replays_hint">Repite contenido efímero o repetible sin avisar de repeticiones ni gastar vistas.</string>
+    <string name="ig_dialog_ghost_screenshots_info">Bloquea la detección de capturas y grabación de pantalla (incluidos los avisos del sistema en Android 14 y 15+) para no notificar a la otra persona.</string>
+    <string name="ig_dialog_ghost_allow_screenshots_info">Elimina el bloqueo de Instagram para capturas y grabación de pantalla en chats y contenido de una vista. Activa también Omitir detección de capturas para evitar avisos.</string>
+    <string name="ig_dialog_quick_spoof_last_seen">Ocultar en línea / última vez</string>
+    <string name="ig_dialog_quick_secret_voice">Escuchar notas de voz en privado</string>
+    <string name="ig_dialog_quick_hide_blend_visits">No informar visitas a Blend</string>
+    <string name="ig_dialog_quick_unlimited_replays">Repeticiones ilimitadas de ver una vez</string>
+    <string name="ig_inbox_mark_read_confirm_title">¿Marcar conversación como leída?</string>
+    <string name="ig_inbox_mark_read_confirm_message">Desbloquear ver una/dos veces está activo. Elige si mantener protegido el contenido de una vista o marcarlo también como visto.</string>
+    <string name="ig_inbox_mark_read_keep_vo">Marcar como leído (proteger ver una vez)</string>
+    <string name="ig_inbox_mark_read_clear_vo">Marcar como leído y limpiar ver una vez</string>
+    <string name="ig_inbox_mark_read_done">Conversación marcada como leída</string>
+    <string name="ig_inbox_mark_read_failed">No se pudo marcar la conversación como leída todavía</string>
+</resources>

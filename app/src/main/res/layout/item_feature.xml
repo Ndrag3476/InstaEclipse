@@ -68,6 +68,19 @@
         android:src="@drawable/m3_info"
         app:tint="?attr/colorOnSurfaceVariant" />
 
+    <ImageButton
+        android:id="@+id/iv_quick_star"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginVertical="-4dp"
+        android:layout_marginEnd="-4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/ig_ghost_star_add"
+        android:scaleType="center"
+        android:src="@drawable/ic_ui_star"
+        android:visibility="gone"
+        app:tint="?attr/colorOnSurfaceVariant" />
+
     <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/sw_toggle"
         android:layout_width="wrap_content"

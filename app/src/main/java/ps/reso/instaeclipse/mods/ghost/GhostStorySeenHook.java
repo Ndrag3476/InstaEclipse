@@ -113,20 +113,85 @@ public class GhostStorySeenHook {
         }
     }
 
-    // ── Selective "Mark as seen" (#226) ────────────────────────────────────────
+    // ── Selective "Mark as seen" (#226) & "Mark as seen after interaction" ─────
     // Blocked seen calls are remembered (bounded) with a fingerprint of the strings they carry
     // (args + the pending item's fields). "Mark as seen" on a story replays the original calls whose
     // fingerprint contains that story's media id, so only that story is reported.
     private static final ThreadLocal<Boolean> REPLAYING = new ThreadLocal<>();
     private static final java.util.ArrayDeque<Object[]> BLOCKED = new java.util.ArrayDeque<>(); // {Member, this, args, fp}
     private static final int MAX_BLOCKED = 80;
+    private static final long AUTO_ALLOW_TTL_MS = 5 * 60_000L;
+    private static final long TRANSPORT_BYPASS_MS = 8_000L;
+    private static final java.util.concurrent.ConcurrentHashMap<String, Long> AUTO_ALLOW_MEDIA_IDS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile long transportAllowUntil = 0L;
 
-    private static void rememberBlocked(XC_MethodHook.MethodHookParam param) {
+    /** Opens a short transport bypass so replayed or interaction-allowed /media/seen/ reaches IG. */
+    public static void allowTransportBriefly() {
+        long until = android.os.SystemClock.elapsedRealtime() + TRANSPORT_BYPASS_MS;
+        if (until > transportAllowUntil) transportAllowUntil = until;
+    }
+
+    /** True while an explicit or interaction-triggered story seen report is in flight. */
+    public static boolean isTransportAllowed() {
+        return transportAllowUntil > 0 && android.os.SystemClock.elapsedRealtime() < transportAllowUntil;
+    }
+
+    /**
+     * Marks a story as seen after an interaction (like, reaction, reply). Replays any blocked
+     * seen call already queued for {@code mediaId}, and also remembers {@code mediaId} briefly so
+     * if Instagram queues the seen call when advancing or closing the story, it passes through.
+     */
+    public static int markSeenOrAllow(String mediaId) {
+        if (mediaId == null || mediaId.isEmpty()) return 0;
+        long until = android.os.SystemClock.elapsedRealtime() + AUTO_ALLOW_TTL_MS;
+        pruneAutoAllowed(android.os.SystemClock.elapsedRealtime());
+        AUTO_ALLOW_MEDIA_IDS.put(mediaId, until);
+        int sep = mediaId.indexOf('_');
+        if (sep > 0) AUTO_ALLOW_MEDIA_IDS.put(mediaId.substring(0, sep), until);
+        int replayed = markSeen(mediaId);
+        if (replayed == 0 && sep > 0) replayed = markSeen(mediaId.substring(0, sep));
+        if (replayed > 0) {
+            AUTO_ALLOW_MEDIA_IDS.remove(mediaId);
+            if (sep > 0) AUTO_ALLOW_MEDIA_IDS.remove(mediaId.substring(0, sep));
+        }
+        return replayed;
+    }
+
+    private static void pruneAutoAllowed(long now) {
+        if (AUTO_ALLOW_MEDIA_IDS.size() > 64) {
+            AUTO_ALLOW_MEDIA_IDS.entrySet().removeIf(e -> e.getValue() < now);
+        }
+    }
+
+    private static boolean matchesAutoAllowed(String fp) {
+        if (fp == null || fp.isEmpty() || AUTO_ALLOW_MEDIA_IDS.isEmpty()) return false;
+        long now = android.os.SystemClock.elapsedRealtime();
+        for (Map.Entry<String, Long> e : AUTO_ALLOW_MEDIA_IDS.entrySet()) {
+            if (e.getValue() < now) {
+                AUTO_ALLOW_MEDIA_IDS.remove(e.getKey(), e.getValue());
+                continue;
+            }
+            if (fp.contains(e.getKey())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String fingerprintOf(Object[] args) {
+        StringBuilder fp = new StringBuilder();
+        if (args != null) {
+            java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            for (Object a : args) collectStrings(a, fp, 0, seen);
+        }
+        return fp.toString();
+    }
+
+    private static void rememberBlocked(XC_MethodHook.MethodHookParam param, String fp) {
         try {
-            StringBuilder fp = new StringBuilder();
-            for (Object a : param.args) collectStrings(a, fp, 0, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
             synchronized (BLOCKED) {
-                BLOCKED.addLast(new Object[]{param.method, param.thisObject, param.args.clone(), fp.toString()});
+                BLOCKED.addLast(new Object[]{param.method, param.thisObject, param.args.clone(), fp});
                 while (BLOCKED.size() > MAX_BLOCKED) BLOCKED.removeFirst();
             }
         } catch (Throwable ignored) {}
@@ -168,6 +233,7 @@ public class GhostStorySeenHook {
             }
         }
         int n = 0;
+        if (!hits.isEmpty()) allowTransportBriefly();
         for (Object[] e : hits) {
             try {
                 REPLAYING.set(Boolean.TRUE);
@@ -233,7 +299,12 @@ public class GhostStorySeenHook {
                         && param.thisObject != null
                         && storeClass.isInstance(param.thisObject)) {
                     if (REPLAYING.get() == Boolean.TRUE) return; // our own "Mark as seen" replay
-                    rememberBlocked(param);
+                    String fp = fingerprintOf(param.args);
+                    if (matchesAutoAllowed(fp)) {
+                        allowTransportBriefly();
+                        return;
+                    }
+                    rememberBlocked(param, fp);
                     param.setResult(null); // void: skip the send / queue - nothing reported
                 }
             }

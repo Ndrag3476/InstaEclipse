@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_ghost_status_active">%1$d z %2$d zabezpieczeń aktywnych</string>
+    <string name="ig_ghost_status_none">Wszystkie zabezpieczenia wyłączone</string>
+    <string name="ig_ghost_star_hint">Dotknij gwiazdki przy opcji, aby dodać ją do szybkiego przełącznika.</string>
+    <string name="ig_ghost_star_add">Dodaj do szybkiego przełącznika</string>
+    <string name="ig_ghost_star_remove">Usuń z szybkiego przełącznika</string>
+    <string name="ig_ghost_group_activity">Aktywność</string>
+    <string name="ig_ghost_group_messages">Wiadomości</string>
+    <string name="ig_ghost_group_stories_live">Relacje i transmisje na żywo</string>
+    <string name="ig_ghost_group_screenshots">Zrzuty i nagrywanie ekranu</string>
+    <string name="ig_ghost_group_view_once">Wyświetl raz</string>
+    <string name="ig_dialog_ghost_seen_after_reply">Wyświetlono po odpowiedzi</string>
+    <string name="ig_dialog_ghost_seen_after_reacting">Wyświetlono po reakcji</string>
+    <string name="ig_dialog_ghost_seen_after_reacting_hint">Wysyła potwierdzenie odczytu po dodaniu lub zmianie reakcji. Usunięcie reakcji nie wysyła potwierdzenia.</string>
+    <string name="ig_dialog_ghost_mark_chat_read">Oznaczaj rozmowy jako przeczytane</string>
+    <string name="ig_dialog_ghost_mark_chat_read_hint">Dodaje Oznacz jako przeczytane do menu długiego przytrzymania w skrzynce, gdy włączone jest ukrywanie odczytu DM.</string>
+    <string name="ig_dialog_ghost_secret_voice">Prywatne odsłuchiwanie głosówek</string>
+    <string name="ig_dialog_ghost_secret_voice_hint">Odtwarzaj wiadomości głosowe bez powiadamiania nadawcy o odsłuchaniu.</string>
+    <string name="ig_dialog_ghost_hide_blend_visits">Nie zgłaszaj wizyt w Blend</string>
+    <string name="ig_dialog_ghost_hide_blend_visits_hint">Otwieraj kanał Blend na czacie bez informowania o swojej wizycie.</string>
+    <string name="ig_dialog_ghost_story_seen_interaction">Oznacz relację jako obejrzaną po interakcji</string>
+    <string name="ig_dialog_ghost_story_seen_interaction_hint">Automatycznie oznacza relację jako obejrzaną po polubieniu, reakcji lub odpowiedzi.</string>
+    <string name="ig_dialog_ghost_unlimited_replays">Nieograniczone powtórki wyświetl raz</string>
+    <string name="ig_dialog_ghost_unlimited_replays_hint">Odtwarzaj ponownie multimedia jednorazowe i wielokrotne bez zgłaszania powtórek ani zużywania wyświetleń.</string>
+    <string name="ig_dialog_ghost_screenshots_info">Blokuje wykrywanie zrzutów i nagrywania ekranu (w tym wywołania systemowe Androida 14 i 15+), aby druga osoba nie dostała powiadomienia.</string>
+    <string name="ig_dialog_ghost_allow_screenshots_info">Znosi blokadę Instagrama na zrzuty i nagrywanie ekranu w czatach i mediach wyświetl raz. Włącz też obejście wykrywania zrzutów, aby nie wysyłać powiadomień.</string>
+    <string name="ig_dialog_quick_spoof_last_seen">Ukryj status online / ostatnio widziano</string>
+    <string name="ig_dialog_quick_secret_voice">Prywatne odsłuchiwanie głosówek</string>
+    <string name="ig_dialog_quick_hide_blend_visits">Nie zgłaszaj wizyt w Blend</string>
+    <string name="ig_dialog_quick_unlimited_replays">Nieograniczone powtórki wyświetl raz</string>
+    <string name="ig_inbox_mark_read_confirm_title">Oznaczyć rozmowę jako przeczytaną?</string>
+    <string name="ig_inbox_mark_read_confirm_message">Odblokuj wyświetl raz / dwa razy jest włączone. Wybierz, czy zachować ochronę mediów jednorazowych, czy także oznaczyć je jako obejrzane.</string>
+    <string name="ig_inbox_mark_read_keep_vo">Oznacz jako przeczytane (chroń wyświetl raz)</string>
+    <string name="ig_inbox_mark_read_clear_vo">Oznacz jako przeczytane i wyczyść wyświetl raz</string>
+    <string name="ig_inbox_mark_read_done">Rozmowa oznaczona jako przeczytana</string>
+    <string name="ig_inbox_mark_read_failed">Nie udało się jeszcze oznaczyć rozmowy jako przeczytanej</string>
+</resources>
