@@ -447,6 +447,7 @@ public final class GlassChatHook {
         private static final Thread MAIN = android.os.Looper.getMainLooper().getThread();
         private static final Map<View, Boolean> isHeader = new java.util.WeakHashMap<>();
         private static final RectF rect = new RectF();
+        private static final Paint pillBase = new Paint(Paint.ANTI_ALIAS_FLAG);
         private static int depth;
         private static boolean drawing;
         private static boolean curDark;
@@ -581,8 +582,16 @@ public final class GlassChatHook {
             replaced++;
             rect.set(l, t, r, b);
             float rad = Math.min(Math.min(rx, ry), s / 2f);
+            // A name chip (pill) sits over the bottom of the avatar on the new header: Instagram's
+            // fill is opaque there, so give the glass an opaque page-colour base or the avatar
+            // shows through the chip and the two look merged.
+            boolean pill = w > h * 1.3f;
             drawing = true;
             try {
+                if (pill) {
+                    pillBase.setColor(curColor);
+                    c.drawRoundRect(rect, rad, rad, pillBase);
+                }
                 IgColorRemapEngine.withBypass(() ->
                         GlassLook.chatDrop(c, rect, rad, d, curDark, curColor, curParams));
             } finally {
