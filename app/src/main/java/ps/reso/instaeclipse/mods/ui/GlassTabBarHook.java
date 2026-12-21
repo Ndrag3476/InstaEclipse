@@ -994,7 +994,7 @@ public final class GlassTabBarHook {
             View c = parent.getChildAt(i);
             if (c.getId() != View.NO_ID || seen.contains(c) || c.getVisibility() != View.VISIBLE) continue;
             int h = c.getHeight();
-            if (h <= 0 || h > 160f * d || c.getWidth() < pw * 0.8f || c.getTop() < ph * 0.75f) continue;
+            if (h < 32f * d || h > 160f * d || c.getWidth() < pw * 0.8f || c.getTop() < ph * 0.75f) continue;
             seen.add(c);
             lift(c, -still(c, gap, barTop, itemOffsetY, d));
             if (!loggedBottomRow) {
