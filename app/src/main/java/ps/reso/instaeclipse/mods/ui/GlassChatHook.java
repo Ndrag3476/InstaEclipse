@@ -67,7 +67,7 @@ public final class GlassChatHook {
     private static final Map<View, Chat> chats = new java.util.WeakHashMap<>();
     private static int headerId, contentId, rightButtonsId, leftButtonId, backButtonId;
     private static int textAreaId, textAreaContainerId, composerContainerId;
-    private static int businessBarId, bannerContainerId;
+    private static int businessBarId, bannerContainerId, lazyHostId;
     private static final int[] avatarIds = new int[AVATAR_NAMES.length];
     private static boolean idsResolved, layoutLogged;
     private static int backgroundAttr = -1;
@@ -522,6 +522,7 @@ public final class GlassChatHook {
                 composerContainerId = a.getResources().getIdentifier("row_thread_composer_container", "id", pkg);
                 businessBarId = a.getResources().getIdentifier("direct_thread_business_chat_action_bar", "id", pkg);
                 bannerContainerId = a.getResources().getIdentifier("banner_container", "id", pkg);
+                lazyHostId = a.getResources().getIdentifier("direct_thread_lazy_column_host", "id", pkg);
                 for (int i = 0; i < AVATAR_NAMES.length; i++)
                     avatarIds[i] = a.getResources().getIdentifier(AVATAR_NAMES[i], "id", pkg);
                 idsResolved = true;
@@ -705,7 +706,6 @@ public final class GlassChatHook {
         final Drawable headerOriginal;
         final HeaderGlass glass;
         int marginWas = -1, bottomWas;
-        Float headerZWas;
         WeakReference<View> pillTargetRef = new WeakReference<>(null);
         Drawable pillOriginalBg;
         boolean pillIsImage;
@@ -810,23 +810,24 @@ public final class GlassChatHook {
             if (content.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
                 // Instagram's header layout listener resets the content's top margin to the header
                 // height in every layout, so zeroing it started a new layout each frame (the chat
-                // redrew at 60 fps even when idle). Keep its margin; pull the content up under the
-                // header with a translation and a matching negative bottom margin instead.
-                if (lp.topMargin > 0 && (lp.topMargin != marginWas || lp.bottomMargin != bottomWas - lp.topMargin)) {
-                    if (marginWas <= 0) bottomWas = lp.bottomMargin;
-                    marginWas = lp.topMargin;
-                    lp.bottomMargin = bottomWas - marginWas;
-                    content.setLayoutParams(lp);
-                }
-                if (marginWas > 0 && content.getTranslationY() != -marginWas) {
-                    content.setTranslationY(-marginWas);
-                    ModuleLog.line(TAG + "content pulled up " + marginWas + "px (z content " + content.getZ()
-                            + ", header " + header.getZ() + ")");
-                }
-                // The header must stay drawn over the pulled-up content.
-                if (header.getZ() <= content.getZ()) {
-                    if (headerZWas == null) headerZWas = header.getTranslationZ();
-                    header.setTranslationZ(content.getZ() - header.getElevation() + 0.01f);
+                // redrew at 60 fps even when idle). Keep its margin. The Compose message list
+                // already runs under the header by itself (its host sits at minus the header
+                // height); older list chats are pulled up with a translation and a matching
+                // negative bottom margin instead.
+                View lazy = lazyHostId != 0 ? content.findViewById(lazyHostId) : null;
+                if (lazy != null && lazy.getTop() < 0) {
+                    unpull(content);
+                } else {
+                    if (lp.topMargin > 0 && (lp.topMargin != marginWas || lp.bottomMargin != bottomWas - lp.topMargin)) {
+                        if (marginWas <= 0) bottomWas = lp.bottomMargin;
+                        marginWas = lp.topMargin;
+                        lp.bottomMargin = bottomWas - marginWas;
+                        content.setLayoutParams(lp);
+                    }
+                    if (marginWas > 0 && content.getTranslationY() != -marginWas) {
+                        content.setTranslationY(-marginWas);
+                        ModuleLog.line(TAG + "chat content pulled up under the header: " + marginWas + "px");
+                    }
                 }
             } else if (!logged) {
                 logged = true;
@@ -1012,6 +1013,17 @@ public final class GlassChatHook {
                 listPadApplied = extraTop;
                 list.setPadding(list.getPaddingLeft(), wantPad, list.getPaddingRight(), list.getPaddingBottom());
             }
+        }
+
+        /** Undoes the pull-up of the chat content (translation and negative bottom margin). */
+        private void unpull(View content) {
+            if (marginWas <= 0) return;
+            content.setTranslationY(0f);
+            if (content.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
+                lp.bottomMargin = bottomWas;
+                content.setLayoutParams(lp);
+            }
+            marginWas = -1;
         }
 
         private void restoreListPadding() {
@@ -1516,17 +1528,7 @@ public final class GlassChatHook {
                     blp.topMargin = bannerMarginWas;
                     banner.setLayoutParams(blp);
                 }
-                if (header != null && headerZWas != null) {
-                    header.setTranslationZ(headerZWas);
-                    headerZWas = null;
-                }
-                if (content != null && marginWas > 0) {
-                    content.setTranslationY(0f);
-                    if (content.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
-                        lp.bottomMargin = bottomWas;
-                        content.setLayoutParams(lp);
-                    }
-                }
+                if (content != null) unpull(content);
                 for (Map.Entry<View, Drawable> e : new java.util.HashMap<>(headerCleared).entrySet()) {
                     if (e.getKey() != null && e.getKey().getBackground() == null) e.getKey().setBackground(e.getValue());
                 }
