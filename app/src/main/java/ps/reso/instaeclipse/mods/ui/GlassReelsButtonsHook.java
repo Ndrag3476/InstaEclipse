@@ -191,6 +191,7 @@ public final class GlassReelsButtonsHook {
         private final int[] ids = new int[MAX_DROPS];
         private final RectF unit = new RectF();
         private int count;
+        private final android.util.SparseBooleanArray labelIds = new android.util.SparseBooleanArray();
         private float drawnSig = Float.NaN;
 
         Drops(View host, Drawable original, boolean single) {
@@ -284,8 +285,27 @@ public final class GlassReelsButtonsHook {
             float max = 96f * density, min = 16f * density;
             if (w < min || h < min || w > max || h > max) return false;
             int id = v.getId();
-            if (id != View.NO_ID) for (int b : buttonIds) if (b == id) return true;
+            if (id != View.NO_ID) {
+                for (int b : buttonIds) if (b == id) return true;
+                if (isLabel(v, id)) return false;
+            }
             return v.isClickable();
+        }
+
+        /** Count labels (e.g. like_count, not always TextViews on 459) and the audio cover get no drop. */
+        private boolean isLabel(View v, int id) {
+            int k = labelIds.indexOfKey(id);
+            if (k >= 0) return labelIds.valueAt(k);
+            boolean label;
+            try {
+                String n = v.getResources().getResourceEntryName(id);
+                label = n.contains("count") || n.contains("text") || n.contains("music")
+                        || n.contains("audio") || n.contains("avatar");
+            } catch (Throwable t) {
+                label = false;
+            }
+            labelIds.put(id, label);
+            return label;
         }
 
         /** The drop goes on the icon: the button's first non-text child, else its top square. */
