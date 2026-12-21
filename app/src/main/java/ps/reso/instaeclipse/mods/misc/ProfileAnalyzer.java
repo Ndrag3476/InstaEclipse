@@ -245,12 +245,17 @@ public final class ProfileAnalyzer {
     private static void loaded(Session s, View root, String type, boolean complete) {
         s.busy = false;
         if (session != s) return;
+        int expected = FollowListExportHook.FOLLOWERS.equals(type) ? s.headerFollowers : s.headerFollowing;
         Map<String, String[]> users = new LinkedHashMap<>();
         if (complete) {
-            for (String[] u : FollowListExportHook.listUsers(root).values())
+            // The list's own rows only. Under an empty list Instagram shows "Suggested for you":
+            // the wider walk would take those accounts, so it is used only when the profile
+            // says the list isn't empty and no rows were found the strict way.
+            Map<String, String[]> rows = FollowListExportHook.listRows(root);
+            if (rows.isEmpty() && expected != 0) rows = FollowListExportHook.listUsers(root);
+            for (String[] u : rows.values())
                 if (u[2] != null && !u[2].equals(s.id)) users.put(u[2], new String[]{u[0], u[1]});
         }
-        int expected = FollowListExportHook.FOLLOWERS.equals(type) ? s.headerFollowers : s.headerFollowing;
         ModuleLog.line(TAG + type + ": " + users.size() + (complete ? "" : " (incomplete)"));
         if (!isListResultValid(complete, users.size(), expected)) {
             end(s);
