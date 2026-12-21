@@ -33,4 +33,6 @@
     <string name="dl_coll_new">Nouvelle collection</string>
     <string name="dl_coll_name">Nom de la collection</string>
     <string name="dl_coll_bad_name">Saisissez un nom sans / ni \\</string>
+    <string name="dl_button_view_once">Bouton de téléchargement en vue unique</string>
+    <string name="dl_button_view_once_sub">Un bouton de téléchargement en haut de la visionneuse de photos et vidéos à vue unique</string>
 </resources>

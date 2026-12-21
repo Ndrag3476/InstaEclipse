@@ -34,6 +34,8 @@ final class CatalogEntries {
                         bool("download_button_posts", S_DOWNLOADS, R.string.dl_button_posts, R.string.dl_button_posts_sub, R.drawable.ic_download)),
                 hook("ReelDownloadButton",
                         bool("download_button_reels", S_DOWNLOADS, R.string.dl_button_reels, R.string.dl_button_reels_sub, R.drawable.ic_download)),
+                hook("ViewOnceDownloadButton",
+                        bool("download_button_view_once", S_DOWNLOADS, R.string.dl_button_view_once, R.string.dl_button_view_once_sub, R.drawable.ic_download)),
                 hook("ProfileSelect",
                         bool("profile_select", S_DOWNLOADS, R.string.dl_profile_select, R.string.dl_profile_select_sub, R.drawable.ic_download)),
                 hook("HdrBrightness",

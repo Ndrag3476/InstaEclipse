@@ -50,8 +50,12 @@ final class SelectedMediaSnapshot {
     }
 
     static SelectedMediaSnapshot capture(Object selected, Access access) throws Exception {
+        return capture(selected, access, null);
+    }
+
+    static SelectedMediaSnapshot capture(Object selected, Access access, String fallbackOwner) throws Exception {
         if (selected == null) throw new IllegalStateException("Selected media is unavailable");
-        return capture(selected, access, 0, null, selected);
+        return capture(selected, access, 0, fallbackOwner, selected);
     }
 
     private static SelectedMediaSnapshot capture(Object selected, Access a, int depth,

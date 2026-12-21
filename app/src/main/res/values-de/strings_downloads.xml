@@ -33,4 +33,6 @@
     <string name="dl_coll_new">Neue Sammlung</string>
     <string name="dl_coll_name">Name der Sammlung</string>
     <string name="dl_coll_bad_name">Gib einen Namen ohne / oder \\ ein</string>
+    <string name="dl_button_view_once">Download-Button bei „Einmal ansehen“</string>
+    <string name="dl_button_view_once_sub">Ein Download-Button oben in der Foto- und Videoansicht für „Einmal ansehen“</string>
 </resources>

@@ -33,4 +33,6 @@
     <string name="dl_coll_new">אוסף חדש</string>
     <string name="dl_coll_name">שם האוסף</string>
     <string name="dl_coll_bad_name">הקלד שם בלי / או \\</string>
+    <string name="dl_button_view_once">כפתור הורדה במדיה חד-פעמית</string>
+    <string name="dl_button_view_once_sub">כפתור הורדה בראש מציג התמונות והסרטונים החד-פעמיים</string>
 </resources>

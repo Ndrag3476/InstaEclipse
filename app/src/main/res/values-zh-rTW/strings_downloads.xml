@@ -33,4 +33,6 @@
     <string name="dl_coll_new">新增收藏集</string>
     <string name="dl_coll_name">收藏集名稱</string>
     <string name="dl_coll_bad_name">請輸入不含 / 或 \\ 的名稱</string>
+    <string name="dl_button_view_once">限看一次下載按鈕</string>
+    <string name="dl_button_view_once_sub">在限看一次照片與影片檢視器頂端顯示下載按鈕</string>
 </resources>

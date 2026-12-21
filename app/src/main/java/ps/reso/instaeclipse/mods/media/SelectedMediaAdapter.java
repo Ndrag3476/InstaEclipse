@@ -215,6 +215,10 @@ public final class SelectedMediaAdapter implements SelectedMediaSnapshot.Access 
     }
 
     static SelectedMediaSnapshot capture(Context context, Object media, String type) throws Exception {
+        return capture(context, media, type, null);
+    }
+
+    static SelectedMediaSnapshot capture(Context context, Object media, String type, String fallbackOwner) throws Exception {
         SelectedMediaAdapter adapter = installed;
         if (adapter == null) throw new IllegalStateException("Media adapter unavailable for this Instagram build");
         if (!adapter.mediaClass.isInstance(media)) throw new IllegalStateException("Selected media is unresolved");
@@ -251,7 +255,7 @@ public final class SelectedMediaAdapter implements SelectedMediaSnapshot.Access 
         SelectedMediaSnapshot result;
         Boolean previous = ForceReelQualityHook.RAW.get();
         ForceReelQualityHook.RAW.set(Boolean.TRUE);
-        try { result = SelectedMediaSnapshot.capture(media, access); }
+        try { result = SelectedMediaSnapshot.capture(media, access, fallbackOwner); }
         finally { if (previous == null) ForceReelQualityHook.RAW.remove(); else ForceReelQualityHook.RAW.set(previous); }
         ModuleLog.line("(InstaEclipse | MediaAdapter) snapshot video=" + result.video + " manifest="
                 + (result.manifest != null) + " direct=" + result.renditions.size()

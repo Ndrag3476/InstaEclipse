@@ -33,4 +33,6 @@
     <string name="dl_coll_new">Bộ sưu tập mới</string>
     <string name="dl_coll_name">Tên bộ sưu tập</string>
     <string name="dl_coll_bad_name">Nhập tên không có / hoặc \\</string>
+    <string name="dl_button_view_once">Nút tải xuống trong Xem một lần</string>
+    <string name="dl_button_view_once_sub">Nút tải xuống ở phía trên trình xem ảnh và video Xem một lần</string>
 </resources>

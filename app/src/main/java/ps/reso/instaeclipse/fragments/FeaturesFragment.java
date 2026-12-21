@@ -3506,6 +3506,7 @@ public class FeaturesFragment extends Fragment {
                         "download_buttons", R.string.dl_buttons, R.string.dl_buttons_sub,
                         "download_button_posts", R.string.dl_button_posts, R.string.dl_button_posts_sub,
                         "download_button_reels", R.string.dl_button_reels, R.string.dl_button_reels_sub,
+                        "download_button_view_once", R.string.dl_button_view_once, R.string.dl_button_view_once_sub,
                         "profile_select", R.string.dl_profile_select, R.string.dl_profile_select_sub},
                 {R.string.dl_chats, "enableDmMediaDownload", R.string.dl_media, 0, "enableVoiceDownload", R.string.dl_voice, 0,
                         "enableStickerDownload", R.string.dl_stickers, 0},

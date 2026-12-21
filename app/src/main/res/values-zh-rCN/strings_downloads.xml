@@ -33,4 +33,6 @@
     <string name="dl_coll_new">新建收藏夹</string>
     <string name="dl_coll_name">收藏夹名称</string>
     <string name="dl_coll_bad_name">请输入不含 / 或 \\ 的名称</string>
+    <string name="dl_button_view_once">查看一次下载按钮</string>
+    <string name="dl_button_view_once_sub">在查看一次照片和视频查看器顶部显示下载按钮</string>
 </resources>

@@ -33,4 +33,6 @@
     <string name="dl_coll_new">Nuova raccolta</string>
     <string name="dl_coll_name">Nome della raccolta</string>
     <string name="dl_coll_bad_name">Scrivi un nome senza / o \\</string>
+    <string name="dl_button_view_once">Pulsante di download in Visualizza una volta</string>
+    <string name="dl_button_view_once_sub">Un pulsante di download in alto nel visualizzatore di foto e video «Visualizza una volta»</string>
 </resources>

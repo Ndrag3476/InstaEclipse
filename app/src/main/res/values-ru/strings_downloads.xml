@@ -33,4 +33,6 @@
     <string name="dl_coll_new">Новая коллекция</string>
     <string name="dl_coll_name">Название коллекции</string>
     <string name="dl_coll_bad_name">Введите название без / и \\</string>
+    <string name="dl_button_view_once">Кнопка скачивания в одноразовых медиа</string>
+    <string name="dl_button_view_once_sub">Кнопка скачивания вверху просмотра одноразовых фото и видео</string>
 </resources>

@@ -124,8 +124,12 @@ final class SelectedMediaDownloads {
     }
 
     static Captured capture(Context ctx, Object media, String type) throws Exception {
+        return capture(ctx, media, type, null);
+    }
+
+    static Captured capture(Context ctx, Object media, String type, String fallbackOwner) throws Exception {
         boolean offerAudioDownload = FeatureFlags.offerAudioDownload;
-        return new Captured(SelectedMediaAdapter.capture(ctx, media, type), type,
+        return new Captured(SelectedMediaAdapter.capture(ctx, media, type, fallbackOwner), type,
                 new DownloadRequest.Options(FeatureFlags.downloaderQualityMaxShortSide,
                         FeatureFlags.downloaderCompatibility, FeatureFlags.downloaderAllowFallback),
                 FeatureFlags.downloaderUseOriginal, offerAudioDownload);
@@ -145,17 +149,52 @@ final class SelectedMediaDownloads {
         } catch (Throwable error) { unavailable(ctx, error); }
     }
 
+    /** Runs {@code onDone} once, after every dialog in a chooser chain has closed. */
+    private static final class Flow {
+        private final Runnable onDone;
+        private int open;
+        private boolean finished;
+
+        Flow(Runnable onDone) { this.onDone = onDone; }
+
+        void show(IeDialog dialog) {
+            open++;
+            dialog.onDismiss(() -> FeedVideoDownloadHook.mainHandler.post(() -> {
+                if (--open <= 0) finish();
+            }));
+            android.app.Dialog shown = dialog.show();
+            if (shown == null || !shown.isShowing()) {
+                if (--open <= 0) finish();
+            }
+        }
+
+        void finish() {
+            if (finished || open > 0) return;
+            finished = true;
+            if (onDone != null) onDone.run();
+        }
+    }
+
     static void showPost(Context ctx, Captured captured) {
-        showPost(ctx, captured, -1);
+        showPost(ctx, captured, -1, (Flow) null);
     }
 
     /** A carousel offers the slide on screen and all of them, like 0.8.0; any slide is one tap further. */
     static void showPost(Context ctx, Captured captured, int current) {
-        if (captured.children.isEmpty()) { showItemChoices(ctx, captured); return; }
-        if (!canShow(ctx)) return;
+        showPost(ctx, captured, current, (Flow) null);
+    }
+
+    /** Same as {@link #showPost(Context, Captured, int)}, running {@code onDismiss} once the flow ends. */
+    static void showPost(Context ctx, Captured captured, int current, Runnable onDismiss) {
+        showPost(ctx, captured, current, onDismiss == null ? null : new Flow(onDismiss));
+    }
+
+    private static void showPost(Context ctx, Captured captured, int current, Flow flow) {
+        if (captured.children.isEmpty()) { showItemChoices(ctx, captured, flow); return; }
+        if (!canShow(ctx)) { if (flow != null) flow.finish(); return; }
         int n = captured.children.size();
         boolean known = current >= 0 && current < n;
-        if (known && FeedVideoDownloadHook.quickCarousel()) { showItemChoices(ctx, captured.children.get(current)); return; }
+        if (known && FeedVideoDownloadHook.quickCarousel()) { showItemChoices(ctx, captured.children.get(current), flow); return; }
         ArrayList<CharSequence> labels = new ArrayList<>();
         if (known) labels.add(I18n.t(ctx, R.string.ig_dl_carousel_current, current + 1, n));
         labels.add(I18n.t(ctx, R.string.ig_dl_carousel_all, n));
@@ -165,25 +204,25 @@ final class SelectedMediaDownloads {
         if (collections) labels.add(I18n.t(ctx, R.string.dl_coll_pick));
         IeDialog dialog = new IeDialog(ctx).title(title(ctx, captured));
         dialog.choices(labels.toArray(new CharSequence[0]), -1, which -> {
-            if (collections && which == labels.size() - 1) pickCollection(ctx, captured, () -> showPost(ctx, captured, current));
-            else if (known && which == 0) showItemChoices(ctx, captured.children.get(current));
+            if (collections && which == labels.size() - 1) pickCollection(ctx, captured, () -> showPost(ctx, captured, current, flow), flow);
+            else if (known && which == 0) showItemChoices(ctx, captured.children.get(current), flow);
             else if (which == offset) startAll(ctx, captured);
-            else showItemList(ctx, captured);
+            else showItemList(ctx, captured, flow);
         });
-        dialog.secondary(modeLabel(ctx, captured), () -> showPost(ctx, switchMode(captured), current));
-        dialog.show();
+        dialog.secondary(modeLabel(ctx, captured), () -> showPost(ctx, switchMode(captured), current, flow));
+        if (flow != null) flow.show(dialog); else dialog.show();
     }
 
-    private static void showItemList(Context ctx, Captured captured) {
-        if (!canShow(ctx)) return;
+    private static void showItemList(Context ctx, Captured captured, Flow flow) {
+        if (!canShow(ctx)) { if (flow != null) flow.finish(); return; }
         ArrayList<CharSequence> labels = new ArrayList<>();
         for (int i = 0; i < captured.children.size(); i++)
             labels.add(I18n.t(ctx, R.string.ie_download_item, i + 1));
         IeDialog dialog = new IeDialog(ctx).title(I18n.t(ctx, R.string.ie_download_select_item));
         dialog.choices(labels.toArray(new CharSequence[0]), -1,
-                which -> showItemChoices(ctx, captured.children.get(which)));
-        dialog.secondary(modeLabel(ctx, captured), () -> showItemList(ctx, switchMode(captured)));
-        dialog.show();
+                which -> showItemChoices(ctx, captured.children.get(which), flow));
+        dialog.secondary(modeLabel(ctx, captured), () -> showItemList(ctx, switchMode(captured), flow));
+        if (flow != null) flow.show(dialog); else dialog.show();
     }
 
     /** Every slide, with one toast for the batch instead of one per item. */
@@ -192,7 +231,7 @@ final class SelectedMediaDownloads {
         for (Captured child : captured.children) start(ctx, child, child.video != null, true);
     }
 
-    private static void showItemChoices(Context ctx, Captured captured) {
+    private static void showItemChoices(Context ctx, Captured captured, Flow flow) {
         ArrayList<CharSequence> labels = new ArrayList<>();
         ArrayList<Choice> choices = new ArrayList<>();
         if (captured.media.imageUrl != null) {
@@ -209,21 +248,21 @@ final class SelectedMediaDownloads {
             labels.add(I18n.t(ctx, R.string.ig_download_choice_audio));
             choices.add(Choice.AUDIO);
         }
-        if (choices.isEmpty()) { unavailable(ctx, null); return; }
+        if (choices.isEmpty()) { unavailable(ctx, null); if (flow != null) flow.finish(); return; }
         if (collectionsOn()) {
             labels.add(I18n.t(ctx, R.string.dl_coll_pick));
             choices.add(Choice.COLLECTION);
         }
         // Nothing to choose (a photo): download it right away, in the quality of the Downloader setting.
-        if (choices.size() == 1) { startChoice(ctx, captured, choices.get(0)); return; }
-        if (!canShow(ctx)) return;
+        if (choices.size() == 1) { startChoice(ctx, captured, choices.get(0)); if (flow != null) flow.finish(); return; }
+        if (!canShow(ctx)) { if (flow != null) flow.finish(); return; }
         IeDialog dialog = new IeDialog(ctx).title(title(ctx, captured));
         dialog.choices(labels.toArray(new CharSequence[0]), -1, which -> {
-            if (choices.get(which) == Choice.COLLECTION) pickCollection(ctx, captured, () -> showItemChoices(ctx, captured));
+            if (choices.get(which) == Choice.COLLECTION) pickCollection(ctx, captured, () -> showItemChoices(ctx, captured, flow), flow);
             else startChoice(ctx, captured, choices.get(which));
         });
-        dialog.secondary(modeLabel(ctx, captured), () -> showItemChoices(ctx, switchMode(captured)));
-        dialog.show();
+        dialog.secondary(modeLabel(ctx, captured), () -> showItemChoices(ctx, switchMode(captured), flow));
+        if (flow != null) flow.show(dialog); else dialog.show();
     }
 
     static boolean collectionsOn() {
@@ -259,8 +298,8 @@ final class SelectedMediaDownloads {
     }
 
     /** Pick or make a collection for this post, then {@code then} (back to the download choices). */
-    private static void pickCollection(Context ctx, Captured captured, Runnable then) {
-        if (!canShow(ctx)) return;
+    private static void pickCollection(Context ctx, Captured captured, Runnable then, Flow flow) {
+        if (!canShow(ctx)) { if (flow != null) flow.finish(); return; }
         List<String> names = collectionNames(ctx);
         CharSequence[] labels = new CharSequence[names.size() + 1];
         for (int i = 0; i < names.size(); i++) labels[i] = names.get(i);
@@ -268,13 +307,13 @@ final class SelectedMediaDownloads {
         IeDialog dialog = new IeDialog(ctx).title(I18n.t(ctx, R.string.dl_coll_pick));
         dialog.choices(labels, -1, which -> {
             if (which < names.size()) useCollection(ctx, captured, names.get(which), then);
-            else newCollection(ctx, captured, then);
+            else newCollection(ctx, captured, then, flow);
         });
-        dialog.show();
+        if (flow != null) flow.show(dialog); else dialog.show();
     }
 
-    private static void newCollection(Context ctx, Captured captured, Runnable then) {
-        if (!canShow(ctx)) return;
+    private static void newCollection(Context ctx, Captured captured, Runnable then, Flow flow) {
+        if (!canShow(ctx)) { if (flow != null) flow.finish(); return; }
         IeDialog dialog = new IeDialog(ctx).title(I18n.t(ctx, R.string.dl_coll_new));
         android.widget.EditText field = dialog.input(I18n.t(ctx, R.string.dl_coll_name));
         dialog.secondary(ctx.getString(android.R.string.cancel), () -> { });
@@ -283,7 +322,7 @@ final class SelectedMediaDownloads {
             if (name == null) { toast(ctx, I18n.t(ctx, R.string.dl_coll_bad_name)); return; }
             useCollection(ctx, captured, name, then);
         });
-        dialog.show();
+        if (flow != null) flow.show(dialog); else dialog.show();
     }
 
     private static void useCollection(Context ctx, Captured captured, String name, Runnable then) {
@@ -391,11 +430,21 @@ final class SelectedMediaDownloads {
         if (video && captured.original) { startOriginal(ctx, captured, batch); return; }
         if (video) { startVideo(ctx, captured.selectedVideo(), batch, local); return; }
         if (captured.photoUrl == null) { unavailable(ctx, null); return; }
+        saveDirectPhoto(ctx, captured.photoUrl, captured.photoFilename, captured.media.owner, batch, local);
+    }
+
+    /** Downloads a single image URL through the same companion/local pipeline as post photos. */
+    static void saveDirectPhoto(Context ctx, String url, String filename, String owner) {
+        saveDirectPhoto(ctx, url, filename, owner, false, false);
+    }
+
+    private static void saveDirectPhoto(Context ctx, String url, String filename, String owner,
+            boolean batch, boolean local) {
         try {
             if (!local && FeedVideoDownloadHook.hasCompanionDestination()) {
-                CompanionBridge.downloadLegacy(ctx, captured.photoUrl, null, captured.photoFilename,
-                        "image/jpeg", captured.media.owner, error -> {
-                            if (companionUnreachable(error)) { savedLocally(ctx); start(ctx, captured, false, batch, true); }
+                CompanionBridge.downloadLegacy(ctx, url, null, filename,
+                        "image/jpeg", owner, error -> {
+                            if (companionUnreachable(error)) { savedLocally(ctx); saveDirectPhoto(ctx, url, filename, owner, batch, true); }
                             else if (error != null) failed(ctx, error);
                             else if (!batch) toast(ctx, I18n.t(ctx, R.string.ig_toast_downloading_photo));
                         });
@@ -405,27 +454,57 @@ final class SelectedMediaDownloads {
         DownloadEngine.Cancellation cancel = new DownloadEngine.Cancellation();
         Context app = ctx.getApplicationContext();
         if (!batch) toast(ctx, I18n.t(ctx, R.string.ig_toast_downloading_photo));
-        LocalDownloadJob job = LocalDownloadJob.queue(app, captured.photoFilename, captured.media.owner, "image/jpeg",
-                cancel, () -> start(ctx, captured, false, true, true));
+        LocalDownloadJob job = LocalDownloadJob.queue(app, filename, owner, "image/jpeg",
+                cancel, () -> saveDirectPhoto(ctx, url, filename, owner, true, true));
         WORKER.submit(() -> {
             job.begin();
             File temp = null;
             try {
                 temp = File.createTempFile("ie_photo_", ".bin", app.getCacheDir());
-                String mime = DownloadEngine.fetch(app, captured.photoUrl, temp, "image/jpeg", cancel, job::update);
-                MediaTypeDetector.Result detected = MediaTypeDetector.verified(mime, captured.photoFilename);
+                String mime = DownloadEngine.fetch(app, url, temp, "image/jpeg", cancel, job::update);
+                MediaTypeDetector.Result detected = MediaTypeDetector.verified(mime, filename);
                 job.step(R.string.ie_dl_saving);
                 android.net.Uri saved = DownloadPublisher.save(app, temp, detected.filename, detected.mimeType,
-                        captured.media.owner, cancel);
+                        owner, cancel);
                 job.saved(saved, detected.mimeType);
                 if (!batch) toast(ctx, I18n.t(ctx, R.string.ig_toast_file_saved, detected.filename));
             } catch (Throwable error) {
                 String message = job.failed(error, "Photo download failed");
                 if (!cancel.isCancelled())
-                    ps.reso.instaeclipse.mediacenter.MediaIndex.failed(app, captured.photoFilename, captured.media.owner,
+                    ps.reso.instaeclipse.mediacenter.MediaIndex.failed(app, filename, owner,
                             DownloadNotifier.reason(app, error, false, "Photo download failed"), null, 0);
                 toast(ctx, message);
             } finally { if (temp != null) temp.delete(); }
+        });
+    }
+
+    /** Publishes an already-local media file (e.g. a View Once file or rendered frame) via MediaStore. */
+    static void saveLocalFile(Context ctx, File source, String filename, String mime, String owner,
+            boolean deleteSource) {
+        if (ctx == null || source == null) { unavailable(ctx, null); return; }
+        DownloadEngine.Cancellation cancel = new DownloadEngine.Cancellation();
+        Context app = ctx.getApplicationContext();
+        boolean isVideo = mime != null && mime.startsWith("video/");
+        toast(ctx, I18n.t(ctx, isVideo ? R.string.ig_toast_downloading_video : R.string.ig_toast_downloading_photo));
+        LocalDownloadJob job = LocalDownloadJob.queue(app, filename, owner, mime, cancel, null);
+        WORKER.submit(() -> {
+            job.begin();
+            try {
+                if (!source.isFile() || source.length() <= 0)
+                    throw new java.io.IOException("Source file is missing or empty");
+                job.step(R.string.ie_dl_saving);
+                android.net.Uri saved = DownloadPublisher.save(app, source, filename, mime, owner, cancel);
+                job.saved(saved, mime);
+                toast(ctx, I18n.t(ctx, R.string.ig_toast_file_saved, filename));
+            } catch (Throwable error) {
+                String message = job.failed(error, isVideo ? "Video download failed" : "Photo download failed");
+                if (!cancel.isCancelled())
+                    ps.reso.instaeclipse.mediacenter.MediaIndex.failed(app, filename, owner,
+                            DownloadNotifier.reason(app, error, false, "Save failed"), null, 0);
+                toast(ctx, message);
+            } finally {
+                if (deleteSource) source.delete();
+            }
         });
     }
 

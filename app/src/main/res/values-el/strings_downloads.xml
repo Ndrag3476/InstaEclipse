@@ -33,4 +33,6 @@
     <string name="dl_coll_new">Νέα συλλογή</string>
     <string name="dl_coll_name">Όνομα συλλογής</string>
     <string name="dl_coll_bad_name">Γράψτε όνομα χωρίς / ή \\</string>
+    <string name="dl_button_view_once">Κουμπί λήψης σε μηνύματα μιας προβολής</string>
+    <string name="dl_button_view_once_sub">Κουμπί λήψης στο επάνω μέρος της προβολής φωτογραφιών και βίντεο μιας προβολής</string>
 </resources>

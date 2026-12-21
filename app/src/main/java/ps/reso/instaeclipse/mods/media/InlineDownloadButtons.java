@@ -62,6 +62,7 @@ public final class InlineDownloadButtons {
         installStories(bridge, cl);
         ProfileSelect.install(cl);
         PostReelDownloadButtons.install(bridge, cl);
+        ViewOnceDownloadButton.install(bridge, cl);
     }
 
     static boolean on() {
