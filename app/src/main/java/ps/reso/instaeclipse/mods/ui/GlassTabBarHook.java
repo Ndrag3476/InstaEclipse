@@ -120,24 +120,32 @@ public final class GlassTabBarHook {
         if (textureHooked || Build.VERSION.SDK_INT < 31) return;
         if (!FeatureFlags.glassTabBar || !FeatureFlags.glassReelsBehind) return;
         textureHooked = true;
-        try {
-            Class<?> layout = Class.forName("com.instagram.ui.simplevideolayout.SimpleVideoLayout", false, cl);
-            Method m = layout.getDeclaredMethod("getEnforceTextureView");
-            if (m.getReturnType() != boolean.class) {
-                ModuleLog.line(TAG + "texture video: getEnforceTextureView returns " + m.getReturnType());
-                return;
+        int n = 0;
+        for (String name : new String[]{"com.instagram.ui.simplevideolayout.SimpleVideoLayout",
+                "com.instagram.ui.widget.framelayout.MediaFrameLayout"}) {
+            try {
+                Method m = Class.forName(name, false, cl).getDeclaredMethod("getEnforceTextureView");
+                if (m.getReturnType() != boolean.class) continue;
+                XposedBridge.hookMethod(m, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam param) {
+                        if (!FeatureFlags.glassTabBar || !FeatureFlags.glassReelsBehind) return;
+                        param.setResult(true);
+                        if (!loggedTextureAsk) {
+                            loggedTextureAsk = true;
+                            ModuleLog.line(TAG + "texture video asked by " + param.thisObject.getClass().getSimpleName());
+                        }
+                    }
+                });
+                n++;
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "texture video: " + name + " " + t.getClass().getSimpleName());
             }
-            XposedBridge.hookMethod(m, new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) {
-                    if (FeatureFlags.glassTabBar && FeatureFlags.glassReelsBehind) param.setResult(true);
-                }
-            });
-            ModuleLog.line(TAG + "✅ videos play in a TextureView so the glass bar can blur them");
-        } catch (Throwable t) {
-            ModuleLog.line(TAG + "texture video: " + t.getClass().getSimpleName() + " " + t.getMessage());
         }
+        if (n > 0) ModuleLog.line(TAG + "✅ videos play in a TextureView so the glass bar can blur them (" + n + " hooks)");
     }
+
+    private static boolean loggedTextureAsk;
 
     private static synchronized void hookGate(Method gate) {
         if (gateHooked) return;
