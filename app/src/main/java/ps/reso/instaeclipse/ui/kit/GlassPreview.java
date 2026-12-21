@@ -21,6 +21,7 @@ import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
+import android.view.animation.PathInterpolator;
 
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.mods.ui.GlassConfig;
@@ -39,6 +40,28 @@ import ps.reso.instaeclipse.ui.glass.Motion;
  * to scroll the background content behind the glass on every surface.
  */
 public final class GlassPreview extends View {
+    /**
+     * Part of the preview a studio control changes. While the user adjusts a control the preview
+     * zooms into that part and outlines it, then eases back out.
+     */
+    public enum Focus {
+        NONE,
+        /** The glass body of the shown surface (blur, tint, style, refraction, vibrancy, glow). */
+        BODY,
+        /** The curved start end of the glass, where the rim and lens edge show (edge, depth, chroma). */
+        EDGE,
+        /** The glass with the room below it where its shadow falls. */
+        SHADOW,
+        /** The selected-tab lens on the nav bar (lens motion, elasticity). */
+        LENS,
+        /** The whole nav bar, outlined without zoom since its size and place change (mode, position). */
+        LAYOUT
+    }
+
+    private static final long FOCUS_IN_MS = 320;
+    private static final long FOCUS_OUT_MS = 420;
+    private static final long FOCUS_HOLD_MS = 1200;
+
     private static final int[][] POSTS = {
             {0xFFFF5F6D, 0xFFFFC371}, {0xFF2193B0, 0xFF6DD5ED}, {0xFF8E2DE2, 0xFF4A00E0},
             {0xFF11998E, 0xFF38EF7D}, {0xFFFC466B, 0xFF3F5EFB}, {0xFFF7971E, 0xFFFFD200},
@@ -57,6 +80,25 @@ public final class GlassPreview extends View {
     private final Path clipPath = new Path();
     private final Path iconPath = new Path();
     private final LiquidMotion motion = new LiquidMotion();
+
+    // Focus zoom: regions noted by the last frame, the camera that follows them, and the outline.
+    private final RectF bodyRect = new RectF();
+    private float bodyRadius;
+    private final RectF lensRect = new RectF();
+    private final RectF focusRect = new RectF();
+    private final RectF camRect = new RectF();
+    private final Path dimPath = new Path();
+    private final android.util.TypedValue focusTypedValue = new android.util.TypedValue();
+    private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Runnable focusRelease = () -> animateFocus(0f, FOCUS_OUT_MS);
+    private Focus focus = Focus.NONE;
+    private float focusProgress;
+    private float focusRadius;
+    private boolean camReady;
+    private ValueAnimator focusAnim;
+    // Current zoom transform (screen = content * zoomScale + zoomT), kept for touch mapping.
+    private float zoomScale = 1f, zoomTx, zoomTy;
 
     private GlassConfig.Snapshot snapshot;
     private GlassConfig.Surface surface = GlassConfig.Surface.NAV_BAR;
@@ -104,6 +146,76 @@ public final class GlassPreview extends View {
         this.previewHeightDp = heightDp;
         textPaint.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
         fadePaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT));
+        ringPaint.setStyle(Paint.Style.STROKE);
+        dimPaint.setStyle(Paint.Style.FILL);
+        dimPath.setFillType(Path.FillType.EVEN_ODD);
+    }
+
+    /**
+     * Zooms into and outlines {@code region} while a control is being adjusted. With {@code hold}
+     * the focus stays until {@link #releaseFocus()}; without it, it eases out on its own after a
+     * short pause (a tap on an option, a key press on a slider).
+     */
+    public void focus(Focus region, boolean hold) {
+        removeCallbacks(focusRelease);
+        if (region == null || region == Focus.NONE) {
+            animateFocus(0f, FOCUS_OUT_MS);
+            return;
+        }
+        if (region != focus) {
+            // Switching regions while zoomed: the camera glides from where it is to the new one.
+            if (focusProgress <= 0.001f) camReady = false;
+            focus = region;
+        }
+        animateFocus(1f, FOCUS_IN_MS);
+        if (!hold) postDelayed(focusRelease, FOCUS_HOLD_MS);
+    }
+
+    /** The control was let go: ease back out after a short pause so the change can still be seen. */
+    public void releaseFocus() {
+        removeCallbacks(focusRelease);
+        postDelayed(focusRelease, FOCUS_HOLD_MS);
+    }
+
+    /** Drops the focus at once (surface switched, reset). */
+    public void clearFocus() {
+        removeCallbacks(focusRelease);
+        if (focusAnim != null) focusAnim.cancel();
+        focusAnim = null;
+        focus = Focus.NONE;
+        focusProgress = 0f;
+        camReady = false;
+        invalidate();
+    }
+
+    private void animateFocus(float end, long duration) {
+        if (focusAnim != null) focusAnim.cancel();
+        if (Math.abs(focusProgress - end) < 0.001f) {
+            focusProgress = end;
+            if (end == 0f) { focus = Focus.NONE; camReady = false; }
+            invalidate();
+            return;
+        }
+        ValueAnimator a = ValueAnimator.ofFloat(focusProgress, end);
+        a.setDuration(duration);
+        a.setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f));
+        a.addUpdateListener(v -> {
+            focusProgress = (float) v.getAnimatedValue();
+            invalidate();
+        });
+        a.addListener(new android.animation.AnimatorListenerAdapter() {
+            private boolean canceled;
+            @Override public void onAnimationCancel(android.animation.Animator animation) { canceled = true; }
+            @Override public void onAnimationEnd(android.animation.Animator animation) {
+                if (canceled) return;
+                focusProgress = end;
+                if (end == 0f) { focus = Focus.NONE; camReady = false; }
+                if (focusAnim == animation) focusAnim = null;
+                invalidate();
+            }
+        });
+        focusAnim = a;
+        a.start();
     }
 
     public void setSnapshot(GlassConfig.Snapshot snap) {
@@ -182,6 +294,12 @@ public final class GlassPreview extends View {
     protected void onDetachedFromWindow() {
         if (anim != null) anim.cancel();
         anim = null;
+        removeCallbacks(focusRelease);
+        if (focusAnim != null) focusAnim.cancel();
+        focusAnim = null;
+        focus = Focus.NONE;
+        focusProgress = 0f;
+        camReady = false;
         super.onDetachedFromWindow();
     }
 
@@ -190,7 +308,8 @@ public final class GlassPreview extends View {
     public boolean onTouchEvent(MotionEvent event) {
         if (!interactive) return super.onTouchEvent(event);
         int action = event.getActionMasked();
-        float x = event.getX(), y = event.getY();
+        // Map the finger back into the unzoomed preview while a focus zoom is on.
+        float x = (event.getX() - zoomTx) / zoomScale, y = (event.getY() - zoomTy) / zoomScale;
         if (action == MotionEvent.ACTION_DOWN) {
             if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
             if (surface == GlassConfig.Surface.NAV_BAR
@@ -339,6 +458,10 @@ public final class GlassPreview extends View {
         clipPath.addRoundRect(r, radius, radius, Path.Direction.CW);
         canvas.clipPath(clipPath);
 
+        boolean focused = focus != Focus.NONE && focusProgress > 0.001f;
+        if (focused) applyFocusZoom(canvas, w, h);
+        else { zoomScale = 1f; zoomTx = 0f; zoomTy = 0f; }
+
         switch (surface) {
             case TOP_BAR:
                 drawTopBarPreview(canvas, w, h, dark);
@@ -354,7 +477,122 @@ public final class GlassPreview extends View {
                 drawNavBarPreview(canvas, w, h, dark);
                 break;
         }
+        if (focused) drawFocusOutline(canvas, w, h, dark);
         canvas.restoreToCount(save);
+    }
+
+    private boolean zoomAllowed() {
+        boolean reduce = false;
+        try { reduce = Motion.reduceMotion(); } catch (Throwable ignored) {}
+        return !reduce;
+    }
+
+    /**
+     * Resolves the focused region from the shapes the last frame drew into {@link #focusRect}
+     * and {@link #focusRadius}, and returns how far to zoom into it.
+     */
+    private float resolveFocus(int w, int h) {
+        focusRadius = bodyRadius;
+        switch (focus) {
+            case LENS:
+                if (surface == GlassConfig.Surface.NAV_BAR && !lensRect.isEmpty()) {
+                    focusRect.set(lensRect);
+                    focusRadius = lensRect.height() / 2f;
+                    return 2f;
+                }
+                focusRect.set(bodyRect);
+                return 1.6f;
+            case EDGE: {
+                boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+                float ew = Math.min(bodyRect.width(), Math.max(bodyRect.height() * 1.8f, 72f * density));
+                float eh = Math.min(bodyRect.height(), 76f * density);
+                if (rtl) focusRect.set(bodyRect.right - ew, bodyRect.top, bodyRect.right, bodyRect.top + eh);
+                else focusRect.set(bodyRect.left, bodyRect.top, bodyRect.left + ew, bodyRect.top + eh);
+                return 2f;
+            }
+            case SHADOW:
+                focusRect.set(bodyRect);
+                focusRect.inset(-8f * density, -4f * density);
+                focusRect.bottom += 10f * density;
+                focusRadius = bodyRadius + 8f * density;
+                return 1.6f;
+            case LAYOUT:
+                focusRect.set(bodyRect);
+                return 1f;
+            case BODY:
+            default:
+                focusRect.set(bodyRect);
+                return 1.6f;
+        }
+    }
+
+    private void applyFocusZoom(Canvas canvas, int w, int h) {
+        float want = resolveFocus(w, h);
+        if (focusRect.isEmpty()) focusRect.set(0, 0, w, h);
+        // The camera glides after the region (the lens hops between tabs, the adaptive bar shrinks).
+        if (!camReady) {
+            camRect.set(focusRect);
+            camReady = true;
+        } else {
+            float k = 0.22f;
+            camRect.left += (focusRect.left - camRect.left) * k;
+            camRect.top += (focusRect.top - camRect.top) * k;
+            camRect.right += (focusRect.right - camRect.right) * k;
+            camRect.bottom += (focusRect.bottom - camRect.bottom) * k;
+            if (Math.abs(focusRect.centerX() - camRect.centerX()) > 0.5f
+                    || Math.abs(focusRect.centerY() - camRect.centerY()) > 0.5f) {
+                postInvalidateOnAnimation();
+            }
+        }
+        float s = zoomAllowed() ? 1f + (want - 1f) * focusProgress : 1f;
+        // Centre the region, but never pull the scene's edge into view.
+        float tx = w / 2f - camRect.centerX() * s;
+        float ty = h / 2f - camRect.centerY() * s;
+        tx = Math.max(w - w * s, Math.min(0f, tx));
+        ty = Math.max(h - h * s, Math.min(0f, ty));
+        zoomScale = s;
+        zoomTx = tx;
+        zoomTy = ty;
+        if (s != 1f || tx != 0f || ty != 0f) {
+            canvas.translate(tx, ty);
+            canvas.scale(s, s);
+        }
+    }
+
+    /** Soft dim around the region and a thin accent outline on it, drawn in zoomed coordinates. */
+    private void drawFocusOutline(Canvas canvas, int w, int h, boolean dark) {
+        if (focusRect.isEmpty()) return;
+        float s = Math.max(1f, zoomScale);
+        float pad = 3f * density / s;
+        r.set(camRect.isEmpty() ? focusRect : camRect);
+        r.inset(-pad, -pad);
+        float rad = Math.min(focusRadius + pad, Math.min(r.width(), r.height()) / 2f);
+
+        // Everything outside the region steps back a little.
+        dimPath.reset();
+        float l = -zoomTx / s, t = -zoomTy / s;
+        dimPath.addRect(l, t, l + w / s, t + h / s, Path.Direction.CW);
+        dimPath.addRoundRect(r, rad, rad, Path.Direction.CW);
+        dimPaint.setColor(Color.argb(Math.round((dark ? 0.32f : 0.18f) * 255 * focusProgress), 0, 0, 0));
+        canvas.drawPath(dimPath, dimPaint);
+
+        int accent = accentColorOverride != 0 ? accentColorOverride : themePrimary();
+        ringPaint.setColor((accent & 0x00FFFFFF) | (Math.round(230 * focusProgress) << 24));
+        ringPaint.setStrokeWidth(2f * density / s);
+        canvas.drawRoundRect(r, rad, rad, ringPaint);
+    }
+
+    private int themePrimary() {
+        android.util.TypedValue tv = focusTypedValue;
+        if (getContext().getTheme().resolveAttribute(androidx.appcompat.R.attr.colorPrimary, tv, true)) {
+            return tv.data;
+        }
+        return Color.GRAY;
+    }
+
+    private void noteBody(RectF shape, float radius) {
+        bodyRect.set(shape);
+        bodyRadius = radius;
     }
 
     private void drawNavBarPreview(Canvas canvas, int w, int h, boolean dark) {
@@ -424,6 +662,7 @@ public final class GlassPreview extends View {
                     motion.pressAmount());
         }
         if (p.edgeHighlight > 0) GlassLook.rim(canvas, pill, Math.max(pr, 1f), density, dark, p);
+        noteBody(pill, pr);
         drawNavIcons(canvas, dark, p);
     }
 
@@ -433,6 +672,7 @@ public final class GlassPreview extends View {
         GlassConfig.Params p = snapshot.forSurface(GlassConfig.Surface.TOP_BAR);
         float barH = 68 * density;
         pill.set(0, 0, w, barH);
+        noteBody(pill, 0f);
         int baseColor = dark ? 0xFF0E1014 : Color.WHITE;
         int tintRgb = GlassLook.resolveTintColor(baseColor, dark, p, accentColorOverride);
         boolean solid = p.style == GlassConfig.Style.SOLID;
@@ -510,6 +750,8 @@ public final class GlassPreview extends View {
         canvas.drawRoundRect(pill, sr, sr, fill);
         if (p.glassGlow > 0 && !solid) GlassLook.glow(canvas, pill, sr, density, dark, p);
         if (p.edgeHighlight > 0) GlassLook.rim(canvas, pill, sr, density, dark, p);
+        subRect.set(pill.left, pill.top, pill.right, Math.min(h, pill.top + 84 * density));
+        noteBody(subRect, sr);
 
         // Grab handle + mock comments with heart icons
         boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
@@ -638,6 +880,7 @@ public final class GlassPreview extends View {
         canvas.drawRoundRect(subRect, cr, cr, fill);
         if (p.glassGlow > 0 && !solid) GlassLook.glow(canvas, subRect, cr, density, dark, p);
         if (p.edgeHighlight > 0) GlassLook.rim(canvas, subRect, cr, density, dark, p);
+        noteBody(subRect, cr);
 
         float camX = rtl ? subRect.right - 21 * density : subRect.left + 21 * density;
         paint.setColor(0xFF4C68D7);
@@ -737,6 +980,7 @@ public final class GlassPreview extends View {
                 pill.left + slot * (sel + 1) - padH, pill.bottom - padV);
         boolean moving = motion.step(target, tabPressed, density, p.lensAnimation, p.lensElasticity);
         GlassLook.selectionLens(c, motion.out, density, dark, motion.pressAmount(), motion.velocityNorm(), p);
+        lensRect.set(motion.out);
         if (moving) postInvalidateOnAnimation();
 
         for (int i = 0; i < 5; i++) {

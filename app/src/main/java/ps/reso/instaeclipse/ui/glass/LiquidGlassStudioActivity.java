@@ -18,6 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
@@ -70,6 +71,8 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
     private GlassConfig.Surface previewSurface = GlassConfig.Surface.NAV_BAR;
     private boolean previewDark;
     private boolean advancedOpen;
+    /** Opened from the InstaEclipse menu inside Instagram (in a task of its own). */
+    private boolean openedFromInstagram;
 
     private GlassPreview preview;
     private LinearLayout previewTabStrip;
@@ -103,6 +106,11 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
             advancedOpen = state.getBoolean(STATE_ADVANCED_OPEN, false);
         }
 
+        openedFromInstagram = isOpenedFromInstagram(getIntent());
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { goBack(); }
+        });
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
 
@@ -110,7 +118,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         LinearLayout header = ScreenHeader.sub(this,
                 getString(R.string.ig_glass_studio_title),
                 null,
-                this::finish);
+                this::goBack);
         if (header.getChildCount() > 0 && header.getChildAt(0) instanceof LinearLayout line) {
             MaterialButton resetBtn = new MaterialButton(this, null,
                     com.google.android.material.R.attr.materialButtonOutlinedStyle);
@@ -169,6 +177,29 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         super.onPause();
         main.removeCallbacks(flushConfig);
         broadcastConfigNow();
+    }
+
+    /**
+     * The companion broker opens screens asked for by Instagram with an
+     * {@code instaeclipse-broker://} job URI, in a document task of their own.
+     */
+    private static boolean isOpenedFromInstagram(@Nullable Intent intent) {
+        return intent != null && intent.getData() != null
+                && "instaeclipse-broker".equals(intent.getData().getScheme());
+    }
+
+    /**
+     * Back from the header arrow, the back key or the back gesture. Opened from Instagram, the
+     * screen closes its own task so Instagram (with the menu still open) comes back to the front;
+     * it never opens the InstaEclipse app. Opened from the app, it simply closes.
+     */
+    private void goBack() {
+        flushNow();
+        if (openedFromInstagram) {
+            finishAndRemoveTask();
+        } else {
+            finish();
+        }
     }
 
     private boolean isEditingOverride() {
@@ -281,6 +312,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
             TextView tab = makePill(label, selected, () -> {
                 if (previewSurface == s) return;
                 previewSurface = s;
+                preview.clearFocus();
                 preview.setSurface(s);
                 rebuildPreviewTabs();
                 updatePreviewHint();
@@ -433,6 +465,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
                     } else {
                         updateSnapshot(snapshot.withGlobal(next), true);
                     }
+                    preview.focus(GlassPreview.Focus.BODY, false);
                     rebuildControls(true);
                 }));
         Ui.note(styleGroup, getString(styleDescRes(p.style)));
@@ -453,6 +486,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
                     2,
                     idx -> {
                         updateSnapshot(snapshot.withNavMode(GlassConfig.NavMode.values()[idx]), true);
+                        preview.focus(GlassPreview.Focus.LAYOUT, false);
                         rebuildControls(true);
                     }));
 
@@ -467,6 +501,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
                     2,
                     idx -> {
                         updateSnapshot(snapshot.withNavPosition(GlassConfig.NavPosition.values()[idx]), true);
+                        preview.focus(GlassPreview.Focus.LAYOUT, false);
                         rebuildControls(true);
                     }));
         }
@@ -476,14 +511,14 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         RowGroup basics = Ui.section(controlsRoot, getString(R.string.ig_glass_section_basics));
         if (!solid) {
             basics.addView(sliderRow(getString(R.string.ig_glass_param_blur),
-                    getString(R.string.ig_glass_param_blur_sub), p.blur, v -> {
+                    getString(R.string.ig_glass_param_blur_sub), p.blur, GlassPreview.Focus.BODY, v -> {
                         GlassConfig.Params.Builder b = activeParams().toBuilder();
                         b.blur = v;
                         sink.accept(b.build());
                     }));
         }
         basics.addView(sliderRow(getString(R.string.ig_glass_param_tint),
-                getString(R.string.ig_glass_param_tint_sub), p.tint, v -> {
+                getString(R.string.ig_glass_param_tint_sub), p.tint, GlassPreview.Focus.BODY, v -> {
                     GlassConfig.Params.Builder b = activeParams().toBuilder();
                     b.tint = v;
                     sink.accept(b.build());
@@ -530,13 +565,13 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
             RowGroup optics = Ui.section(controlsRoot, getString(R.string.ig_glass_section_optics));
             if (!topBarOnly) {
                 LinearLayout depthRow = sliderRow(getString(R.string.ig_glass_param_depth),
-                        getString(R.string.ig_glass_param_depth_sub), p.depth, v -> {
+                        getString(R.string.ig_glass_param_depth_sub), p.depth, GlassPreview.Focus.EDGE, v -> {
                             GlassConfig.Params.Builder b = activeParams().toBuilder();
                             b.depth = v;
                             sink.accept(b.build());
                         });
                 LinearLayout chromaRow = sliderRow(getString(R.string.ig_glass_param_chroma),
-                        getString(R.string.ig_glass_param_chroma_sub), p.chromaticAberration, v -> {
+                        getString(R.string.ig_glass_param_chroma_sub), p.chromaticAberration, GlassPreview.Focus.EDGE, v -> {
                             GlassConfig.Params.Builder b = activeParams().toBuilder();
                             b.chromaticAberration = v;
                             sink.accept(b.build());
@@ -546,7 +581,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
 
                 // Toggle dependent lens rows in place so dragging across 0 never cancels the touch gesture.
                 optics.addView(sliderRow(getString(R.string.ig_glass_param_refraction),
-                        getString(R.string.ig_glass_param_refraction_sub), p.refraction, v -> {
+                        getString(R.string.ig_glass_param_refraction_sub), p.refraction, GlassPreview.Focus.BODY, v -> {
                             GlassConfig.Params.Builder b = activeParams().toBuilder();
                             b.refraction = v;
                             sink.accept(b.build());
@@ -558,7 +593,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
                 optics.addView(chromaRow);
             }
             optics.addView(sliderRow(getString(R.string.ig_glass_param_vibrancy),
-                    getString(R.string.ig_glass_param_vibrancy_sub), p.vibrancy, v -> {
+                    getString(R.string.ig_glass_param_vibrancy_sub), p.vibrancy, GlassPreview.Focus.BODY, v -> {
                         GlassConfig.Params.Builder b = activeParams().toBuilder();
                         b.vibrancy = v;
                         sink.accept(b.build());
@@ -578,7 +613,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
             RowGroup lighting = Ui.section(controlsRoot, getString(R.string.ig_glass_section_lighting));
             if (showEdge) {
                 lighting.addView(sliderRow(getString(R.string.ig_glass_param_edge),
-                        getString(R.string.ig_glass_param_edge_sub), p.edgeHighlight, v -> {
+                        getString(R.string.ig_glass_param_edge_sub), p.edgeHighlight, GlassPreview.Focus.EDGE, v -> {
                             GlassConfig.Params.Builder b = activeParams().toBuilder();
                             b.edgeHighlight = v;
                             sink.accept(b.build());
@@ -586,7 +621,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
             }
             if (showGlow) {
                 lighting.addView(sliderRow(getString(R.string.ig_glass_param_glow),
-                        getString(R.string.ig_glass_param_glow_sub), p.glassGlow, v -> {
+                        getString(R.string.ig_glass_param_glow_sub), p.glassGlow, GlassPreview.Focus.BODY, v -> {
                             GlassConfig.Params.Builder b = activeParams().toBuilder();
                             b.glassGlow = v;
                             sink.accept(b.build());
@@ -594,7 +629,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
             }
             if (showShadow) {
                 lighting.addView(sliderRow(getString(R.string.ig_glass_param_shadow),
-                        getString(R.string.ig_glass_param_shadow_sub), p.shadow, v -> {
+                        getString(R.string.ig_glass_param_shadow_sub), p.shadow, GlassPreview.Focus.SHADOW, v -> {
                             GlassConfig.Params.Builder b = activeParams().toBuilder();
                             b.shadow = v;
                             sink.accept(b.build());
@@ -613,12 +648,13 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
                         b.lensAnimation = on;
                         sink.accept(b.build());
                         flushNow();
+                        preview.focus(GlassPreview.Focus.LENS, false);
                         if (on) preview.pulseLensBounce();
                         rebuildControls(true);
                     }));
             if (p.lensAnimation) {
                 lens.addView(sliderRow(getString(R.string.ig_glass_param_lens_elasticity),
-                        getString(R.string.ig_glass_param_lens_elasticity_sub), p.lensElasticity, v -> {
+                        getString(R.string.ig_glass_param_lens_elasticity_sub), p.lensElasticity, GlassPreview.Focus.LENS, v -> {
                             GlassConfig.Params.Builder b = activeParams().toBuilder();
                             b.lensElasticity = v;
                             sink.accept(b.build());
@@ -738,6 +774,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
             b.tintMode = mode;
             sink.accept(b.build());
             flushNow();
+            preview.focus(GlassPreview.Focus.BODY, false);
             rebuildControls(true);
             if (mode == GlassConfig.TintMode.CUSTOM) openTintColorPicker(activeParams().tintColor);
         });
@@ -762,15 +799,18 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         } else {
             updateSnapshot(snapshot.withGlobal(next), true);
         }
+        preview.focus(GlassPreview.Focus.BODY, false);
         rebuildControls(true);
     }
 
-    private LinearLayout sliderRow(String label, String subtitle, int initialValue, IntConsumer onValue) {
-        return sliderRow(label, subtitle, initialValue, onValue, null);
+    private LinearLayout sliderRow(String label, String subtitle, int initialValue,
+                                   GlassPreview.Focus focus, IntConsumer onValue) {
+        return sliderRow(label, subtitle, initialValue, focus, onValue, null);
     }
 
     private LinearLayout sliderRow(String label, String subtitle, int initialValue,
-                                   IntConsumer onValue, @Nullable Runnable onRelease) {
+                                   GlassPreview.Focus focus, IntConsumer onValue,
+                                   @Nullable Runnable onRelease) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(0, 0, 0, Ui.dp(this, 4));
@@ -787,15 +827,25 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
         slider.setValue(Math.max(0, Math.min(100, initialValue)));
         slider.setContentDescription(label);
         slider.setLabelFormatter(v -> getString(R.string.ig_glass_percent, Math.round(v)));
+        // While the finger is on the slider the preview stays zoomed on the part it changes.
+        boolean[] tracking = {false};
         slider.addOnChangeListener((s, value, fromUser) -> {
             int iv = Math.round(value);
             row.end(getString(R.string.ig_glass_percent, iv));
-            if (fromUser) onValue.accept(iv);
+            if (fromUser) {
+                onValue.accept(iv);
+                preview.focus(focus, tracking[0]);
+            }
         });
         slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
-            @Override public void onStartTrackingTouch(@NonNull Slider s) {}
+            @Override public void onStartTrackingTouch(@NonNull Slider s) {
+                tracking[0] = true;
+                preview.focus(focus, true);
+            }
             @Override public void onStopTrackingTouch(@NonNull Slider s) {
+                tracking[0] = false;
                 flushNow();
+                preview.releaseFocus();
                 if (onRelease != null) onRelease.run();
             }
         });
@@ -851,6 +901,7 @@ public final class LiquidGlassStudioActivity extends AppCompatActivity
     private void resetAllToDefaults() {
         GlassConfig.Snapshot def = GlassConfig.defaults(true);
         previewSurface = GlassConfig.Surface.NAV_BAR;
+        preview.clearFocus();
         preview.setSurface(previewSurface);
         updateSnapshot(def, true);
         rebuildPreviewTabs();

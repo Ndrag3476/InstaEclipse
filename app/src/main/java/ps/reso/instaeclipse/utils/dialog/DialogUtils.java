@@ -4439,16 +4439,24 @@ public class DialogUtils {
     private static void showGlassOptions(Context context) {
         LinearLayout layout = createSwitchLayout(context);
 
-        layout.addView(cardOf(context,
-                createActionRow(context, R.drawable.ic_sparkle, glassSummaryLabel(context), A_THEME, v -> {
-                    if (ModuleActivityLauncher.launch(context,
-                            ps.reso.instaeclipse.utils.ipc.BrokerPayload.GLASS, null)) {
-                        if (currentDialog != null) {
-                            try { currentDialog.dismiss(); } catch (Exception ignored) {}
-                            currentDialog = null;
-                        }
-                    }
-                })));
+        // The menu stays open behind "Customize look": Back from the studio comes straight back
+        // here, and the summary follows the new look through the live glass updates.
+        View customizeRow = createActionRow(context, R.drawable.ic_sparkle, glassSummaryLabel(context), A_THEME, v ->
+                ModuleActivityLauncher.launch(context, ps.reso.instaeclipse.utils.ipc.BrokerPayload.GLASS, null));
+        if (customizeRow instanceof ViewGroup group && group.getChildCount() > 0
+                && group.getChildAt(0) instanceof TextView summary) {
+            // Weak: GlassLive keys are weak, so the callback must not hold the row itself.
+            java.lang.ref.WeakReference<TextView> ref = new java.lang.ref.WeakReference<>(summary);
+            java.lang.ref.WeakReference<Context> ctxRef = new java.lang.ref.WeakReference<>(context);
+            ps.reso.instaeclipse.mods.ui.GlassLive.register(summary, () -> {
+                TextView label = ref.get();
+                Context c = ctxRef.get();
+                if (label != null && c != null && label.isAttachedToWindow()) {
+                    label.setText(stripEdgeEmoji(glassSummaryLabel(c)));
+                }
+            });
+        }
+        layout.addView(cardOf(context, customizeRow));
 
         ToggleRow tabBar = flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_tab_bar, "glassTabBar");
         ToggleRow floating = flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_floating, "floatingTabBar");
