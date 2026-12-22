@@ -46,6 +46,15 @@ public final class UpdateSource {
                 && path != null && path.startsWith(b.getRawPath() + "/") && !climbs(path);
     }
 
+    /** The fonts and emoji folder of the hosted source ("" when there is none). */
+    static String fontsBase() { return hosted() ? base + "/fonts/" : ""; }
+
+    /** True when {@code u} (already known to be plain https) is inside the fonts folder. */
+    static boolean inFonts(URI u) {
+        String path = u.getRawPath();
+        return inFolder(u) && path.startsWith(URI.create(base).getRawPath() + "/fonts/");
+    }
+
     /** ".." in any spelling. Encoded separators and percent signs have no use here either. */
     private static boolean climbs(String rawPath) {
         String p = rawPath.toLowerCase(Locale.ROOT);

@@ -32,6 +32,7 @@ public final class SettingsRestore {
             "lockDirectPasscode", "lockDirectSalt",
             // SAF grant and file paths belong to the device/install that made the backup.
             "downloaderCustomUri", "downloaderCustomPath", "customFontPath", "customEmojiPath",
+            "customFontCatalogId", "customEmojiCatalogId",
             "crashReportUri", "crashReportPath", "crashRawOnce",
             // A timed focus lock must not come back (or be cut short) via an old backup. Extreme
             // Mode itself is only ever turned on through its confirm dialog and only ever turned

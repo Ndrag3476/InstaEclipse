@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_font_browse">Бесплатные шрифты</string>
+    <string name="ig_emoji_browse">Бесплатные эмодзи</string>
+    <string name="ig_font_browse_title">Бесплатные шрифты</string>
+    <string name="ig_emoji_browse_title">Бесплатные эмодзи</string>
+    <string name="ig_font_browse_hint">Нажмите, чтобы скачать. Применится после перезапуска Instagram.</string>
+    <string name="ig_font_browse_loading">Загрузка…</string>
+    <string name="ig_font_browse_offline">Не удалось загрузить список. Проверьте подключение и попробуйте снова.</string>
+    <string name="ig_font_browse_footer">Бесплатные шрифты и эмодзи, у каждого своя лицензия</string>
+    <string name="ig_font_downloading" formatted="true">Скачивание: %1$s</string>
+    <string name="ig_font_download_failed">Не удалось скачать. Попробуйте снова.</string>
+    <string name="ig_font_download_bad">Файл не прошёл проверку и был удалён. Попробуйте снова.</string>
+    <string name="ig_font_ready" formatted="true">%1$s установлен. Перезапустите Instagram, чтобы применить.</string>
+    <string name="ig_emoji_needs_android10">Нужен Android 10 или новее</string>
+    <string name="ig_font_style_clean">Чистые</string>
+    <string name="ig_font_style_round">Округлые</string>
+    <string name="ig_font_style_techy">Технические</string>
+    <string name="ig_font_style_readable">Удобные для чтения</string>
+    <string name="ig_font_style_serif">С засечками</string>
+    <string name="ig_font_style_mono">Моноширинные</string>
+    <string name="ig_font_style_handwriting">Рукописные</string>
+    <string name="ig_font_style_fun">Забавные</string>
+    <string name="ig_font_style_arabic">Арабские</string>
+</resources>

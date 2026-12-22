@@ -261,6 +261,8 @@ public class SettingsManager {
         editor.putString("exactTimestampFormat", FeatureFlags.exactTimestampFormat);
         editor.putBoolean("customEmojiEnabled", FeatureFlags.customEmojiEnabled);
         editor.putString("customEmojiPath", FeatureFlags.customEmojiPath);
+        editor.putString("customFontCatalogId", FeatureFlags.customFontCatalogId);
+        editor.putString("customEmojiCatalogId", FeatureFlags.customEmojiCatalogId);
         editor.putString("downloaderCustomPath", FeatureFlags.downloaderCustomPath);
         editor.putString("downloaderCustomUri",  FeatureFlags.downloaderCustomUri);
 
@@ -739,6 +741,8 @@ public class SettingsManager {
         FeatureFlags.exactTimestampFormat     = prefs.getString("exactTimestampFormat", "");
         FeatureFlags.customEmojiEnabled       = prefs.getBoolean("customEmojiEnabled", false);
         FeatureFlags.customEmojiPath          = prefs.getString("customEmojiPath", "");
+        FeatureFlags.customFontCatalogId      = prefs.getString("customFontCatalogId", "");
+        FeatureFlags.customEmojiCatalogId     = prefs.getString("customEmojiCatalogId", "");
         FeatureFlags.downloaderCustomPath     = prefs.getString("downloaderCustomPath", "");
         FeatureFlags.downloaderCustomUri      = prefs.getString("downloaderCustomUri",  "");
 

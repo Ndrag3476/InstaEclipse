@@ -37,9 +37,15 @@ final class UpdateHttp {
 
     /** Opens {@code url}, following up to 5 redirects that stay inside the allowlist. */
     static HttpURLConnection open(String url, String accept, String etag) throws IOException {
+        return open(url, accept, etag, policy);
+    }
+
+    /** Same, with another allowlist (the fonts folder, see {@link FontsHttp}). */
+    static HttpURLConnection open(String url, String accept, String etag,
+                                  java.util.function.Predicate<String> allow) throws IOException {
         String current = url;
         for (int i = 0; i <= MAX_REDIRECTS; i++) {
-            if (!policy.test(current)) throw new BlockedRedirect();
+            if (!allow.test(current)) throw new BlockedRedirect();
             HttpURLConnection c = (HttpURLConnection) new URL(current).openConnection();
             c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(TIMEOUT_MS);
