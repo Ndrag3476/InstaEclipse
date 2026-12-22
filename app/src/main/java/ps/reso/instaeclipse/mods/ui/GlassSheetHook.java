@@ -863,6 +863,7 @@ public final class GlassSheetHook {
             float ox = loc[0] + b.left - m, oy = loc[1] + b.top - m;
 
             blur.setPosition(0, 0, bw, bh);
+            GlassLook.sawTextureVideo = false;
             RecordingCanvas rc = blur.beginRecording(bw, bh);
             try {
                 rc.drawColor(opaque);
@@ -883,6 +884,16 @@ public final class GlassSheetHook {
                 clip.endRecording();
             }
             c.drawRenderNode(clip);
+            // A video playing in a TextureView behind the sheet: the blur only repaints when the
+            // sheet redraws, so keep redrawing while it's there or the sheet shows a frozen frame.
+            if (GlassLook.sawTextureVideo) {
+                GlassLook.sawTextureVideo = false;
+                v.postInvalidateOnAnimation();
+                if (!loggedLiveVideo) {
+                    loggedLiveVideo = true;
+                    ModuleLog.line(TAG + "video behind the sheet: redrawing the blur every frame");
+                }
+            }
             return true;
         }
 
@@ -1070,4 +1081,6 @@ public final class GlassSheetHook {
             }
         }
     }
+
+    private static boolean loggedLiveVideo;
 }
