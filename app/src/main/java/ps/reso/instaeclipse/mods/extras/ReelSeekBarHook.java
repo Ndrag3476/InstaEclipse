@@ -85,9 +85,11 @@ public final class ReelSeekBarHook {
         float prog = sb.getProgress() / (float) sb.getMax();
         float left = sb.getPaddingLeft() + 4f * dp, right = sb.getWidth() - sb.getPaddingRight() - 4f * dp;
         // The tab bar starts right under this bar and covers whatever hangs lower, so the track moves up instead.
-        float cy = Math.min(sb.getHeight() / 2f, sb.getHeight() - art.below() * dp * 1.4f);
+        // Tall characters would stand on the caption above the bar, so they are drawn smaller.
+        float u = dp * 1.4f * (art.below() >= 8f ? 0.62f : 0.8f);
+        float cy = Math.min(sb.getHeight() / 2f, sb.getHeight() - art.below() * u);
         art.tint(FeatureFlags.reelSeekBarTint ? ReelColor.of(sb) : null);
-        if (!art.draw(c, left, right, cy, prog, sb.isPressed(), dp * 1.4f, SystemClock.uptimeMillis())) return false;
+        if (!art.draw(c, left, right, cy, prog, sb.isPressed(), u, SystemClock.uptimeMillis())) return false;
         // Every frame under a finger; about 60 a second while the reel just plays, to go easy on the battery.
         if (sb.isShown()) {
             if (sb.isPressed()) sb.postInvalidateOnAnimation();
