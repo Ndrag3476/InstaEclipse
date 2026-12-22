@@ -434,9 +434,10 @@ public final class GlassTopBarHook {
      * the grid as its own plain row (not inside the grid), it becomes glass too and the search bar
      * joins it without a fade in between.
      *
-     * <p>Profile: the coordinator spans the full height under the bar and its app bar (header, then
-     * the tabs) starts below it; as the header collapses it moves up under the bar, so the glass
-     * blurs it there. Only the coordinator's top padding clip is lifted when it has one.
+     * <p>Profile: Instagram lays the app bar (header, then the tabs) one bar height down with a top
+     * margin, and as the header collapses it moves up under the bar, so the glass blurs it there.
+     * Nothing in the layout is changed: no clip, no Z. The bar glass has no fade at its foot and
+     * blurs only what is behind the bar itself, so the header resting under it stays out of it.
      */
     private static final class PageBar {
         static final int EXPLORE = 0, PROFILE = 1;
@@ -462,6 +463,7 @@ public final class GlassTopBarHook {
         WeakReference<View> stripHost = new WeakReference<>(null);
         private final Rect stripRect = new Rect();
         int sigWatchY = Integer.MIN_VALUE, sigFirstTop, sigCount, sigTopY;
+        int looks, lookKey;
         private final int[] at = new int[2];
         ViewTreeObserver.OnPreDrawListener pre;
         ViewTreeObserver.OnScrollChangedListener scroll;
@@ -588,8 +590,10 @@ public final class GlassTopBarHook {
             } else {
                 View coordinator = coordinatorId != 0 ? frame.findViewById(coordinatorId) : null;
                 View appBar = appBarId != 0 ? frame.findViewById(appBarId) : null;
+                // Instagram already lays the app bar out one bar height down (top margin = bar
+                // height) and scrolls it up under the bar: the layout is left exactly as it is.
                 watch = appBar != null ? appBar : coordinator;
-                clip = coordinator != null && coordinator.getPaddingTop() > 0 ? coordinator : null;
+                clip = null;
             }
             float density = carrier.getResources().getDisplayMetrics().density;
             PageBar p = new PageBar(kind, top, watch, clip, color, density);
@@ -649,6 +653,12 @@ public final class GlassTopBarHook {
                 TopGlass g = glassOn(carrier, top);
                 // Joined to the glass pill row right under it: no fade between the two.
                 if (pillHost != null) g.fadeFraction = 0f;
+                if (kind == PROFILE) {
+                    // The header rests right under this bar: a bar that fades out at its foot or
+                    // blurs what lies below it looks like the header slid up under it.
+                    g.fadeFraction = 0f;
+                    g.backdropOwnRect = true;
+                }
             }
             boolean past = false;
             for (View v : chain) {
@@ -663,8 +673,10 @@ public final class GlassTopBarHook {
                 g.setClipToPadding(false);
                 clipped = true;
             }
-            raise(frame, top);
-            if (pillTop != null) raise(frame, pillTop);
+            if (kind == EXPLORE) {
+                raise(frame, top);
+                if (pillTop != null) raise(frame, pillTop);
+            }
             pre = this::beforeDraw;
             scroll = () -> {
                 if (kindOn() && !restored) redraw(false);
@@ -752,6 +764,7 @@ public final class GlassTopBarHook {
                 }
                 top.getLocationInWindow(at);
                 int topY = at[1];
+                if (kind == PROFILE && looks < 6) lookAtProfile(top, watch, topY, watchY);
                 if (watchY != sigWatchY || firstTop != sigFirstTop || count != sigCount || topY != sigTopY) {
                     sigWatchY = watchY;
                     sigFirstTop = firstTop;
@@ -765,12 +778,29 @@ public final class GlassTopBarHook {
             return true;
         }
 
+        /**
+         * Log line for the profile when the bar or the app bar under it moves on its own (a few
+         * times per bar): where they are, the app bar's top margin, the bar's shift, fade and Z.
+         */
+        private void lookAtProfile(View top, View appBar, int topY, int appBarY) {
+            int margin = appBar != null && appBar.getLayoutParams() instanceof ViewGroup.MarginLayoutParams mp ? mp.topMargin : -1;
+            int vis = top.getVisibility() == View.VISIBLE && top.getAlpha() > 0.01f ? 1 : 0;
+            int key = ((((margin * 31 + top.getHeight()) * 31 + Math.round(top.getTranslationY())) * 31 + vis) * 31
+                    + Math.round(top.getZ())) * 31 + (appBar != null && appBar.getTop() == margin ? 1 : 0);
+            if (key == lookKey) return;
+            lookKey = key;
+            looks++;
+            ModuleLog.line(TAG + "Profile bar " + topY + "+" + top.getHeight() + " ty " + top.getTranslationY()
+                    + " a " + top.getAlpha() + " z " + top.getZ() + "; app bar at " + appBarY
+                    + " top " + (appBar == null ? "-" : appBar.getTop()) + " margin " + margin);
+        }
+
         /** The clock strip above Explore's bar (edge to edge), as one piece with the bar. */
         static boolean strip(Canvas c, View page, Rect b, int strip, float solid) {
             if (all.isEmpty()) return false;
             for (PageBar p : all.values()) {
                 View top = p.topRef.get();
-                if (p.restored || !p.kindOn() || top == null || !top.isAttachedToWindow() || !top.isShown()
+                if (p.kind != EXPLORE || p.restored || !p.kindOn() || top == null || !top.isAttachedToWindow() || !top.isShown()
                         || p.glasses.isEmpty() || !inside(top, page)) continue;
                 View host = p.hosts.get(0).get();
                 if (host == null || host.getBackground() != p.glasses.get(0)) continue;
@@ -859,6 +889,8 @@ public final class GlassTopBarHook {
          * Explore (search bar over the pill row) then blur the page itself, not each other.
          */
         boolean hideWhenNested;
+        /** Blur only what lies behind the bar itself, nothing above or below it bleeds in. */
+        boolean backdropOwnRect;
         private static int recording;
 
         TopGlass(View host, View branch, View row, int color, Drawable original, float density,
@@ -1004,6 +1036,7 @@ public final class GlassTopBarHook {
             recording++;
             try {
                 rc.drawColor(opaque);
+                if (backdropOwnRect) rc.clipRect(0, m, bw, m + h);
                 drawBehind(rc, branch.get(), ox, oy, bw, bh);
             } finally {
                 recording--;
