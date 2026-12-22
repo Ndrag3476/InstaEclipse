@@ -610,6 +610,13 @@ public final class GlassTopBarHook {
             if (watch != null) {
                 watch.getLocationInWindow(p.at);
                 under = ", " + name(watch) + " at " + p.at[1] + " pad " + watch.getPaddingTop();
+                // Which child of the bar's parent holds the page, and where it is drawn.
+                View w = watch;
+                while (w.getParent() instanceof View q && q != frame) w = q;
+                if (w.getParent() == frame) {
+                    under += " (page child " + frame.indexOfChild(w) + " z " + w.getZ() + ", bar child "
+                            + frame.indexOfChild(top) + " z " + top.getZ() + ")";
+                }
             }
             ModuleLog.line(TAG + "✅ " + what + " on " + name(carrier) + " #" + Integer.toHexString(color)
                     + " bar " + barY + "+" + carrier.getHeight() + under
@@ -1065,8 +1072,15 @@ public final class GlassTopBarHook {
         private void drawBehind(Canvas rc, View branch, float ox, float oy, int bw, int bh) {
             if (branch == null || !(branch.getParent() instanceof ViewGroup parent)) return;
             int idx = parent.indexOfChild(branch);
-            for (int i = 0; i < idx; i++) {
+            float bz = branch.getZ();
+            // What Android draws before the bar: lower Z first, then the earlier siblings of the
+            // same Z. A page added after the bar but kept under it by the bar's elevation (Explore
+            // with the Meta AI search bar) is behind it too.
+            for (int i = 0, n = parent.getChildCount(); i < n; i++) {
+                if (i == idx) continue;
                 View s = parent.getChildAt(i);
+                float sz = s.getZ();
+                if (i < idx ? sz > bz : sz >= bz) continue;
                 if (s.getVisibility() != View.VISIBLE || s.getAlpha() <= 0f || s.getWidth() == 0) continue;
                 s.getLocationInWindow(other);
                 float dx = other[0] - ox, dy = other[1] - oy;
