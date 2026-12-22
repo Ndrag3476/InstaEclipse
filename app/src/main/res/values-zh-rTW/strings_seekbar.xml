@@ -53,6 +53,7 @@
     <string name="sb_place_like">點兩下按讚</string>
     <string name="sb_place_story">限時動態進度條</string>
     <string name="sb_place_chat">聊天背景</string>
+    <string name="sb_place_ring">限時動態圓環</string>
     <string name="sb_place_same">與角色相同</string>
     <string name="sb_place_feed_off">開啟動態影片進度條後顯示</string>
     <string name="sb_style_picture">你的圖片</string>

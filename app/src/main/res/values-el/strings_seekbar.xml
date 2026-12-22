@@ -53,6 +53,7 @@
     <string name="sb_place_like">Διπλό πάτημα για like</string>
     <string name="sb_place_story">Γραμμή προόδου ιστορίας</string>
     <string name="sb_place_chat">Φόντο συνομιλίας</string>
+    <string name="sb_place_ring">Δακτύλιοι ιστοριών</string>
     <string name="sb_place_same">Ίδιο με τους Χαρακτήρες</string>
     <string name="sb_place_feed_off">Εμφανίζεται όταν η μπάρα προόδου βίντεο ροής είναι ενεργή</string>
     <string name="sb_style_picture">Η εικόνα σου</string>

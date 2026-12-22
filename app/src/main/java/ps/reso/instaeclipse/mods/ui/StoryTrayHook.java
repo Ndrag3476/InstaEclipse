@@ -910,7 +910,7 @@ public final class StoryTrayHook {
     private static final ThreadLocal<float[]> HSV_SCRATCH = ThreadLocal.withInitial(() -> new float[3]);
 
     /** Close Friends' ring: every color a clear green. */
-    private static boolean isCloseFriends(int[] colors) {
+    public static boolean isCloseFriends(int[] colors) {
         float[] hsv = HSV_SCRATCH.get();
         for (int c : colors) {
             Color.colorToHSV(c, hsv);

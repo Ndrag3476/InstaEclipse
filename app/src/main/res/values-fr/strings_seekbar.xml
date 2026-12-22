@@ -53,6 +53,7 @@
     <string name="sb_place_like">Double appui pour aimer</string>
     <string name="sb_place_story">Barre de progression des stories</string>
     <string name="sb_place_chat">Fond des discussions</string>
+    <string name="sb_place_ring">Anneaux des stories</string>
     <string name="sb_place_same">Comme Personnages</string>
     <string name="sb_place_feed_off">S\'affiche quand la barre de progression des vidéos du fil est activée</string>
     <string name="sb_style_picture">Ton image</string>

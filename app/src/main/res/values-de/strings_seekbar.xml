@@ -53,6 +53,7 @@
     <string name="sb_place_like">Doppeltippen zum Liken</string>
     <string name="sb_place_story">Story-Fortschrittsbalken</string>
     <string name="sb_place_chat">Chat-Hintergrund</string>
+    <string name="sb_place_ring">Story-Ringe</string>
     <string name="sb_place_same">Wie bei Figuren</string>
     <string name="sb_place_feed_off">Erscheint, wenn die Fortschrittsleiste für Feed-Videos an ist</string>
     <string name="sb_style_picture">Dein Bild</string>

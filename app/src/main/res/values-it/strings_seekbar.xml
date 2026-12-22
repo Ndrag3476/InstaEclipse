@@ -53,6 +53,7 @@
     <string name="sb_place_like">Doppio tocco per mettere mi piace</string>
     <string name="sb_place_story">Barra di avanzamento delle storie</string>
     <string name="sb_place_chat">Sfondo della chat</string>
+    <string name="sb_place_ring">Anelli delle storie</string>
     <string name="sb_place_same">Come Personaggi</string>
     <string name="sb_place_feed_off">Appare quando la barra di avanzamento dei video del feed è attiva</string>
     <string name="sb_style_picture">La tua immagine</string>

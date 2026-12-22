@@ -917,6 +917,13 @@ public class Module {
                         ModuleLog.line("(InstaEclipse | StoryBar): ❌ Failed to hook: " + t);
                     }
 
+                    // Characters design on unseen story rings
+                    try {
+                        if (!skip("StoryRingHook")) new ps.reso.instaeclipse.mods.extras.StoryRingHook().install(hostClassLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | StoryRing): ❌ Failed to hook: " + t);
+                    }
+
                     // Rounded corners on reels
                     try {
                         if (!skip("RoundedReelsHook")) new ps.reso.instaeclipse.mods.extras.RoundedReelsHook().install(dexKitBridge, hostClassLoader);

@@ -53,6 +53,7 @@
     <string name="sb_place_like">Двойное нажатие для лайка</string>
     <string name="sb_place_story">Полоса прогресса историй</string>
     <string name="sb_place_chat">Фон чата</string>
+    <string name="sb_place_ring">Кольца историй</string>
     <string name="sb_place_same">Как в Персонажах</string>
     <string name="sb_place_feed_off">Видно, когда включена полоса перемотки видео в ленте</string>
     <string name="sb_style_picture">Твоя картинка</string>

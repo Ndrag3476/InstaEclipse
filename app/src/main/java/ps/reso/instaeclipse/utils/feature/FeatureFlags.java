@@ -20,6 +20,7 @@ public class FeatureFlags {
     public static volatile int seekBarLike = -1;           // double-tap like's own design, -1 = same as Characters
     public static volatile int seekBarStory = -1;          // story progress bar's own design, -1 = same as Characters
     public static volatile int seekBarChat = -1;           // living chat background's own design, -1 = same as Characters
+    public static volatile int seekBarRing = -1;           // moving story rings' own design, -1 = same as Characters
 
     /** The design a place draws: its own choice, or the Characters one. */
     public static int seekBarDesign(int place) {
