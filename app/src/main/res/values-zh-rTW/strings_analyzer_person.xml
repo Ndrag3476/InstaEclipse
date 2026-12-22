@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">在分析器中開啟</string>
+    <string name="an_person_with_you">你與對方</string>
+    <string name="an_person_follows_you">追蹤了你</string>
+    <string name="an_person_you_follow">你追蹤了對方</string>
+    <string name="an_person_yes">是</string>
+    <string name="an_person_no">否</string>
+    <string name="an_person_unknown">暫時未知。請先在 Instagram 中打開你的粉絲和追蹤中名單。</string>
+    <string name="an_person_kept">在你的保留名單中</string>
+    <string name="an_person_history">有哪些變化</string>
+    <string name="an_person_none">還沒有記錄到對方的任何資訊。分析器只能看到你自己粉絲和追蹤中名單裡的人。</string>
+</resources>

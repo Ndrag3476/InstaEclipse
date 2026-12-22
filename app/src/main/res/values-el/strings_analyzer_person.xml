@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">Άνοιγμα στον Αναλυτή</string>
+    <string name="an_person_with_you">Εσείς και αυτός</string>
+    <string name="an_person_follows_you">Σας ακολουθεί</string>
+    <string name="an_person_you_follow">Τον ακολουθείτε</string>
+    <string name="an_person_yes">Ναι</string>
+    <string name="an_person_no">Όχι</string>
+    <string name="an_person_unknown">Άγνωστο ακόμα. Ανοίξτε πρώτα τις λίστες Ακολούθων και Ακολουθείτε στο Instagram.</string>
+    <string name="an_person_kept">Στη λίστα διατήρησης</string>
+    <string name="an_person_history">Τι άλλαξε</string>
+    <string name="an_person_none">Δεν έχει καταγραφεί τίποτα ακόμα. Ο Αναλυτής βλέπει μόνο άτομα στις δικές σας λίστες Ακολούθων και Ακολουθείτε.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">Mở trong Trình phân tích</string>
+    <string name="an_person_with_you">Bạn và người này</string>
+    <string name="an_person_follows_you">Theo dõi bạn</string>
+    <string name="an_person_you_follow">Bạn theo dõi họ</string>
+    <string name="an_person_yes">Có</string>
+    <string name="an_person_no">Không</string>
+    <string name="an_person_unknown">Chưa rõ. Hãy mở danh sách Người theo dõi và Đang theo dõi của bạn trong Instagram trước.</string>
+    <string name="an_person_kept">Trong danh sách giữ lại của bạn</string>
+    <string name="an_person_history">Những gì đã thay đổi</string>
+    <string name="an_person_none">Chưa ghi nhận gì về người này. Trình phân tích chỉ thấy những người trong danh sách Người theo dõi và Đang theo dõi của chính bạn.</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">Otwórz w Analizatorze</string>
+    <string name="an_person_with_you">Ty i ta osoba</string>
+    <string name="an_person_follows_you">Obserwuje cię</string>
+    <string name="an_person_you_follow">Obserwujesz ją</string>
+    <string name="an_person_yes">Tak</string>
+    <string name="an_person_no">Nie</string>
+    <string name="an_person_unknown">Jeszcze nieznane. Najpierw otwórz w Instagramie swoje listy Obserwujących i Obserwowanych.</string>
+    <string name="an_person_kept">Na twojej liście zachowanych</string>
+    <string name="an_person_history">Co się zmieniło</string>
+    <string name="an_person_none">Nic jeszcze nie zapisano o tej osobie. Analizator widzi tylko osoby z twoich list Obserwujących i Obserwowanych.</string>
+</resources>

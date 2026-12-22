@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">Ouvrir dans l\'Analyseur</string>
+    <string name="an_person_with_you">Vous et cette personne</string>
+    <string name="an_person_follows_you">Vous suit</string>
+    <string name="an_person_you_follow">Vous la suivez</string>
+    <string name="an_person_yes">Oui</string>
+    <string name="an_person_no">Non</string>
+    <string name="an_person_unknown">Pas encore connu. Ouvrez d\'abord vos listes Abonnés et Abonnements dans Instagram.</string>
+    <string name="an_person_kept">Dans votre liste à garder</string>
+    <string name="an_person_history">Ce qui a changé</string>
+    <string name="an_person_none">Rien de noté sur cette personne pour l\'instant. L\'Analyseur ne voit que les personnes de vos propres listes Abonnés et Abonnements.</string>
+</resources>

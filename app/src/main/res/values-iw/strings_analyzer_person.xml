@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">פתח במנתח</string>
+    <string name="an_person_with_you">אתה והם</string>
+    <string name="an_person_follows_you">עוקב אחריך</string>
+    <string name="an_person_you_follow">אתה עוקב אחריו</string>
+    <string name="an_person_yes">כן</string>
+    <string name="an_person_no">לא</string>
+    <string name="an_person_unknown">עדיין לא ידוע. פתח קודם את רשימות העוקבים והנעקבים שלך באינסטגרם.</string>
+    <string name="an_person_kept">ברשימת השמירה שלך</string>
+    <string name="an_person_history">מה השתנה</string>
+    <string name="an_person_none">עדיין לא נרשם עליו דבר. המנתח רואה רק אנשים ברשימות העוקבים והנעקבים שלך.</string>
+</resources>

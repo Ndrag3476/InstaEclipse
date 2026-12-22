@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">Im Analyzer öffnen</string>
+    <string name="an_person_with_you">Du und diese Person</string>
+    <string name="an_person_follows_you">Folgt dir</string>
+    <string name="an_person_you_follow">Du folgst ihr</string>
+    <string name="an_person_yes">Ja</string>
+    <string name="an_person_no">Nein</string>
+    <string name="an_person_unknown">Noch unbekannt. Öffne zuerst deine Follower- und Gefolgt-Listen in Instagram.</string>
+    <string name="an_person_kept">Auf deiner Behalten-Liste</string>
+    <string name="an_person_history">Was sich geändert hat</string>
+    <string name="an_person_none">Noch nichts über diese Person notiert. Der Analyzer sieht nur Personen in deinen eigenen Follower- und Gefolgt-Listen.</string>
+</resources>

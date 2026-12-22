@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">Buka di Analyzer</string>
+    <string name="an_person_with_you">Kamu dan dia</string>
+    <string name="an_person_follows_you">Mengikutimu</string>
+    <string name="an_person_you_follow">Kamu mengikutinya</string>
+    <string name="an_person_yes">Ya</string>
+    <string name="an_person_no">Tidak</string>
+    <string name="an_person_unknown">Belum diketahui. Buka dulu daftar Pengikut dan Diikuti kamu di Instagram.</string>
+    <string name="an_person_kept">Ada di daftar simpanmu</string>
+    <string name="an_person_history">Apa yang berubah</string>
+    <string name="an_person_none">Belum ada catatan tentang dia. Analyzer hanya melihat orang di daftar Pengikut dan Diikuti milikmu sendiri.</string>
+</resources>

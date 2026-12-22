@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">Analizatorda aç</string>
+    <string name="an_person_with_you">Siz və o</string>
+    <string name="an_person_follows_you">Sizi izləyir</string>
+    <string name="an_person_you_follow">Siz onu izləyirsiniz</string>
+    <string name="an_person_yes">Bəli</string>
+    <string name="an_person_no">Xeyr</string>
+    <string name="an_person_unknown">Hələ məlum deyil. Əvvəlcə Instagram-da İzləyicilər və İzlənilənlər siyahılarınızı açın.</string>
+    <string name="an_person_kept">Saxlama siyahınızda</string>
+    <string name="an_person_history">Nə dəyişib</string>
+    <string name="an_person_none">Hələ onun haqqında heç nə qeyd olunmayıb. Analizator yalnız öz İzləyicilər və İzlənilənlər siyahılarınızdakı insanları görür.</string>
+</resources>

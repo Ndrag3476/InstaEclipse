@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">Abrir en el Analizador</string>
+    <string name="an_person_with_you">Tú y esta persona</string>
+    <string name="an_person_follows_you">Te sigue</string>
+    <string name="an_person_you_follow">La sigues</string>
+    <string name="an_person_yes">Sí</string>
+    <string name="an_person_no">No</string>
+    <string name="an_person_unknown">Aún no se sabe. Abre primero tus listas de Seguidores y Seguidos en Instagram.</string>
+    <string name="an_person_kept">En tu lista de conservar</string>
+    <string name="an_person_history">Qué cambió</string>
+    <string name="an_person_none">Aún no hay nada anotado sobre esta persona. El Analizador solo ve a la gente de tus propias listas de Seguidores y Seguidos.</string>
+</resources>

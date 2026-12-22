@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">Öppna i analysverktyget</string>
+    <string name="an_person_with_you">Du och personen</string>
+    <string name="an_person_follows_you">Följer dig</string>
+    <string name="an_person_you_follow">Du följer personen</string>
+    <string name="an_person_yes">Ja</string>
+    <string name="an_person_no">Nej</string>
+    <string name="an_person_unknown">Inte känt än. Öppna först dina listor Följare och Följer i Instagram.</string>
+    <string name="an_person_kept">På din behåll-lista</string>
+    <string name="an_person_history">Vad som ändrats</string>
+    <string name="an_person_none">Inget noterat om personen än. Analysverktyget ser bara personer i dina egna listor Följare och Följer.</string>
+</resources>

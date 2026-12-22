@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">Открыть в анализаторе</string>
+    <string name="an_person_with_you">Вы и этот человек</string>
+    <string name="an_person_follows_you">Подписан на вас</string>
+    <string name="an_person_you_follow">Вы подписаны</string>
+    <string name="an_person_yes">Да</string>
+    <string name="an_person_no">Нет</string>
+    <string name="an_person_unknown">Пока неизвестно. Сначала откройте свои списки подписчиков и подписок в Instagram.</string>
+    <string name="an_person_kept">В вашем списке сохранённых</string>
+    <string name="an_person_history">Что изменилось</string>
+    <string name="an_person_none">Пока ничего не отмечено. Анализатор видит только людей из ваших списков подписчиков и подписок.</string>
+</resources>

@@ -52,6 +52,16 @@ public class BrokerPayloadTest {
         bad.put("localFile", "/private/file");
         rejects(() -> BrokerPayload.activity(BrokerPayload.FRAME, bad));
     }
+    @Test public void analyzerAcceptsAPersonAndRejectsBadOnes() {
+        Map<String, String> ok = entry("person", "123456");
+        ok.put("person_name", "some.user_1");
+        ok.put("account", "42");
+        assertEquals("123456", BrokerPayload.activity(BrokerPayload.ANALYZER, ok).get("person"));
+        rejects(() -> BrokerPayload.activity(BrokerPayload.ANALYZER, entry("person", "12a")));
+        rejects(() -> BrokerPayload.activity(BrokerPayload.ANALYZER, entry("person_name", "../x")));
+        rejects(() -> BrokerPayload.activity(BrokerPayload.MEDIA_CENTER, entry("person", "1")));
+    }
+
     @Test public void selectedRequestRejectsTraversalForeignUrlAndEmptyCandidates() {
         rejects(() -> BrokerPayload.request(request("../fixture.mp4", URL).toJson()));
         rejects(() -> BrokerPayload.request(request("fixture.mp4", "https://example.org/file").toJson()));

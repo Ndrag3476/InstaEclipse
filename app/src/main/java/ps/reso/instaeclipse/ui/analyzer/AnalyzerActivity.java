@@ -57,6 +57,9 @@ import ps.reso.instaeclipse.utils.core.CommonUtils;
 public final class AnalyzerActivity extends SubScreenActivity {
 
     public static final String EXTRA_ACCOUNT = "account";
+    /** From Instagram's profile menu: open this person's page once the Analyzer is loaded (and unlocked). */
+    public static final String EXTRA_PERSON = "person", EXTRA_PERSON_NAME = "person_name";
+    private String person, personName;
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
 
@@ -89,6 +92,12 @@ public final class AnalyzerActivity extends SubScreenActivity {
         });
         String from = getIntent().getStringExtra(EXTRA_ACCOUNT);
         if (from != null && from.matches("\\d{1,32}")) account = from;
+        String who = getIntent().getStringExtra(EXTRA_PERSON);
+        if (state == null && who != null && who.matches("\\d{1,32}")) {
+            person = who;
+            String name = getIntent().getStringExtra(EXTRA_PERSON_NAME);
+            personName = name != null && name.matches("[A-Za-z0-9._]{1,64}") ? name : null;
+        }
         if (state != null) {
             account = state.getString(EXTRA_ACCOUNT, account);
             days = state.getInt("days", 7);
@@ -170,6 +179,12 @@ public final class AnalyzerActivity extends SubScreenActivity {
                 Uri csv = pendingCsv;
                 pendingCsv = null;
                 writeCsv(csv);
+                if (person != null && chosen != null) {
+                    startActivity(new Intent(this, AnalyzerListActivity.class).putExtra(EXTRA_ACCOUNT, chosen)
+                            .putExtra(AnalyzerListActivity.EXTRA_KIND, AnalyzerListActivity.PERSON)
+                            .putExtra(EXTRA_PERSON, person).putExtra(EXTRA_PERSON_NAME, personName));
+                }
+                person = null;
             });
         });
     }

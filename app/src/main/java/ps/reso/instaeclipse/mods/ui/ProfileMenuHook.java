@@ -676,6 +676,12 @@ public final class ProfileMenuHook {
                         R.drawable.ic_ui_chart_analyzer,
                         I18n.t(a, R.string.ig_pa_analyze),
                         () -> ps.reso.instaeclipse.mods.misc.ProfileAnalyzer.start(a, bar, userFinal, usernameFinal)));
+                String personId = !isOwn && FeatureFlags.ownAnalyzer && userFinal != null
+                        ? ps.reso.instaeclipse.mods.misc.FollowListExportHook.idOf(userFinal) : null;
+                if (personId != null) items.add(new ActionItem(
+                        R.drawable.ic_ui_chart_analyzer,
+                        I18n.t(a, R.string.an_open_in),
+                        () -> ps.reso.instaeclipse.mods.misc.OwnAnalyzer.openPersonInAnalyzer(a, personId, usernameFinal)));
                 Runnable log = ps.reso.instaeclipse.mods.misc.ProfileAnalyzer.savedLog(a, userFinal);
                 if (log != null) items.add(new ActionItem(
                         R.drawable.ic_ui_logs, I18n.t(a, R.string.ig_pa_log), log));

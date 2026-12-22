@@ -83,7 +83,8 @@ public final class BrokerPayload {
         else if (LOCATION.equals(target)) allowed = set("lat", "lng");
         else if (THEME.equals(target) || GLASS.equals(target) || SEEK_BAR.equals(target) || PROFILE_PHOTO.equals(target) || PATCHER.equals(target)) allowed = Collections.emptySet();
         else if (FRAME.equals(target)) allowed = set(FRAME_REQUEST);
-        else if (MEDIA_CENTER.equals(target) || ANALYZER.equals(target)) allowed = set("account");
+        else if (MEDIA_CENTER.equals(target)) allowed = set("account");
+        else if (ANALYZER.equals(target)) allowed = set("account", "person", "person_name");
         else { invalid(); return Collections.emptyMap(); }
         Map<String, String> copy = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : input.entrySet()) {
@@ -92,6 +93,9 @@ public final class BrokerPayload {
         }
         String account = copy.get("account");
         if (account != null && !account.matches("\\d{1,32}")) invalid();
+        String person = copy.get("person"), personName = copy.get("person_name");
+        if (person != null && !person.matches("\\d{1,32}")) invalid();
+        if (personName != null && !personName.matches("[A-Za-z0-9._]{1,64}")) invalid();
         if (IMPORT.equals(target) || DATA_IMPORT.equals(target)) {
             String pkg = copy.get("target_package");
             boolean named = pkg != null && !pkg.isEmpty();

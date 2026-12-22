@@ -35,7 +35,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
 
     static final String EXTRA_KIND = "kind", EXTRA_DAYS = "days";
     static final String NOT_BACK = "not_back", YOU_NOT_BACK = "you_not_back", MUTUAL = "mutual", ALL_EVENTS = "all",
-            LOG = "log", KEEP = "keep";
+            LOG = "log", KEEP = "keep", PERSON = "person";
     private static final int SHOW = 500;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -48,6 +48,9 @@ public final class AnalyzerListActivity extends SubScreenActivity {
     private int quickToday;
     private java.util.Map<String, String> keep;
     private java.util.Map<String, String> pictures;
+    /** PERSON: who, and what your lists know about them (null = the list was never read). */
+    private String personId, personName;
+    private Boolean followsYou, youFollow;
     private ActivityResultLauncher<String> export;
     /** A file picked before the list was loaded again (the phone was turned in the picker). */
     private Uri pendingCsv;
@@ -57,6 +60,11 @@ public final class AnalyzerListActivity extends SubScreenActivity {
         account = getIntent().getStringExtra(AnalyzerActivity.EXTRA_ACCOUNT);
         kind = getIntent().getStringExtra(EXTRA_KIND);
         days = getIntent().getIntExtra(EXTRA_DAYS, 7);
+        if (PERSON.equals(kind)) {
+            personId = getIntent().getStringExtra(AnalyzerActivity.EXTRA_PERSON);
+            personName = getIntent().getStringExtra(AnalyzerActivity.EXTRA_PERSON_NAME);
+            if (personId == null) kind = null;
+        }
         if (account == null || kind == null) { super.onCreate(state); finish(); return; }
         export = registerForActivityResult(new ActivityResultContracts.CreateDocument("text/csv"), this::writeCsv);
         super.onCreate(state);
@@ -69,7 +77,15 @@ public final class AnalyzerListActivity extends SubScreenActivity {
             List<AnalyzerStore.LogEntry> lg = LOG.equals(kind) ? store.log(account) : null;
             long lf = LOG.equals(kind) ? store.lastFullUpdate(account) : 0;
             int qt = LOG.equals(kind) ? store.quickChecks(account, AnalyzerActivity.startOfToday()) : 0;
-            if (KEEP.equals(kind)) {
+            Boolean[] rel = new Boolean[2];
+            if (PERSON.equals(kind)) {
+                AnalyzerLogic.ListState f = store.state(account, AnalyzerLogic.FOLLOWERS), g = store.state(account, AnalyzerLogic.FOLLOWING);
+                rel[0] = f.baselined ? f.presentIds().contains(personId) : null;
+                rel[1] = g.baselined ? g.presentIds().contains(personId) : null;
+                ev = new ArrayList<>();
+                for (AnalyzerLogic.Event e : store.events(account))
+                    if (personId.equals(e.id) || e.id == null && personName != null && personName.equalsIgnoreCase(e.username)) ev.add(e);
+            } else if (KEEP.equals(kind)) {
                 pp = new ArrayList<>();
                 for (java.util.Map.Entry<String, String> e : kp.entrySet()) pp.add(new AnalyzerLogic.Person(e.getKey(), e.getValue(), null, null));
             } else if (LOG.equals(kind)) {
@@ -87,7 +103,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
             }
             List<AnalyzerLogic.Event> e2 = ev;
             List<AnalyzerLogic.Person> p2 = pp;
-            main.post(() -> { if (!isFinishing()) { events = e2; people = p2; log = lg; lastFull = lf; quickToday = qt; keep = kp; pictures = pics; rebuild();
+            main.post(() -> { if (!isFinishing()) { followsYou = rel[0]; youFollow = rel[1]; events = e2; people = p2; log = lg; lastFull = lf; quickToday = qt; keep = kp; pictures = pics; rebuild();
                 Uri csv = pendingCsv; pendingCsv = null; writeCsv(csv); } });
         });
     }
@@ -106,6 +122,10 @@ public final class AnalyzerListActivity extends SubScreenActivity {
             case MUTUAL: return getString(R.string.an_mutual);
             case LOG: return getString(R.string.an_set_log);
             case KEEP: return getString(R.string.an_set_keep);
+            case PERSON: {
+                String n = getIntent().getStringExtra(AnalyzerActivity.EXTRA_PERSON_NAME);
+                return n != null ? "@" + n : getString(R.string.an_title);
+            }
             case AnalyzerLogic.NEW_FOLLOWER: return getString(R.string.an_new);
             case AnalyzerLogic.LOST_FOLLOWER: return getString(R.string.an_lost);
             case AnalyzerLogic.YOU_FOLLOWED: return getString(R.string.an_followed);
@@ -118,6 +138,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
     @Override
     protected void build(@NonNull LinearLayout screen, @Nullable Bundle state) {
         if (LOG.equals(kind)) { buildLog(screen); return; }
+        if (PERSON.equals(kind)) { buildPerson(screen); return; }
         if (events == null && people == null) return;
         int n = events != null ? events.size() : people.size();
         RowGroup g = Ui.section(screen, getString(R.string.an_people, n));
@@ -139,6 +160,30 @@ public final class AnalyzerListActivity extends SubScreenActivity {
         tools.addView(new Row(this).icon(R.drawable.ic_ui_download).title(R.string.an_export).opens(() ->
                 export.launch("instaeclipse-" + kind + "-" + new SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(new Date()) + ".csv")),
                 Ui.matchWrap());
+    }
+
+    /** One person: do they follow you, do you follow them, and every change the Analyzer noted about them. */
+    private void buildPerson(LinearLayout screen) {
+        if (events == null) return;
+        RowGroup with = Ui.section(screen, getString(R.string.an_person_with_you));
+        with.addView(new Row(this).icon(R.drawable.m3_user_in).title(R.string.an_person_follows_you)
+                .support(answer(followsYou)), Ui.matchWrap());
+        with.addView(new Row(this).icon(R.drawable.m3_user_out).title(R.string.an_person_you_follow)
+                .support(answer(youFollow)), Ui.matchWrap());
+        if (keep != null && keep.containsKey(personId))
+            with.addView(new Row(this).icon(R.drawable.ic_ui_star).title(R.string.an_set_keep)
+                    .support(R.string.an_person_kept), Ui.matchWrap());
+        if (personName != null)
+            with.addView(new Row(this).icon(R.drawable.m3_open).title(R.string.an_open_profile)
+                    .opens(() -> AnalyzerActivity.openProfile(this, personName)), Ui.matchWrap());
+        RowGroup g = Ui.section(screen, getString(R.string.an_person_history));
+        if (events.isEmpty()) { Ui.note(g, getString(R.string.an_person_none)); return; }
+        for (int i = 0; i < Math.min(SHOW, events.size()); i++)
+            g.addView(AnalyzerActivity.eventRow(this, events.get(i), pictures), Ui.matchWrap());
+    }
+
+    private String answer(Boolean yes) {
+        return getString(yes == null ? R.string.an_person_unknown : yes ? R.string.an_person_yes : R.string.an_person_no);
     }
 
     /** A person: open in Instagram, or add to / remove from the keep list (people you follow on purpose). */

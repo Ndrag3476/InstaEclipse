@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">Analizcide aç</string>
+    <string name="an_person_with_you">Sen ve o</string>
+    <string name="an_person_follows_you">Seni takip ediyor</string>
+    <string name="an_person_you_follow">Sen onu takip ediyorsun</string>
+    <string name="an_person_yes">Evet</string>
+    <string name="an_person_no">Hayır</string>
+    <string name="an_person_unknown">Henüz bilinmiyor. Önce Instagram\'da Takipçiler ve Takip edilenler listelerini aç.</string>
+    <string name="an_person_kept">Tutma listende</string>
+    <string name="an_person_history">Neler değişti</string>
+    <string name="an_person_none">Onunla ilgili henüz bir şey not edilmedi. Analizci yalnızca kendi Takipçiler ve Takip edilenler listelerindeki kişileri görür.</string>
+</resources>

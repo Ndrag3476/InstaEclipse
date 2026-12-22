@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="an_open_in">فتح في المحلل</string>
+    <string name="an_person_with_you">أنت وهو</string>
+    <string name="an_person_follows_you">يتابعك</string>
+    <string name="an_person_you_follow">أنت تتابعه</string>
+    <string name="an_person_yes">نعم</string>
+    <string name="an_person_no">لا</string>
+    <string name="an_person_unknown">غير معروف بعد. افتح قائمتي المتابِعين والمتابَعين في إنستغرام أولاً.</string>
+    <string name="an_person_kept">في قائمة الاحتفاظ</string>
+    <string name="an_person_history">ما الذي تغيّر</string>
+    <string name="an_person_none">لم يُسجَّل شيء عنه بعد. المحلل يرى فقط الأشخاص في قائمتي المتابِعين والمتابَعين الخاصتين بك.</string>
+</resources>
