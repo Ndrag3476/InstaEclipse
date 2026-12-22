@@ -996,11 +996,32 @@ public final class GlassTabBarHook {
             int h = c.getHeight();
             if (h < 32f * d || h > 160f * d || c.getWidth() < pw * 0.8f || c.getTop() < ph * 0.75f) continue;
             seen.add(c);
-            lift(c, -still(c, gap, barTop, itemOffsetY, d));
+            int up = still(c, gap, barTop, itemOffsetY, d);
+            lift(c, -up);
+            keepAbove(parent, c, up, d, seen);
             if (!loggedBottomRow) {
                 loggedBottomRow = true;
                 ModuleLog.line(TAG + "row under a reel lifted above the bar: " + c.getClass().getSimpleName() + " " + h + "px");
             }
+        }
+    }
+
+    /**
+     * The caption and author row sit right above the "Not interested" row and are not lifted on
+     * their own (they already clear the bar), so the lifted row would cover them: move every
+     * sibling that ends above the row up by at least as much as the row.
+     */
+    private static void keepAbove(ViewGroup parent, View row, int up, float d, Set<View> seen) {
+        if (up <= 0) return;
+        int slack = Math.round(8f * d);
+        for (int j = 0; j < parent.getChildCount(); j++) {
+            View s = parent.getChildAt(j);
+            if (s == row || s.getVisibility() != View.VISIBLE || s.getHeight() <= 0) continue;
+            if (s.getBottom() > row.getTop() + slack || s.getTop() < parent.getHeight() / 3) continue;
+            seen.add(s);
+            Float ours = lifted.get(s);
+            if (ours != null && ours <= -up) continue;
+            lift(s, -up);
         }
     }
 
