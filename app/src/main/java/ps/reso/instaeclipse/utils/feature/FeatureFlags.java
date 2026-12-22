@@ -13,6 +13,7 @@ public class FeatureFlags {
 
     // Legacy story tray (#283)
     public static volatile int reelSeekBarStyle = 0;       // the Characters design for every seek bar, 0 = plain bars
+    public static volatile int characterPicture = 0;       // when the "Your picture" character last changed, 0 = none
     public static volatile int seekBarReels = -1;          // Reels' own design, -1 = same as Characters
     public static volatile int seekBarFeed = -1;           // feed videos' own design, -1 = same as Characters
     public static volatile int seekBarRefresh = -1;        // pull to refresh's own design, -1 = same as Characters

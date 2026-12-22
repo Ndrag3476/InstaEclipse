@@ -14,14 +14,14 @@ import android.graphics.RectF;
 public final class LikeBurst {
 
     public static final long DURATION_MS = 1100;
-    private static final int INK = 0, PAPER = 1, KATANA = 2, DUCK = 3, CAT = 4, SPARK = 5;
+    private static final int INK = 0, PAPER = 1, KATANA = 2, DUCK = 3, CAT = 4, SPARK = 5, PICTURE = 6;
     /** Burst per design (index = design, 0 = Instagram's own). */
     private static final int[] KIND = {-1, DUCK, CAT, KATANA, PAPER, PAPER, PAPER, SPARK, SPARK, INK, INK,
-            PAPER, SPARK, INK, INK, INK, KATANA, KATANA, PAPER, SPARK};
+            PAPER, SPARK, INK, INK, INK, KATANA, KATANA, PAPER, SPARK, PICTURE};
     /** Main colour per design. */
     private static final int[] COLOR = {0, 0xFFFFC93C, 0xFFF4A259, 0xFFFF3B5C, 0xFFFF7AA2, 0xFFFF6B9A, 0xFFB9E6FF,
             0xFF7C4DFF, 0xFFFF8A3D, 0xFF2EA8FF, 0xFF3DDBB4, 0xFFFF3040, 0xFF8FD3FF, 0xFFE0245E, 0xFFF2F2F7,
-            0xFF3A3352, 0xFFFF3040, 0xFFFF5C8A, 0xFFFF4FA3, 0xFFFFD60A};
+            0xFF3A3352, 0xFFFF3040, 0xFFFF5C8A, 0xFFFF4FA3, 0xFFFFD60A, 0xFFFF3040};
 
     private final int kind, color;
     private final long start;
@@ -56,6 +56,7 @@ public final class LikeBurst {
                 case KATANA: katana(c, t, s); break;
                 case DUCK: duck(c, t, s); break;
                 case CAT: cat(c, t, s); break;
+                case PICTURE: picture(c, t, s); break;
                 default: spark(c, t, s); break;
             }
         } finally {
@@ -269,6 +270,21 @@ public final class LikeBurst {
             c.drawPath(heart(s), p);
             c.restore();
         }
+    }
+
+    /** "Your picture": it pops up, wobbles and fades, with little hearts floating off it. */
+    private void picture(Canvas c, float t, float s) {
+        int a = fade(t, 0.8f);
+        float pop = back(span(t, 0f, 0.3f));
+        float lean = 8f * (float) Math.sin(t * 14f) * span(t, 0.25f, 0.4f);
+        floatingHearts(c, t, s, a, color);
+        android.graphics.drawable.Drawable d = CustomCharacter.drawable();
+        if (d == null) return;
+        c.rotate(lean);
+        c.scale(pop, pop);
+        int n = c.saveLayerAlpha(-s * 2f, -s * 2f, s * 2f, s * 2f, a);
+        CustomCharacter.draw(c, 0f, 0f, s * 1.6f, p);
+        c.restoreToCount(n);
     }
 
     private void duck(Canvas c, float t, float s) {

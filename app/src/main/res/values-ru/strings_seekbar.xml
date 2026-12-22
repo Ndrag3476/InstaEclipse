@@ -54,4 +54,10 @@
     <string name="sb_place_story">Полоса прогресса историй</string>
     <string name="sb_place_same">Как в Персонажах</string>
     <string name="sb_place_feed_off">Видно, когда включена полоса перемотки видео в ленте</string>
+    <string name="sb_style_picture">Твоя картинка</string>
+    <string name="sb_desc_picture">Выбери картинку или GIF из галереи. Она едет по полосе, появляется при лайке и сидит на кончике полосы истории.</string>
+    <string name="sb_pic_pick">Выбрать картинку</string>
+    <string name="sb_pic_change">Сменить картинку</string>
+    <string name="sb_pic_too_big">Этот GIF слишком большой. Выбери меньше 3 МБ.</string>
+    <string name="sb_pic_failed">Не удалось открыть картинку. Попробуй другую.</string>
 </resources>

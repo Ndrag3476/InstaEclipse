@@ -89,6 +89,20 @@ public class PrefsSyncProvider extends ContentProvider {
         return out;
     }
 
+    /** Instagram reads the "Your picture" character (small, already shrunk), read-only, same caller check. */
+    @Nullable
+    @Override
+    public android.os.ParcelFileDescriptor openFile(@NonNull Uri uri, @NonNull String mode) throws java.io.FileNotFoundException {
+        Context ctx = getContext();
+        String caller = IpcSecurity.supportedCallerPackage(ctx, Binder.getCallingUid());
+        if (caller == null) throw IpcSecurity.denied(ctx, Binder.getCallingUid());
+        if (!"r".equals(mode) || !ps.reso.instaeclipse.ui.seekbar.CustomCharacter.FILE.equals(uri.getLastPathSegment())) {
+            throw new java.io.FileNotFoundException();
+        }
+        return android.os.ParcelFileDescriptor.open(new java.io.File(ctx.getFilesDir(), ps.reso.instaeclipse.ui.seekbar.CustomCharacter.FILE),
+                android.os.ParcelFileDescriptor.MODE_READ_ONLY);
+    }
+
     @Nullable
     @Override
     public Cursor query(@NonNull Uri uri, @Nullable String[] projection, @Nullable String selection,

@@ -54,4 +54,10 @@
     <string name="sb_place_story">Bilah progres cerita</string>
     <string name="sb_place_same">Sama seperti Karakter</string>
     <string name="sb_place_feed_off">Tampil saat bilah putar video feed aktif</string>
+    <string name="sb_style_picture">Gambarmu</string>
+    <string name="sb_desc_picture">Pilih gambar atau GIF dari galeri. Gambar itu berjalan di bilah, muncul saat kamu menyukai dan duduk di ujung bilah cerita.</string>
+    <string name="sb_pic_pick">Pilih gambar</string>
+    <string name="sb_pic_change">Ganti gambar</string>
+    <string name="sb_pic_too_big">GIF itu terlalu besar. Pilih yang di bawah 3 MB.</string>
+    <string name="sb_pic_failed">Gambar itu tidak bisa dibuka. Coba yang lain.</string>
 </resources>

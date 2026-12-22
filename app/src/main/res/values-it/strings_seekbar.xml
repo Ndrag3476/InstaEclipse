@@ -54,4 +54,10 @@
     <string name="sb_place_story">Barra di avanzamento delle storie</string>
     <string name="sb_place_same">Come Personaggi</string>
     <string name="sb_place_feed_off">Appare quando la barra di avanzamento dei video del feed è attiva</string>
+    <string name="sb_style_picture">La tua immagine</string>
+    <string name="sb_desc_picture">Scegli un\'immagine o una GIF dalla galleria. Percorre la barra, salta fuori quando metti mi piace e sta sulla punta della barra delle storie.</string>
+    <string name="sb_pic_pick">Scegli immagine</string>
+    <string name="sb_pic_change">Cambia immagine</string>
+    <string name="sb_pic_too_big">Questa GIF è troppo grande. Scegline una sotto i 3 MB.</string>
+    <string name="sb_pic_failed">Impossibile aprire l\'immagine. Provane un\'altra.</string>
 </resources>

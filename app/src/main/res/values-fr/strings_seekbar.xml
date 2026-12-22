@@ -54,4 +54,10 @@
     <string name="sb_place_story">Barre de progression des stories</string>
     <string name="sb_place_same">Comme Personnages</string>
     <string name="sb_place_feed_off">S\'affiche quand la barre de progression des vidéos du fil est activée</string>
+    <string name="sb_style_picture">Ton image</string>
+    <string name="sb_desc_picture">Choisis une image ou un GIF dans ta galerie. Elle parcourt la barre, apparaît quand tu aimes et se place au bout de la barre des stories.</string>
+    <string name="sb_pic_pick">Choisir une image</string>
+    <string name="sb_pic_change">Changer d\'image</string>
+    <string name="sb_pic_too_big">Ce GIF est trop lourd. Choisis-en un de moins de 3 Mo.</string>
+    <string name="sb_pic_failed">Impossible d\'ouvrir cette image. Essaie une autre.</string>
 </resources>

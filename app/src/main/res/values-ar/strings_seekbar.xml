@@ -54,4 +54,10 @@
     <string name="sb_place_story">شريط تقدم القصة</string>
     <string name="sb_place_same">مثل الشخصيات</string>
     <string name="sb_place_feed_off">يظهر عند تفعيل شريط تقدم فيديوهات الصفحة الرئيسية</string>
+    <string name="sb_style_picture">صورتك</string>
+    <string name="sb_desc_picture">اختر صورة أو GIF من معرض الصور. تتحرك على الشريط وتظهر عند الإعجاب وتجلس في طرف شريط القصة.</string>
+    <string name="sb_pic_pick">اختيار صورة</string>
+    <string name="sb_pic_change">تغيير الصورة</string>
+    <string name="sb_pic_too_big">ملف GIF كبير جدًا. اختر ملفًا أصغر من 3 ميغابايت.</string>
+    <string name="sb_pic_failed">تعذر فتح هذه الصورة. جرّب صورة أخرى.</string>
 </resources>

@@ -54,4 +54,10 @@
     <string name="sb_place_story">快拍进度条</string>
     <string name="sb_place_same">与角色相同</string>
     <string name="sb_place_feed_off">开启动态视频进度条后显示</string>
+    <string name="sb_style_picture">你的图片</string>
+    <string name="sb_desc_picture">从相册选择一张图片或 GIF。它会在进度条上前进，点赞时弹出，并停在快拍进度条的末端。</string>
+    <string name="sb_pic_pick">选择图片</string>
+    <string name="sb_pic_change">更换图片</string>
+    <string name="sb_pic_too_big">这个 GIF 太大了。请选择小于 3 MB 的。</string>
+    <string name="sb_pic_failed">无法打开这张图片。请换一张试试。</string>
 </resources>

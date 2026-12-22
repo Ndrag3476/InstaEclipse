@@ -54,4 +54,10 @@
     <string name="sb_place_story">限時動態進度條</string>
     <string name="sb_place_same">與角色相同</string>
     <string name="sb_place_feed_off">開啟動態影片進度條後顯示</string>
+    <string name="sb_style_picture">你的圖片</string>
+    <string name="sb_desc_picture">從相簿選擇一張圖片或 GIF。它會在進度條上前進，按讚時彈出，並停在限時動態進度條的末端。</string>
+    <string name="sb_pic_pick">選擇圖片</string>
+    <string name="sb_pic_change">更換圖片</string>
+    <string name="sb_pic_too_big">這個 GIF 太大了。請選擇小於 3 MB 的。</string>
+    <string name="sb_pic_failed">無法開啟這張圖片。請換一張試試。</string>
 </resources>

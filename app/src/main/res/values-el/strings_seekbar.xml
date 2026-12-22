@@ -54,4 +54,10 @@
     <string name="sb_place_story">Γραμμή προόδου ιστορίας</string>
     <string name="sb_place_same">Ίδιο με τους Χαρακτήρες</string>
     <string name="sb_place_feed_off">Εμφανίζεται όταν η μπάρα προόδου βίντεο ροής είναι ενεργή</string>
+    <string name="sb_style_picture">Η εικόνα σου</string>
+    <string name="sb_desc_picture">Διάλεξε μια εικόνα ή ένα GIF από τη συλλογή σου. Ταξιδεύει στη μπάρα, πετάγεται όταν κάνεις like και κάθεται στην άκρη της μπάρας της ιστορίας.</string>
+    <string name="sb_pic_pick">Επιλογή εικόνας</string>
+    <string name="sb_pic_change">Αλλαγή εικόνας</string>
+    <string name="sb_pic_too_big">Αυτό το GIF είναι πολύ μεγάλο. Διάλεξε ένα κάτω από 3 MB.</string>
+    <string name="sb_pic_failed">Δεν ήταν δυνατό να ανοίξει η εικόνα. Δοκίμασε άλλη.</string>
 </resources>

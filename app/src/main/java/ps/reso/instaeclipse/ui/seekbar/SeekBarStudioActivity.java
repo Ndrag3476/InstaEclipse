@@ -69,6 +69,7 @@ public final class SeekBarStudioActivity extends SubScreenActivity {
     @Override
     protected void build(@NonNull LinearLayout screen, @Nullable Bundle state) {
         selected = CompanionPrefs.get(this).getInt(PREF, 0);
+        CustomCharacter.stamp(CompanionPrefs.get(this).getInt(CustomCharacter.PREF, 0));
         if (state != null) open = state.getInt(STATE_OPEN, -1);
         else if (group == null && selected > 0) open = selected;
         Row tint = new Row(this).title(R.string.sb_tint).support(R.string.sb_tint_desc)
@@ -147,7 +148,14 @@ public final class SeekBarStudioActivity extends SubScreenActivity {
         TextView desc = Ui.text(this, R.style.TextAppearance_IE_M3_Support, getString(SeekBarArt.DESCS[style]));
         desc.setTextColor(quiet);
         foot.addView(desc, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (!on) {
+        boolean mine = style == CustomCharacter.STYLE, has = mine && CustomCharacter.has(this);
+        if (mine) {
+            View pick = Ui.button(this, getString(has ? R.string.sb_pic_change : R.string.sb_pic_pick), !has || on, this::pickPicture);
+            LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            klp.setMarginStart(Ui.dp(this, 12));
+            foot.addView(pick, klp);
+        }
+        if (!on && (!mine || has)) {
             View use = Ui.button(this, getString(R.string.patch_use), true, () -> choose(style));
             LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             ulp.setMarginStart(Ui.dp(this, 12));
@@ -230,6 +238,40 @@ public final class SeekBarStudioActivity extends SubScreenActivity {
     /** A design is drawn on Instagram's own Reels bar, so make sure the bar is there. */
     private void needReelBar() {
         if (!CompanionPrefs.get(this).getBoolean("forceReelScrubber", false)) CompanionPrefs.setFeature(this, "forceReelScrubber", true);
+    }
+
+    private static final int PICK_PICTURE = 7301;
+
+    /** Opens the gallery for "Your picture"; no permission needed, the picker hands us the one file. */
+    private void pickPicture() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
+                    .addCategory(Intent.CATEGORY_OPENABLE), PICK_PICTURE);
+        } catch (android.content.ActivityNotFoundException e) {
+            Ui.toast(this, R.string.sb_pic_failed);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, @Nullable Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICK_PICTURE || result != RESULT_OK || data == null || data.getData() == null) return;
+        android.net.Uri uri = data.getData();
+        new Thread(() -> {
+            int error = CustomCharacter.save(getApplicationContext(), uri);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (error != 0) {
+                    Ui.toast(this, error);
+                    return;
+                }
+                int stamp = (int) (System.currentTimeMillis() / 1000L);
+                CustomCharacter.stamp(stamp);
+                savePlace(CustomCharacter.PREF, stamp);
+                if (selected != CustomCharacter.STYLE) choose(CustomCharacter.STYLE);
+                else refresh(selected, -1);
+            });
+        }, "IE-character-save").start();
     }
 
     private void choose(int style) {

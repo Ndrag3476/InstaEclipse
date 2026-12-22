@@ -54,4 +54,10 @@
     <string name="sb_place_story">Hekayə irəliləmə zolağı</string>
     <string name="sb_place_same">Personajlarla eyni</string>
     <string name="sb_place_feed_off">Lent videosu irəliləmə zolağı açıq olanda görünür</string>
+    <string name="sb_style_picture">Sənin şəklin</string>
+    <string name="sb_desc_picture">Qalereyadan şəkil və ya GIF seç. O, zolaqda gedir, bəyənəndə görünür və hekayə zolağının ucunda durur.</string>
+    <string name="sb_pic_pick">Şəkil seç</string>
+    <string name="sb_pic_change">Şəkli dəyiş</string>
+    <string name="sb_pic_too_big">Bu GIF çox böyükdür. 3 MB-dan kiçik birini seç.</string>
+    <string name="sb_pic_failed">Bu şəkli açmaq olmadı. Başqasını yoxla.</string>
 </resources>

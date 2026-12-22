@@ -54,4 +54,10 @@
     <string name="sb_place_story">Thanh tiến trình tin</string>
     <string name="sb_place_same">Giống Nhân vật</string>
     <string name="sb_place_feed_off">Hiện khi thanh tua video bảng tin được bật</string>
+    <string name="sb_style_picture">Ảnh của bạn</string>
+    <string name="sb_desc_picture">Chọn một ảnh hoặc GIF từ thư viện. Nó chạy trên thanh, bật lên khi bạn thích và nằm ở đầu thanh tin.</string>
+    <string name="sb_pic_pick">Chọn ảnh</string>
+    <string name="sb_pic_change">Đổi ảnh</string>
+    <string name="sb_pic_too_big">GIF này quá lớn. Hãy chọn cái dưới 3 MB.</string>
+    <string name="sb_pic_failed">Không mở được ảnh này. Hãy thử ảnh khác.</string>
 </resources>

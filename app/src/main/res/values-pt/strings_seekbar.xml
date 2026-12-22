@@ -54,4 +54,10 @@
     <string name="sb_place_story">Barra de progresso dos stories</string>
     <string name="sb_place_same">Igual a Personagens</string>
     <string name="sb_place_feed_off">Aparece quando a barra de progresso dos vídeos do feed está ativada</string>
+    <string name="sb_style_picture">Sua imagem</string>
+    <string name="sb_desc_picture">Escolha uma imagem ou GIF da galeria. Ela percorre a barra, aparece quando você curte e fica na ponta da barra dos stories.</string>
+    <string name="sb_pic_pick">Escolher imagem</string>
+    <string name="sb_pic_change">Trocar imagem</string>
+    <string name="sb_pic_too_big">Esse GIF é grande demais. Escolha um com menos de 3 MB.</string>
+    <string name="sb_pic_failed">Não foi possível abrir essa imagem. Tente outra.</string>
 </resources>

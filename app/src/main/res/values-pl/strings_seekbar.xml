@@ -54,4 +54,10 @@
     <string name="sb_place_story">Pasek postępu relacji</string>
     <string name="sb_place_same">Tak jak Postacie</string>
     <string name="sb_place_feed_off">Widoczne, gdy pasek postępu filmów w feedzie jest włączony</string>
+    <string name="sb_style_picture">Twój obrazek</string>
+    <string name="sb_desc_picture">Wybierz obrazek lub GIF z galerii. Jedzie po pasku, wyskakuje przy polubieniu i siedzi na końcu paska relacji.</string>
+    <string name="sb_pic_pick">Wybierz obrazek</string>
+    <string name="sb_pic_change">Zmień obrazek</string>
+    <string name="sb_pic_too_big">Ten GIF jest za duży. Wybierz mniejszy niż 3 MB.</string>
+    <string name="sb_pic_failed">Nie udało się otworzyć obrazka. Spróbuj innego.</string>
 </resources>

@@ -54,4 +54,10 @@
     <string name="sb_place_story">Hikâye ilerleme çubuğu</string>
     <string name="sb_place_same">Karakterlerle aynı</string>
     <string name="sb_place_feed_off">Akış videosu ilerleme çubuğu açıkken görünür</string>
+    <string name="sb_style_picture">Senin resmin</string>
+    <string name="sb_desc_picture">Galeriden bir resim veya GIF seç. Çubukta ilerler, beğenince ortaya çıkar ve hikaye çubuğunun ucunda durur.</string>
+    <string name="sb_pic_pick">Resim seç</string>
+    <string name="sb_pic_change">Resmi değiştir</string>
+    <string name="sb_pic_too_big">Bu GIF çok büyük. 3 MB\'tan küçük birini seç.</string>
+    <string name="sb_pic_failed">Bu resim açılamadı. Başka birini dene.</string>
 </resources>

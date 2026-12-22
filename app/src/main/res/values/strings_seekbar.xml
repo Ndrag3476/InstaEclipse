@@ -54,4 +54,10 @@
     <string name="sb_place_story">Story progress bar</string>
     <string name="sb_place_same">Same as Characters</string>
     <string name="sb_place_feed_off">Shows when &quot;Seek bar on feed videos&quot; is on in Feed</string>
+    <string name="sb_style_picture">Your picture</string>
+    <string name="sb_desc_picture">Pick a picture or GIF from your gallery. It rides the bar, pops up when you like and sits at the tip of the story bar.</string>
+    <string name="sb_pic_pick">Pick picture</string>
+    <string name="sb_pic_change">Change picture</string>
+    <string name="sb_pic_too_big">That GIF is too big. Pick one under 3 MB.</string>
+    <string name="sb_pic_failed">Couldn\'t open that picture. Try another one.</string>
 </resources>

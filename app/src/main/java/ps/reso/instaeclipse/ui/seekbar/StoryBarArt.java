@@ -15,7 +15,7 @@ import android.graphics.Shader;
  */
 public final class StoryBarArt {
 
-    private static final int GLOW = 0, THREAD = 1, INK = 2, BLADE = 3;
+    private static final int GLOW = 0, THREAD = 1, INK = 2, BLADE = 3, PICTURE = 4;
 
     private final int style, look;
     private final int from, to;
@@ -33,6 +33,7 @@ public final class StoryBarArt {
             case 13: case 14: case 4: look = THREAD; from = 0xFFE53950; to = 0xFFFF8A80; break;  // thread, web, snail
             case 15: case 9: look = INK; from = 0xFF101014; to = 0xFF3A1458; break;             // ooze, fish
             case 16: case 3: case 17: look = BLADE; from = 0xFF5E7480; to = 0xFFCFDCE3; break;  // katana, anime, chase
+            case CustomCharacter.STYLE: look = PICTURE; from = 0xFFFFFFFF; to = 0xFFFFFFFF; break;  // your picture
             default: {
                 look = GLOW;
                 int[] c = colours(style);
@@ -87,6 +88,7 @@ public final class StoryBarArt {
             case THREAD: thread(c, filled, headX, headY, dir, h, dp, tSec); break;
             case INK: ink(c, filled, headX, headY, dir, h, dp, tSec); break;
             case BLADE: blade(c, filled, headX, headY, dir, h, dp, tSec); break;
+            case PICTURE: picture(c, headX, headY, h, dp, tSec); break;
             default: glow(c, headX, headY, h, dp, tSec); break;
         }
     }
@@ -182,6 +184,17 @@ public final class StoryBarArt {
         c.restoreToCount(n);
         p.setColor(0xFFFFFFFF);
         c.drawCircle(hx, hy, Math.max(h * 0.7f, 0.9f * dp), p);
+    }
+
+    /** "Your picture" rides the tip with a gentle bob; a bright tip until it has loaded. */
+    private void picture(Canvas c, float hx, float hy, float h, float dp, float t) {
+        if (Float.isNaN(hx)) return;
+        if (CustomCharacter.drawable() == null) {
+            glow(c, hx, hy, h, dp, t);
+            return;
+        }
+        float bob = (float) Math.sin(t * 5f) * 0.8f * dp;
+        CustomCharacter.draw(c, hx, hy + bob, 16f * dp, p);
     }
 
     /** A soft halo and a bright tip. */

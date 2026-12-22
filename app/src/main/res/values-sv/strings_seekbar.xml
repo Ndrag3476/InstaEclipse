@@ -54,4 +54,10 @@
     <string name="sb_place_story">Förloppsindikator för stories</string>
     <string name="sb_place_same">Samma som Figurer</string>
     <string name="sb_place_feed_off">Visas när förloppsfältet för flödesvideor är på</string>
+    <string name="sb_style_picture">Din bild</string>
+    <string name="sb_desc_picture">Välj en bild eller GIF från galleriet. Den åker längs fältet, dyker upp när du gillar och sitter längst fram på berättelsefältet.</string>
+    <string name="sb_pic_pick">Välj bild</string>
+    <string name="sb_pic_change">Byt bild</string>
+    <string name="sb_pic_too_big">Den GIF:en är för stor. Välj en under 3 MB.</string>
+    <string name="sb_pic_failed">Det gick inte att öppna bilden. Prova en annan.</string>
 </resources>

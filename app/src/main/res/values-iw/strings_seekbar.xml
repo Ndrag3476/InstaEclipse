@@ -54,4 +54,10 @@
     <string name="sb_place_story">סרגל ההתקדמות של הסטורי</string>
     <string name="sb_place_same">כמו בדמויות</string>
     <string name="sb_place_feed_off">מופיע כשסרגל ההתקדמות של סרטוני הפיד מופעל</string>
+    <string name="sb_style_picture">התמונה שלך</string>
+    <string name="sb_desc_picture">בחר תמונה או GIF מהגלריה. היא נוסעת על הסרגל, קופצת כשאתה עושה לייק ויושבת בקצה סרגל הסטורי.</string>
+    <string name="sb_pic_pick">בחירת תמונה</string>
+    <string name="sb_pic_change">החלפת תמונה</string>
+    <string name="sb_pic_too_big">ה-GIF הזה גדול מדי. בחר אחד קטן מ-3 MB.</string>
+    <string name="sb_pic_failed">לא ניתן לפתוח את התמונה. נסה אחרת.</string>
 </resources>

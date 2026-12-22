@@ -22,7 +22,7 @@ import ps.reso.instaeclipse.R;
 public final class SeekBarArt {
 
     /** 0 is Instagram's own bar; 1..COUNT are the designs below. */
-    public static final int COUNT = 19;
+    public static final int COUNT = 20;
     static final int STRETCH = 18, CHARGE = 19;
     /** The designs from here on are drawn on the GPU only and need Android 13. */
     private static final int GPU_ONLY = 13;
@@ -31,16 +31,18 @@ public final class SeekBarArt {
             R.string.sb_style_snail, R.string.sb_style_cute, R.string.sb_style_glass, R.string.sb_style_gaming,
             R.string.sb_style_rocket, R.string.sb_style_fish, R.string.sb_style_aurora, R.string.sb_style_heartbeat,
             R.string.sb_style_comet, R.string.sb_style_thread, R.string.sb_style_web, R.string.sb_style_ooze,
-            R.string.sb_style_katana, R.string.sb_style_chase, R.string.sb_style_stretch, R.string.sb_style_charge};
+            R.string.sb_style_katana, R.string.sb_style_chase, R.string.sb_style_stretch, R.string.sb_style_charge,
+            R.string.sb_style_picture};
     public static final int[] DESCS = {
             R.string.sb_desc_default, R.string.sb_desc_duck, R.string.sb_desc_cat, R.string.sb_desc_anime,
             R.string.sb_desc_snail, R.string.sb_desc_cute, R.string.sb_desc_glass, R.string.sb_desc_gaming,
             R.string.sb_desc_rocket, R.string.sb_desc_fish, R.string.sb_desc_aurora, R.string.sb_desc_heartbeat,
             R.string.sb_desc_comet, R.string.sb_desc_thread, R.string.sb_desc_web, R.string.sb_desc_ooze,
-            R.string.sb_desc_katana, R.string.sb_desc_chase, R.string.sb_desc_stretch, R.string.sb_desc_charge};
+            R.string.sb_desc_katana, R.string.sb_desc_chase, R.string.sb_desc_stretch, R.string.sb_desc_charge,
+            R.string.sb_desc_picture};
 
     /** How far each design reaches below its track, in units. */
-    private static final float[] BELOW = {0, 5.5f, 6.5f, 11, 9.5f, 3, 10, 9.5f, 9.5f, 9, 5, 11, 6, 5, 6.5f, 6, 11, 3, 8, 10};
+    private static final float[] BELOW = {0, 5.5f, 6.5f, 11, 9.5f, 3, 10, 9.5f, 9.5f, 9, 5, 11, 6, 5, 6.5f, 6, 11, 3, 8, 10, 4};
 
     private final int style;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -70,7 +72,8 @@ public final class SeekBarArt {
 
     /** Whether this phone can draw a design at all. */
     public static boolean available(int style) {
-        return style >= 0 && style < GPU_ONLY || style <= COUNT && android.os.Build.VERSION.SDK_INT >= 33;
+        return style >= 0 && style < GPU_ONLY || style == CustomCharacter.STYLE
+                || style < CustomCharacter.STYLE && android.os.Build.VERSION.SDK_INT >= 33;
     }
 
     /** The colour for the played part (red, green, blue, 0..1), or null for the design's own. */
@@ -80,6 +83,10 @@ public final class SeekBarArt {
 
     /** Draws the bar with the track from {@code left} to {@code right} at height {@code cy}; false when this phone cannot. */
     public boolean draw(Canvas c, float left, float right, float cy, float prog, boolean touching, float dp, long nowMs) {
+        if (style == CustomCharacter.STYLE) {
+            picture(c, left, right, cy, prog, touching, dp, nowMs);
+            return true;
+        }
         if (android.os.Build.VERSION.SDK_INT >= 33 && !gpuFailed) {
             try {
                 if (gpu == null) gpu = new SeekBarGpu(style);
@@ -143,6 +150,31 @@ public final class SeekBarArt {
             p.setPathEffect(null);
         }
         return true;
+    }
+
+    /** "Your picture": a plain track, and the picked picture riding it with a little hop as it moves. */
+    private void picture(Canvas c, float left, float right, float cy, float prog, boolean touching, float dp, long nowMs) {
+        float dt = lastMs == 0 ? 0.016f : Math.min(0.06f, (nowMs - lastMs) / 1000f);
+        lastMs = nowMs;
+        prog = Math.max(0f, Math.min(1f, prog));
+        float last = disp;
+        if (disp < 0f || Math.abs(prog - disp) > 0.35f) disp = prog;
+        else disp += (prog - disp) * (1f - (float) Math.exp(-dt * (touching ? 42f : 15f)));
+        float v = last < 0f || dt <= 0f ? 0f : Math.abs(disp - last) / dt;
+        vel += (Math.min(v, 3f) - vel) * Math.min(1f, dt * 10f);
+        touch += ((touching ? 1f : 0f) - touch) * Math.min(1f, dt * 9f);
+        walk += dt * (6f + 6f * touch + vel * 30f);
+        float h = (22f + 6f * touch) * dp;
+        float half = h * 0.5f;
+        float x = left + half + (right - left - 2f * half) * disp;
+        int played = tint == null ? 0xFFFFFFFF
+                : 0xFF000000 | Math.round(tint[0] * 255) << 16 | Math.round(tint[1] * 255) << 8 | Math.round(tint[2] * 255);
+        p.setShader(null);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        line(c, left, right, cy, (2.5f + touch) * dp, 0x55FFFFFF);
+        line(c, left, x, cy, (2.5f + touch) * dp, played);
+        float hop = Math.abs((float) Math.sin(walk)) * (1.5f + Math.min(vel * 4f, 3f)) * dp;
+        CustomCharacter.draw(c, x, cy - half + 3f * dp - hop, h, p);
     }
 
     // ---- helpers -----------------------------------------------------------------------------
