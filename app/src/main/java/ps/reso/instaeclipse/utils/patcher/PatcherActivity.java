@@ -215,6 +215,12 @@ public final class PatcherActivity extends SubScreenActivity implements SessionI
         });
         top.addView(keepRow);
 
+        // Read before patching: what changes the first time (sign-in, links).
+        RowGroup before = Ui.section(screen, getString(R.string.patch_before));
+        Ui.note(before, getString(R.string.patch_before_body));
+        before.addView(new Row(this).title(R.string.links_title)
+                .opens(() -> startActivity(new Intent(this, DefaultLinksActivity.class))));
+
         goButton = Ui.mainAction(screen, "", this::go);
 
         RowGroup progress = Ui.section(screen, getString(R.string.patch_progress));
@@ -257,11 +263,6 @@ public final class PatcherActivity extends SubScreenActivity implements SessionI
         restoreButton = restoreRow.button(getString(R.string.ui_choose), false,
                 () -> launch(keyPicker, new String[]{"*/*"}));
         keys.addView(restoreRow);
-
-        RowGroup before = Ui.section(screen, getString(R.string.patch_before));
-        Ui.note(before, getString(R.string.patch_before_body));
-        before.addView(new Row(this).title(R.string.links_title)
-                .opens(() -> startActivity(new Intent(this, DefaultLinksActivity.class))));
 
         if (state == null) fromPhone = getIntent().getBooleanExtra(EXTRA_USE_INSTALLED, false);
         if (patchedApk != null) say(getString(R.string.patch_ready_earlier));
