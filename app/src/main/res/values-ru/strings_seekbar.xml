@@ -84,4 +84,16 @@
     <string name="sb_pic_change">Сменить картинку</string>
     <string name="sb_pic_too_big">Этот GIF слишком большой. Выбери меньше 3 МБ.</string>
     <string name="sb_pic_failed">Не удалось открыть картинку. Попробуй другую.</string>
+    <string name="anim_title">Свои анимации</string>
+    <string name="anim_hint">Персонажи, которые двигаются по Instagram. Откройте место, чтобы увидеть его вживую.</string>
+    <string name="anim_sync">Синхронизировать персонажей</string>
+    <string name="anim_sync_desc">Один персонаж везде</string>
+    <string name="anim_character">Персонаж</string>
+    <string name="anim_following">Следует за общим персонажем</string>
+    <string name="anim_change">Изменить</string>
+    <string name="anim_all">Все персонажи</string>
+    <string name="anim_instagram_like">Анимации лайков Instagram</string>
+    <string name="anim_place_reels">Полоса перемотки Reels</string>
+    <string name="anim_place_feed">Полоса видео в ленте</string>
+    <string name="anim_place_chat">Живой фон чата</string>
 </resources>

@@ -80,7 +80,7 @@ public final class VoiceWaveHook {
                         REC.begin(real);
                         XposedBridge.invokeOriginalMethod(param.method, v, new Object[]{REC});
                         REC.end();
-                        paint(v, real, style);
+                        paint(v, real, style, REC.ops, false);
                         param.setResult(null);
                     } catch (Throwable t) {
                         REC.end();
@@ -97,8 +97,42 @@ public final class VoiceWaveHook {
         }
     }
 
-    private static void paint(View v, Canvas c, int style) {
-        List<Op> ops = REC.ops;
+    /**
+     * Draws a made-up wave the same way, for the live preview in the app: {@code halves} are the bars'
+     * half heights around {@code cy}, every {@code stride} from {@code left}; {@code headX} is the
+     * playing point, or NaN while recording.
+     */
+    public static void preview(View v, Canvas c, int style, float left, float stride, float cy, float[] halves,
+                               float barW, int color, float headX) {
+        List<Op> ops = new ArrayList<>();
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(barW);
+        p.setColor(color);
+        for (int pass = 0; pass < (Float.isNaN(headX) ? 1 : 2); pass++) {
+            for (int i = 0; i < halves.length; i++) {
+                Op o = new Op();
+                o.kind = Op.LINE;
+                o.x0 = o.x1 = left + i * stride;
+                o.y0 = cy - halves[i];
+                o.y1 = cy + halves[i];
+                o.paint = p;
+                if (pass == 1) o.clip = new RectF(0f, 0f, headX, v.getHeight());
+                ops.add(o);
+            }
+            if (pass == 0) {                                   // ends the first run, as Instagram's played pass does
+                Op gap = new Op();
+                gap.kind = Op.RECT;
+                gap.paint = new Paint();
+                gap.paint.setColor(0);
+                ops.add(gap);
+            }
+        }
+        paint(v, c, style, ops, true);
+    }
+
+    private static void paint(View v, Canvas c, int style, List<Op> ops, boolean preview) {
         // The first run of plain lines is the whole wave; lines drawn later under a clip are the
         // played part, and the clip's right edge is the playing point.
         List<Op> bars = new ArrayList<>();
@@ -222,7 +256,7 @@ public final class VoiceWaveHook {
             drawPearl(c, Math.min(Math.max(headX, left), right), mid, bars.get(0).paint.getStrokeWidth(), dp, pal, play, t);
         }
         if (play > 0f) v.postInvalidateDelayed(33);
-        if (!loggedDraw) {
+        if (!loggedDraw && !preview) {
             loggedDraw = true;
             ModuleLog.line(TAG + "first wave: design " + style + ", bars " + bars.size() + ", ops " + ops.size()
                     + ", head " + headX + ", recording " + recording + ", size " + v.getWidth() + "x" + v.getHeight());

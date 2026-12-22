@@ -84,4 +84,16 @@
     <string name="sb_pic_change">Byt bild</string>
     <string name="sb_pic_too_big">Den GIF:en är för stor. Välj en under 3 MB.</string>
     <string name="sb_pic_failed">Det gick inte att öppna bilden. Prova en annan.</string>
+    <string name="anim_title">Egna animationer</string>
+    <string name="anim_hint">Figurer som rör sig i Instagram. Öppna en plats för att se den live.</string>
+    <string name="anim_sync">Synka figurer</string>
+    <string name="anim_sync_desc">Använd en figur överallt</string>
+    <string name="anim_character">Figur</string>
+    <string name="anim_following">Följer den synkade figuren</string>
+    <string name="anim_change">Ändra</string>
+    <string name="anim_all">Alla figurer</string>
+    <string name="anim_instagram_like">Instagrams gilla-animationer</string>
+    <string name="anim_place_reels">Reels-spolfält</string>
+    <string name="anim_place_feed">Flödets videofält</string>
+    <string name="anim_place_chat">Levande chattbakgrund</string>
 </resources>

@@ -84,4 +84,16 @@
     <string name="sb_pic_change">更換圖片</string>
     <string name="sb_pic_too_big">這個 GIF 太大了。請選擇小於 3 MB 的。</string>
     <string name="sb_pic_failed">無法開啟這張圖片。請換一張試試。</string>
+    <string name="anim_title">自訂動畫</string>
+    <string name="anim_hint">在 Instagram 各處移動的角色。打開一個位置即可即時預覽。</string>
+    <string name="anim_sync">同步角色</string>
+    <string name="anim_sync_desc">所有位置使用同一個角色</string>
+    <string name="anim_character">角色</string>
+    <string name="anim_following">跟隨同步的角色</string>
+    <string name="anim_change">變更</string>
+    <string name="anim_all">全部角色</string>
+    <string name="anim_instagram_like">Instagram 的按讚動畫</string>
+    <string name="anim_place_reels">Reels 進度列</string>
+    <string name="anim_place_feed">動態影片進度列</string>
+    <string name="anim_place_chat">動態聊天背景</string>
 </resources>

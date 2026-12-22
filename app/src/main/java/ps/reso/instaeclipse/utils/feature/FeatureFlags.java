@@ -21,12 +21,23 @@ public class FeatureFlags {
     public static volatile boolean likeFollowsCharacters = true; // double-tap like plays ours, Instagram's like animations are off
     public static volatile int seekBarStory = -1;          // story progress bar's own design, -1 = same as Characters
     public static volatile int seekBarChat = -1;           // living chat background's own design, -1 = same as Characters
-    public static volatile int seekBarRing = -1;
-    public static volatile int seekBarVoice = -1;          // voice recording wave's own design, -1 = same as Characters           // moving story rings' own design, -1 = same as Characters
+    public static volatile int seekBarRing = -1;           // moving story rings' own design, -1 = same as Characters
+    public static volatile int seekBarVoice = -1;          // voice recording wave's own design, -1 = same as Characters
+    public static volatile boolean syncCharacters = true;  // every place uses the one Characters design
 
-    /** The design a place draws: its own choice, or the Characters one. */
+    /** The design a place draws: the synced one, or (Sync off) its own choice. */
     public static int seekBarDesign(int place) {
-        return place >= 0 ? place : reelSeekBarStyle;
+        return !syncCharacters && place >= 0 ? place : reelSeekBarStyle;
+    }
+
+    /** Sync is on unless saved off; older settings with a place's own design start with it off. */
+    public static boolean syncCharacters(android.content.SharedPreferences prefs) {
+        if (prefs.contains("syncCharacters")) return prefs.getBoolean("syncCharacters", true);
+        for (String k : new String[]{"seekBarReels", "seekBarFeed", "seekBarRefresh", "seekBarLike", "seekBarStory", "seekBarChat", "seekBarRing", "seekBarVoice"}) {
+            int v = prefs.getInt(k, -1);
+            if (v > 0 || v == 0 && !"seekBarLike".equals(k)) return false;
+        }
+        return true;
     }
     public static volatile int feedCornerRadius = 0;       // rounded feed post corners in dp, 0 = square
     public static volatile int storyTrayScale = 100;       // story tray size in percent, 100 = Instagram's

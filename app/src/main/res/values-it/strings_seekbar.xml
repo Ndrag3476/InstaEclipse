@@ -84,4 +84,16 @@
     <string name="sb_pic_change">Cambia immagine</string>
     <string name="sb_pic_too_big">Questa GIF è troppo grande. Scegline una sotto i 3 MB.</string>
     <string name="sb_pic_failed">Impossibile aprire l\'immagine. Provane un\'altra.</string>
+    <string name="anim_title">Animazioni personalizzate</string>
+    <string name="anim_hint">Personaggi che si muovono in Instagram. Apri un punto per vederlo dal vivo.</string>
+    <string name="anim_sync">Sincronizza i personaggi</string>
+    <string name="anim_sync_desc">Un solo personaggio ovunque</string>
+    <string name="anim_character">Personaggio</string>
+    <string name="anim_following">Segue il personaggio sincronizzato</string>
+    <string name="anim_change">Cambia</string>
+    <string name="anim_all">Tutti i personaggi</string>
+    <string name="anim_instagram_like">Animazioni dei Mi piace di Instagram</string>
+    <string name="anim_place_reels">Barra dei Reels</string>
+    <string name="anim_place_feed">Barra dei video del feed</string>
+    <string name="anim_place_chat">Sfondo chat animato</string>
 </resources>

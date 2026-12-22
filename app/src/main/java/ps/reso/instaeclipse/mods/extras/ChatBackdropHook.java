@@ -115,7 +115,7 @@ public final class ChatBackdropHook {
         }
     }
 
-    static final class Backdrop extends View {
+    public static final class Backdrop extends View {
         private static final float R0 = 1000f;          // shaders are made at this radius and scaled
         private static final long WAVE_MS = 1400;
         private static final float[] SX = {0.19f, 0.13f, 0.16f}, SY = {0.15f, 0.21f, 0.11f};
@@ -133,12 +133,12 @@ public final class ChatBackdropHook {
         private boolean visible;
         private PowerManager pm;
 
-        Backdrop(Context c) {
+        public Backdrop(Context c) {
             super(c);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
 
-        void restyle(int s) {
+        public void restyle(int s) {
             if (s <= 0) {
                 if (getVisibility() != GONE) setVisibility(GONE);
                 return;
@@ -170,7 +170,7 @@ public final class ChatBackdropHook {
                     new float[]{0f, 0.7f, 0.9f, 1f}, Shader.TileMode.CLAMP);
         }
 
-        void pulse() {
+        public void pulse() {
             first = (first + 1) % 3;
             waveAt = SystemClock.uptimeMillis();
             invalidate();

@@ -84,4 +84,16 @@
     <string name="sb_pic_change">Şəkli dəyiş</string>
     <string name="sb_pic_too_big">Bu GIF çox böyükdür. 3 MB-dan kiçik birini seç.</string>
     <string name="sb_pic_failed">Bu şəkli açmaq olmadı. Başqasını yoxla.</string>
+    <string name="anim_title">Fərdi animasiyalar</string>
+    <string name="anim_hint">Instagram boyunca hərəkət edən personajlar. Canlı görmək üçün bir yeri açın.</string>
+    <string name="anim_sync">Personajları sinxronlaşdır</string>
+    <string name="anim_sync_desc">Hər yerdə bir personaj istifadə et</string>
+    <string name="anim_character">Personaj</string>
+    <string name="anim_following">Sinxron personajı izləyir</string>
+    <string name="anim_change">Dəyiş</string>
+    <string name="anim_all">Bütün personajlar</string>
+    <string name="anim_instagram_like">Instagram-ın bəyənmə animasiyaları</string>
+    <string name="anim_place_reels">Reels irəliləmə zolağı</string>
+    <string name="anim_place_feed">Lent videosu zolağı</string>
+    <string name="anim_place_chat">Canlı söhbət fonu</string>
 </resources>

@@ -84,4 +84,16 @@
     <string name="sb_pic_change">החלפת תמונה</string>
     <string name="sb_pic_too_big">ה-GIF הזה גדול מדי. בחר אחד קטן מ-3 MB.</string>
     <string name="sb_pic_failed">לא ניתן לפתוח את התמונה. נסה אחרת.</string>
+    <string name="anim_title">אנימציות מותאמות</string>
+    <string name="anim_hint">דמויות שזזות ברחבי אינסטגרם. פתח מקום כדי לראות אותו בשידור חי.</string>
+    <string name="anim_sync">סנכרון דמויות</string>
+    <string name="anim_sync_desc">דמות אחת בכל מקום</string>
+    <string name="anim_character">דמות</string>
+    <string name="anim_following">עוקב אחרי הדמות המסונכרנת</string>
+    <string name="anim_change">שינוי</string>
+    <string name="anim_all">כל הדמויות</string>
+    <string name="anim_instagram_like">אנימציות הלייק של אינסטגרם</string>
+    <string name="anim_place_reels">סרגל ההתקדמות של Reels</string>
+    <string name="anim_place_feed">סרגל וידאו בפיד</string>
+    <string name="anim_place_chat">רקע צ\'אט חי</string>
 </resources>

@@ -84,4 +84,16 @@
     <string name="sb_pic_change">Đổi ảnh</string>
     <string name="sb_pic_too_big">GIF này quá lớn. Hãy chọn cái dưới 3 MB.</string>
     <string name="sb_pic_failed">Không mở được ảnh này. Hãy thử ảnh khác.</string>
+    <string name="anim_title">Hoạt ảnh tùy chỉnh</string>
+    <string name="anim_hint">Nhân vật di chuyển khắp Instagram. Mở một chỗ để xem trực tiếp.</string>
+    <string name="anim_sync">Đồng bộ nhân vật</string>
+    <string name="anim_sync_desc">Dùng một nhân vật ở mọi nơi</string>
+    <string name="anim_character">Nhân vật</string>
+    <string name="anim_following">Theo nhân vật đã đồng bộ</string>
+    <string name="anim_change">Đổi</string>
+    <string name="anim_all">Tất cả nhân vật</string>
+    <string name="anim_instagram_like">Hoạt ảnh thích của Instagram</string>
+    <string name="anim_place_reels">Thanh tua Reels</string>
+    <string name="anim_place_feed">Thanh video trên bảng tin</string>
+    <string name="anim_place_chat">Nền trò chuyện sống động</string>
 </resources>

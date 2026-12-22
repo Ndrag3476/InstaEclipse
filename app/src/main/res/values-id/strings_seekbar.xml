@@ -84,4 +84,16 @@
     <string name="sb_pic_change">Ganti gambar</string>
     <string name="sb_pic_too_big">GIF itu terlalu besar. Pilih yang di bawah 3 MB.</string>
     <string name="sb_pic_failed">Gambar itu tidak bisa dibuka. Coba yang lain.</string>
+    <string name="anim_title">Animasi kustom</string>
+    <string name="anim_hint">Karakter yang bergerak di seluruh Instagram. Buka satu tempat untuk melihatnya langsung.</string>
+    <string name="anim_sync">Sinkronkan karakter</string>
+    <string name="anim_sync_desc">Gunakan satu karakter di mana saja</string>
+    <string name="anim_character">Karakter</string>
+    <string name="anim_following">Mengikuti karakter yang disinkronkan</string>
+    <string name="anim_change">Ubah</string>
+    <string name="anim_all">Semua karakter</string>
+    <string name="anim_instagram_like">Animasi suka Instagram</string>
+    <string name="anim_place_reels">Bilah geser Reels</string>
+    <string name="anim_place_feed">Bilah video feed</string>
+    <string name="anim_place_chat">Latar obrolan hidup</string>
 </resources>

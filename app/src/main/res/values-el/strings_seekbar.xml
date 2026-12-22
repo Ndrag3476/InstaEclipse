@@ -84,4 +84,16 @@
     <string name="sb_pic_change">Αλλαγή εικόνας</string>
     <string name="sb_pic_too_big">Αυτό το GIF είναι πολύ μεγάλο. Διάλεξε ένα κάτω από 3 MB.</string>
     <string name="sb_pic_failed">Δεν ήταν δυνατό να ανοίξει η εικόνα. Δοκίμασε άλλη.</string>
+    <string name="anim_title">Προσαρμοσμένα κινούμενα</string>
+    <string name="anim_hint">Χαρακτήρες που κινούνται σε όλο το Instagram. Άνοιξε ένα σημείο για να το δεις ζωντανά.</string>
+    <string name="anim_sync">Συγχρονισμός χαρακτήρων</string>
+    <string name="anim_sync_desc">Ένας χαρακτήρας παντού</string>
+    <string name="anim_character">Χαρακτήρας</string>
+    <string name="anim_following">Ακολουθεί τον συγχρονισμένο χαρακτήρα</string>
+    <string name="anim_change">Αλλαγή</string>
+    <string name="anim_all">Όλοι οι χαρακτήρες</string>
+    <string name="anim_instagram_like">Κινούμενα μου αρέσει του Instagram</string>
+    <string name="anim_place_reels">Γραμμή αναζήτησης Reels</string>
+    <string name="anim_place_feed">Γραμμή βίντεο ροής</string>
+    <string name="anim_place_chat">Ζωντανό φόντο συνομιλίας</string>
 </resources>

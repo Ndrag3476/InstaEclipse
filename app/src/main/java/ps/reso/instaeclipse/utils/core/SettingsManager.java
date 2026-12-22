@@ -90,6 +90,7 @@ public class SettingsManager {
         editor.putInt("seekBarChat", FeatureFlags.seekBarChat);
         editor.putInt("seekBarRing", FeatureFlags.seekBarRing);
         editor.putInt("seekBarVoice", FeatureFlags.seekBarVoice);
+        editor.putBoolean("syncCharacters", FeatureFlags.syncCharacters);
         editor.putString("storyRingColor", FeatureFlags.storyRingColor);
         editor.putBoolean("backLeavesHome", FeatureFlags.backLeavesHome);
         editor.putBoolean("hideDmSuggestions", FeatureFlags.hideDmSuggestions);
@@ -506,6 +507,7 @@ public class SettingsManager {
         FeatureFlags.seekBarChat = prefs.getInt("seekBarChat", -1);
         FeatureFlags.seekBarRing = prefs.getInt("seekBarRing", -1);
         FeatureFlags.seekBarVoice = prefs.getInt("seekBarVoice", -1);
+        FeatureFlags.syncCharacters = FeatureFlags.syncCharacters(prefs);
         FeatureFlags.storyRingColor = prefs.getString("storyRingColor", "");
         FeatureFlags.backLeavesHome = prefs.getBoolean("backLeavesHome", false);
         FeatureFlags.hideDmSuggestions = prefs.getBoolean("hideDmSuggestions", false);

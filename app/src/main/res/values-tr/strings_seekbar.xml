@@ -84,4 +84,16 @@
     <string name="sb_pic_change">Resmi değiştir</string>
     <string name="sb_pic_too_big">Bu GIF çok büyük. 3 MB\'tan küçük birini seç.</string>
     <string name="sb_pic_failed">Bu resim açılamadı. Başka birini dene.</string>
+    <string name="anim_title">Özel animasyonlar</string>
+    <string name="anim_hint">Instagram\'da dolaşan karakterler. Canlı görmek için bir yeri aç.</string>
+    <string name="anim_sync">Karakterleri eşitle</string>
+    <string name="anim_sync_desc">Her yerde tek karakter kullan</string>
+    <string name="anim_character">Karakter</string>
+    <string name="anim_following">Eşitlenen karakteri izliyor</string>
+    <string name="anim_change">Değiştir</string>
+    <string name="anim_all">Tüm karakterler</string>
+    <string name="anim_instagram_like">Instagram\'ın beğeni animasyonları</string>
+    <string name="anim_place_reels">Reels ilerleme çubuğu</string>
+    <string name="anim_place_feed">Akış video çubuğu</string>
+    <string name="anim_place_chat">Canlı sohbet arka planı</string>
 </resources>

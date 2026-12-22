@@ -84,4 +84,16 @@
     <string name="sb_pic_change">تغيير الصورة</string>
     <string name="sb_pic_too_big">ملف GIF كبير جدًا. اختر ملفًا أصغر من 3 ميغابايت.</string>
     <string name="sb_pic_failed">تعذر فتح هذه الصورة. جرّب صورة أخرى.</string>
+    <string name="anim_title">رسوم متحركة مخصصة</string>
+    <string name="anim_hint">شخصيات تتحرك في أنحاء إنستغرام. افتح مكانًا لتراه مباشرة.</string>
+    <string name="anim_sync">مزامنة الشخصيات</string>
+    <string name="anim_sync_desc">استخدم شخصية واحدة في كل مكان</string>
+    <string name="anim_character">الشخصية</string>
+    <string name="anim_following">يتبع الشخصية المتزامنة</string>
+    <string name="anim_change">تغيير</string>
+    <string name="anim_all">كل الشخصيات</string>
+    <string name="anim_instagram_like">رسوم الإعجاب في إنستغرام</string>
+    <string name="anim_place_reels">شريط تقديم الريلز</string>
+    <string name="anim_place_feed">شريط فيديو الخلاصة</string>
+    <string name="anim_place_chat">خلفية دردشة حية</string>
 </resources>
