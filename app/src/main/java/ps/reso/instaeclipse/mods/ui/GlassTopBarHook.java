@@ -441,7 +441,7 @@ public final class GlassTopBarHook {
      */
     private static final class PageBar {
         static final int EXPLORE = 0, PROFILE = 1;
-        private static int exploreBarId, exploreRowId, gridId, pillId, profileBarId, profileRowId, coordinatorId, appBarId;
+        private static int exploreBarId, exploreRowId, gridId, pillId, profileBarId, profileRowId, coordinatorId, appBarId, profileHeaderId;
         private static final Map<View, PageBar> all = new java.util.WeakHashMap<>();
         private static final java.util.Set<View> skipped =
                 java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
@@ -476,6 +476,7 @@ public final class GlassTopBarHook {
             pillId = r.getIdentifier("pill_bar_rv", "id", pkg);
             profileBarId = r.getIdentifier("profile_action_bar", "id", pkg);
             profileRowId = r.getIdentifier("action_bar_layout", "id", pkg);
+            profileHeaderId = r.getIdentifier("profile_header_container", "id", pkg);
             coordinatorId = r.getIdentifier("coordinator_root_layout", "id", pkg);
             appBarId = r.getIdentifier("tab_appbar", "id", pkg);
         }
@@ -524,6 +525,11 @@ public final class GlassTopBarHook {
                 if (id != View.NO_ID) {
                     if (id == exploreBarId) { if (exploreOn()) attach(c, EXPLORE); continue; }
                     if (id == profileBarId) { if (profileOn()) attach(c, PROFILE); continue; }
+                    // Header buttons (Edit profile, Share profile, Follow/Message...) as glass bubbles.
+                    if (id == profileHeaderId && profileHeaderId != 0) {
+                        if (profileOn()) GlassSheetHook.pageBubbles(c, GlassTopBarHook::profileOn);
+                        continue;
+                    }
                     // Feed and grid rows: never hold a page bar, and they are most of the tree.
                     if (id == android.R.id.list || id == gridId) continue;
                 }

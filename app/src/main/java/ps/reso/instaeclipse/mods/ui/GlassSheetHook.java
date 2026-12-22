@@ -48,10 +48,15 @@ public final class GlassSheetHook {
     /** Last non-null cover drawable seen for a video box, in case IG drops it while playing. */
     private static final Map<View, WeakReference<Drawable>> coverCache = new WeakHashMap<>();
     private static final Map<View, Drawable> clearedInner = new WeakHashMap<>();
+    /** Bubble fills we recoloured, with Instagram's colour to put back when glass is turned off. */
+    private static final Map<Drawable, Integer> bubbleOriginal = new WeakHashMap<>();
+    private static final Map<View, Drawable> bubbleRims = new WeakHashMap<>();
     private static int sheetId, outerId, dimmerId, rootClipsId, clipsPagerId, clipsVideoId;
     private static final int[] chainIds = new int[CHAIN.length];
+    private static boolean bubbleLogged, bubbleFailLogged;
     private static boolean idsResolved, logged, clearedLogged, blurFailLogged, softwareLogged;
-    private static int missLogs;
+    private static int missLogs, treeLogs;
+    private static float fallbackRadius;
     private static int dumps;
 
     private GlassSheetHook() {}
@@ -194,11 +199,37 @@ public final class GlassSheetHook {
                 if (c != 0 && Color.alpha(c) > 0) { carrier = v; color = c; break; }
             }
             if (carrier == null) {
+                // Newer sheets (the share sheet on IG 460) paint the fill on an unnamed child
+                // further down: take the first full-width plain fill near the sheet's top.
+                View found = findFill(sheet, sheet.getWidth(), 0);
+                if (found != null) {
+                    // The fill can sit on a header strip only, with the body painting the same
+                    // colour on its own: glass the whole sheet and clear the inner fills below.
+                    // The parent holding the strip is what Instagram slides (translationY), while the
+                    // sheet container itself spans the whole screen above it.
+                    boolean done = found.getBackground() instanceof SheetGlass;
+                    color = done ? ((SheetGlass) found.getBackground()).color : fillColor(found.getBackground());
+                    carrier = done || !(found.getParent() instanceof ViewGroup pg) || pg == sheet ? found : pg;
+                    if (!done && treeLogs < 2) {
+                        treeLogs++;
+                        StringBuilder sb = new StringBuilder();
+                        tree(sheet, 0, sb);
+                        ModuleLog.line(TAG + "fill below the sheet on " + name(found) + ":" + sb);
+                    }
+                    if (!done) {
+                        float density = sheet.getResources().getDisplayMetrics().density;
+                        fallbackRadius = topRadius(found.getBackground(), density);
+                    }
+                }
+            }
+            if (carrier == null) {
                 if (missLogs < 3) {
                     missLogs++;
                     StringBuilder sb = new StringBuilder();
                     for (View v : chain) sb.append(' ').append(name(v)).append('=')
                             .append(v.getBackground() == null ? "-" : v.getBackground().getClass().getName());
+                    sb.append(" | tree:");
+                    tree(sheet, 0, sb);
                     ModuleLog.line(TAG + "no plain sheet background:" + sb);
                 }
                 return;
@@ -210,7 +241,9 @@ public final class GlassSheetHook {
                 else if (carrier.isShown()) glass.onLayoutChanged(carrier);
             } else {
                 float density = carrier.getResources().getDisplayMetrics().density;
-                glass = new SheetGlass(carrier, color, topRadius(carrier.getBackground(), density),
+                float r = carrier.getBackground() == null && fallbackRadius > 0
+                        ? fallbackRadius : topRadius(carrier.getBackground(), density);
+                glass = new SheetGlass(carrier, color, r,
                         carrier.getBackground(), density);
                 carrier.setBackground(glass);
                 glass.follow(carrier);
@@ -224,6 +257,7 @@ public final class GlassSheetHook {
                 try { remapped = IgColorRemapEngine.remap(color); } catch (Throwable ignored) {}
             }
             clearInner(carrier, color, remapped, carrier.getWidth(), 0);
+            bubbles(carrier, remapped, carrier.getWidth(), 0);
             if (dumps < 3 && carrier.getHeight() > 0) {
                 dumps++;
                 StringBuilder sb = new StringBuilder();
@@ -258,6 +292,276 @@ public final class GlassSheetHook {
         }
     }
 
+    /**
+     * Glass bubbles: the search pill and the round buttons Instagram puts on a sheet (search row,
+     * create group, share/copy link/add to story circles) keep their own opaque fill, which shows
+     * as dark blobs on the glass. Neutral fills close to the sheet's colour become a see-through
+     * pill with a rim, like the iOS app; coloured ones (WhatsApp, Meta AI) are left alone.
+     */
+    private static void bubbles(View v, int sheetColor, int width, int depth) {
+        if (!(v instanceof ViewGroup g) || depth > 14 || width <= 0) return;
+        float density = v.getResources().getDisplayMetrics().density;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View ch = g.getChildAt(i);
+            if (ch.getVisibility() != View.VISIBLE) continue;
+            Drawable bg = ch.getBackground();
+            if (bg != null && ch.getWidth() > 0 && ch.getWidth() < width * 0.9f
+                    && ch.getHeight() > 0 && ch.getHeight() <= 140 * density) {
+                // Instagram's own drawable is kept and only recoloured (rows rebind it later, so a
+                // swapped class could crash a cast and would lose WhatsApp/Meta AI colours).
+                Drawable shape = bg instanceof android.graphics.drawable.StateListDrawable sl ? sl.getCurrent() : bg;
+                if (shape instanceof android.graphics.drawable.RippleDrawable rd && rd.getNumberOfLayers() > 0) shape = rd.getDrawable(0);
+                else if (shape instanceof android.graphics.drawable.LayerDrawable ld && ld.getNumberOfLayers() > 0) shape = ld.getDrawable(0);
+                android.content.res.ColorStateList tint = ch.getBackgroundTintList();
+                boolean filtered = tint != null || bg.getColorFilter() != null || shape.getColorFilter() != null;
+                if (!filtered && bg instanceof android.graphics.drawable.LayerDrawable ld
+                        && !(bg instanceof android.graphics.drawable.RippleDrawable) && ld.getNumberOfLayers() > 1) {
+                    // Layered circles: every plain grey layer turns see-through, coloured ones stay.
+                    for (int li = 1; li < ld.getNumberOfLayers(); li++) {
+                        Drawable layer = ld.getDrawable(li);
+                        if (layer instanceof GradientDrawable lg && lg.getColorFilter() == null) {
+                            int lc = fillColor(lg);
+                            if (lc != 0 && Color.alpha(lc) > 200 && neutralNear(lc, sheetColor)) {
+                                bg.mutate();
+                                lg = (GradientDrawable) ld.getDrawable(li);
+                                if (!bubbleOriginal.containsKey(lg)) bubbleOriginal.put(lg, lc);
+                                boolean dk = GlassLook.luminance(lc | 0xFF000000) < 0.5f;
+                                lg.setColor(dk ? 0x1FFFFFFF : 0x14000000);
+                            }
+                        }
+                    }
+                }
+                if (filtered || !(shape instanceof GradientDrawable || shape instanceof ColorDrawable)) {
+                    sampledBubble(ch, bg, shape, sheetColor, density);
+                } else {
+                    int c = fillColor(shape);
+                    if (c != 0 && Color.alpha(c) > 200 && neutralNear(c, sheetColor)) {
+                        int col = c;
+                        if (IgThemeEngine.isActive()) {
+                            try { col = IgColorRemapEngine.remap(col); } catch (Throwable ignored) {}
+                        }
+                        boolean dark = GlassLook.luminance(col | 0xFF000000) < 0.5f;
+                        // LayerDrawable.mutate() swaps its layers for fresh copies: look the shape up again.
+                        Drawable before = shape;
+                        bg.mutate();
+                        shape = shapeOf(bg);
+                        // Instagram keeps the old layer and colours it per row later (WhatsApp green,
+                        // Meta AI): watched in syncBubbles() so the drawn copy follows.
+                        if (before != shape && shape instanceof GradientDrawable) bubbleSource.put(shape, before);
+                        if (!(shape instanceof GradientDrawable || shape instanceof ColorDrawable)) continue;
+                        if (!bubbleOriginal.containsKey(shape)) bubbleOriginal.put(shape, c);
+                        int glassFill = dark ? 0x1FFFFFFF : 0x14000000;
+                        int rimColor = dark ? 0x40FFFFFF : 0x24000000;
+                        int sw = Math.max(1, Math.round(density));
+                        if (shape instanceof GradientDrawable gd) {
+                            gd.setColor(glassFill);
+                            gd.setStroke(sw, rimColor);
+                        } else {
+                            // A plain colour clipped to a round outline: the rim goes on as a foreground.
+                            ((ColorDrawable) shape).setColor(glassFill);
+                            if (ch.getForeground() == null) {
+                                GradientDrawable rim = new GradientDrawable();
+                                boolean round = Math.abs(ch.getWidth() - ch.getHeight()) < 4 * density;
+                                if (round) rim.setShape(GradientDrawable.OVAL);
+                                else rim.setCornerRadius(ch.getHeight() / 2f);
+                                rim.setColor(Color.TRANSPARENT);
+                                rim.setStroke(sw, rimColor);
+                                ch.setForeground(rim);
+                                bubbleRims.put(ch, rim);
+                            }
+                        }
+                        if (!bubbleLogged) {
+                            bubbleLogged = true;
+                            ModuleLog.line(TAG + "glass bubble on " + name(ch));
+                        }
+                    } else if (bubbleRims.containsKey(ch) && ch.getForeground() == bubbleRims.get(ch)
+                            && (c == 0 || Color.alpha(c) > 200)) {
+                        // Instagram painted its own colour again (a recycled WhatsApp circle): no rim.
+                        ch.setForeground(null);
+                        bubbleRims.remove(ch);
+                    }
+                }
+            }
+            bubbles(ch, sheetColor, width, depth + 1);
+        }
+    }
+
+    private static final Map<Drawable, Integer> bubbleAlpha = new WeakHashMap<>();
+    /** Drawn layer copy -> the layer Instagram still holds and recolours. */
+    private static final Map<Drawable, Drawable> bubbleSource = new WeakHashMap<>();
+
+    /** Before each sheet frame: a layer Instagram coloured since (brand buttons) gets its colour back. */
+    static void syncBubbles() {
+        if (bubbleSource.isEmpty()) return;
+        for (java.util.Map.Entry<Drawable, Drawable> e : new java.util.HashMap<>(bubbleSource).entrySet()) {
+            Drawable drawn = e.getKey(), src = e.getValue();
+            if (!(drawn instanceof GradientDrawable gd) || src == null) continue;
+            int c = fillColor(src);
+            if (c == 0 || Color.alpha(c) <= 200) continue;
+            Integer orig = bubbleOriginal.get(drawn);
+            if (orig != null && (c | 0xFF000000) == (orig | 0xFF000000)) continue;
+            if (neutralNear(c, ANY_NEUTRAL) && orig != null
+                    && Math.abs(GlassLook.luminance(c | 0xFF000000) - GlassLook.luminance(orig | 0xFF000000)) < 0.18f) continue;
+            gd.setColor(c);
+            gd.setStroke(0, 0);
+            bubbleOriginal.remove(drawn);
+            bubbleSource.remove(drawn);
+        }
+    }
+    private static android.graphics.Bitmap probe;
+    private static Canvas probeCanvas;
+
+    /**
+     * Bubbles whose colour comes from a tint or colour filter (the round share buttons: one
+     * drawable, coloured per row). The colour is read by drawing it into a tiny bitmap; grey ones
+     * are faded to see-through with a rim, coloured ones (WhatsApp, Meta AI) are put back.
+     */
+    private static void sampledBubble(View ch, Drawable bg, Drawable shape, int sheetColor, float density) {
+        try {
+            if (probe == null) {
+                probe = android.graphics.Bitmap.createBitmap(4, 4, android.graphics.Bitmap.Config.ARGB_8888);
+                probeCanvas = new Canvas(probe);
+            }
+            Rect b = bg.getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            int oldAlpha = bg.getAlpha();
+            probe.eraseColor(Color.TRANSPARENT);
+            int save = probeCanvas.save();
+            probeCanvas.scale(4f / b.width(), 4f / b.height());
+            probeCanvas.translate(-b.left, -b.top);
+            if (oldAlpha != 255) bg.setAlpha(255);
+            bg.draw(probeCanvas);
+            if (oldAlpha != 255) bg.setAlpha(oldAlpha);
+            probeCanvas.restoreToCount(save);
+            int c = probe.getPixel(2, 2);
+            boolean ours = bubbleAlpha.containsKey(bg);
+            if (Color.alpha(c) > 200 && neutralNear(c, sheetColor)) {
+                if (!ours) bubbleAlpha.put(bg, oldAlpha);
+                int col = c;
+                if (IgThemeEngine.isActive()) {
+                    try { col = IgColorRemapEngine.remap(col); } catch (Throwable ignored) {}
+                }
+                boolean dark = GlassLook.luminance(col | 0xFF000000) < 0.5f;
+                if (bg.getAlpha() != 80) bg.setAlpha(80);
+                addRim(ch, shape, density, dark);
+                if (!bubbleLogged) {
+                    bubbleLogged = true;
+                    ModuleLog.line(TAG + "glass bubble on " + name(ch));
+                }
+            } else if (Color.alpha(c) > 200) {
+                if (ours) { bg.setAlpha(bubbleAlpha.remove(bg)); }
+                if (shape instanceof GradientDrawable gd && bubbleOriginal.containsKey(gd)) {
+                    // Recoloured before Instagram tinted it (WhatsApp green): stock look again.
+                    gd.setColor(bubbleOriginal.remove(gd));
+                    gd.setStroke(0, 0);
+                }
+                if (bubbleRims.containsKey(ch) && ch.getForeground() == bubbleRims.get(ch)) {
+                    ch.setForeground(null);
+                    bubbleRims.remove(ch);
+                }
+            }
+        } catch (Throwable t) {
+            if (!bubbleFailLogged) {
+                bubbleFailLogged = true;
+                ModuleLog.line(TAG + "⚠️ bubble sample: " + t);
+            }
+        }
+    }
+
+    /** The drawable that paints the fill: current state, ripple content or first layer. */
+    private static Drawable shapeOf(Drawable bg) {
+        Drawable shape = bg instanceof android.graphics.drawable.StateListDrawable sl ? sl.getCurrent() : bg;
+        if (shape instanceof android.graphics.drawable.RippleDrawable rd && rd.getNumberOfLayers() > 0) shape = rd.getDrawable(0);
+        else if (shape instanceof android.graphics.drawable.LayerDrawable ld && ld.getNumberOfLayers() > 0) shape = ld.getDrawable(0);
+        return shape;
+    }
+
+    private static void addRim(View ch, Drawable shape, float density, boolean dark) {
+        if (ch.getForeground() != null) return;
+        GradientDrawable rim = new GradientDrawable();
+        boolean round = (shape instanceof GradientDrawable gd && gd.getShape() == GradientDrawable.OVAL)
+                || Math.abs(ch.getWidth() - ch.getHeight()) < 4 * density;
+        if (round) rim.setShape(GradientDrawable.OVAL);
+        else rim.setCornerRadius(ch.getHeight() / 2f);
+        rim.setColor(Color.TRANSPARENT);
+        rim.setStroke(Math.max(1, Math.round(density)), dark ? 0x40FFFFFF : 0x24000000);
+        ch.setForeground(rim);
+        bubbleRims.put(ch, rim);
+    }
+
+    private static final Set<View> pageBubbleRoots = Collections.newSetFromMap(new WeakHashMap<>());
+
+    /** Puts Instagram's own colour back on every bubble we recoloured. */
+    static void restoreBubbles() {
+        for (java.util.Map.Entry<Drawable, Integer> e : new java.util.HashMap<>(bubbleOriginal).entrySet()) {
+            Drawable d = e.getKey();
+            if (d instanceof GradientDrawable gd) { gd.setColor(e.getValue()); gd.setStroke(0, 0); }
+            else if (d instanceof ColorDrawable cd) cd.setColor(e.getValue());
+        }
+        for (java.util.Map.Entry<Drawable, Integer> e : new java.util.HashMap<>(bubbleAlpha).entrySet()) {
+            if (e.getKey() != null) e.getKey().setAlpha(e.getValue());
+        }
+        bubbleAlpha.clear();
+        for (java.util.Map.Entry<View, Drawable> e : new java.util.HashMap<>(bubbleRims).entrySet()) {
+            if (e.getKey() != null && e.getKey().getForeground() == e.getValue()) e.getKey().setForeground(null);
+        }
+        bubbleRims.clear();
+        bubbleOriginal.clear();
+        bubbleSource.clear();
+    }
+
+    /** Any grey: pages without a sheet colour to compare with (profile header buttons). */
+    static final int ANY_NEUTRAL = 0x00ABCDEF;
+
+    /** Glass bubbles on a page's own buttons (the profile header), see {@link #bubbles}. */
+    static void pageBubbles(View root, java.util.function.BooleanSupplier stillOn) {
+        try {
+            if (pageBubbleRoots.add(root)) {
+                GlassLive.register(root, () -> { if (!stillOn.getAsBoolean()) restoreBubbles(); });
+            }
+            // Fills matching the page itself are invisible in stock (the stats row's press
+            // shapes): only ones that stand out from the page become bubbles.
+            int page = pageColor(root);
+            minDiff = 0.012f;
+            try {
+                bubbles(root, page != 0 ? page : ANY_NEUTRAL, root.getWidth(), 0);
+            } finally {
+                minDiff = 0f;
+            }
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "⚠️ page bubbles: " + t);
+        }
+    }
+
+    private static float minDiff;
+
+    /** First opaque plain fill behind {@code v}, walking up to the window. */
+    private static int pageColor(View v) {
+        for (android.view.ViewParent p = v.getParent(); p instanceof View pv; p = pv.getParent()) {
+            int c = fillColor(pv.getBackground());
+            if (c != 0 && Color.alpha(c) == 255) return c;
+        }
+        try {
+            android.util.TypedValue tv = new android.util.TypedValue();
+            if (v.getContext().getTheme().resolveAttribute(android.R.attr.windowBackground, tv, true)
+                    && tv.type >= android.util.TypedValue.TYPE_FIRST_COLOR_INT && tv.type <= android.util.TypedValue.TYPE_LAST_COLOR_INT) {
+                return tv.data;
+            }
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    /** Grey-ish and within a small brightness step of the sheet: a surface, not a brand colour. */
+    private static boolean neutralNear(int c, int sheet) {
+        // Chroma, not saturation: Instagram's dark blue-grey surfaces (#10202b) are very
+        // saturated in HSV terms yet plainly grey to the eye.
+        int r = Color.red(c), g = Color.green(c), b = Color.blue(c);
+        if (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) > 48) return false;
+        if (sheet == ANY_NEUTRAL) return true;
+        float d = Math.abs(GlassLook.luminance(c | 0xFF000000) - GlassLook.luminance(sheet | 0xFF000000));
+        return d < 0.18f && d >= minDiff;
+    }
+
     private static void dump(View v, int width, int depth, StringBuilder sb) {
         if (!(v instanceof ViewGroup g) || depth > 8 || sb.length() > 1500) return;
         for (int i = 0; i < g.getChildCount(); i++) {
@@ -271,6 +575,43 @@ public final class GlassSheetHook {
             }
             dump(ch, width, depth + 1, sb);
         }
+    }
+
+    /** First full-width descendant with an opaque plain fill, in a breadth-first order. */
+    private static View findFill(View root, int width, int unused) {
+        if (width <= 0) return null;
+        List<View> level = new ArrayList<>();
+        level.add(root);
+        for (int depth = 0; depth < 8 && !level.isEmpty(); depth++) {
+            List<View> next = new ArrayList<>();
+            for (View v : level) {
+                if (!(v instanceof ViewGroup g)) continue;
+                for (int i = 0; i < g.getChildCount(); i++) {
+                    View ch = g.getChildAt(i);
+                    if (ch.getVisibility() != View.VISIBLE || ch.getWidth() < width * 0.9f) continue;
+                    if (ch.getTop() > ch.getResources().getDisplayMetrics().density * 48) continue;
+                    Drawable bg = ch.getBackground();
+                    if (bg instanceof SheetGlass) return ch;
+                    int c = fillColor(bg);
+                    if (c != 0 && Color.alpha(c) == 255) return ch;
+                    next.add(ch);
+                }
+            }
+            level = next;
+        }
+        return null;
+    }
+
+    private static void tree(View v, int depth, StringBuilder sb) {
+        if (depth > 7 || sb.length() > 2500) return;
+        Drawable bg = v.getBackground();
+        sb.append(' ').append(depth).append(':').append(v.getClass().getSimpleName()).append('/').append(name(v))
+                .append('[').append(v.getWidth()).append('x').append(v.getHeight()).append('@').append(v.getTop()).append(']');
+        if (bg != null) {
+            int c = fillColor(bg);
+            sb.append('=').append(c != 0 ? "#" + Integer.toHexString(c) : bg.getClass().getSimpleName());
+        }
+        if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) tree(g.getChildAt(i), depth + 1, sb);
     }
 
     private static void collectChain(View v, List<View> out, int depth) {
@@ -340,6 +681,7 @@ public final class GlassSheetHook {
                         if (e.getKey() != null && e.getKey().getBackground() == null) e.getKey().setBackground(e.getValue());
                     }
                     clearedInner.clear();
+                    restoreBubbles();
                     if (v != null && v.getBackground() == this) v.setBackground(original);
                     return;
                 }
@@ -349,6 +691,9 @@ public final class GlassSheetHook {
 
         void follow(View v) {
             android.view.ViewTreeObserver.OnPreDrawListener pre = () -> {
+                if (on()) {
+                    try { syncBubbles(); } catch (Throwable t) { ModuleLog.line(TAG + "⚠️ bubbles sync: " + t); }
+                }
                 if (on() && v.getBackground() == this) {
                     boolean shown = v.isShown();
                     if (shown) {
