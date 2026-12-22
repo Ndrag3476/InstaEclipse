@@ -147,6 +147,16 @@ public final class GlassMenuHook {
             if (v instanceof ViewGroup g && g.getChildCount() == 1) v = g.getChildAt(0);
             else v = null;
         }
+        if (carrier == null && !pw.getClass().getName().startsWith("android.")
+                && content.getBackground() != null) {
+            // Instagram's own context menu (IgdsContextMenu) paints its fill with a custom
+            // drawable: read the colour from its middle instead.
+            // Not laid out yet when the pop-up opens: the middle of a fill is the same at any size.
+            int sw = content.getWidth() > 0 ? content.getWidth() : 400;
+            int sh = content.getHeight() > 0 ? content.getHeight() : 400;
+            int c = sampleColor(content.getBackground(), sw, sh);
+            if (Color.alpha(c) > 0) { carrier = content; color = c; }
+        }
         if (carrier == null) {
             if (skipLogs < 3) {
                 skipLogs++;
@@ -276,6 +286,25 @@ public final class GlassMenuHook {
         }
         if (f != null) return 0;
         return c;
+    }
+
+    /** The colour in the middle of {@code d} drawn at {@code w x h} (one pixel, once per pop-up). */
+    private static int sampleColor(Drawable d, int w, int h) {
+        android.graphics.Rect old = new android.graphics.Rect(d.getBounds());
+        try {
+            android.graphics.Bitmap px = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c = new android.graphics.Canvas(px);
+            c.translate(-w / 2f, -h / 2f);
+            d.setBounds(0, 0, w, h);
+            d.draw(c);
+            int color = px.getPixel(0, 0);
+            px.recycle();
+            return color;
+        } catch (Throwable t) {
+            return 0;
+        } finally {
+            d.setBounds(old);
+        }
     }
 
     private static float radiusOf(Drawable d, View v, float density) {
