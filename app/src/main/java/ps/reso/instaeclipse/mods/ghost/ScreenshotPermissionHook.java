@@ -75,6 +75,40 @@ public class ScreenshotPermissionHook {
                         }
                     });
 
+            // Every window reaches the window manager through addView / updateViewLayout,
+            // whatever set FLAG_SECURE on its LayoutParams (setAttributes, a popup's own
+            // params, a window made before this hook): strip it there too.
+            try {
+                Class<?> wmImpl = XposedHelpers.findClassIfExists(
+                        "android.view.WindowManagerImpl", ClassLoader.getSystemClassLoader());
+                if (wmImpl != null) {
+                    XC_MethodHook stripParams = new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                            if (!FeatureFlags.allowScreenshots) return;
+                            if (param.args[1] instanceof WindowManager.LayoutParams lp)
+                                lp.flags &= ~WindowManager.LayoutParams.FLAG_SECURE;
+                        }
+                    };
+                    XposedHelpers.findAndHookMethod(wmImpl, "addView",
+                            android.view.View.class, android.view.ViewGroup.LayoutParams.class, stripParams);
+                    XposedHelpers.findAndHookMethod(wmImpl, "updateViewLayout",
+                            android.view.View.class, android.view.ViewGroup.LayoutParams.class, stripParams);
+                }
+                XposedHelpers.findAndHookMethod(Window.class, "setAttributes",
+                        WindowManager.LayoutParams.class, new XC_MethodHook() {
+                            @Override
+                            protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                                if (!FeatureFlags.allowScreenshots && !InstantViewerHook.allowsScreenshots(param.thisObject)) return;
+                                if (param.args[0] instanceof WindowManager.LayoutParams lp)
+                                    lp.flags &= ~WindowManager.LayoutParams.FLAG_SECURE;
+                            }
+                        });
+                ModuleLog.line("(InstaEclipse | ScreenshotPermission): ✅ Hooked addView / updateViewLayout / setAttributes");
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | ScreenshotPermission): window params hook: " + t.getMessage());
+            }
+
             // Windows created with FLAG_SECURE in their initial LayoutParams
             // (DM threads, message-action popups) never pass through
             // setFlags/addFlags - strip it from the live attributes instead so
