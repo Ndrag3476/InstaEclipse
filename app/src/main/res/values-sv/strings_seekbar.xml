@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Reels-förloppsfält</string>
-    <string name="sb_hint">Tryck på en design för att välja den. Dra i en förhandsvisning för att se hur den reagerar på beröring.</string>
+    <string name="sb_hint">Öppna en design för att se den röra sig. Dra i förhandsvisningen för att prova.</string>
     <string name="sb_selected">Vald</string>
     <string name="sb_style_default">Instagrams standard</string>
     <string name="sb_style_duck">Anka</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">Hjärtslag</string>
     <string name="sb_style_comet">Komet</string>
     <string name="sb_desc_default">Det vanliga fältet, orört.</string>
-    <string name="sb_desc_duck">En liten anka vaggar fram. Håll i den så dinglar den.</string>
+    <string name="sb_desc_duck">En liten anka paddlar fram. Håll i den så dinglar den.</string>
     <string name="sb_desc_cat">En katt strosar och lämnar tassavtryck. Den bågnar när du rör vid den.</string>
     <string name="sb_desc_anime">En snurrande stjärna med fartstreck och fallande blad.</string>
     <string name="sb_desc_snail">En långsam snigel som lämnar ett glänsande slemspår.</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">En glasdroppe som sträcks som vätska när du drar.</string>
     <string name="sb_desc_gaming">En arkadhjälte äter prickarna medan ett spöke jagar.</string>
     <string name="sb_desc_rocket">En raket med fladdrande låga och rökpuffar.</string>
-    <string name="sb_desc_fish">En fisk simmar genom vågor och blåser bubblor.</string>
+    <string name="sb_desc_fish">En koi glider genom vattnet.</string>
     <string name="sb_desc_aurora">Böljande norrsken som blommar när du rör vid det.</string>
     <string name="sb_desc_heartbeat">En pulslinje med ett bultande hjärta.</string>
     <string name="sb_desc_comet">En glödande komet med gnistrande svans.</string>
+    <string name="sb_style_thread">Nål och tråd</string>
+    <string name="sb_style_web">Spindelnät</string>
+    <string name="sb_style_ooze">Svart slem</string>
+    <string name="sb_style_katana">Katana</string>
+    <string name="sb_style_chase">Liemannen</string>
+    <string name="sb_style_stretch">Töjbar etikett</string>
+    <string name="sb_style_charge">Laddning</string>
+    <string name="sb_desc_thread">En nål syr längs fältet, stygn för stygn.</string>
+    <string name="sb_desc_web">En spindel spinner sitt nät medan reelen spelas. Håll in så gungar den.</string>
+    <string name="sb_desc_ooze">Svart slem kryper längs fältet. Håll in så flinar det.</string>
+    <string name="sb_desc_katana">Klingan glider ur slidan medan reelen spelas.</string>
+    <string name="sb_desc_chase">En liten lieman jagar ett timglas som rinner ut med reelen.</string>
+    <string name="sb_desc_stretch">Visar procenten. Håll in så töjs etiketten som deg.</string>
+    <string name="sb_desc_charge">En lysande kapsel med procenten som laddas medan reelen spelas.</string>
+    <string name="sb_tint">Matcha reelens färger</string>
+    <string name="sb_tint_desc">Den spelade delen får reelens huvudfärg.</string>
+    <string name="sb_needs_13">Kräver Android 13+</string>
 </resources>

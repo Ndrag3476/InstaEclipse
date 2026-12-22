@@ -3198,7 +3198,9 @@ public class FeaturesFragment extends Fragment {
                         ps.reso.instaeclipse.ui.seekbar.SeekBarStudioActivity.class)));
         int sbStyle = Math.max(0, Math.min(ps.reso.instaeclipse.ui.seekbar.SeekBarArt.COUNT, localCache.getInt("reelSeekBarStyle", 0)));
         seekBar.subtitle = getString(ps.reso.instaeclipse.ui.seekbar.SeekBarArt.NAMES[sbStyle]);
-        defs.add(java.util.Collections.singletonList(seekBar));
+        FeatureItem seekBarTint = createExtrasSwitch("reelSeekBarTint");
+        if (Build.VERSION.SDK_INT < 33) seekBarTint.subtitle = getString(R.string.sb_needs_13);
+        defs.add(Arrays.asList(seekBar, seekBarTint));
 
         defs.add(getString(R.string.ig_reels_limit));
         defs.add(reelsLimitItems());

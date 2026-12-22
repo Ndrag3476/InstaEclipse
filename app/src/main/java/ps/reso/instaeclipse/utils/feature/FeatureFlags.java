@@ -303,6 +303,7 @@ public class FeatureFlags {
     public static volatile String  downloaderCustomUri  = "";   // SAF tree URI string for actual writes
 
     // ---- Reels (from 0.8.3) ----
+    public static volatile boolean reelSeekBarTint = false; // the animated seek bar's played part takes the reel's own colour
     public static volatile boolean roundReelCorners = false; // round the reel video's corners too (HushGram); uses feedCornerRadius, or 24dp when that's 0
     public static volatile boolean keepVideoPlayingBackground = false; // keep feed/story/reel video audio playing when you leave the app
     public static volatile boolean videoPictureInPicture = false; // force Instagram's native reel picture-in-picture window on exit

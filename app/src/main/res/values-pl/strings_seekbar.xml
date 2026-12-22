@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Pasek postępu Reels</string>
-    <string name="sb_hint">Dotknij projektu, aby go wybrać. Przeciągnij podgląd, aby zobaczyć reakcję na dotyk.</string>
+    <string name="sb_hint">Otwórz styl, aby zobaczyć go w ruchu. Przeciągnij podgląd, aby go wypróbować.</string>
     <string name="sb_selected">Wybrano</string>
     <string name="sb_style_default">Domyślny Instagrama</string>
     <string name="sb_style_duck">Kaczka</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">Bicie serca</string>
     <string name="sb_style_comet">Kometa</string>
     <string name="sb_desc_default">Zwykły pasek, bez zmian.</string>
-    <string name="sb_desc_duck">Mała kaczka kołysze się wzdłuż paska. Przytrzymaj, a zawiśnie.</string>
+    <string name="sb_desc_duck">Mała kaczka płynie wzdłuż paska. Przytrzymaj, a zawiśnie.</string>
     <string name="sb_desc_cat">Kot spaceruje i zostawia ślady łap. Przy dotyku wygina grzbiet.</string>
     <string name="sb_desc_anime">Obracająca się gwiazda z liniami prędkości i spadającymi płatkami.</string>
     <string name="sb_desc_snail">Powolny ślimak zostawia błyszczący śluz.</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">Szklana kropla, która rozciąga się jak ciecz podczas przewijania.</string>
     <string name="sb_desc_gaming">Bohater arcade zjada kropki, a goni go duch.</string>
     <string name="sb_desc_rocket">Rakieta z migoczącym płomieniem i kłębami dymu.</string>
-    <string name="sb_desc_fish">Ryba płynie przez fale i puszcza bąbelki.</string>
+    <string name="sb_desc_fish">Karp koi sunie przez wodę.</string>
     <string name="sb_desc_aurora">Płynna zorza, która rozkwita przy dotyku.</string>
     <string name="sb_desc_heartbeat">Linia tętna z bijącym sercem.</string>
     <string name="sb_desc_comet">Świecąca kometa z iskrzącym ogonem.</string>
+    <string name="sb_style_thread">Igła i nitka</string>
+    <string name="sb_style_web">Pajęczyna</string>
+    <string name="sb_style_ooze">Czarna maź</string>
+    <string name="sb_style_katana">Katana</string>
+    <string name="sb_style_chase">Kostucha</string>
+    <string name="sb_style_stretch">Rozciągliwa etykieta</string>
+    <string name="sb_style_charge">Ładowanie</string>
+    <string name="sb_desc_thread">Igła szyje pasek ścieg po ściegu.</string>
+    <string name="sb_desc_web">Pająk tka sieć, gdy rolka się odtwarza. Przytrzymaj, a się zahuśta.</string>
+    <string name="sb_desc_ooze">Czarna maź pełznie po pasku. Przytrzymaj, a się uśmiechnie.</string>
+    <string name="sb_desc_katana">Ostrze wysuwa się z pochwy, gdy rolka się odtwarza.</string>
+    <string name="sb_desc_chase">Mała kostucha goni klepsydrę, która kończy się razem z rolką.</string>
+    <string name="sb_desc_stretch">Pokazuje procent. Przytrzymaj, a rozciągnie się jak ciasto.</string>
+    <string name="sb_desc_charge">Świecąca kapsuła z procentem, która ładuje się podczas odtwarzania.</string>
+    <string name="sb_tint">Dopasuj do kolorów rolki</string>
+    <string name="sb_tint_desc">Odtworzona część przyjmuje główny kolor rolki.</string>
+    <string name="sb_needs_13">Wymaga Androida 13+</string>
 </resources>

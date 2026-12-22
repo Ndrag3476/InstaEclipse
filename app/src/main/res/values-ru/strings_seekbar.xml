@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Полоса перемотки Reels</string>
-    <string name="sb_hint">Нажмите на дизайн, чтобы выбрать его. Потяните превью, чтобы увидеть реакцию на касание.</string>
+    <string name="sb_hint">Откройте стиль, чтобы увидеть его в движении. Потяните превью, чтобы попробовать.</string>
     <string name="sb_selected">Выбрано</string>
     <string name="sb_style_default">По умолчанию Instagram</string>
     <string name="sb_style_duck">Утка</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">Сердцебиение</string>
     <string name="sb_style_comet">Комета</string>
     <string name="sb_desc_default">Обычная полоса без изменений.</string>
-    <string name="sb_desc_duck">Утёнок переваливается вдоль полосы. Если удержать, он повисает.</string>
+    <string name="sb_desc_duck">Утёнок плывёт вдоль полосы. Если удержать, он повисает.</string>
     <string name="sb_desc_cat">Кот гуляет и оставляет следы лап. При касании выгибает спину.</string>
     <string name="sb_desc_anime">Вращающаяся звезда с линиями скорости и падающими лепестками.</string>
     <string name="sb_desc_snail">Медленная улитка оставляет блестящий слизистый след.</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">Стеклянная капля, которая тянется как жидкость при перемотке.</string>
     <string name="sb_desc_gaming">Аркадный герой ест точки, а за ним гонится призрак.</string>
     <string name="sb_desc_rocket">Ракета с мерцающим пламенем и клубами дыма.</string>
-    <string name="sb_desc_fish">Рыбка плывёт по волнам и пускает пузыри.</string>
+    <string name="sb_desc_fish">Карп кои скользит в воде.</string>
     <string name="sb_desc_aurora">Плавное северное сияние, расцветающее при касании.</string>
     <string name="sb_desc_heartbeat">Линия пульса с бьющимся сердцем.</string>
     <string name="sb_desc_comet">Светящаяся комета с искрящимся хвостом.</string>
+    <string name="sb_style_thread">Игла и нить</string>
+    <string name="sb_style_web">Паутина</string>
+    <string name="sb_style_ooze">Чёрная слизь</string>
+    <string name="sb_style_katana">Катана</string>
+    <string name="sb_style_chase">Жнец</string>
+    <string name="sb_style_stretch">Тягучая метка</string>
+    <string name="sb_style_charge">Зарядка</string>
+    <string name="sb_desc_thread">Игла прошивает полосу стежок за стежком.</string>
+    <string name="sb_desc_web">Паук плетёт паутину, пока идёт рилс. Удерживайте, и он закачается.</string>
+    <string name="sb_desc_ooze">Чёрная слизь ползёт по полосе. Удерживайте, и она ухмыльнётся.</string>
+    <string name="sb_desc_katana">Клинок выходит из ножен, пока идёт рилс.</string>
+    <string name="sb_desc_chase">Маленький жнец гонится за песочными часами, которые кончаются вместе с рилсом.</string>
+    <string name="sb_desc_stretch">Показывает процент. Удерживайте, и метка тянется как тесто.</string>
+    <string name="sb_desc_charge">Светящаяся капсула с процентом, которая заряжается, пока идёт рилс.</string>
+    <string name="sb_tint">Под цвета рилса</string>
+    <string name="sb_tint_desc">Просмотренная часть принимает главный цвет рилса.</string>
+    <string name="sb_needs_13">Требуется Android 13+</string>
 </resources>

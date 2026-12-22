@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Reels 進度條</string>
-    <string name="sb_hint">點一下樣式即可選擇。拖曳預覽可查看觸碰時的反應。</string>
+    <string name="sb_hint">展開樣式即可查看動畫，拖動預覽可試用。</string>
     <string name="sb_selected">已選取</string>
     <string name="sb_style_default">Instagram 預設</string>
     <string name="sb_style_duck">小鴨</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">心跳</string>
     <string name="sb_style_comet">彗星</string>
     <string name="sb_desc_default">原版進度條，不做更動。</string>
-    <string name="sb_desc_duck">小鴨搖搖擺擺地走。按住它會懸空晃動。</string>
+    <string name="sb_desc_duck">小鴨划著水前進。按住它會懸空晃動。</string>
     <string name="sb_desc_cat">小貓漫步並留下爪印。觸碰時會拱起背。</string>
     <string name="sb_desc_anime">旋轉的星星，帶有速度線和飄落的花瓣。</string>
     <string name="sb_desc_snail">慢悠悠的蝸牛，留下閃亮的黏液痕跡。</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">一滴玻璃水珠，拖曳時像液體一樣拉長。</string>
     <string name="sb_desc_gaming">街機英雄吃豆子，幽靈在後面追趕。</string>
     <string name="sb_desc_rocket">火箭拖著閃爍的火焰和煙團。</string>
-    <string name="sb_desc_fish">小魚在波浪中游動並吐泡泡。</string>
+    <string name="sb_desc_fish">錦鯉在水中悠然游動。</string>
     <string name="sb_desc_aurora">流動的極光，觸碰時綻放。</string>
     <string name="sb_desc_heartbeat">脈搏線與跳動的心。</string>
     <string name="sb_desc_comet">拖著閃亮尾巴的發光彗星。</string>
+    <string name="sb_style_thread">針線</string>
+    <string name="sb_style_web">蜘蛛網</string>
+    <string name="sb_style_ooze">黑色黏液</string>
+    <string name="sb_style_katana">武士刀</string>
+    <string name="sb_style_chase">死神</string>
+    <string name="sb_style_stretch">彈性標籤</string>
+    <string name="sb_style_charge">充電</string>
+    <string name="sb_desc_thread">一根針沿著進度列一針一針地縫。</string>
+    <string name="sb_desc_web">蜘蛛隨著播放織網，按住牠會盪來盪去。</string>
+    <string name="sb_desc_ooze">黑色黏液沿著進度列爬行，按住它會咧嘴笑。</string>
+    <string name="sb_desc_katana">刀刃隨著播放從鞘中滑出。</string>
+    <string name="sb_desc_chase">小死神追趕沙漏，沙子隨影片一起流完。</string>
+    <string name="sb_desc_stretch">顯示百分比，按住時標籤會像麵團一樣拉長。</string>
+    <string name="sb_desc_charge">發光膠囊顯示百分比，隨著播放充電。</string>
+    <string name="sb_tint">配合影片顏色</string>
+    <string name="sb_tint_desc">已播放部分使用影片的主色。</string>
+    <string name="sb_needs_13">需要 Android 13 以上版本</string>
 </resources>

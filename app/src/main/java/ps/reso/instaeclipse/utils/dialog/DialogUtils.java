@@ -3456,7 +3456,8 @@ public class DialogUtils {
                 createActionRow(context, R.drawable.ic_movie, I18n.t(context, R.string.sb_title) + "  \u00b7  "
                         + I18n.t(context, ps.reso.instaeclipse.ui.seekbar.SeekBarArt.NAMES[Math.max(0, Math.min(
                         ps.reso.instaeclipse.ui.seekbar.SeekBarArt.COUNT, FeatureFlags.reelSeekBarStyle))]), A_APPEARANCE,
-                        v -> ModuleActivityLauncher.launch(context, ps.reso.instaeclipse.utils.ipc.BrokerPayload.SEEK_BAR, null))));
+                        v -> ModuleActivityLauncher.launch(context, ps.reso.instaeclipse.utils.ipc.BrokerPayload.SEEK_BAR, null)),
+                needsSdk(context, extraSwitch(context, A_APPEARANCE, "reelSeekBarTint"), 33, R.string.sb_needs_13)));
 
         Runnable[] limitChanged = {null};
         Runnable onLimit = () -> {

@@ -52,15 +52,17 @@ public final class ReelSeekBarHook {
                 }
             });
             FeatureStatusTracker.setHooked("ReelSeekBar");
+            FeatureStatusTracker.setHooked("reelSeekBarTint");
             ModuleLog.line(TAG + "✅ " + BAR_CLASS);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "❌ " + t);
             FeatureStatusTracker.setMissing("ReelSeekBar", "the Reels seek bar was not found in this Instagram version");
+            FeatureStatusTracker.setMissing("reelSeekBarTint", "the Reels seek bar was not found in this Instagram version");
         }
     }
 
     private static boolean draw(SeekBar sb, Canvas c, int style) {
-        if (style > SeekBarArt.COUNT || sb.getWidth() <= 0 || sb.getMax() <= 0) return false;
+        if (!SeekBarArt.available(style) || sb.getWidth() <= 0 || sb.getMax() <= 0) return false;
         SeekBarArt art = sb.getTag(ART_TAG) instanceof SeekBarArt a && a.style() == style ? a : null;
         if (art == null) {
             art = new SeekBarArt(style);
@@ -82,8 +84,15 @@ public final class ReelSeekBarHook {
         float dp = sb.getResources().getDisplayMetrics().density;
         float prog = sb.getProgress() / (float) sb.getMax();
         float left = sb.getPaddingLeft() + 4f * dp, right = sb.getWidth() - sb.getPaddingRight() - 4f * dp;
-        art.draw(c, left, right, sb.getHeight() / 2f, prog, sb.isPressed(), dp * 1.4f, SystemClock.uptimeMillis());
-        if (sb.isShown()) sb.postInvalidateOnAnimation();
+        // The tab bar starts right under this bar and covers whatever hangs lower, so the track moves up instead.
+        float cy = Math.min(sb.getHeight() / 2f, sb.getHeight() - art.below() * dp * 1.4f);
+        art.tint(FeatureFlags.reelSeekBarTint ? ReelColor.of(sb) : null);
+        if (!art.draw(c, left, right, cy, prog, sb.isPressed(), dp * 1.4f, SystemClock.uptimeMillis())) return false;
+        // Every frame under a finger; about 60 a second while the reel just plays, to go easy on the battery.
+        if (sb.isShown()) {
+            if (sb.isPressed()) sb.postInvalidateOnAnimation();
+            else sb.postInvalidateDelayed(10);
+        }
         return true;
     }
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Reels-Fortschrittsleiste</string>
-    <string name="sb_hint">Tippe auf ein Design, um es zu wählen. Ziehe an einer Vorschau, um die Reaktion auf Berührung zu sehen.</string>
+    <string name="sb_hint">Öffne ein Design, um es in Bewegung zu sehen. Zieh an der Vorschau, um es auszuprobieren.</string>
     <string name="sb_selected">Ausgewählt</string>
     <string name="sb_style_default">Instagram-Standard</string>
     <string name="sb_style_duck">Ente</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">Herzschlag</string>
     <string name="sb_style_comet">Komet</string>
     <string name="sb_desc_default">Die normale Leiste, unverändert.</string>
-    <string name="sb_desc_duck">Eine kleine Ente watschelt entlang. Halte sie fest, dann baumelt sie.</string>
+    <string name="sb_desc_duck">Eine kleine Ente paddelt entlang. Halte sie fest, dann baumelt sie.</string>
     <string name="sb_desc_cat">Eine Katze schlendert und hinterlässt Pfotenabdrücke. Bei Berührung macht sie einen Buckel.</string>
     <string name="sb_desc_anime">Ein rotierender Stern mit Speedlines und fallenden Blüten.</string>
     <string name="sb_desc_snail">Eine langsame Schnecke mit glänzender Schleimspur.</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">Ein Glastropfen, der sich beim Ziehen wie Flüssigkeit streckt.</string>
     <string name="sb_desc_gaming">Ein Arcade-Held frisst Punkte, während ihn ein Geist jagt.</string>
     <string name="sb_desc_rocket">Eine Rakete mit flackernder Flamme und Rauchwolken.</string>
-    <string name="sb_desc_fish">Ein Fisch schwimmt durch Wellen und blubbert.</string>
+    <string name="sb_desc_fish">Ein Koi gleitet durchs Wasser.</string>
     <string name="sb_desc_aurora">Fließendes Nordlicht, das bei Berührung aufblüht.</string>
     <string name="sb_desc_heartbeat">Eine Pulslinie mit schlagendem Herz.</string>
     <string name="sb_desc_comet">Ein leuchtender Komet mit funkelndem Schweif.</string>
+    <string name="sb_style_thread">Nadel und Faden</string>
+    <string name="sb_style_web">Netz</string>
+    <string name="sb_style_ooze">Schwarzer Schleim</string>
+    <string name="sb_style_katana">Katana</string>
+    <string name="sb_style_chase">Sensenmann</string>
+    <string name="sb_style_stretch">Dehnbares Etikett</string>
+    <string name="sb_style_charge">Aufladen</string>
+    <string name="sb_desc_thread">Eine Nadel näht Stich für Stich die Leiste entlang.</string>
+    <string name="sb_desc_web">Eine Spinne webt ihr Netz, während das Reel läuft. Halte sie und sie schwingt.</string>
+    <string name="sb_desc_ooze">Schwarzer Schleim kriecht die Leiste entlang. Halte ihn und er grinst.</string>
+    <string name="sb_desc_katana">Die Klinge gleitet aus der Scheide, während das Reel läuft.</string>
+    <string name="sb_desc_chase">Ein kleiner Sensenmann jagt eine Sanduhr, die mit dem Reel abläuft.</string>
+    <string name="sb_desc_stretch">Zeigt den Prozentwert. Beim Halten dehnt sich das Etikett wie Teig.</string>
+    <string name="sb_desc_charge">Eine leuchtende Kapsel mit Prozentwert, die sich beim Abspielen auflädt.</string>
+    <string name="sb_tint">An Reel-Farben anpassen</string>
+    <string name="sb_tint_desc">Der abgespielte Teil nimmt die Hauptfarbe des Reels an.</string>
+    <string name="sb_needs_13">Erfordert Android 13+</string>
 </resources>

@@ -17,13 +17,22 @@ public final class SeekBarPreviewView extends View {
     private float manual = -1f;
     private long manualUntil;
     private boolean down;
-    private float downX;
+    private float downX, downY;
     private boolean moved;
+    private boolean tinted;
+    /** Stand-ins for the colours of a few reels, one after another. */
+    private static final float[][] REELS = {{0.25f, 0.62f, 1f}, {1f, 0.48f, 0.30f}, {0.35f, 0.85f, 0.50f}};
 
     public SeekBarPreviewView(Context context, int style) {
         super(context);
         art = new SeekBarArt(style);
         dp = context.getResources().getDisplayMetrics().density;
+    }
+
+    /** Shows the design in reel colours instead of its own. */
+    public void tinted(boolean on) {
+        tinted = on;
+        invalidate();
     }
 
     @Override
@@ -44,7 +53,8 @@ public final class SeekBarPreviewView extends View {
             touching = ph >= 0.33f && ph < 0.55f;
             prog = 0.08f + 0.92f * prog;
         }
-        art.draw(c, pad, getWidth() - pad, getHeight() / 2f, prog, touching, dp * 1.5f, now);
+        art.tint(tinted ? REELS[(int) (now / 3000L % REELS.length)] : null);
+        art.draw(c, pad, getWidth() - pad, getHeight() * 0.70f, prog, touching, dp * 2f, now);
         postInvalidateOnAnimation();
     }
 
@@ -52,8 +62,14 @@ public final class SeekBarPreviewView extends View {
     public boolean onTouchEvent(MotionEvent e) {
         int a = e.getActionMasked();
         if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_MOVE) {
-            if (a == MotionEvent.ACTION_DOWN) { getParent().requestDisallowInterceptTouchEvent(true); downX = e.getX(); moved = false; }
-            else if (Math.abs(e.getX() - downX) > 10f * dp) moved = true;
+            if (a == MotionEvent.ACTION_DOWN) {
+                downX = e.getX();
+                downY = e.getY();
+                moved = false;
+            } else if (!moved && Math.abs(e.getX() - downX) > 6f * dp && Math.abs(e.getX() - downX) > Math.abs(e.getY() - downY)) {
+                moved = true;                                      // sideways is ours, up and down still scrolls the page
+                getParent().requestDisallowInterceptTouchEvent(true);
+            }
             float pad = 18f * dp, w = Math.max(1f, getWidth() - 2 * pad);
             manual = Math.max(0f, Math.min(1f, (e.getX() - pad) / w));
             down = true;

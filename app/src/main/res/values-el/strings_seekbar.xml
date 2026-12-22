@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Γραμμή προόδου Reels</string>
-    <string name="sb_hint">Πάτα ένα σχέδιο για να το επιλέξεις. Σύρε μια προεπισκόπηση για να δεις πώς αντιδρά στην αφή.</string>
+    <string name="sb_hint">Άνοιξε ένα σχέδιο για να το δεις να κινείται. Σύρε την προεπισκόπηση για να το δοκιμάσεις.</string>
     <string name="sb_selected">Επιλέχθηκε</string>
     <string name="sb_style_default">Προεπιλογή Instagram</string>
     <string name="sb_style_duck">Πάπια</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">Χτύπος καρδιάς</string>
     <string name="sb_style_comet">Κομήτης</string>
     <string name="sb_desc_default">Η κανονική γραμμή, αναλλοίωτη.</string>
-    <string name="sb_desc_duck">Μια μικρή πάπια περπατά κουνιστά. Κράτα την και κρέμεται.</string>
+    <string name="sb_desc_duck">Μια μικρή πάπια κολυμπά στη γραμμή. Κράτα την και κρέμεται.</string>
     <string name="sb_desc_cat">Μια γάτα βολτάρει και αφήνει πατούσες. Καμπουριάζει όταν την αγγίζεις.</string>
     <string name="sb_desc_anime">Ένα περιστρεφόμενο αστέρι με γραμμές ταχύτητας και πέταλα που πέφτουν.</string>
     <string name="sb_desc_snail">Ένα αργό σαλιγκάρι αφήνει γυαλιστερό ίχνος.</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">Μια γυάλινη σταγόνα που τεντώνεται σαν υγρό όταν σύρεις.</string>
     <string name="sb_desc_gaming">Ένας ήρωας arcade τρώει τις τελείες ενώ τον κυνηγά ένα φάντασμα.</string>
     <string name="sb_desc_rocket">Ένας πύραυλος με τρεμοπαίζουσα φλόγα και σύννεφα καπνού.</string>
-    <string name="sb_desc_fish">Ένα ψάρι κολυμπά ανάμεσα σε κύματα και φτιάχνει φυσαλίδες.</string>
+    <string name="sb_desc_fish">Ένα κόι γλιστρά μέσα στο νερό.</string>
     <string name="sb_desc_aurora">Ρευστό σέλας που ανθίζει στην αφή.</string>
     <string name="sb_desc_heartbeat">Μια γραμμή παλμού με χτυπώντα καρδιά.</string>
     <string name="sb_desc_comet">Ένας λαμπερός κομήτης με σπινθηροβόλα ουρά.</string>
+    <string name="sb_style_thread">Βελόνα και κλωστή</string>
+    <string name="sb_style_web">Ιστός</string>
+    <string name="sb_style_ooze">Μαύρη γλίτσα</string>
+    <string name="sb_style_katana">Κατάνα</string>
+    <string name="sb_style_chase">Χάρος</string>
+    <string name="sb_style_stretch">Ελαστική ετικέτα</string>
+    <string name="sb_style_charge">Φόρτιση</string>
+    <string name="sb_desc_thread">Μια βελόνα ράβει τη γραμμή βελονιά βελονιά.</string>
+    <string name="sb_desc_web">Μια αράχνη υφαίνει τον ιστό της όσο παίζει το reel. Κράτησέ την και αιωρείται.</string>
+    <string name="sb_desc_ooze">Μαύρη γλίτσα σέρνεται στη γραμμή. Κράτησέ την και χαμογελά.</string>
+    <string name="sb_desc_katana">Η λεπίδα βγαίνει από τη θήκη της όσο παίζει το reel.</string>
+    <string name="sb_desc_chase">Ένας μικρός χάρος κυνηγά μια κλεψύδρα που αδειάζει μαζί με το reel.</string>
+    <string name="sb_desc_stretch">Δείχνει το ποσοστό. Κράτησέ την και τεντώνεται σαν ζυμάρι.</string>
+    <string name="sb_desc_charge">Μια φωτεινή κάψουλα με το ποσοστό, που φορτίζει όσο παίζει το reel.</string>
+    <string name="sb_tint">Ταίριασμα με τα χρώματα του reel</string>
+    <string name="sb_tint_desc">Το μέρος που έχει παίξει παίρνει το κύριο χρώμα του reel.</string>
+    <string name="sb_needs_13">Απαιτείται Android 13+</string>
 </resources>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Thanh tua Reels</string>
-    <string name="sb_hint">Chạm vào một kiểu để chọn. Kéo bản xem trước để xem phản ứng khi chạm.</string>
+    <string name="sb_hint">Mở một kiểu để xem nó chuyển động. Kéo bản xem trước để thử.</string>
     <string name="sb_selected">Đã chọn</string>
     <string name="sb_style_default">Mặc định của Instagram</string>
     <string name="sb_style_duck">Vịt</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">Nhịp tim</string>
     <string name="sb_style_comet">Sao chổi</string>
     <string name="sb_desc_default">Thanh bình thường, không thay đổi.</string>
-    <string name="sb_desc_duck">Chú vịt con lạch bạch chạy dọc thanh. Giữ lại thì nó lủng lẳng.</string>
+    <string name="sb_desc_duck">Chú vịt con bơi dọc thanh. Giữ lại thì nó lủng lẳng.</string>
     <string name="sb_desc_cat">Chú mèo dạo bước và để lại dấu chân. Nó cong lưng khi bạn chạm.</string>
     <string name="sb_desc_anime">Ngôi sao xoay với vệt tốc độ và cánh hoa rơi.</string>
     <string name="sb_desc_snail">Chú ốc sên chậm rãi để lại vệt nhớt sáng bóng.</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">Giọt thủy tinh kéo dài như chất lỏng khi bạn tua.</string>
     <string name="sb_desc_gaming">Anh hùng arcade ăn các chấm trong khi bóng ma đuổi theo.</string>
     <string name="sb_desc_rocket">Tên lửa với ngọn lửa chập chờn và khói.</string>
-    <string name="sb_desc_fish">Chú cá bơi qua sóng và thổi bong bóng.</string>
+    <string name="sb_desc_fish">Cá koi lướt nhẹ trong nước.</string>
     <string name="sb_desc_aurora">Cực quang uốn lượn nở rộ khi chạm.</string>
     <string name="sb_desc_heartbeat">Đường nhịp tim với trái tim đang đập.</string>
     <string name="sb_desc_comet">Sao chổi phát sáng với cái đuôi lấp lánh.</string>
+    <string name="sb_style_thread">Kim và chỉ</string>
+    <string name="sb_style_web">Mạng nhện</string>
+    <string name="sb_style_ooze">Chất nhờn đen</string>
+    <string name="sb_style_katana">Katana</string>
+    <string name="sb_style_chase">Thần chết</string>
+    <string name="sb_style_stretch">Nhãn co giãn</string>
+    <string name="sb_style_charge">Sạc</string>
+    <string name="sb_desc_thread">Một cây kim khâu dọc thanh, từng mũi một.</string>
+    <string name="sb_desc_web">Chú nhện giăng tơ khi thước phim phát. Giữ để nó đung đưa.</string>
+    <string name="sb_desc_ooze">Chất nhờn đen bò dọc thanh. Giữ để nó nhe răng cười.</string>
+    <string name="sb_desc_katana">Lưỡi kiếm trượt khỏi vỏ khi thước phim phát.</string>
+    <string name="sb_desc_chase">Thần chết tí hon đuổi theo chiếc đồng hồ cát cạn dần cùng thước phim.</string>
+    <string name="sb_desc_stretch">Hiển thị phần trăm. Giữ để nhãn kéo giãn như bột.</string>
+    <string name="sb_desc_charge">Viên nang phát sáng hiện phần trăm, sạc dần khi thước phim phát.</string>
+    <string name="sb_tint">Theo màu của thước phim</string>
+    <string name="sb_tint_desc">Phần đã phát lấy màu chính của thước phim.</string>
+    <string name="sb_needs_13">Yêu cầu Android 13+</string>
 </resources>

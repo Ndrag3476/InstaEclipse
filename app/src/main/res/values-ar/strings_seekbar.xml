@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">شريط تقدم الريلز</string>
-    <string name="sb_hint">اضغط على تصميم لاختياره. اسحب المعاينة لترى كيف يتفاعل مع اللمس.</string>
+    <string name="sb_hint">افتح تصميمًا لتراه يتحرك. اسحب المعاينة لتجربته.</string>
     <string name="sb_selected">محدد</string>
     <string name="sb_style_default">الافتراضي في إنستغرام</string>
     <string name="sb_style_duck">بطة</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">نبض القلب</string>
     <string name="sb_style_comet">مذنب</string>
     <string name="sb_desc_default">الشريط العادي دون تغيير.</string>
-    <string name="sb_desc_duck">بطة صغيرة تتمايل على الشريط. أمسكها فتتدلى.</string>
+    <string name="sb_desc_duck">بطة صغيرة تسبح على الشريط. أمسكها فتتدلى.</string>
     <string name="sb_desc_cat">قطة تتمشى وتترك آثار مخالب. تقوّس ظهرها عند اللمس.</string>
     <string name="sb_desc_anime">نجمة تدور مع خطوط السرعة وبتلات متساقطة.</string>
     <string name="sb_desc_snail">حلزون بطيء يترك أثرًا لامعًا.</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">قطرة زجاج تتمدد كالسائل عند السحب.</string>
     <string name="sb_desc_gaming">بطل أركيد يأكل النقاط بينما يطارده شبح.</string>
     <string name="sb_desc_rocket">صاروخ بلهب متراقص وسحب دخان.</string>
-    <string name="sb_desc_fish">سمكة تسبح بين الأمواج وتنفخ فقاعات.</string>
+    <string name="sb_desc_fish">سمكة كوي تنساب في الماء.</string>
     <string name="sb_desc_aurora">شفق قطبي متدفق يتفتح عند اللمس.</string>
     <string name="sb_desc_heartbeat">خط نبض مع قلب ينبض.</string>
     <string name="sb_desc_comet">مذنب متوهج بذيل متلألئ.</string>
+    <string name="sb_style_thread">إبرة وخيط</string>
+    <string name="sb_style_web">شبكة عنكبوت</string>
+    <string name="sb_style_ooze">سائل أسود</string>
+    <string name="sb_style_katana">كاتانا</string>
+    <string name="sb_style_chase">حاصد الأرواح</string>
+    <string name="sb_style_stretch">ملصق مطاطي</string>
+    <string name="sb_style_charge">شحن</string>
+    <string name="sb_desc_thread">إبرة تخيط الشريط غرزة بعد غرزة.</string>
+    <string name="sb_desc_web">عنكبوت ينسج شبكته أثناء تشغيل المقطع، ويتأرجح عند الضغط المطوّل.</string>
+    <string name="sb_desc_ooze">مادة سوداء لزجة تزحف على الشريط، وتبتسم عند الضغط المطوّل.</string>
+    <string name="sb_desc_katana">ينسلّ النصل من غمده أثناء تشغيل المقطع.</string>
+    <string name="sb_desc_chase">حاصد أرواح صغير يطارد ساعة رملية تنتهي مع نهاية المقطع.</string>
+    <string name="sb_desc_stretch">يعرض النسبة المئوية، ويتمدد الملصق كالعجين عند الضغط المطوّل.</string>
+    <string name="sb_desc_charge">كبسولة مضيئة تعرض النسبة المئوية وتُشحن أثناء تشغيل المقطع.</string>
+    <string name="sb_tint">مطابقة ألوان المقطع</string>
+    <string name="sb_tint_desc">يأخذ الجزء الذي تم تشغيله اللون الرئيسي للمقطع.</string>
+    <string name="sb_needs_13">يتطلب Android 13 أو أحدث</string>
 </resources>

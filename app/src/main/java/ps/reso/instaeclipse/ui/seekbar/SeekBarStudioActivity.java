@@ -1,12 +1,24 @@
 package ps.reso.instaeclipse.ui.seekbar;
 
+import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.os.Build;
 import android.os.Bundle;
+import android.transition.AutoTransition;
+import android.transition.TransitionManager;
+import android.transition.TransitionSet;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.PathInterpolator;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -15,17 +27,26 @@ import androidx.annotation.Nullable;
 
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.ui.glass.Appearance;
+import ps.reso.instaeclipse.ui.kit.Row;
+import ps.reso.instaeclipse.ui.kit.RowGroup;
 import ps.reso.instaeclipse.ui.kit.SubScreenActivity;
 import ps.reso.instaeclipse.ui.kit.Ui;
 import ps.reso.instaeclipse.utils.core.CommonUtils;
 import ps.reso.instaeclipse.utils.core.CompanionPrefs;
 
-/** Pick the Reels seek bar design: every design plays live in its own card. */
+/** Pick the Reels seek bar design: one row per design, and the open row plays it live. */
 public final class SeekBarStudioActivity extends SubScreenActivity {
 
     public static final String PREF = "reelSeekBarStyle";
 
+    private static final String TINT = "reelSeekBarTint";
+    private static final String STATE_OPEN = "open";
+
     private int selected;
+    /** The one design whose preview is open; -1 when all are closed. */
+    private int open = -1;
+    private RowGroup group;
+    @Nullable private SeekBarPreviewView playing;
 
     @NonNull @Override
     protected CharSequence title() {
@@ -40,63 +61,121 @@ public final class SeekBarStudioActivity extends SubScreenActivity {
     @Override
     protected void build(@NonNull LinearLayout screen, @Nullable Bundle state) {
         selected = CompanionPrefs.get(this).getInt(PREF, 0);
-        for (int i = 0; i <= SeekBarArt.COUNT; i++) screen.addView(card(i), cardParams());
+        if (state != null) open = state.getInt(STATE_OPEN, -1);
+        else if (group == null && selected > 0) open = selected;
+        Row tint = new Row(this).title(R.string.sb_tint).support(R.string.sb_tint_desc)
+                .toggle(CompanionPrefs.get(this).getBoolean(TINT, false), on -> {
+                    CompanionPrefs.setFeature(this, TINT, on);
+                    if (playing != null) playing.tinted(on);
+                });
+        if (Build.VERSION.SDK_INT < 33) tint.unsupported(R.string.sb_needs_13);
+        Ui.section(screen, null).addView(tint);
+        group = Ui.section(screen, null);
+        for (int i = 0; i <= SeekBarArt.COUNT; i++) {
+            View item = item(i);
+            if (!SeekBarArt.available(i)) item.setVisibility(View.GONE);   // drawn on the GPU, this Android is too old
+            group.addView(item);
+        }
     }
 
-    private LinearLayout.LayoutParams cardParams() {
-        LinearLayout.LayoutParams lp = Ui.matchWrap();
-        lp.topMargin = Ui.dp(this, 12);
-        return lp;
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt(STATE_OPEN, open);
     }
 
-    private View card(int style) {
-        boolean on = style == selected;
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(Ui.dp(this, 20));
-        bg.setColor(Ui.rowColor(this));
-        if (on) bg.setStroke(Ui.dp(this, 2), Appearance.color(this, androidx.appcompat.R.attr.colorPrimary));
-        card.setBackground(bg);
-        card.setClipToOutline(true);
-        card.setClickable(true);
-        card.setOnClickListener(v -> choose(style));
-        int pad = Ui.dp(this, 14);
+    /** A row with the name; tapping it opens its live preview below and closes the one before. */
+    private View item(int style) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setLayoutParams(Ui.matchWrap());
+        fill(item, style);
+        return item;
+    }
+
+    private void fill(LinearLayout item, int style) {
+        item.removeAllViews();
+        boolean on = style == selected, opened = style == open;
+        int side = Ui.dp(this, 16), primary = Appearance.color(this, androidx.appcompat.R.attr.colorPrimary),
+                quiet = Appearance.color(this, com.google.android.material.R.attr.colorOnSurfaceVariant);
 
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(pad, pad, pad, Ui.dp(this, 8));
-        TextView name = Ui.text(this, R.style.TextAppearance_IE_M3_AppName, getString(SeekBarArt.NAMES[style]));
-        name.setTextSize(17);
+        head.setMinimumHeight(Ui.dp(this, 56));
+        head.setPaddingRelative(side, 0, side, 0);
+        TextView name = Ui.text(this, R.style.TextAppearance_IE_M3_Row, getString(SeekBarArt.NAMES[style]));
         head.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (on) {
-            TextView tag = Ui.text(this, R.style.TextAppearance_IE_M3_Note, "✓ " + getString(R.string.sb_selected));
-            tag.setTextColor(Appearance.color(this, androidx.appcompat.R.attr.colorPrimary));
-            head.addView(tag);
-        }
-        card.addView(head, Ui.matchWrap());
+        if (on) head.addView(icon(R.drawable.ic_ui_check, primary));
+        head.addView(icon(opened ? R.drawable.ic_ui_expand_less : R.drawable.ic_ui_expand_more, quiet));
+        head.setContentDescription(getString(SeekBarArt.NAMES[style]) + (on ? ", " + getString(R.string.sb_selected) : ""));
+        head.setBackground(new RippleDrawable(ColorStateList.valueOf(Ui.ripple(this)), null, new ColorDrawable(Color.WHITE)));
+        head.setOnClickListener(v -> toggle(style));
+        item.addView(head, Ui.matchWrap());
+        if (!opened) return;
 
         if (style > 0) {
-            View preview = new SeekBarPreviewView(this, style);
-            GradientDrawable stage = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xFF1B1730, 0xFF0C0C14});
-            stage.setCornerRadius(Ui.dp(this, 14));
+            SeekBarPreviewView preview = playing = new SeekBarPreviewView(this, style);
+            preview.tinted(CompanionPrefs.get(this).getBoolean(TINT, false));
+            GradientDrawable stage = new GradientDrawable();      // a plain dark stage, like a dim reel
+            stage.setColor(0xFF23262B);
+            stage.setCornerRadius(Ui.dp(this, 16));
             preview.setBackground(stage);
-            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 88));
-            plp.setMargins(pad, 0, pad, 0);
-            card.addView(preview, plp);
-            // a tap picks the design, a drag only plays with the preview
-            preview.setOnClickListener(v -> choose(style));
+            preview.setClipToOutline(true);
+            preview.setContentDescription(getString(SeekBarArt.DESCS[style]));
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 132));
+            plp.setMargins(side, 0, side, 0);
+            item.addView(preview, plp);
         }
-        TextView desc = Ui.text(this, R.style.TextAppearance_IE_M3_Note, getString(SeekBarArt.DESCS[style]));
-        desc.setTextColor(Appearance.color(this, com.google.android.material.R.attr.colorOnSurfaceVariant));
-        desc.setPadding(pad, Ui.dp(this, 8), pad, pad);
-        card.addView(desc, Ui.matchWrap());
-        return card;
+        LinearLayout foot = new LinearLayout(this);
+        foot.setGravity(Gravity.CENTER_VERTICAL);
+        foot.setPaddingRelative(side, Ui.dp(this, style > 0 ? 10 : 0), side, Ui.dp(this, 12));
+        TextView desc = Ui.text(this, R.style.TextAppearance_IE_M3_Support, getString(SeekBarArt.DESCS[style]));
+        desc.setTextColor(quiet);
+        foot.addView(desc, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (!on) {
+            View use = Ui.button(this, getString(R.string.patch_use), true, () -> choose(style));
+            LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            ulp.setMarginStart(Ui.dp(this, 12));
+            foot.addView(use, ulp);
+        }
+        item.addView(foot, Ui.matchWrap());
+    }
+
+    private ImageView icon(int res, int tint) {
+        ImageView v = new ImageView(this);
+        v.setImageResource(res);
+        v.setImageTintList(ColorStateList.valueOf(tint));
+        int size = Ui.dp(this, 24);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+        lp.setMarginStart(Ui.dp(this, 8));
+        v.setLayoutParams(lp);
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return v;
+    }
+
+    private void toggle(int style) {
+        int before = open;
+        open = style == open ? -1 : style;
+        refresh(before, style);
+        if (open < 0) return;
+        View item = group.getChildAt(style);                       // keep the whole preview in view
+        item.postDelayed(() -> item.requestRectangleOnScreen(new Rect(0, 0, item.getWidth(), item.getHeight())), 240);
+    }
+
+    /** Redraws only the rows that changed, the rest slides. */
+    private void refresh(int a, int b) {
+        View root = group.getRootView();
+        if (root instanceof ViewGroup scene && ValueAnimator.areAnimatorsEnabled()) {
+            TransitionManager.beginDelayedTransition(scene, new AutoTransition().setOrdering(TransitionSet.ORDERING_TOGETHER)
+                    .setDuration(220).setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f)));
+        }
+        if (a >= 0) fill((LinearLayout) group.getChildAt(a), a);
+        if (b >= 0 && b != a) fill((LinearLayout) group.getChildAt(b), b);
     }
 
     private void choose(int style) {
         if (style == selected) return;
+        int before = selected;
         selected = style;
         SharedPreferences prefs = CompanionPrefs.get(this);
         prefs.edit().putInt(PREF, style).commit();
@@ -105,6 +184,6 @@ public final class SeekBarStudioActivity extends SubScreenActivity {
                 .putExtra("key", PREF).putExtra("value", style));
         // A design is drawn on Instagram's own bar, so make sure the bar is there.
         if (style > 0 && !prefs.getBoolean("forceReelScrubber", false)) CompanionPrefs.setFeature(this, "forceReelScrubber", true);
-        rebuild();
+        refresh(before, style);
     }
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Reels seek bar</string>
-    <string name="sb_hint">Tap a design to pick it. Drag a preview to see how it reacts to touch.</string>
+    <string name="sb_hint">Open a design to see it move. Drag the preview to try it.</string>
     <string name="sb_selected">Selected</string>
     <string name="sb_style_default">Instagram default</string>
     <string name="sb_style_duck">Duck</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">Heartbeat</string>
     <string name="sb_style_comet">Comet</string>
     <string name="sb_desc_default">The normal bar, untouched.</string>
-    <string name="sb_desc_duck">A little duck waddles along. Hold it and it dangles.</string>
+    <string name="sb_desc_duck">A little duck paddles along. Hold it and it dangles.</string>
     <string name="sb_desc_cat">A cat strolls and leaves paw prints. It arches when you touch.</string>
     <string name="sb_desc_anime">A spinning star with speed lines and falling petals.</string>
     <string name="sb_desc_snail">A slow snail leaving a shiny slime trail.</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">A glass droplet that stretches like liquid when you scrub.</string>
     <string name="sb_desc_gaming">An arcade hero eats the dots while a ghost chases.</string>
     <string name="sb_desc_rocket">A rocket with a flickering flame and smoke puffs.</string>
-    <string name="sb_desc_fish">A fish swims through waves and blows bubbles.</string>
+    <string name="sb_desc_fish">A koi glides through the water.</string>
     <string name="sb_desc_aurora">Flowing northern lights that bloom when you touch.</string>
     <string name="sb_desc_heartbeat">A pulse line with a beating heart.</string>
     <string name="sb_desc_comet">A glowing comet with a sparkling tail.</string>
+    <string name="sb_style_thread">Needle and thread</string>
+    <string name="sb_style_web">Web</string>
+    <string name="sb_style_ooze">Black ooze</string>
+    <string name="sb_style_katana">Katana</string>
+    <string name="sb_style_chase">Reaper</string>
+    <string name="sb_style_stretch">Stretchy label</string>
+    <string name="sb_style_charge">Charge</string>
+    <string name="sb_desc_thread">A needle sews along the bar, stitch by stitch.</string>
+    <string name="sb_desc_web">A spider spins its web as the reel plays. Hold it and it swings.</string>
+    <string name="sb_desc_ooze">Black goo crawls along the bar. Hold it and it grins.</string>
+    <string name="sb_desc_katana">The blade slides out of its sheath as the reel plays.</string>
+    <string name="sb_desc_chase">A small reaper chases an hourglass that runs out with the reel.</string>
+    <string name="sb_desc_stretch">Shows the percentage. Hold it and the label stretches like dough.</string>
+    <string name="sb_desc_charge">A glowing capsule with the percentage, charging as the reel plays.</string>
+    <string name="sb_tint">Match the reel\'s colours</string>
+    <string name="sb_tint_desc">The played part takes the main colour of the reel.</string>
+    <string name="sb_needs_13">Requires Android 13+</string>
 </resources>

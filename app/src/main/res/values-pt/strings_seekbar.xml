@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Barra de progresso dos Reels</string>
-    <string name="sb_hint">Toque num design para escolhê-lo. Arraste uma pré-visualização para ver como reage ao toque.</string>
+    <string name="sb_hint">Abra um estilo para vê-lo em movimento. Arraste a prévia para experimentar.</string>
     <string name="sb_selected">Selecionado</string>
     <string name="sb_style_default">Padrão do Instagram</string>
     <string name="sb_style_duck">Pato</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">Batimento</string>
     <string name="sb_style_comet">Cometa</string>
     <string name="sb_desc_default">A barra normal, sem alterações.</string>
-    <string name="sb_desc_duck">Um patinho anda gingando. Segure e ele fica pendurado.</string>
+    <string name="sb_desc_duck">Um patinho vai nadando. Segure e ele fica pendurado.</string>
     <string name="sb_desc_cat">Um gato passeia e deixa pegadas. Arqueia as costas ao toque.</string>
     <string name="sb_desc_anime">Uma estrela giratória com linhas de velocidade e pétalas caindo.</string>
     <string name="sb_desc_snail">Um caracol lento que deixa um rastro de baba brilhante.</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">Uma gota de vidro que estica como líquido ao arrastar.</string>
     <string name="sb_desc_gaming">Um herói de arcade come os pontos enquanto um fantasma o persegue.</string>
     <string name="sb_desc_rocket">Um foguete com chama tremeluzente e nuvens de fumaça.</string>
-    <string name="sb_desc_fish">Um peixe nada entre ondas e solta bolhas.</string>
+    <string name="sb_desc_fish">Uma carpa koi desliza pela água.</string>
     <string name="sb_desc_aurora">Auroras fluidas que florescem ao toque.</string>
     <string name="sb_desc_heartbeat">Uma linha de pulso com um coração batendo.</string>
     <string name="sb_desc_comet">Um cometa brilhante com cauda cintilante.</string>
+    <string name="sb_style_thread">Agulha e linha</string>
+    <string name="sb_style_web">Teia</string>
+    <string name="sb_style_ooze">Gosma preta</string>
+    <string name="sb_style_katana">Katana</string>
+    <string name="sb_style_chase">Ceifador</string>
+    <string name="sb_style_stretch">Etiqueta elástica</string>
+    <string name="sb_style_charge">Carga</string>
+    <string name="sb_desc_thread">Uma agulha costura a barra ponto a ponto.</string>
+    <string name="sb_desc_web">Uma aranha tece a teia enquanto o reel toca. Segure e ela balança.</string>
+    <string name="sb_desc_ooze">Uma gosma preta rasteja pela barra. Segure e ela sorri.</string>
+    <string name="sb_desc_katana">A lâmina sai da bainha enquanto o reel toca.</string>
+    <string name="sb_desc_chase">Um pequeno ceifador persegue uma ampulheta que acaba junto com o reel.</string>
+    <string name="sb_desc_stretch">Mostra a porcentagem. Segure e ela estica como massa.</string>
+    <string name="sb_desc_charge">Uma cápsula brilhante com a porcentagem, que carrega enquanto o reel toca.</string>
+    <string name="sb_tint">Usar as cores do reel</string>
+    <string name="sb_tint_desc">A parte reproduzida assume a cor principal do reel.</string>
+    <string name="sb_needs_13">Requer Android 13+</string>
 </resources>

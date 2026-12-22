@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Reels ilerleme çubuğu</string>
-    <string name="sb_hint">Seçmek için bir tasarıma dokun. Dokunuşa nasıl tepki verdiğini görmek için önizlemeyi sürükle.</string>
+    <string name="sb_hint">Hareketini görmek için bir tasarım aç. Denemek için önizlemeyi sürükle.</string>
     <string name="sb_selected">Seçili</string>
     <string name="sb_style_default">Instagram varsayılanı</string>
     <string name="sb_style_duck">Ördek</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">Kalp atışı</string>
     <string name="sb_style_comet">Kuyruklu yıldız</string>
     <string name="sb_desc_default">Normal çubuk, değişmeden.</string>
-    <string name="sb_desc_duck">Küçük bir ördek bacak sallayarak yürür. Tutarsan sarkar.</string>
+    <string name="sb_desc_duck">Küçük bir ördek yüzerek ilerler. Tutarsan sarkar.</string>
     <string name="sb_desc_cat">Bir kedi gezinir ve pati izleri bırakır. Dokununca sırtını kamburlaştırır.</string>
     <string name="sb_desc_anime">Hız çizgileri ve düşen yapraklarla dönen bir yıldız.</string>
     <string name="sb_desc_snail">Parlak bir sümük izi bırakan yavaş bir salyangoz.</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">Kaydırınca sıvı gibi uzayan bir cam damla.</string>
     <string name="sb_desc_gaming">Bir arcade kahramanı noktaları yer, bir hayalet kovalar.</string>
     <string name="sb_desc_rocket">Titreyen alevi ve duman bulutları olan bir roket.</string>
-    <string name="sb_desc_fish">Bir balık dalgalar arasında yüzer ve kabarcık çıkarır.</string>
+    <string name="sb_desc_fish">Bir koi balığı suda süzülür.</string>
     <string name="sb_desc_aurora">Dokununca açan akışkan kuzey ışıkları.</string>
     <string name="sb_desc_heartbeat">Atan bir kalple nabız çizgisi.</string>
     <string name="sb_desc_comet">Parıldayan kuyruklu parlak bir kuyruklu yıldız.</string>
+    <string name="sb_style_thread">İğne iplik</string>
+    <string name="sb_style_web">Örümcek ağı</string>
+    <string name="sb_style_ooze">Siyah balçık</string>
+    <string name="sb_style_katana">Katana</string>
+    <string name="sb_style_chase">Azrail</string>
+    <string name="sb_style_stretch">Esneyen etiket</string>
+    <string name="sb_style_charge">Şarj</string>
+    <string name="sb_desc_thread">Bir iğne çubuğu ilmek ilmek diker.</string>
+    <string name="sb_desc_web">Video oynadıkça bir örümcek ağını örer. Basılı tutun, sallansın.</string>
+    <string name="sb_desc_ooze">Siyah balçık çubuk boyunca sürünür. Basılı tutun, sırıtsın.</string>
+    <string name="sb_desc_katana">Video oynadıkça kılıç kınından çıkar.</string>
+    <string name="sb_desc_chase">Küçük bir azrail, videoyla birlikte biten kum saatini kovalar.</string>
+    <string name="sb_desc_stretch">Yüzdeyi gösterir. Basılı tutun, etiket hamur gibi uzasın.</string>
+    <string name="sb_desc_charge">Yüzdeyi gösteren, video oynadıkça dolan parlak bir kapsül.</string>
+    <string name="sb_tint">Videonun renklerine uy</string>
+    <string name="sb_tint_desc">Oynatılan kısım videonun ana rengini alır.</string>
+    <string name="sb_needs_13">Android 13+ gerektirir</string>
 </resources>

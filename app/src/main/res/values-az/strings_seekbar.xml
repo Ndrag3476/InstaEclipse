@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Reels irəliləmə zolağı</string>
-    <string name="sb_hint">Seçmək üçün dizayna toxunun. Toxunuşa necə reaksiya verdiyini görmək üçün önizləməni sürüşdürün.</string>
+    <string name="sb_hint">Hərəkətini görmək üçün dizaynı açın. Sınamaq üçün önizləməni sürüşdürün.</string>
     <string name="sb_selected">Seçildi</string>
     <string name="sb_style_default">Instagram standartı</string>
     <string name="sb_style_duck">Ördək</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">Ürək döyüntüsü</string>
     <string name="sb_style_comet">Kometa</string>
     <string name="sb_desc_default">Adi zolaq, dəyişməz.</string>
-    <string name="sb_desc_duck">Balaca ördək yırğalanaraq gedir. Saxlasanız, asılı qalır.</string>
+    <string name="sb_desc_duck">Balaca ördək suda üzür. Saxlasanız, asılı qalır.</string>
     <string name="sb_desc_cat">Pişik gəzir və pəncə izləri qoyur. Toxunanda kürəyini qabardır.</string>
     <string name="sb_desc_anime">Sürət xətləri və düşən ləçəklərlə fırlanan ulduz.</string>
     <string name="sb_desc_snail">Parlaq selik izi qoyan yavaş ilbiz.</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">Sürüşdürəndə maye kimi uzanan şüşə damcı.</string>
     <string name="sb_desc_gaming">Arcade qəhrəmanı nöqtələri yeyir, kabus onu qovur.</string>
     <string name="sb_desc_rocket">Titrəyən alov və tüstü buludları olan raket.</string>
-    <string name="sb_desc_fish">Balıq dalğalar arasında üzür və qabarcıq buraxır.</string>
+    <string name="sb_desc_fish">Koi balığı suda süzülür.</string>
     <string name="sb_desc_aurora">Toxunanda çiçək açan axıcı şimal işıqları.</string>
     <string name="sb_desc_heartbeat">Döyünən ürəklə nəbz xətti.</string>
     <string name="sb_desc_comet">Parıldayan quyruqlu işıqlı kometa.</string>
+    <string name="sb_style_thread">İynə və sap</string>
+    <string name="sb_style_web">Hörümçək toru</string>
+    <string name="sb_style_ooze">Qara maye</string>
+    <string name="sb_style_katana">Katana</string>
+    <string name="sb_style_chase">Ölüm mələyi</string>
+    <string name="sb_style_stretch">Uzanan etiket</string>
+    <string name="sb_style_charge">Şarj</string>
+    <string name="sb_desc_thread">İynə zolağı ilmə-ilmə tikir.</string>
+    <string name="sb_desc_web">Video oynadıqca hörümçək tor hörür. Basıb saxlayın, yellənsin.</string>
+    <string name="sb_desc_ooze">Qara maye zolaq boyu sürünür. Basıb saxlayın, gülümsəsin.</string>
+    <string name="sb_desc_katana">Video oynadıqca qılınc qınından çıxır.</string>
+    <string name="sb_desc_chase">Kiçik ölüm mələyi video ilə birlikdə bitən qum saatını qovur.</string>
+    <string name="sb_desc_stretch">Faizi göstərir. Basıb saxlayın, etiket xəmir kimi uzansın.</string>
+    <string name="sb_desc_charge">Faizi göstərən və video oynadıqca dolan parlaq kapsul.</string>
+    <string name="sb_tint">Videonun rənglərinə uyğunlaşdır</string>
+    <string name="sb_tint_desc">Oynadılmış hissə videonun əsas rəngini alır.</string>
+    <string name="sb_needs_13">Android 13+ tələb olunur</string>
 </resources>

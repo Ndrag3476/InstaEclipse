@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Barre de progression des Reels</string>
-    <string name="sb_hint">Touchez un style pour le choisir. Faites glisser un aperçu pour voir sa réaction au toucher.</string>
+    <string name="sb_hint">Ouvrez un style pour le voir bouger. Faites glisser l\'aperçu pour l\'essayer.</string>
     <string name="sb_selected">Sélectionné</string>
     <string name="sb_style_default">Par défaut d\'Instagram</string>
     <string name="sb_style_duck">Canard</string>
@@ -17,7 +17,7 @@
     <string name="sb_style_heartbeat">Battement</string>
     <string name="sb_style_comet">Comète</string>
     <string name="sb_desc_default">La barre normale, inchangée.</string>
-    <string name="sb_desc_duck">Un petit canard se dandine. Maintenez-le et il se balance.</string>
+    <string name="sb_desc_duck">Un petit canard avance en nageant. Maintenez-le et il se balance.</string>
     <string name="sb_desc_cat">Un chat se promène et laisse des traces de pattes. Il fait le dos rond au toucher.</string>
     <string name="sb_desc_anime">Une étoile qui tourne avec des lignes de vitesse et des pétales qui tombent.</string>
     <string name="sb_desc_snail">Un escargot lent qui laisse une traînée de bave brillante.</string>
@@ -25,8 +25,25 @@
     <string name="sb_desc_glass">Une goutte de verre qui s\'étire comme un liquide quand on fait glisser.</string>
     <string name="sb_desc_gaming">Un héros d\'arcade mange les points, poursuivi par un fantôme.</string>
     <string name="sb_desc_rocket">Une fusée avec une flamme vacillante et des nuages de fumée.</string>
-    <string name="sb_desc_fish">Un poisson nage dans les vagues et fait des bulles.</string>
+    <string name="sb_desc_fish">Une carpe koï glisse dans l\'eau.</string>
     <string name="sb_desc_aurora">Des aurores boréales fluides qui s\'épanouissent au toucher.</string>
     <string name="sb_desc_heartbeat">Une ligne de pouls avec un cœur qui bat.</string>
     <string name="sb_desc_comet">Une comète lumineuse à la queue scintillante.</string>
+    <string name="sb_style_thread">Fil et aiguille</string>
+    <string name="sb_style_web">Toile</string>
+    <string name="sb_style_ooze">Gelée noire</string>
+    <string name="sb_style_katana">Katana</string>
+    <string name="sb_style_chase">La Faucheuse</string>
+    <string name="sb_style_stretch">Étiquette élastique</string>
+    <string name="sb_style_charge">Charge</string>
+    <string name="sb_desc_thread">Une aiguille coud la barre point par point.</string>
+    <string name="sb_desc_web">Une araignée tisse sa toile pendant la lecture. Maintenez-la et elle se balance.</string>
+    <string name="sb_desc_ooze">Une gelée noire rampe le long de la barre. Maintenez-la et elle sourit.</string>
+    <string name="sb_desc_katana">La lame sort de son fourreau pendant la lecture du reel.</string>
+    <string name="sb_desc_chase">Une petite faucheuse poursuit un sablier qui se vide avec le reel.</string>
+    <string name="sb_desc_stretch">Affiche le pourcentage. Maintenez-la et elle s\'étire comme de la pâte.</string>
+    <string name="sb_desc_charge">Une capsule lumineuse avec le pourcentage, qui se charge pendant la lecture.</string>
+    <string name="sb_tint">Reprendre les couleurs du reel</string>
+    <string name="sb_tint_desc">La partie lue prend la couleur principale du reel.</string>
+    <string name="sb_needs_13">Nécessite Android 13+</string>
 </resources>
