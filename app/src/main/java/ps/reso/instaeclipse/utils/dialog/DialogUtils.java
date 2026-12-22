@@ -4433,18 +4433,14 @@ public class DialogUtils {
             open.run();
             return;
         }
-        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
-            IeDialog dlg = new IeDialog(context).title(I18n.t(context, R.string.ig_lock_passcode_hint));
-            final android.widget.EditText code = pinInput(dlg, I18n.t(context, R.string.ig_dialog_misc_lock_dms_current));
-            dlg.secondary(context.getString(android.R.string.cancel), null);
-            dlg.primary(I18n.t(context, R.string.ig_lock_unlock), () -> {
-                if (ps.reso.instaeclipse.mods.ui.LockDirectMessagesHook.checkPass(code.getText().toString())) {
-                    unlockedAt.put(key, android.os.SystemClock.elapsedRealtime());
-                    open.run();
-                } else toastWrongPass(context);
-            });
-            dlg.show();
-        });
+        Activity a = null;
+        for (Context c = context; c instanceof android.content.ContextWrapper; c = ((android.content.ContextWrapper) c).getBaseContext())
+            if (c instanceof Activity) { a = (Activity) c; break; }
+        if (a == null) return;
+        ps.reso.instaeclipse.mods.ui.LockedCollectionsHook.askPasscode(a, I18n.t(context, R.string.ig_dialog_unsent_title), () -> {
+            unlockedAt.put(key, android.os.SystemClock.elapsedRealtime());
+            open.run();
+        }, null);
     }
 
     /** A lock without a passcode protects nothing: says so and lets one be set right away. */
