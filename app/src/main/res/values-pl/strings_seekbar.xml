@@ -52,6 +52,7 @@
     <string name="sb_place_refresh">Przeciągnij, aby odświeżyć</string>
     <string name="sb_place_like">Podwójne dotknięcie, aby polubić</string>
     <string name="sb_place_story">Pasek postępu relacji</string>
+    <string name="sb_place_chat">Tło czatu</string>
     <string name="sb_place_same">Tak jak Postacie</string>
     <string name="sb_place_feed_off">Widoczne, gdy pasek postępu filmów w feedzie jest włączony</string>
     <string name="sb_style_picture">Twój obrazek</string>

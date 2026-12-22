@@ -52,6 +52,7 @@
     <string name="sb_place_refresh">Puxar para atualizar</string>
     <string name="sb_place_like">Toque duplo para curtir</string>
     <string name="sb_place_story">Barra de progresso dos stories</string>
+    <string name="sb_place_chat">Fundo do chat</string>
     <string name="sb_place_same">Igual a Personagens</string>
     <string name="sb_place_feed_off">Aparece quando a barra de progresso dos vídeos do feed está ativada</string>
     <string name="sb_style_picture">Sua imagem</string>

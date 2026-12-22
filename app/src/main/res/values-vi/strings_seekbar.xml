@@ -52,6 +52,7 @@
     <string name="sb_place_refresh">Kéo để làm mới</string>
     <string name="sb_place_like">Nhấn đúp để thích</string>
     <string name="sb_place_story">Thanh tiến trình tin</string>
+    <string name="sb_place_chat">Nền trò chuyện</string>
     <string name="sb_place_same">Giống Nhân vật</string>
     <string name="sb_place_feed_off">Hiện khi thanh tua video bảng tin được bật</string>
     <string name="sb_style_picture">Ảnh của bạn</string>

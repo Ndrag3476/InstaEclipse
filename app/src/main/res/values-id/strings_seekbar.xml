@@ -52,6 +52,7 @@
     <string name="sb_place_refresh">Tarik untuk memuat ulang</string>
     <string name="sb_place_like">Ketuk dua kali untuk menyukai</string>
     <string name="sb_place_story">Bilah progres cerita</string>
+    <string name="sb_place_chat">Latar obrolan</string>
     <string name="sb_place_same">Sama seperti Karakter</string>
     <string name="sb_place_feed_off">Tampil saat bilah putar video feed aktif</string>
     <string name="sb_style_picture">Gambarmu</string>

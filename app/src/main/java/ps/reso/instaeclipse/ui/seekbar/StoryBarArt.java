@@ -47,6 +47,17 @@ public final class StoryBarArt {
         return style;
     }
 
+    /** Two colours that stand for a design, used by places that only tint (chat background). */
+    public static int[] palette(int style) {
+        switch (style) {
+            case 13: case 14: case 4: return new int[]{0xFFE53950, 0xFFFF8A80};
+            case 15: case 9: return new int[]{0xFF3A1458, 0xFF101014};
+            case 16: case 3: case 17: return new int[]{0xFF5E7480, 0xFFCFDCE3};
+            case CustomCharacter.STYLE: return new int[]{0xFF7C4DFF, 0xFF00E5A0};
+            default: return colours(style);
+        }
+    }
+
     private static int[] colours(int style) {
         switch (style) {
             case 1: return new int[]{0xFFFFD54F, 0xFFFF9800};   // duck
