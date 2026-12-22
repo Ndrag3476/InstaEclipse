@@ -100,6 +100,19 @@ public class ScreenshotPermissionHook {
             // level (separate from the window flag): on non-secure virtual displays those
             // layers composite black even with FLAG_SECURE stripped. Force it off.
             try {
+                XposedHelpers.findAndHookMethod(android.view.SurfaceView.class, "setSecure", boolean.class,
+                        new XC_MethodHook() {
+                            @Override
+                            protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                                if (!FeatureFlags.allowScreenshots) return;
+                                param.args[0] = false;
+                            }
+                        });
+                ModuleLog.line("(InstaEclipse | ScreenshotPermission): SurfaceView.setSecure forced off");
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | ScreenshotPermission): SurfaceView.setSecure hook: " + t.getMessage());
+            }
+            try {
                 Class<?> holderImpl = XposedHelpers.findClassIfExists(
                         "android.view.SurfaceHolderImpl", ClassLoader.getSystemClassLoader());
                 if (holderImpl != null) {

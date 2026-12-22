@@ -553,6 +553,14 @@ public class Module {
                     } catch (Throwable t) {
                         ModuleLog.line("(InstaEclipse | CustomFont): early install failed: " + t);
                     }
+                    // Allow screenshots: framework hooks only, no DexKit. In the background sweep it
+                    // was lost whenever the startup guard paused the sweep, and windows made before
+                    // the sweep got there kept FLAG_SECURE.
+                    try {
+                        if (!skip("ScreenshotPermissionHook")) new ScreenshotPermissionHook().install(context.getClassLoader());
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | ScreenshotPermission): early install failed: " + t);
+                    }
                     // ...and the other way: bring the companion's copy up to date with changes
                     // made in this menu (newer side wins per key, see PrefsMerge).
                     ps.reso.instaeclipse.utils.core.CompanionSync.pushAsync(context);
@@ -685,12 +693,6 @@ public class Module {
                         if (!skip("GhostScreenshotDetectionHook")) new GhostScreenshotDetectionHook().handleScreenshotBlock(dexKitBridge); // Screenshot
                     } catch (Throwable ignored) {
                         ModuleLog.line("(InstaEclipse | GhostScreenshot): ❌ Failed to hook");
-                    }
-
-                    try {
-                        if (!skip("ScreenshotPermissionHook")) new ScreenshotPermissionHook().install(lpparam.classLoader); // Allow Screenshots
-                    } catch (Throwable ignored) {
-                        ModuleLog.line("(InstaEclipse | ScreenshotPermission): ❌ Failed to hook");
                     }
 
                     try {
