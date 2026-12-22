@@ -86,7 +86,7 @@ public final class ReelSeekBarHook {
         float left = sb.getPaddingLeft() + 4f * dp, right = sb.getWidth() - sb.getPaddingRight() - 4f * dp;
         // The tab bar starts right under this bar and covers whatever hangs lower, so the track moves up instead.
         // Tall characters would stand on the caption above the bar, so they are drawn smaller.
-        float u = dp * 1.4f * (art.below() >= 8f ? 0.62f : 0.8f);
+        float u = dp * 1.4f * (art.below() >= 8f ? 0.5f : 0.6f);
         float cy = Math.min(sb.getHeight() / 2f, sb.getHeight() - art.below() * u);
         art.tint(FeatureFlags.reelSeekBarTint ? ReelColor.of(sb) : null);
         if (!art.draw(c, left, right, cy, prog, sb.isPressed(), u, SystemClock.uptimeMillis())) return false;
