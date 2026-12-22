@@ -51,6 +51,7 @@
     <string name="sb_place_feed">Videos del feed</string>
     <string name="sb_place_refresh">Desliza para actualizar</string>
     <string name="sb_place_like">Doble toque para dar me gusta</string>
+    <string name="sb_place_story">Barra de progreso de historias</string>
     <string name="sb_place_same">Igual que Personajes</string>
     <string name="sb_place_feed_off">Se muestra cuando la barra de progreso de videos del feed está activada</string>
 </resources>

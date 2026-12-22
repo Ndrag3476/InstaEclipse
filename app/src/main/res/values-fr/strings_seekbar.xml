@@ -51,6 +51,7 @@
     <string name="sb_place_feed">Vidéos du fil</string>
     <string name="sb_place_refresh">Tirer pour actualiser</string>
     <string name="sb_place_like">Double appui pour aimer</string>
+    <string name="sb_place_story">Barre de progression des stories</string>
     <string name="sb_place_same">Comme Personnages</string>
     <string name="sb_place_feed_off">S\'affiche quand la barre de progression des vidéos du fil est activée</string>
 </resources>

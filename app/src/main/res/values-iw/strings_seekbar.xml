@@ -51,6 +51,7 @@
     <string name="sb_place_feed">סרטוני הפיד</string>
     <string name="sb_place_refresh">משיכה לרענון</string>
     <string name="sb_place_like">הקשה כפולה לסימון לייק</string>
+    <string name="sb_place_story">סרגל ההתקדמות של הסטורי</string>
     <string name="sb_place_same">כמו בדמויות</string>
     <string name="sb_place_feed_off">מופיע כשסרגל ההתקדמות של סרטוני הפיד מופעל</string>
 </resources>

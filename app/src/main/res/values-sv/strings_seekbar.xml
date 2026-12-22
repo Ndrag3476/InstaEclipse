@@ -51,6 +51,7 @@
     <string name="sb_place_feed">Flödesvideor</string>
     <string name="sb_place_refresh">Dra för att uppdatera</string>
     <string name="sb_place_like">Dubbeltryck för att gilla</string>
+    <string name="sb_place_story">Förloppsindikator för stories</string>
     <string name="sb_place_same">Samma som Figurer</string>
     <string name="sb_place_feed_off">Visas när förloppsfältet för flödesvideor är på</string>
 </resources>

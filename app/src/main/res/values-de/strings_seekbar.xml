@@ -51,6 +51,7 @@
     <string name="sb_place_feed">Feed-Videos</string>
     <string name="sb_place_refresh">Zum Aktualisieren ziehen</string>
     <string name="sb_place_like">Doppeltippen zum Liken</string>
+    <string name="sb_place_story">Story-Fortschrittsbalken</string>
     <string name="sb_place_same">Wie bei Figuren</string>
     <string name="sb_place_feed_off">Erscheint, wenn die Fortschrittsleiste für Feed-Videos an ist</string>
 </resources>

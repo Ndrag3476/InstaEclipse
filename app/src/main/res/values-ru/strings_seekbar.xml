@@ -51,6 +51,7 @@
     <string name="sb_place_feed">Видео в ленте</string>
     <string name="sb_place_refresh">Потянуть для обновления</string>
     <string name="sb_place_like">Двойное нажатие для лайка</string>
+    <string name="sb_place_story">Полоса прогресса историй</string>
     <string name="sb_place_same">Как в Персонажах</string>
     <string name="sb_place_feed_off">Видно, когда включена полоса перемотки видео в ленте</string>
 </resources>
