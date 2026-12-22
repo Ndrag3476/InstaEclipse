@@ -40,6 +40,10 @@ public class HelpFragment extends Fragment {
         Context ctx = requireContext();
         TabPage page = new TabPage(ctx, getString(R.string.help));
 
+        // How the menu inside Instagram opens: the Search tab is held (see UIHookManager.applySearchHook).
+        Ui.section(page.screen, null).addView(new Row(ctx).icon(R.drawable.m3_menu).title(R.string.qa_menu_title)
+                .support(R.string.qa_menu_sub));
+
         RowGroup wrong = Ui.section(page.screen, getString(R.string.help_wrong));
         question(wrong, R.string.help_crash, R.string.help_crash_body, R.string.help_open_logs, this::openLogs);
         question(wrong, R.string.help_not_loading, R.string.help_not_loading_body, R.string.patch_title,
