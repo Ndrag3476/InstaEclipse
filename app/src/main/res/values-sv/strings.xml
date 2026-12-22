@@ -627,4 +627,5 @@ Stanna på den här skärmen tills det är klart.</string>
     <string name="ie_dl_err_storage">det finns inte tillräckligt med ledigt utrymme</string>
     <string name="ie_dl_err_too_large">filen är för stor</string>
     <string name="an_up_other_account">Instagram använder ett annat konto. Byt till det här kontot där och uppdatera igen.</string>
+    <string name="file_pick_wrong_type">Den filen kan inte användas här. Välj en %1$s-fil.</string>
 </resources>

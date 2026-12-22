@@ -192,6 +192,10 @@ public final class GetInstagramActivity extends SubScreenActivity implements Ses
 
     private void picked(@Nullable Uri uri) {
         if (uri == null || busy) return;
+        if (!ps.reso.instaeclipse.utils.core.FilePick.accepts(this, uri, ps.reso.instaeclipse.utils.core.FilePick.APP_EXTS)) {
+            ps.reso.instaeclipse.utils.core.FilePick.wrongFile(this, ".apk / .apkm / .apks / .xapk");
+            return;
+        }
         setBusy(true);
         fileRow.support(R.string.get_checking);
         String name = nameOf(uri);

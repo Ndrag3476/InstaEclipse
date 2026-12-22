@@ -630,4 +630,5 @@
     <string name="ie_dl_err_storage">no hay suficiente espacio libre</string>
     <string name="ie_dl_err_too_large">el archivo es demasiado grande</string>
     <string name="an_up_other_account">Instagram está en otra cuenta. Cambia a esta allí y vuelve a actualizar.</string>
+    <string name="file_pick_wrong_type">Ese archivo no se puede usar aquí. Elige un archivo %1$s.</string>
 </resources>

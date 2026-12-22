@@ -673,6 +673,11 @@ public class InstantUploadHook {
                                     restoreChipAfterCancel(act);
                                     return;
                                 }
+                                if (!ps.reso.instaeclipse.utils.core.FilePick.acceptsImage(act, uri)) {
+                                    restoreChipAfterCancel(act);
+                                    ps.reso.instaeclipse.utils.core.FilePick.wrongFile(act, ".jpg / .png / .webp");
+                                    return;
+                                }
                                 Bitmap bmp = decode(act, uri);
                                 if (bmp == null) {
                                     restoreChipAfterCancel(act);

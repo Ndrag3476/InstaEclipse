@@ -927,4 +927,5 @@ Stay on this screen until it finishes.</string>
     <string name="ie_dl_err_expired">the link has expired. Open the post again and download it from there</string>
     <string name="ie_dl_err_storage">there isn\'t enough free space</string>
     <string name="ie_dl_err_too_large">the file is too large</string>
+    <string name="file_pick_wrong_type">That file can\'t be used here. Pick a %1$s file.</string>
 </resources>

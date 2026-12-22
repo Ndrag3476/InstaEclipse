@@ -667,4 +667,5 @@ Pozostań na tym ekranie do zakończenia.</string>
     <string name="ie_dl_err_storage">za mało wolnego miejsca</string>
     <string name="ie_dl_err_too_large">plik jest za duży</string>
     <string name="an_up_other_account">Instagram działa na innym koncie. Przełącz się tam na to konto i zaktualizuj ponownie.</string>
+    <string name="file_pick_wrong_type">Tego pliku nie można tu użyć. Wybierz plik %1$s.</string>
 </resources>

@@ -651,4 +651,5 @@
     <string name="ie_dl_err_storage">δεν υπάρχει αρκετός ελεύθερος χώρος</string>
     <string name="ie_dl_err_too_large">το αρχείο είναι πολύ μεγάλο</string>
     <string name="an_up_other_account">Το Instagram είναι σε άλλον λογαριασμό. Άλλαξε εκεί σε αυτόν και ενημέρωσε ξανά.</string>
+    <string name="file_pick_wrong_type">Αυτό το αρχείο δεν μπορεί να χρησιμοποιηθεί εδώ. Διάλεξε αρχείο %1$s.</string>
 </resources>

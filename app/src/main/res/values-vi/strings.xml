@@ -402,4 +402,5 @@
     <string name="ie_dl_err_storage">không đủ dung lượng trống</string>
     <string name="ie_dl_err_too_large">tệp quá lớn</string>
     <string name="an_up_other_account">Instagram đang dùng tài khoản khác. Hãy chuyển sang tài khoản này rồi cập nhật lại.</string>
+    <string name="file_pick_wrong_type">Không thể dùng tệp này ở đây. Hãy chọn tệp %1$s.</string>
 </resources>

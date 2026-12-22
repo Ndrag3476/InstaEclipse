@@ -650,4 +650,5 @@ Tetap di layar ini sampai selesai.</string>
     <string name="ie_dl_err_storage">ruang kosong tidak cukup</string>
     <string name="ie_dl_err_too_large">file terlalu besar</string>
     <string name="an_up_other_account">Instagram sedang memakai akun lain. Beralihlah ke akun ini di sana, lalu perbarui lagi.</string>
+    <string name="file_pick_wrong_type">File itu tidak bisa dipakai di sini. Pilih file %1$s.</string>
 </resources>

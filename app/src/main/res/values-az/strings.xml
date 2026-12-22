@@ -628,4 +628,5 @@
     <string name="ie_dl_err_storage">kifayət qədər boş yer yoxdur</string>
     <string name="ie_dl_err_too_large">fayl çox böyükdür</string>
     <string name="an_up_other_account">Instagram başqa hesabdadır. Orada bu hesaba keçin, sonra yenidən yeniləyin.</string>
+    <string name="file_pick_wrong_type">Bu fayl burada istifadə oluna bilməz. %1$s faylı seçin.</string>
 </resources>

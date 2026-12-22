@@ -629,4 +629,5 @@ Bleibe auf diesem Bildschirm, bis es fertig ist.</string>
     <string name="ie_dl_err_storage">nicht genug freier Speicher</string>
     <string name="ie_dl_err_too_large">die Datei ist zu groß</string>
     <string name="an_up_other_account">Instagram nutzt gerade ein anderes Konto. Wechsle dort zu diesem Konto und aktualisiere dann erneut.</string>
+    <string name="file_pick_wrong_type">Diese Datei kann hier nicht verwendet werden. Wähle eine %1$s-Datei.</string>
 </resources>

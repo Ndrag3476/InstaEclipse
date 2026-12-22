@@ -561,4 +561,5 @@ Resta su questa schermata fino al termine.</string>
     <string name="ie_dl_err_storage">spazio libero insufficiente</string>
     <string name="ie_dl_err_too_large">il file è troppo grande</string>
     <string name="an_up_other_account">Instagram è su un altro account. Passa a questo, poi aggiorna di nuovo.</string>
+    <string name="file_pick_wrong_type">Questo file non può essere usato qui. Scegli un file %1$s.</string>
 </resources>

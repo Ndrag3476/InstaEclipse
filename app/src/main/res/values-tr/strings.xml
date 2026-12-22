@@ -665,4 +665,5 @@
     <string name="ie_dl_err_storage">yeterli boş alan yok</string>
     <string name="ie_dl_err_too_large">dosya çok büyük</string>
     <string name="an_up_other_account">Instagram başka bir hesapta. Orada bu hesaba geçip yeniden güncelleyin.</string>
+    <string name="file_pick_wrong_type">Bu dosya burada kullanılamaz. Bir %1$s dosyası seçin.</string>
 </resources>

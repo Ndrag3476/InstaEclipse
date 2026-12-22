@@ -653,4 +653,5 @@ Restez sur cet écran jusqu\'à la fin.</string>
     <string name="ie_dl_err_storage">pas assez d\'espace libre</string>
     <string name="ie_dl_err_too_large">le fichier est trop volumineux</string>
     <string name="an_up_other_account">Instagram est sur un autre compte. Passez à celui-ci, puis relancez la mise à jour.</string>
+    <string name="file_pick_wrong_type">Ce fichier ne peut pas être utilisé ici. Choisis un fichier %1$s.</string>
 </resources>

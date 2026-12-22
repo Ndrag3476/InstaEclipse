@@ -192,6 +192,10 @@ public class CustomFontHook {
                                 android.net.Uri uri = ((Intent) p.args[2]).getData();
                                 if (uri == null) return;
                                 Activity act = (Activity) p.thisObject;
+                                if (!ps.reso.instaeclipse.utils.core.FilePick.accepts(act, uri, ps.reso.instaeclipse.utils.core.FilePick.FONT_EXTS)) {
+                                    ps.reso.instaeclipse.utils.core.FilePick.wrongFile(act, req == EMOJI_PICK_REQUEST ? ".ttf" : ".ttf / .otf");
+                                    return;
+                                }
                                 if (req == EMOJI_PICK_REQUEST) {
                                     if (saveEmoji(act, uri)) {
                                         FeatureFlags.customEmojiEnabled = true;
@@ -475,6 +479,7 @@ public class CustomFontHook {
         try {
             Intent i = new Intent(Intent.ACTION_GET_CONTENT);
             i.setType("*/*");
+            i.putExtra(Intent.EXTRA_MIME_TYPES, ps.reso.instaeclipse.utils.core.FilePick.FONT_MIMES);
             i.addCategory(Intent.CATEGORY_OPENABLE);
             act.startActivityForResult(Intent.createChooser(i, title), req);
         } catch (Throwable t) {
