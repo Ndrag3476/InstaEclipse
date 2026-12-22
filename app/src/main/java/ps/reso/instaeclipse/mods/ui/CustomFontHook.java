@@ -147,6 +147,7 @@ public class CustomFontHook {
         int n = 0;
         try {
             loading.set(Boolean.TRUE);
+            n += patchSystemInPlace(tf);
             for (String f : new String[]{"DEFAULT", "DEFAULT_BOLD", "SANS_SERIF"}) {
                 try {
                     Typeface old = (Typeface) XposedHelpers.getStaticObjectField(Typeface.class, f);
@@ -165,9 +166,7 @@ public class CustomFontHook {
                 java.util.Map<String, Typeface> map = new android.util.ArrayMap<>(orig.size());
                 map.putAll(orig);
                 for (java.util.Map.Entry<String, Typeface> e : orig.entrySet()) {
-                    String k = e.getKey().toLowerCase(java.util.Locale.ROOT);
-                    if (!(k.startsWith("sans-serif") || k.startsWith("roboto") || k.startsWith("google-sans"))
-                            || k.contains("mono")) continue;
+                    if (!isSansFamily(e.getKey())) continue;
                     Typeface old = e.getValue();
                     map.put(e.getKey(), Typeface.create(tf, weightOf(old), old.isItalic()));
                     n++;
@@ -222,6 +221,97 @@ public class CustomFontHook {
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | Font) ⚠️ font/emoji picker result hook failed, picked files won't be saved: " + t);
         }
+    }
+
+    /** System font families that are the UI text font: AOSP sans-serif/Roboto, Google Sans and
+     *  Samsung's own (sec-*, SamsungOne). Monospace, serif, emoji and symbol families stay. */
+    private static boolean isSansFamily(String key) {
+        String k = key.toLowerCase(java.util.Locale.ROOT);
+        if (k.contains("mono") || k.contains("emoji") || k.contains("symbol")) return false;
+        return k.startsWith("sans-serif") || k.startsWith("roboto") || k.startsWith("google-sans")
+                || k.startsWith("sec-") || k.startsWith("samsung");
+    }
+
+    /** Typefaces whose native font backs a patched system typeface: kept alive so it is never freed. */
+    private static final java.util.List<Typeface> patchedSources = new java.util.ArrayList<>();
+
+    /**
+     * Instagram grabs Typeface.DEFAULT / "sans-serif" objects before our hooks run (Litho text keeps
+     * them, e.g. DM bubbles, feed "Suggested for you"), so swapping the static fields misses those
+     * copies. Instead point the original objects themselves at our font: each keeps its weight and
+     * style, only its native font changes. Covers the defaults, the sans-serif entries of the system
+     * font map and the bold/weight variants already derived from them.
+     */
+    private static int patchSystemInPlace(Typeface tf) {
+        java.util.Set<Typeface> targets = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (String f : new String[]{"DEFAULT", "DEFAULT_BOLD", "SANS_SERIF"}) {
+            try { Object o = XposedHelpers.getStaticObjectField(Typeface.class, f); if (o instanceof Typeface t) targets.add(t); }
+            catch (Throwable ignored) {}
+        }
+        try {
+            Object d = XposedHelpers.getStaticObjectField(Typeface.class, "sDefaults");
+            if (d instanceof Typeface[] arr) for (Typeface t : arr) if (t != null) targets.add(t);
+        } catch (Throwable ignored) {}
+        try {
+            Object m = XposedHelpers.getStaticObjectField(Typeface.class, "sSystemFontMap");
+            if (m instanceof java.util.Map<?, ?> map) {
+                for (java.util.Map.Entry<?, ?> e : map.entrySet()) {
+                    if (isSansFamily(String.valueOf(e.getKey())) && e.getValue() instanceof Typeface t) targets.add(t);
+                }
+            }
+        } catch (Throwable ignored) {}
+        // Variants Instagram already derived (Typeface.create(DEFAULT, BOLD / weight)) live in caches
+        // keyed by the original native pointer; collect them before the pointers change.
+        java.util.Set<Long> natives = new java.util.HashSet<>();
+        for (Typeface t : targets) {
+            try { natives.add(nativeOf(t)); } catch (Throwable ignored) {}
+        }
+        for (String c : new String[]{"sStyledTypefaceCache", "sWeightTypefaceCache"}) {
+            try {
+                Object cache = XposedHelpers.getStaticObjectField(Typeface.class, c);
+                if (!(cache instanceof android.util.LongSparseArray<?> outer)) continue;
+                synchronized (cache) {
+                    for (int i = 0; i < outer.size(); i++) {
+                        if (!natives.contains(outer.keyAt(i))) continue;
+                        if (outer.valueAt(i) instanceof android.util.SparseArray<?> inner) {
+                            for (int j = 0; j < inner.size(); j++) if (inner.valueAt(j) instanceof Typeface t) targets.add(t);
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        int n = 0;
+        for (Typeface old : targets) {
+            if (old == tf) continue;
+            try {
+                Typeface repl = Typeface.create(tf, weightOf(old), old.isItalic());
+                if (repl == null || repl == old) continue;
+                // Android 17: system typefaces are placeholders that forward to the real one held in
+                // mPendingTypeface; older versions keep the native font in native_instance.
+                Object pending = null;
+                try { pending = XposedHelpers.getObjectField(old, "mPendingTypeface"); } catch (Throwable ignored) {}
+                if (pending instanceof java.util.concurrent.atomic.AtomicReference<?>) {
+                    @SuppressWarnings("unchecked")
+                    java.util.concurrent.atomic.AtomicReference<Typeface> ref = (java.util.concurrent.atomic.AtomicReference<Typeface>) pending;
+                    ref.set(repl);
+                } else {
+                    XposedHelpers.setLongField(old, "native_instance", nativeOf(repl));
+                }
+                synchronized (patchedSources) { patchedSources.add(repl); }
+                n++;
+            } catch (Throwable t) {
+                ModuleLog.line("(InstaEclipse | Font) in-place: " + t);
+                break; // field not writable here: the static swaps below still apply
+            }
+        }
+        ModuleLog.line("(InstaEclipse | Font) system typefaces patched in place: " + n);
+        return n;
+    }
+
+    /** The native font a typeface draws with (Android 17 placeholders forward to their real one). */
+    private static long nativeOf(Typeface t) {
+        try { return (long) XposedHelpers.callMethod(t, "getNativeInstance"); }
+        catch (Throwable ignored) { return XposedHelpers.getLongField(t, "native_instance"); }
     }
 
     private static Typeface getUserFont() {
