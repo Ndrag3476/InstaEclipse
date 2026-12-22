@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_font_browse">Przeglądaj darmowe czcionki</string>
+    <string name="ig_emoji_browse">Przeglądaj darmowe emoji</string>
+    <string name="ig_font_browse_title">Darmowe czcionki</string>
+    <string name="ig_emoji_browse_title">Darmowe emoji</string>
+    <string name="ig_font_browse_hint">Dotknij jednej, aby ją pobrać. Zostanie użyta po ponownym uruchomieniu Instagrama.</string>
+    <string name="ig_font_browse_loading">Wczytywanie…</string>
+    <string name="ig_font_browse_offline">Nie udało się wczytać listy. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="ig_font_browse_footer">Darmowe czcionki i emoji, każde z własną licencją</string>
+    <string name="ig_font_downloading" formatted="true">Pobieranie %1$s</string>
+    <string name="ig_font_download_failed">Pobieranie nie powiodło się. Spróbuj ponownie.</string>
+    <string name="ig_font_download_bad">Plik nie przeszedł weryfikacji i został usunięty. Spróbuj ponownie.</string>
+    <string name="ig_font_ready" formatted="true">Ustawiono %1$s. Uruchom ponownie Instagram, aby zastosować.</string>
+    <string name="ig_emoji_needs_android10">Wymaga Androida 10 lub nowszego</string>
+    <string name="ig_font_style_clean">Czyste</string>
+    <string name="ig_font_style_round">Zaokrąglone</string>
+    <string name="ig_font_style_techy">Techniczne</string>
+    <string name="ig_font_style_readable">Łatwe do czytania</string>
+    <string name="ig_font_style_serif">Szeryfowe</string>
+    <string name="ig_font_style_mono">Mono</string>
+    <string name="ig_font_style_handwriting">Odręczne</string>
+    <string name="ig_font_style_fun">Zabawne</string>
+    <string name="ig_font_style_arabic">Arabskie</string>
+</resources>

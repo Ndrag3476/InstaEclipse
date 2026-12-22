@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_font_browse">Bläddra bland gratis typsnitt</string>
+    <string name="ig_emoji_browse">Bläddra bland gratis emojier</string>
+    <string name="ig_font_browse_title">Gratis typsnitt</string>
+    <string name="ig_emoji_browse_title">Gratis emojier</string>
+    <string name="ig_font_browse_hint">Tryck på ett för att ladda ner det. Det används efter att Instagram startats om.</string>
+    <string name="ig_font_browse_loading">Laddar…</string>
+    <string name="ig_font_browse_offline">Kunde inte ladda listan. Kontrollera anslutningen och försök igen.</string>
+    <string name="ig_font_browse_footer">Gratis typsnitt och emojier, var och en med sin egen licens</string>
+    <string name="ig_font_downloading" formatted="true">Laddar ner %1$s</string>
+    <string name="ig_font_download_failed">Nedladdningen misslyckades. Försök igen.</string>
+    <string name="ig_font_download_bad">Filen klarade inte kontrollen och togs bort. Försök igen.</string>
+    <string name="ig_font_ready" formatted="true">%1$s är inställt. Starta om Instagram för att använda det.</string>
+    <string name="ig_emoji_needs_android10">Kräver Android 10 eller senare</string>
+    <string name="ig_font_style_clean">Rena</string>
+    <string name="ig_font_style_round">Runda</string>
+    <string name="ig_font_style_techy">Tekniska</string>
+    <string name="ig_font_style_readable">Lättlästa</string>
+    <string name="ig_font_style_serif">Serif</string>
+    <string name="ig_font_style_mono">Mono</string>
+    <string name="ig_font_style_handwriting">Handskrift</string>
+    <string name="ig_font_style_fun">Lekfulla</string>
+    <string name="ig_font_style_arabic">Arabiska</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_font_browse">Περιήγηση σε δωρεάν γραμματοσειρές</string>
+    <string name="ig_emoji_browse">Περιήγηση σε δωρεάν emoji</string>
+    <string name="ig_font_browse_title">Δωρεάν γραμματοσειρές</string>
+    <string name="ig_emoji_browse_title">Δωρεάν emoji</string>
+    <string name="ig_font_browse_hint">Πατήστε μία για λήψη. Χρησιμοποιείται μετά την επανεκκίνηση του Instagram.</string>
+    <string name="ig_font_browse_loading">Φόρτωση…</string>
+    <string name="ig_font_browse_offline">Δεν ήταν δυνατή η φόρτωση της λίστας. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
+    <string name="ig_font_browse_footer">Δωρεάν γραμματοσειρές και emoji, καθεμία με τη δική της άδεια</string>
+    <string name="ig_font_downloading" formatted="true">Λήψη %1$s</string>
+    <string name="ig_font_download_failed">Η λήψη απέτυχε. Δοκιμάστε ξανά.</string>
+    <string name="ig_font_download_bad">Το αρχείο δεν πέρασε τον έλεγχο και διαγράφηκε. Δοκιμάστε ξανά.</string>
+    <string name="ig_font_ready" formatted="true">Ορίστηκε το %1$s. Επανεκκινήστε το Instagram για εφαρμογή.</string>
+    <string name="ig_emoji_needs_android10">Απαιτεί Android 10 ή νεότερο</string>
+    <string name="ig_font_style_clean">Λιτές</string>
+    <string name="ig_font_style_round">Στρογγυλές</string>
+    <string name="ig_font_style_techy">Τεχνολογικές</string>
+    <string name="ig_font_style_readable">Ευανάγνωστες</string>
+    <string name="ig_font_style_serif">Serif</string>
+    <string name="ig_font_style_mono">Mono</string>
+    <string name="ig_font_style_handwriting">Χειρόγραφες</string>
+    <string name="ig_font_style_fun">Διασκεδαστικές</string>
+    <string name="ig_font_style_arabic">Αραβικές</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_font_browse">Ücretsiz yazı tiplerine göz at</string>
+    <string name="ig_emoji_browse">Ücretsiz emojilere göz at</string>
+    <string name="ig_font_browse_title">Ücretsiz yazı tipleri</string>
+    <string name="ig_emoji_browse_title">Ücretsiz emojiler</string>
+    <string name="ig_font_browse_hint">İndirmek için birine dokunun. Instagram yeniden başlatıldıktan sonra kullanılır.</string>
+    <string name="ig_font_browse_loading">Yükleniyor…</string>
+    <string name="ig_font_browse_offline">Liste yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="ig_font_browse_footer">Ücretsiz yazı tipleri ve emojiler, her birinin kendi lisansı var</string>
+    <string name="ig_font_downloading" formatted="true">%1$s indiriliyor</string>
+    <string name="ig_font_download_failed">İndirme başarısız. Tekrar deneyin.</string>
+    <string name="ig_font_download_bad">Dosya doğrulamadan geçmedi ve silindi. Tekrar deneyin.</string>
+    <string name="ig_font_ready" formatted="true">%1$s ayarlandı. Uygulamak için Instagram\'ı yeniden başlatın.</string>
+    <string name="ig_emoji_needs_android10">Android 10 veya daha yenisi gerekir</string>
+    <string name="ig_font_style_clean">Sade</string>
+    <string name="ig_font_style_round">Yuvarlak</string>
+    <string name="ig_font_style_techy">Teknik</string>
+    <string name="ig_font_style_readable">Kolay okunur</string>
+    <string name="ig_font_style_serif">Serifli</string>
+    <string name="ig_font_style_mono">Mono</string>
+    <string name="ig_font_style_handwriting">El yazısı</string>
+    <string name="ig_font_style_fun">Eğlenceli</string>
+    <string name="ig_font_style_arabic">Arapça</string>
+</resources>

@@ -299,6 +299,8 @@ public class FeatureFlags {
     public static volatile String  customFontPath = "";         // path to the user-picked font in the module's filesDir
     public static volatile boolean customEmojiEnabled = false;  // replace IG's emoji font (needs an EmojiCompat-format .ttf)
     public static volatile String  customEmojiPath = "";        // path to the user-picked EmojiCompat emoji font
+    public static volatile String  customFontCatalogId = "";    // id of the downloaded free font in use ("" = own file)
+    public static volatile String  customEmojiCatalogId = "";   // id of the downloaded free emoji set in use ("" = own file)
     public static volatile String  downloaderCustomPath = "";   // human-readable display path
     public static volatile String  downloaderCustomUri  = "";   // SAF tree URI string for actual writes
 

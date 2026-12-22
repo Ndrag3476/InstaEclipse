@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_font_browse">Explorar fuentes gratis</string>
+    <string name="ig_emoji_browse">Explorar emojis gratis</string>
+    <string name="ig_font_browse_title">Fuentes gratis</string>
+    <string name="ig_emoji_browse_title">Emojis gratis</string>
+    <string name="ig_font_browse_hint">Toca una para descargarla. Se usa después de reiniciar Instagram.</string>
+    <string name="ig_font_browse_loading">Cargando…</string>
+    <string name="ig_font_browse_offline">No se pudo cargar la lista. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="ig_font_browse_footer">Fuentes y emojis gratis, cada uno con su propia licencia</string>
+    <string name="ig_font_downloading" formatted="true">Descargando %1$s</string>
+    <string name="ig_font_download_failed">La descarga falló. Inténtalo de nuevo.</string>
+    <string name="ig_font_download_bad">El archivo no pasó la verificación y se eliminó. Inténtalo de nuevo.</string>
+    <string name="ig_font_ready" formatted="true">%1$s está configurado. Reinicia Instagram para aplicarlo.</string>
+    <string name="ig_emoji_needs_android10">Requiere Android 10 o posterior</string>
+    <string name="ig_font_style_clean">Limpias</string>
+    <string name="ig_font_style_round">Redondeadas</string>
+    <string name="ig_font_style_techy">Técnicas</string>
+    <string name="ig_font_style_readable">Fáciles de leer</string>
+    <string name="ig_font_style_serif">Serif</string>
+    <string name="ig_font_style_mono">Mono</string>
+    <string name="ig_font_style_handwriting">Manuscritas</string>
+    <string name="ig_font_style_fun">Divertidas</string>
+    <string name="ig_font_style_arabic">Árabe</string>
+</resources>

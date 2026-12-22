@@ -4785,6 +4785,10 @@ public class DialogUtils {
                     else ps.reso.instaeclipse.utils.toast.IeToast.makeText(context, I18n.t(context, R.string.ig_dialog_downloader_cannot_open_picker),
                             Toast.LENGTH_SHORT).show();
                 }));
+        if (ps.reso.instaeclipse.mods.ui.FontCatalog.available()) {
+            fontCard.addView(createActionRow(context, R.drawable.ic_download,
+                    I18n.t(context, R.string.ig_font_browse), A_THEME, v -> browseFonts(context, false)));
+        }
 
         ToggleRow emojiSwitch = createSwitch(context, R.drawable.ic_palette, A_THEME,
                 restartLabel(context, I18n.t(context, R.string.ig_dialog_misc_custom_emoji), "customEmojiEnabled"), FeatureFlags.customEmojiEnabled);
@@ -4800,7 +4804,27 @@ public class DialogUtils {
                     else ps.reso.instaeclipse.utils.toast.IeToast.makeText(context, I18n.t(context, R.string.ig_dialog_downloader_cannot_open_picker),
                             Toast.LENGTH_SHORT).show();
                 }));
+        if (ps.reso.instaeclipse.mods.ui.FontCatalog.available()) {
+            fontCard.addView(createActionRow(context, R.drawable.ic_download,
+                    I18n.t(context, R.string.ig_emoji_browse), A_THEME, v -> browseFonts(context, true)));
+        }
         return fontCard;
+    }
+
+    /** Opens the free fonts / emoji sheet; once one is set the menu closes (its switches would be stale). */
+    private static void browseFonts(Context context, boolean emoji) {
+        Activity act = activityOf(context);
+        if (act == null) {
+            ps.reso.instaeclipse.utils.toast.IeToast.makeText(context, I18n.t(context, R.string.ig_dialog_downloader_cannot_open_picker),
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        FontBrowser.show(act, emoji, () -> {
+            if (currentDialog != null) {
+                try { currentDialog.dismiss(); } catch (Exception ignored) {}
+                currentDialog = null;
+            }
+        });
     }
 
     /** One choice out of several; the chosen one carries a check mark. */

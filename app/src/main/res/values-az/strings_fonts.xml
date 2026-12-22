@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_font_browse">Pulsuz şriftlərə bax</string>
+    <string name="ig_emoji_browse">Pulsuz emojilərə bax</string>
+    <string name="ig_font_browse_title">Pulsuz şriftlər</string>
+    <string name="ig_emoji_browse_title">Pulsuz emojilər</string>
+    <string name="ig_font_browse_hint">Yükləmək üçün birinə toxunun. Instagram yenidən başladıqdan sonra istifadə olunur.</string>
+    <string name="ig_font_browse_loading">Yüklənir…</string>
+    <string name="ig_font_browse_offline">Siyahı yüklənmədi. Bağlantınızı yoxlayıb yenidən cəhd edin.</string>
+    <string name="ig_font_browse_footer">Pulsuz şriftlər və emojilər, hər birinin öz lisenziyası var</string>
+    <string name="ig_font_downloading" formatted="true">%1$s yüklənir</string>
+    <string name="ig_font_download_failed">Yükləmə alınmadı. Yenidən cəhd edin.</string>
+    <string name="ig_font_download_bad">Fayl yoxlamadan keçmədi və silindi. Yenidən cəhd edin.</string>
+    <string name="ig_font_ready" formatted="true">%1$s quraşdırıldı. Tətbiq etmək üçün Instagram-ı yenidən başladın.</string>
+    <string name="ig_emoji_needs_android10">Android 10 və ya daha yenisi lazımdır</string>
+    <string name="ig_font_style_clean">Sadə</string>
+    <string name="ig_font_style_round">Dəyirmi</string>
+    <string name="ig_font_style_techy">Texniki</string>
+    <string name="ig_font_style_readable">Asan oxunan</string>
+    <string name="ig_font_style_serif">Serifli</string>
+    <string name="ig_font_style_mono">Monoen</string>
+    <string name="ig_font_style_handwriting">Əl yazısı</string>
+    <string name="ig_font_style_fun">Əyləncəli</string>
+    <string name="ig_font_style_arabic">Ərəb</string>
+</resources>

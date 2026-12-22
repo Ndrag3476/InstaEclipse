@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_font_browse">עיון בגופנים חינמיים</string>
+    <string name="ig_emoji_browse">עיון באימוג\'י חינמיים</string>
+    <string name="ig_font_browse_title">גופנים חינמיים</string>
+    <string name="ig_emoji_browse_title">אימוג\'י חינמיים</string>
+    <string name="ig_font_browse_hint">הקישו על אחד כדי להוריד אותו. הוא ישמש אחרי הפעלה מחדש של Instagram.</string>
+    <string name="ig_font_browse_loading">טוען…</string>
+    <string name="ig_font_browse_offline">לא ניתן לטעון את הרשימה. בדקו את החיבור ונסו שוב.</string>
+    <string name="ig_font_browse_footer">גופנים ואימוג\'י חינמיים, לכל אחד רישיון משלו</string>
+    <string name="ig_font_downloading" formatted="true">מוריד את %1$s</string>
+    <string name="ig_font_download_failed">ההורדה נכשלה. נסו שוב.</string>
+    <string name="ig_font_download_bad">הקובץ לא עבר את הבדיקה ונמחק. נסו שוב.</string>
+    <string name="ig_font_ready" formatted="true">%1$s הוגדר. הפעילו מחדש את Instagram כדי להחיל.</string>
+    <string name="ig_emoji_needs_android10">נדרש Android 10 ומעלה</string>
+    <string name="ig_font_style_clean">נקי</string>
+    <string name="ig_font_style_round">מעוגל</string>
+    <string name="ig_font_style_techy">טכני</string>
+    <string name="ig_font_style_readable">קל לקריאה</string>
+    <string name="ig_font_style_serif">סריף</string>
+    <string name="ig_font_style_mono">מונו</string>
+    <string name="ig_font_style_handwriting">כתב יד</string>
+    <string name="ig_font_style_fun">שובב</string>
+    <string name="ig_font_style_arabic">ערבית</string>
+</resources>

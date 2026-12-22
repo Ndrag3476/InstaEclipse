@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_font_browse">Duyệt phông chữ miễn phí</string>
+    <string name="ig_emoji_browse">Duyệt emoji miễn phí</string>
+    <string name="ig_font_browse_title">Phông chữ miễn phí</string>
+    <string name="ig_emoji_browse_title">Emoji miễn phí</string>
+    <string name="ig_font_browse_hint">Chạm vào một mục để tải xuống. Sẽ được dùng sau khi khởi động lại Instagram.</string>
+    <string name="ig_font_browse_loading">Đang tải…</string>
+    <string name="ig_font_browse_offline">Không tải được danh sách. Kiểm tra kết nối và thử lại.</string>
+    <string name="ig_font_browse_footer">Phông chữ và emoji miễn phí, mỗi mục có giấy phép riêng</string>
+    <string name="ig_font_downloading" formatted="true">Đang tải %1$s</string>
+    <string name="ig_font_download_failed">Tải xuống thất bại. Hãy thử lại.</string>
+    <string name="ig_font_download_bad">Tệp không vượt qua kiểm tra nên đã bị xóa. Hãy thử lại.</string>
+    <string name="ig_font_ready" formatted="true">Đã đặt %1$s. Khởi động lại Instagram để áp dụng.</string>
+    <string name="ig_emoji_needs_android10">Cần Android 10 trở lên</string>
+    <string name="ig_font_style_clean">Gọn gàng</string>
+    <string name="ig_font_style_round">Bo tròn</string>
+    <string name="ig_font_style_techy">Công nghệ</string>
+    <string name="ig_font_style_readable">Dễ đọc</string>
+    <string name="ig_font_style_serif">Có chân</string>
+    <string name="ig_font_style_mono">Đơn cách</string>
+    <string name="ig_font_style_handwriting">Viết tay</string>
+    <string name="ig_font_style_fun">Vui nhộn</string>
+    <string name="ig_font_style_arabic">Tiếng Ả Rập</string>
+</resources>
