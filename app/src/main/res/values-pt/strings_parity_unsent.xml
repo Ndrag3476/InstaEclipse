@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">Notificar-me</string>
+    <string name="unsent_notify_sub">Uma notificação quando alguém cancela o envio de uma mensagem. O texto não aparece enquanto a lista está bloqueada.</string>
+    <string name="unsent_notice_title">%1$s cancelou o envio de uma mensagem</string>
+    <string name="unsent_notice_someone">Alguém cancelou o envio de uma mensagem</string>
+    <string name="unsent_own">Guardar minhas mensagens não enviadas</string>
+    <string name="unsent_own_sub">As mensagens cujo envio você cancela também vão para a lista. Elas ainda somem da conversa.</string>
+    <string name="unsent_you">Você</string>
+    <string name="unsent_media">Salvar fotos, vídeos e mensagens de voz</string>
+    <string name="unsent_media_sub">Também salva neste celular o arquivo de uma mensagem não enviada. Mídia de visualização única não é salva.</string>
+    <string name="unsent_media_mb">Espaço para mídia (MB)</string>
+    <string name="unsent_media_mb_sub">Os arquivos mais antigos são excluídos primeiro.</string>
+    <string name="unsent_open_media">Abrir o arquivo salvo</string>
+    <string name="unsent_keep_text">Guardar texto</string>
+    <string name="unsent_keep_photo">Guardar fotos</string>
+    <string name="unsent_keep_video">Guardar vídeos</string>
+    <string name="unsent_keep_voice">Guardar mensagens de voz</string>
+    <string name="unsent_keep_gif">Guardar GIFs</string>
+    <string name="unsent_keep_sticker">Guardar figurinhas</string>
+    <string name="unsent_keep_shared">Guardar posts compartilhados e todo o resto</string>
+    <string name="unsent_limit">Mensagens a guardar</string>
+    <string name="unsent_limit_sub">As mais antigas são excluídas primeiro.</string>
+    <string name="unsent_keep_days">Excluir após (dias)</string>
+    <string name="unsent_keep_days_sub">Com 0, elas ficam até você excluir.</string>
+    <string name="unsent_lock">Bloquear este menu</string>
+    <string name="unsent_lock_sub">Pede o código do InstaEclipse antes de abrir as mensagens não enviadas.</string>
+    <string name="unsent_lock_passcode">Definir ou alterar o código</string>
+    <string name="unsent_storage">Mensagens salvas: %1$d. Mídia neste celular: %2$s.</string>
+</resources>

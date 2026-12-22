@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">Thông báo cho tôi</string>
+    <string name="unsent_notify_sub">Thông báo khi có người thu hồi tin nhắn. Nội dung không hiện khi danh sách đang khóa.</string>
+    <string name="unsent_notice_title">%1$s đã thu hồi một tin nhắn</string>
+    <string name="unsent_notice_someone">Ai đó đã thu hồi một tin nhắn</string>
+    <string name="unsent_own">Giữ tin nhắn do tôi thu hồi</string>
+    <string name="unsent_own_sub">Tin nhắn bạn thu hồi cũng được đưa vào danh sách. Chúng vẫn biến mất khỏi đoạn chat.</string>
+    <string name="unsent_you">Bạn</string>
+    <string name="unsent_media">Lưu ảnh, video và tin nhắn thoại</string>
+    <string name="unsent_media_sub">Lưu cả tệp của tin nhắn đã thu hồi trên điện thoại này. Không lưu phương tiện Xem 1 lần.</string>
+    <string name="unsent_media_mb">Dung lượng cho phương tiện (MB)</string>
+    <string name="unsent_media_mb_sub">Tệp cũ nhất bị xóa trước.</string>
+    <string name="unsent_open_media">Mở tệp đã lưu</string>
+    <string name="unsent_keep_text">Giữ văn bản</string>
+    <string name="unsent_keep_photo">Giữ ảnh</string>
+    <string name="unsent_keep_video">Giữ video</string>
+    <string name="unsent_keep_voice">Giữ tin nhắn thoại</string>
+    <string name="unsent_keep_gif">Giữ GIF</string>
+    <string name="unsent_keep_sticker">Giữ nhãn dán</string>
+    <string name="unsent_keep_shared">Giữ bài viết được chia sẻ và mọi thứ khác</string>
+    <string name="unsent_limit">Số tin nhắn được giữ</string>
+    <string name="unsent_limit_sub">Tin nhắn cũ nhất bị xóa trước.</string>
+    <string name="unsent_keep_days">Xóa sau (ngày)</string>
+    <string name="unsent_keep_days_sub">Đặt 0 để giữ đến khi bạn xóa.</string>
+    <string name="unsent_lock">Khóa menu này</string>
+    <string name="unsent_lock_sub">Hỏi mã khóa InstaEclipse trước khi mở tin nhắn đã thu hồi.</string>
+    <string name="unsent_lock_passcode">Đặt hoặc đổi mã khóa</string>
+    <string name="unsent_storage">Tin nhắn đã lưu: %1$d. Phương tiện trên điện thoại này: %2$s.</string>
+</resources>

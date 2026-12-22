@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">Να ειδοποιούμαι</string>
+    <string name="unsent_notify_sub">Ειδοποίηση όταν κάποιος αναιρεί την αποστολή μηνύματος. Το κείμενο παραλείπεται όσο η λίστα είναι κλειδωμένη.</string>
+    <string name="unsent_notice_title">Ο χρήστης %1$s αναίρεσε την αποστολή ενός μηνύματος</string>
+    <string name="unsent_notice_someone">Κάποιος αναίρεσε την αποστολή ενός μηνύματος</string>
+    <string name="unsent_own">Διατήρηση των δικών μου μη απεσταλμένων μηνυμάτων</string>
+    <string name="unsent_own_sub">Στη λίστα μπαίνουν και τα μηνύματα των οποίων αναιρείτε την αποστολή. Από τη συνομιλία φεύγουν κανονικά.</string>
+    <string name="unsent_you">Εσείς</string>
+    <string name="unsent_media">Αποθήκευση φωτογραφιών, βίντεο και φωνητικών μηνυμάτων</string>
+    <string name="unsent_media_sub">Αποθηκεύει σε αυτό το τηλέφωνο και το αρχείο ενός μη απεσταλμένου μηνύματος. Τα πολυμέσα μίας προβολής δεν αποθηκεύονται.</string>
+    <string name="unsent_media_mb">Χώρος για πολυμέσα (MB)</string>
+    <string name="unsent_media_mb_sub">Τα παλαιότερα αρχεία διαγράφονται πρώτα.</string>
+    <string name="unsent_open_media">Άνοιγμα αποθηκευμένου αρχείου</string>
+    <string name="unsent_keep_text">Διατήρηση κειμένου</string>
+    <string name="unsent_keep_photo">Διατήρηση φωτογραφιών</string>
+    <string name="unsent_keep_video">Διατήρηση βίντεο</string>
+    <string name="unsent_keep_voice">Διατήρηση φωνητικών μηνυμάτων</string>
+    <string name="unsent_keep_gif">Διατήρηση GIF</string>
+    <string name="unsent_keep_sticker">Διατήρηση αυτοκόλλητων</string>
+    <string name="unsent_keep_shared">Διατήρηση κοινοποιημένων δημοσιεύσεων και όλων των υπόλοιπων</string>
+    <string name="unsent_limit">Πλήθος μηνυμάτων που διατηρούνται</string>
+    <string name="unsent_limit_sub">Τα παλαιότερα διαγράφονται πρώτα.</string>
+    <string name="unsent_keep_days">Διαγραφή μετά από (ημέρες)</string>
+    <string name="unsent_keep_days_sub">Με 0 διατηρούνται μέχρι να τα διαγράψετε.</string>
+    <string name="unsent_lock">Κλείδωμα αυτού του μενού</string>
+    <string name="unsent_lock_sub">Ζητά τον κωδικό του InstaEclipse πριν ανοίξουν τα μη απεσταλμένα μηνύματα.</string>
+    <string name="unsent_lock_passcode">Ορισμός ή αλλαγή κωδικού</string>
+    <string name="unsent_storage">Αποθηκευμένα μηνύματα: %1$d. Πολυμέσα σε αυτό το τηλέφωνο: %2$s.</string>
+</resources>

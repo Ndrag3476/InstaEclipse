@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">Уведомлять меня</string>
+    <string name="unsent_notify_sub">Уведомление, когда кто-то отменяет отправку сообщения. Пока список заблокирован, текст не показывается.</string>
+    <string name="unsent_notice_title">%1$s: отправка сообщения отменена</string>
+    <string name="unsent_notice_someone">Кто-то отменил отправку сообщения</string>
+    <string name="unsent_own">Сохранять мои неотправленные сообщения</string>
+    <string name="unsent_own_sub">Сообщения, отправку которых вы отменили, тоже попадают в список. Из чата они всё равно исчезают.</string>
+    <string name="unsent_you">Вы</string>
+    <string name="unsent_media">Сохранять фото, видео и голосовые сообщения</string>
+    <string name="unsent_media_sub">Также сохраняет на этом телефоне файл неотправленного сообщения. Одноразовые медиа не сохраняются.</string>
+    <string name="unsent_media_mb">Место для медиа (МБ)</string>
+    <string name="unsent_media_mb_sub">Сначала удаляются самые старые файлы.</string>
+    <string name="unsent_open_media">Открыть сохранённый файл</string>
+    <string name="unsent_keep_text">Сохранять текст</string>
+    <string name="unsent_keep_photo">Сохранять фото</string>
+    <string name="unsent_keep_video">Сохранять видео</string>
+    <string name="unsent_keep_voice">Сохранять голосовые сообщения</string>
+    <string name="unsent_keep_gif">Сохранять GIF</string>
+    <string name="unsent_keep_sticker">Сохранять стикеры</string>
+    <string name="unsent_keep_shared">Сохранять пересланные публикации и всё остальное</string>
+    <string name="unsent_limit">Сколько сообщений хранить</string>
+    <string name="unsent_limit_sub">Сначала удаляются самые старые.</string>
+    <string name="unsent_keep_days">Удалять через (дней)</string>
+    <string name="unsent_keep_days_sub">При 0 они хранятся, пока вы их не удалите.</string>
+    <string name="unsent_lock">Заблокировать это меню</string>
+    <string name="unsent_lock_sub">Запрашивает код-пароль InstaEclipse перед открытием неотправленных сообщений.</string>
+    <string name="unsent_lock_passcode">Задать или изменить код-пароль</string>
+    <string name="unsent_storage">Сохранённые сообщения: %1$d. Медиа на этом телефоне: %2$s.</string>
+</resources>

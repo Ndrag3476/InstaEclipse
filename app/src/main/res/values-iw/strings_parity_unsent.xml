@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">שליחת התראה אליי</string>
+    <string name="unsent_notify_sub">התראה כשמישהו מבטל שליחה של הודעה. הטקסט לא מוצג כל עוד הרשימה נעולה.</string>
+    <string name="unsent_notice_title">%1$s ביטל/ה שליחה של הודעה</string>
+    <string name="unsent_notice_someone">מישהו ביטל שליחה של הודעה</string>
+    <string name="unsent_own">שמירת ההודעות שביטלתי</string>
+    <string name="unsent_own_sub">גם הודעות ששליחתן בוטלה על ידך נכנסות לרשימה. הן עדיין נעלמות מהצ\'אט.</string>
+    <string name="unsent_you">את/ה</string>
+    <string name="unsent_media">שמירת תמונות, סרטונים והודעות קוליות</string>
+    <string name="unsent_media_sub">שומר בטלפון הזה גם את הקובץ של הודעה שבוטלה. מדיה חד-פעמית לא נשמרת.</string>
+    <string name="unsent_media_mb">שטח למדיה (MB)</string>
+    <string name="unsent_media_mb_sub">הקבצים הישנים ביותר נמחקים קודם.</string>
+    <string name="unsent_open_media">פתיחת הקובץ השמור</string>
+    <string name="unsent_keep_text">שמירת טקסט</string>
+    <string name="unsent_keep_photo">שמירת תמונות</string>
+    <string name="unsent_keep_video">שמירת סרטונים</string>
+    <string name="unsent_keep_voice">שמירת הודעות קוליות</string>
+    <string name="unsent_keep_gif">שמירת GIF</string>
+    <string name="unsent_keep_sticker">שמירת סטיקרים</string>
+    <string name="unsent_keep_shared">שמירת פוסטים ששותפו וכל השאר</string>
+    <string name="unsent_limit">מספר ההודעות לשמירה</string>
+    <string name="unsent_limit_sub">הישנות ביותר נמחקות קודם.</string>
+    <string name="unsent_keep_days">מחיקה אחרי (ימים)</string>
+    <string name="unsent_keep_days_sub">0 שומר אותן עד שיימחקו ידנית.</string>
+    <string name="unsent_lock">נעילת התפריט הזה</string>
+    <string name="unsent_lock_sub">מבקש את קוד הגישה של InstaEclipse לפני פתיחת הודעות שבוטלו.</string>
+    <string name="unsent_lock_passcode">הגדרה או שינוי של קוד הגישה</string>
+    <string name="unsent_storage">הודעות שמורות: %1$d. מדיה בטלפון הזה: %2$s.</string>
+</resources>

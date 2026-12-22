@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">通知我</string>
+    <string name="unsent_notify_sub">有人收回訊息時傳送通知。清單鎖定時不會顯示訊息內容。</string>
+    <string name="unsent_notice_title">%1$s 收回了一則訊息</string>
+    <string name="unsent_notice_someone">有人收回了一則訊息</string>
+    <string name="unsent_own">保留我自己收回的訊息</string>
+    <string name="unsent_own_sub">你收回的訊息也會加入清單，但仍會從聊天中消失。</string>
+    <string name="unsent_you">你</string>
+    <string name="unsent_media">儲存相片、影片和語音訊息</string>
+    <string name="unsent_media_sub">同時將已收回訊息的檔案儲存到這支手機。限看一次的媒體不會儲存。</string>
+    <string name="unsent_media_mb">媒體空間 (MB)</string>
+    <string name="unsent_media_mb_sub">優先刪除最舊的檔案。</string>
+    <string name="unsent_open_media">開啟已儲存的檔案</string>
+    <string name="unsent_keep_text">保留文字</string>
+    <string name="unsent_keep_photo">保留相片</string>
+    <string name="unsent_keep_video">保留影片</string>
+    <string name="unsent_keep_voice">保留語音訊息</string>
+    <string name="unsent_keep_gif">保留 GIF</string>
+    <string name="unsent_keep_sticker">保留貼圖</string>
+    <string name="unsent_keep_shared">保留分享的貼文和其他所有內容</string>
+    <string name="unsent_limit">保留訊息數量</string>
+    <string name="unsent_limit_sub">優先刪除最舊的訊息。</string>
+    <string name="unsent_keep_days">自動刪除時間（天）</string>
+    <string name="unsent_keep_days_sub">設為 0 則一直保留，直到你手動刪除。</string>
+    <string name="unsent_lock">鎖定此選單</string>
+    <string name="unsent_lock_sub">開啟已收回訊息前需輸入 InstaEclipse 密碼。</string>
+    <string name="unsent_lock_passcode">設定或變更密碼</string>
+    <string name="unsent_storage">已儲存訊息：%1$d。這支手機上的媒體：%2$s。</string>
+</resources>

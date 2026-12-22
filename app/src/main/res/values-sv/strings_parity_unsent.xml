@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">Avisera mig</string>
+    <string name="unsent_notify_sub">En avisering när någon ångrar ett skickat meddelande. Texten utelämnas så länge listan är låst.</string>
+    <string name="unsent_notice_title">%1$s ångrade ett skickat meddelande</string>
+    <string name="unsent_notice_someone">Någon ångrade ett skickat meddelande</string>
+    <string name="unsent_own">Behåll mina egna ångrade meddelanden</string>
+    <string name="unsent_own_sub">Meddelanden du ångrar hamnar också i listan. De försvinner ändå från chatten.</string>
+    <string name="unsent_you">Du</string>
+    <string name="unsent_media">Spara foton, videor och röstmeddelanden</string>
+    <string name="unsent_media_sub">Sparar även filen från ett ångrat meddelande på den här telefonen. Engångsmedier sparas inte.</string>
+    <string name="unsent_media_mb">Utrymme för medier (MB)</string>
+    <string name="unsent_media_mb_sub">De äldsta filerna raderas först.</string>
+    <string name="unsent_open_media">Öppna den sparade filen</string>
+    <string name="unsent_keep_text">Behåll text</string>
+    <string name="unsent_keep_photo">Behåll foton</string>
+    <string name="unsent_keep_video">Behåll videor</string>
+    <string name="unsent_keep_voice">Behåll röstmeddelanden</string>
+    <string name="unsent_keep_gif">Behåll GIF:ar</string>
+    <string name="unsent_keep_sticker">Behåll klistermärken</string>
+    <string name="unsent_keep_shared">Behåll delade inlägg och allt annat</string>
+    <string name="unsent_limit">Antal meddelanden att behålla</string>
+    <string name="unsent_limit_sub">De äldsta raderas först.</string>
+    <string name="unsent_keep_days">Radera efter (dagar)</string>
+    <string name="unsent_keep_days_sub">Med 0 finns de kvar tills du raderar dem.</string>
+    <string name="unsent_lock">Lås den här menyn</string>
+    <string name="unsent_lock_sub">Frågar efter InstaEclipse-lösenkoden innan ej skickade meddelanden öppnas.</string>
+    <string name="unsent_lock_passcode">Ange eller ändra lösenkoden</string>
+    <string name="unsent_storage">Sparade meddelanden: %1$d. Medier på den här telefonen: %2$s.</string>
+</resources>

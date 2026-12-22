@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">Beri tahu saya</string>
+    <string name="unsent_notify_sub">Notifikasi saat seseorang membatalkan pengiriman pesan. Teksnya tidak ditampilkan selama daftar terkunci.</string>
+    <string name="unsent_notice_title">%1$s membatalkan pengiriman pesan</string>
+    <string name="unsent_notice_someone">Seseorang membatalkan pengiriman pesan</string>
+    <string name="unsent_own">Simpan pesan yang saya batalkan</string>
+    <string name="unsent_own_sub">Pesan yang Anda batalkan pengirimannya juga masuk ke daftar. Pesan itu tetap hilang dari obrolan.</string>
+    <string name="unsent_you">Anda</string>
+    <string name="unsent_media">Simpan foto, video, dan pesan suara</string>
+    <string name="unsent_media_sub">Juga menyimpan file pesan tidak terkirim di ponsel ini. Media sekali lihat tidak disimpan.</string>
+    <string name="unsent_media_mb">Ruang untuk media (MB)</string>
+    <string name="unsent_media_mb_sub">File terlama dihapus lebih dulu.</string>
+    <string name="unsent_open_media">Buka file yang disimpan</string>
+    <string name="unsent_keep_text">Simpan teks</string>
+    <string name="unsent_keep_photo">Simpan foto</string>
+    <string name="unsent_keep_video">Simpan video</string>
+    <string name="unsent_keep_voice">Simpan pesan suara</string>
+    <string name="unsent_keep_gif">Simpan GIF</string>
+    <string name="unsent_keep_sticker">Simpan stiker</string>
+    <string name="unsent_keep_shared">Simpan postingan yang dibagikan dan lainnya</string>
+    <string name="unsent_limit">Jumlah pesan yang disimpan</string>
+    <string name="unsent_limit_sub">Yang terlama dihapus lebih dulu.</string>
+    <string name="unsent_keep_days">Hapus setelah (hari)</string>
+    <string name="unsent_keep_days_sub">0 berarti disimpan sampai Anda menghapusnya.</string>
+    <string name="unsent_lock">Kunci menu ini</string>
+    <string name="unsent_lock_sub">Meminta kode sandi InstaEclipse sebelum pesan tidak terkirim dibuka.</string>
+    <string name="unsent_lock_passcode">Atur atau ubah kode sandi</string>
+    <string name="unsent_storage">Pesan tersimpan: %1$d. Media di ponsel ini: %2$s.</string>
+</resources>

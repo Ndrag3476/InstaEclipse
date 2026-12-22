@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">Me notifier</string>
+    <string name="unsent_notify_sub">Une notification quand quelqu\'un annule l\'envoi d\'un message. Le texte n\'apparaît pas tant que la liste est verrouillée.</string>
+    <string name="unsent_notice_title">%1$s a annulé l\'envoi d\'un message</string>
+    <string name="unsent_notice_someone">Quelqu\'un a annulé l\'envoi d\'un message</string>
+    <string name="unsent_own">Garder mes propres messages non envoyés</string>
+    <string name="unsent_own_sub">Les messages dont vous annulez l\'envoi vont aussi dans la liste. Ils disparaissent quand même de la conversation.</string>
+    <string name="unsent_you">Vous</string>
+    <string name="unsent_media">Enregistrer les photos, vidéos et messages vocaux</string>
+    <string name="unsent_media_sub">Enregistre aussi le fichier d\'un message non envoyé sur ce téléphone. Les médias à vue unique ne sont pas enregistrés.</string>
+    <string name="unsent_media_mb">Espace pour les médias (Mo)</string>
+    <string name="unsent_media_mb_sub">Les fichiers les plus anciens sont supprimés en premier.</string>
+    <string name="unsent_open_media">Ouvrir le fichier enregistré</string>
+    <string name="unsent_keep_text">Garder le texte</string>
+    <string name="unsent_keep_photo">Garder les photos</string>
+    <string name="unsent_keep_video">Garder les vidéos</string>
+    <string name="unsent_keep_voice">Garder les messages vocaux</string>
+    <string name="unsent_keep_gif">Garder les GIF</string>
+    <string name="unsent_keep_sticker">Garder les stickers</string>
+    <string name="unsent_keep_shared">Garder les publications partagées et tout le reste</string>
+    <string name="unsent_limit">Nombre de messages à garder</string>
+    <string name="unsent_limit_sub">Les plus anciens sont supprimés en premier.</string>
+    <string name="unsent_keep_days">Supprimer après (jours)</string>
+    <string name="unsent_keep_days_sub">Avec 0, ils sont gardés jusqu\'à ce que vous les supprimiez.</string>
+    <string name="unsent_lock">Verrouiller ce menu</string>
+    <string name="unsent_lock_sub">Demande le code InstaEclipse avant d\'ouvrir les messages non envoyés.</string>
+    <string name="unsent_lock_passcode">Définir ou modifier le code</string>
+    <string name="unsent_storage">Messages enregistrés : %1$d. Médias sur ce téléphone : %2$s.</string>
+</resources>

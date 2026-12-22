@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">Mənə bildir</string>
+    <string name="unsent_notify_sub">Kimsə mesajı geri götürəndə bildiriş gəlir. Siyahı kilidli olduqda mətn göstərilmir.</string>
+    <string name="unsent_notice_title">%1$s mesajı geri götürdü</string>
+    <string name="unsent_notice_someone">Kimsə mesajı geri götürdü</string>
+    <string name="unsent_own">Öz geri götürdüyüm mesajları saxla</string>
+    <string name="unsent_own_sub">Geri götürdüyünüz mesajlar da siyahıya düşür. Onlar yenə də söhbətdən silinir.</string>
+    <string name="unsent_you">Siz</string>
+    <string name="unsent_media">Foto, video və səsli mesajları saxla</string>
+    <string name="unsent_media_sub">Geri götürülən mesajın faylını da bu telefonda saxlayır. Bir dəfəlik baxış mediası saxlanılmır.</string>
+    <string name="unsent_media_mb">Media üçün yer (MB)</string>
+    <string name="unsent_media_mb_sub">Əvvəlcə ən köhnə fayllar silinir.</string>
+    <string name="unsent_open_media">Saxlanılmış faylı aç</string>
+    <string name="unsent_keep_text">Mətni saxla</string>
+    <string name="unsent_keep_photo">Fotoları saxla</string>
+    <string name="unsent_keep_video">Videoları saxla</string>
+    <string name="unsent_keep_voice">Səsli mesajları saxla</string>
+    <string name="unsent_keep_gif">GIF-ləri saxla</string>
+    <string name="unsent_keep_sticker">Stikerləri saxla</string>
+    <string name="unsent_keep_shared">Paylaşılan postları və qalan hər şeyi saxla</string>
+    <string name="unsent_limit">Saxlanılacaq mesaj sayı</string>
+    <string name="unsent_limit_sub">Əvvəlcə ən köhnələri silinir.</string>
+    <string name="unsent_keep_days">Silinmə müddəti (gün)</string>
+    <string name="unsent_keep_days_sub">0 seçilsə, siz silənə qədər qalır.</string>
+    <string name="unsent_lock">Bu menyunu kilidlə</string>
+    <string name="unsent_lock_sub">Geri götürülən mesajlar açılmazdan əvvəl InstaEclipse parolunu soruşur.</string>
+    <string name="unsent_lock_passcode">Parolu təyin et və ya dəyiş</string>
+    <string name="unsent_storage">Saxlanılmış mesajlar: %1$d. Bu telefondakı media: %2$s.</string>
+</resources>

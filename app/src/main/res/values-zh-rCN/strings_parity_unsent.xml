@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">通知我</string>
+    <string name="unsent_notify_sub">有人撤回消息时发送通知。列表锁定时不显示消息内容。</string>
+    <string name="unsent_notice_title">%1$s 撤回了一条消息</string>
+    <string name="unsent_notice_someone">有人撤回了一条消息</string>
+    <string name="unsent_own">保留我自己撤回的消息</string>
+    <string name="unsent_own_sub">你撤回的消息也会进入列表，但仍会从聊天中消失。</string>
+    <string name="unsent_you">你</string>
+    <string name="unsent_media">保存照片、视频和语音消息</string>
+    <string name="unsent_media_sub">同时将已撤回消息的文件保存到此手机。“查看一次”的媒体不会保存。</string>
+    <string name="unsent_media_mb">媒体空间 (MB)</string>
+    <string name="unsent_media_mb_sub">优先删除最旧的文件。</string>
+    <string name="unsent_open_media">打开已保存的文件</string>
+    <string name="unsent_keep_text">保留文字</string>
+    <string name="unsent_keep_photo">保留照片</string>
+    <string name="unsent_keep_video">保留视频</string>
+    <string name="unsent_keep_voice">保留语音消息</string>
+    <string name="unsent_keep_gif">保留 GIF</string>
+    <string name="unsent_keep_sticker">保留贴纸</string>
+    <string name="unsent_keep_shared">保留分享的帖子和其他所有内容</string>
+    <string name="unsent_limit">保留消息数量</string>
+    <string name="unsent_limit_sub">优先删除最旧的消息。</string>
+    <string name="unsent_keep_days">自动删除时间（天）</string>
+    <string name="unsent_keep_days_sub">设为 0 则一直保留，直到你手动删除。</string>
+    <string name="unsent_lock">锁定此菜单</string>
+    <string name="unsent_lock_sub">打开已撤回消息前需输入 InstaEclipse 密码。</string>
+    <string name="unsent_lock_passcode">设置或更改密码</string>
+    <string name="unsent_storage">已保存消息：%1$d。此手机上的媒体：%2$s。</string>
+</resources>

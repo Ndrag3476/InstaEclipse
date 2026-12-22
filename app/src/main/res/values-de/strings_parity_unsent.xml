@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">Benachrichtigen</string>
+    <string name="unsent_notify_sub">Eine Benachrichtigung, wenn jemand eine Nachricht zurücknimmt. Der Text wird weggelassen, solange die Liste gesperrt ist.</string>
+    <string name="unsent_notice_title">%1$s hat eine Nachricht zurückgenommen</string>
+    <string name="unsent_notice_someone">Jemand hat eine Nachricht zurückgenommen</string>
+    <string name="unsent_own">Eigene zurückgenommene Nachrichten behalten</string>
+    <string name="unsent_own_sub">Auch Nachrichten, die du zurücknimmst, landen in der Liste. Aus dem Chat verschwinden sie trotzdem.</string>
+    <string name="unsent_you">Du</string>
+    <string name="unsent_media">Fotos, Videos und Sprachnachrichten speichern</string>
+    <string name="unsent_media_sub">Speichert auch die Datei einer zurückgenommenen Nachricht auf diesem Handy. Medien zum einmaligen Ansehen werden nicht gespeichert.</string>
+    <string name="unsent_media_mb">Speicherplatz für Medien (MB)</string>
+    <string name="unsent_media_mb_sub">Die ältesten Dateien werden zuerst gelöscht.</string>
+    <string name="unsent_open_media">Gespeicherte Datei öffnen</string>
+    <string name="unsent_keep_text">Text behalten</string>
+    <string name="unsent_keep_photo">Fotos behalten</string>
+    <string name="unsent_keep_video">Videos behalten</string>
+    <string name="unsent_keep_voice">Sprachnachrichten behalten</string>
+    <string name="unsent_keep_gif">GIFs behalten</string>
+    <string name="unsent_keep_sticker">Sticker behalten</string>
+    <string name="unsent_keep_shared">Geteilte Beiträge und alles andere behalten</string>
+    <string name="unsent_limit">Anzahl der Nachrichten</string>
+    <string name="unsent_limit_sub">Die ältesten werden zuerst gelöscht.</string>
+    <string name="unsent_keep_days">Löschen nach (Tagen)</string>
+    <string name="unsent_keep_days_sub">Bei 0 bleiben sie, bis du sie löschst.</string>
+    <string name="unsent_lock">Dieses Menü sperren</string>
+    <string name="unsent_lock_sub">Fragt nach dem InstaEclipse-Code, bevor nicht gesendete Nachrichten geöffnet werden.</string>
+    <string name="unsent_lock_passcode">Code festlegen oder ändern</string>
+    <string name="unsent_storage">Gespeicherte Nachrichten: %1$d. Medien auf diesem Handy: %2$s.</string>
+</resources>

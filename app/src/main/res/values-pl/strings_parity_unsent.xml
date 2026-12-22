@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">Powiadamiaj mnie</string>
+    <string name="unsent_notify_sub">Powiadomienie, gdy ktoś cofnie wysłanie wiadomości. Treść jest pomijana, gdy lista jest zablokowana.</string>
+    <string name="unsent_notice_title">%1$s: cofnięto wysłanie wiadomości</string>
+    <string name="unsent_notice_someone">Ktoś cofnął wysłanie wiadomości</string>
+    <string name="unsent_own">Zachowuj moje niewysłane wiadomości</string>
+    <string name="unsent_own_sub">Wiadomości, których wysłanie cofniesz, też trafią na listę. Z czatu i tak znikną.</string>
+    <string name="unsent_you">Ty</string>
+    <string name="unsent_media">Zapisuj zdjęcia, filmy i wiadomości głosowe</string>
+    <string name="unsent_media_sub">Zapisuje na tym telefonie także plik niewysłanej wiadomości. Multimedia jednorazowe nie są zapisywane.</string>
+    <string name="unsent_media_mb">Miejsce na multimedia (MB)</string>
+    <string name="unsent_media_mb_sub">Najstarsze pliki są usuwane najpierw.</string>
+    <string name="unsent_open_media">Otwórz zapisany plik</string>
+    <string name="unsent_keep_text">Zachowuj tekst</string>
+    <string name="unsent_keep_photo">Zachowuj zdjęcia</string>
+    <string name="unsent_keep_video">Zachowuj filmy</string>
+    <string name="unsent_keep_voice">Zachowuj wiadomości głosowe</string>
+    <string name="unsent_keep_gif">Zachowuj GIF-y</string>
+    <string name="unsent_keep_sticker">Zachowuj naklejki</string>
+    <string name="unsent_keep_shared">Zachowuj udostępnione posty i całą resztę</string>
+    <string name="unsent_limit">Liczba zachowanych wiadomości</string>
+    <string name="unsent_limit_sub">Najstarsze są usuwane najpierw.</string>
+    <string name="unsent_keep_days">Usuń po (dni)</string>
+    <string name="unsent_keep_days_sub">0 zachowuje je, dopóki ich nie usuniesz.</string>
+    <string name="unsent_lock">Zablokuj to menu</string>
+    <string name="unsent_lock_sub">Prosi o kod InstaEclipse przed otwarciem niewysłanych wiadomości.</string>
+    <string name="unsent_lock_passcode">Ustaw lub zmień kod</string>
+    <string name="unsent_storage">Zapisane wiadomości: %1$d. Multimedia na tym telefonie: %2$s.</string>
+</resources>

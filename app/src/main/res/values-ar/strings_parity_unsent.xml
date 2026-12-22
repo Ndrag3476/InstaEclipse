@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">إرسال إشعار لي</string>
+    <string name="unsent_notify_sub">إشعار عندما يلغي شخص إرسال رسالة. لا يظهر النص ما دامت القائمة مقفلة.</string>
+    <string name="unsent_notice_title">ألغى %1$s إرسال رسالة</string>
+    <string name="unsent_notice_someone">ألغى شخص ما إرسال رسالة</string>
+    <string name="unsent_own">الاحتفاظ برسائلي الملغاة</string>
+    <string name="unsent_own_sub">الرسائل التي تلغي إرسالها تُضاف إلى القائمة أيضًا. وستختفي من المحادثة كالمعتاد.</string>
+    <string name="unsent_you">أنت</string>
+    <string name="unsent_media">حفظ الصور والفيديوهات والرسائل الصوتية</string>
+    <string name="unsent_media_sub">يحفظ أيضًا ملف الرسالة الملغاة على هذا الهاتف. لا تُحفظ وسائط العرض لمرة واحدة.</string>
+    <string name="unsent_media_mb">مساحة الوسائط (MB)</string>
+    <string name="unsent_media_mb_sub">تُحذف أقدم الملفات أولاً.</string>
+    <string name="unsent_open_media">فتح الملف المحفوظ</string>
+    <string name="unsent_keep_text">الاحتفاظ بالنصوص</string>
+    <string name="unsent_keep_photo">الاحتفاظ بالصور</string>
+    <string name="unsent_keep_video">الاحتفاظ بالفيديوهات</string>
+    <string name="unsent_keep_voice">الاحتفاظ بالرسائل الصوتية</string>
+    <string name="unsent_keep_gif">الاحتفاظ بصور GIF</string>
+    <string name="unsent_keep_sticker">الاحتفاظ بالملصقات</string>
+    <string name="unsent_keep_shared">الاحتفاظ بالمنشورات المشاركة وكل ما عدا ذلك</string>
+    <string name="unsent_limit">عدد الرسائل المحفوظة</string>
+    <string name="unsent_limit_sub">تُحذف الأقدم أولاً.</string>
+    <string name="unsent_keep_days">الحذف بعد (أيام)</string>
+    <string name="unsent_keep_days_sub">القيمة 0 تُبقيها حتى تحذفها بنفسك.</string>
+    <string name="unsent_lock">قفل هذه القائمة</string>
+    <string name="unsent_lock_sub">يطلب رمز مرور InstaEclipse قبل فتح الرسائل الملغاة.</string>
+    <string name="unsent_lock_passcode">تعيين رمز المرور أو تغييره</string>
+    <string name="unsent_storage">الرسائل المحفوظة: %1$d. الوسائط على هذا الهاتف: %2$s.</string>
+</resources>
