@@ -924,6 +924,13 @@ public class Module {
                         ModuleLog.line("(InstaEclipse | StoryRing): ❌ Failed to hook: " + t);
                     }
 
+                    // Characters design on the voice recording wave
+                    try {
+                        if (!skip("VoiceWaveHook")) new ps.reso.instaeclipse.mods.extras.VoiceWaveHook().install(hostClassLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | VoiceWave): ❌ Failed to hook: " + t);
+                    }
+
                     // Rounded corners on reels
                     try {
                         if (!skip("RoundedReelsHook")) new ps.reso.instaeclipse.mods.extras.RoundedReelsHook().install(dexKitBridge, hostClassLoader);

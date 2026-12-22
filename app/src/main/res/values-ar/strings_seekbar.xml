@@ -54,6 +54,7 @@
     <string name="sb_place_story">شريط تقدم القصة</string>
     <string name="sb_place_chat">خلفية الدردشة</string>
     <string name="sb_place_ring">حلقات القصص</string>
+    <string name="sb_place_voice">تسجيل الصوت</string>
     <string name="sb_place_same">مثل الشخصيات</string>
     <string name="sb_place_feed_off">يظهر عند تفعيل شريط تقدم فيديوهات الصفحة الرئيسية</string>
     <string name="sb_style_picture">صورتك</string>

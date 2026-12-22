@@ -54,6 +54,7 @@
     <string name="sb_place_story">Story progress bar</string>
     <string name="sb_place_chat">Chat background</string>
     <string name="sb_place_ring">Story rings</string>
+    <string name="sb_place_voice">Voice recording</string>
     <string name="sb_place_same">Same as Characters</string>
     <string name="sb_place_feed_off">Shows when &quot;Seek bar on feed videos&quot; is on in Feed</string>
     <string name="sb_style_picture">Your picture</string>

@@ -54,6 +54,7 @@
     <string name="sb_place_story">快拍进度条</string>
     <string name="sb_place_chat">聊天背景</string>
     <string name="sb_place_ring">快拍圆环</string>
+    <string name="sb_place_voice">录制语音</string>
     <string name="sb_place_same">与角色相同</string>
     <string name="sb_place_feed_off">开启动态视频进度条后显示</string>
     <string name="sb_style_picture">你的图片</string>

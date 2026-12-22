@@ -54,6 +54,7 @@
     <string name="sb_place_story">Hikâye ilerleme çubuğu</string>
     <string name="sb_place_chat">Sohbet arka planı</string>
     <string name="sb_place_ring">Hikaye halkaları</string>
+    <string name="sb_place_voice">Ses kaydı</string>
     <string name="sb_place_same">Karakterlerle aynı</string>
     <string name="sb_place_feed_off">Akış videosu ilerleme çubuğu açıkken görünür</string>
     <string name="sb_style_picture">Senin resmin</string>
