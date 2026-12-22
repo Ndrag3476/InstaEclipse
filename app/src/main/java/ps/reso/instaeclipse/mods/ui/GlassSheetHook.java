@@ -48,7 +48,7 @@ public final class GlassSheetHook {
     /** Last non-null cover drawable seen for a video box, in case IG drops it while playing. */
     private static final Map<View, WeakReference<Drawable>> coverCache = new WeakHashMap<>();
     private static final Map<View, Drawable> clearedInner = new WeakHashMap<>();
-    private static int hostId, sheetId, dimmerId, rootClipsId, clipsPagerId, clipsVideoId;
+    private static int sheetId, outerId, dimmerId, rootClipsId, clipsPagerId, clipsVideoId;
     private static final int[] chainIds = new int[CHAIN.length];
     private static boolean idsResolved, logged, clearedLogged, blurFailLogged, softwareLogged;
     private static int missLogs;
@@ -58,15 +58,27 @@ public final class GlassSheetHook {
 
     static boolean on() { return FeatureFlags.glassSheets && Build.VERSION.SDK_INT >= 31; }
 
-    /** Called on every resume of the main activity (UIHookManager.setupHooks) and on live toggle. */
+    /**
+     * Called on every activity resume (UIHookManager.setupHooks for the main and modal activities,
+     * UIHookManager.noteResumed for every other Instagram activity) and on live toggle.
+     *
+     * <p>Instagram's bottom sheet navigator ({@code IgFragmentActivity} + its sheet controller)
+     * adds an outer {@code bottom_sheet_container} holding {@code background_dimmer} and the sheet
+     * ({@code layout_container_bottom_sheet}). The main activity keeps one under
+     * {@code activity_and_camera_shared_views_main_container}, other activities (profiles, posts
+     * and stories opened from a DM run in a {@code ModalActivity}) keep it under the decor view,
+     * and fragments that stack their own sheets (DM thread, story viewer) inflate another one
+     * into their own view and rename the inner sheet to a generated id. So the whole window is
+     * watched and every outer container found is styled.
+     */
     @SuppressLint("DiscouragedApi")
     public static void watchActivity(Activity a) {
         if (a == null || !on()) return;
         try {
             if (!idsResolved) {
                 String pkg = a.getPackageName();
-                hostId = a.getResources().getIdentifier("activity_and_camera_shared_views_main_container", "id", pkg);
                 sheetId = a.getResources().getIdentifier("layout_container_bottom_sheet", "id", pkg);
+                outerId = a.getResources().getIdentifier("bottom_sheet_container", "id", pkg);
                 dimmerId = a.getResources().getIdentifier("background_dimmer", "id", pkg);
                 rootClipsId = a.getResources().getIdentifier("root_clips_layout", "id", pkg);
                 clipsPagerId = a.getResources().getIdentifier("clips_viewer_view_pager", "id", pkg);
@@ -74,11 +86,11 @@ public final class GlassSheetHook {
                 for (int i = 0; i < CHAIN.length; i++) chainIds[i] = a.getResources().getIdentifier(CHAIN[i], "id", pkg);
                 idsResolved = true;
             }
-            if (hostId == 0 || sheetId == 0) return;
-            View host = a.findViewById(hostId);
-            if (!(host instanceof ViewGroup g)) return;
-            if (watched.add(host)) {
-                host.getViewTreeObserver().addOnGlobalLayoutListener(() -> apply(g, false));
+            if (sheetId == 0 || outerId == 0 || a.getWindow() == null) return;
+            View root = a.getWindow().peekDecorView();
+            if (!(root instanceof ViewGroup g)) return;
+            if (watched.add(root)) {
+                root.getViewTreeObserver().addOnGlobalLayoutListener(() -> apply(g, false));
             }
             apply(g, true);
         } catch (Throwable t) {
@@ -86,28 +98,92 @@ public final class GlassSheetHook {
         }
     }
 
-    /** The sheet container, kept: apply() runs on every layout and the lookup walks the whole page. */
-    private static WeakReference<View> sheetRef = new WeakReference<>(null);
+    /** Outer sheet containers found per window, kept: apply() runs on every layout. */
+    private static final Map<View, List<WeakReference<View>>> outers = new WeakHashMap<>();
+    private static final Map<View, Long> lastScan = new WeakHashMap<>();
+    private static final Set<View> rescanPosted = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final long SCAN_GAP_MS = 120;
 
-    private static View sheetOf(ViewGroup host) {
-        View s = sheetRef.get();
-        if (s != null && s.isAttachedToWindow() && s.getRootView() == host.getRootView() && isInside(s, host)) return s;
-        s = host.findViewById(sheetId);
-        sheetRef = new WeakReference<>(s);
-        return s;
+    /** Known outer containers of {@code root}, rescanning the window at most every {@link #SCAN_GAP_MS}. */
+    private static List<View> outersOf(ViewGroup root, boolean force) {
+        List<WeakReference<View>> known = outers.get(root);
+        long now = SystemClock.uptimeMillis();
+        Long last = lastScan.get(root);
+        if (known == null || force || last == null || now - last >= SCAN_GAP_MS) {
+            List<View> found = new ArrayList<>();
+            scan(root, found, 0);
+            known = new ArrayList<>();
+            for (View v : found) known.add(new WeakReference<>(v));
+            outers.put(root, known);
+            lastScan.put(root, now);
+        } else if (rescanPosted.add(root)) {
+            // A sheet can appear inside the gap: look again once it has passed.
+            root.postDelayed(() -> {
+                rescanPosted.remove(root);
+                if (on() && root.isAttachedToWindow()) apply(root, false);
+            }, SCAN_GAP_MS);
+        }
+        List<View> out = new ArrayList<>(known.size());
+        for (WeakReference<View> r : known) {
+            View v = r.get();
+            if (v != null && v.isAttachedToWindow()) out.add(v);
+        }
+        return out;
     }
 
-    private static boolean isInside(View v, View parent) {
-        for (Object p = v.getParent(); p instanceof View q; p = q.getParent()) if (q == parent) return true;
+    /** Visible-tree walk for outer sheet containers; never walks into one (sheets hold long lists). */
+    private static void scan(View v, List<View> out, int depth) {
+        if (depth > 40) return;
+        // Kept while hidden too: the main activity's container sits GONE until a sheet opens.
+        if (v.getId() == outerId && isOuter(v)) { out.add(v); return; }
+        if (v.getVisibility() == View.GONE) return;
+        if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) scan(g.getChildAt(i), out, depth + 1);
+    }
+
+    /** The outer container holds the dimmer and the sheet; the sheet's inner frame reuses the id. */
+    private static boolean isOuter(View v) {
+        if (!(v instanceof ViewGroup g)) return false;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            int id = g.getChildAt(i).getId();
+            if ((dimmerId != 0 && id == dimmerId) || id == sheetId) return true;
+        }
         return false;
     }
 
-    private static void apply(ViewGroup host, boolean fromResume) {
-        if (!on() || host.getChildCount() == 0) return;
+    /** The sheet inside an outer container: the {@code layout_container_bottom_sheet} child, or the
+     *  child holding the inner {@code bottom_sheet_container} when the id was renamed. */
+    private static View sheetIn(View outer) {
+        if (!(outer instanceof ViewGroup g)) return null;
+        View renamed = null;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View ch = g.getChildAt(i);
+            if (ch.getId() == sheetId) return ch;
+            if (renamed == null && ch instanceof ViewGroup cg && ch.getId() != dimmerId) {
+                for (int j = 0; j < cg.getChildCount(); j++) {
+                    if (cg.getChildAt(j).getId() == outerId) { renamed = ch; break; }
+                }
+            }
+        }
+        return renamed;
+    }
+
+    private static void apply(ViewGroup root, boolean fromResume) {
+        if (!on() || root.getChildCount() == 0) return;
         try {
-            View sheet = sheetOf(host);
-            if (sheet == null || sheet.getVisibility() != View.VISIBLE) return;
+            for (View outer : outersOf(root, fromResume)) {
+                if (!outer.isShown()) continue;
+                View sheet = sheetIn(outer);
+                if (sheet != null && sheet.isShown()) applySheet(sheet, fromResume);
+            }
+        } catch (Throwable t) {
+            ModuleLog.line(TAG + "⚠️ " + t);
+        }
+    }
+
+    private static void applySheet(View sheet, boolean fromResume) {
+        try {
             List<View> chain = new ArrayList<>();
+            chain.add(sheet);
             collectChain(sheet, chain, 0);
             View carrier = null;
             int color = 0;
@@ -200,7 +276,7 @@ public final class GlassSheetHook {
     private static void collectChain(View v, List<View> out, int depth) {
         if (depth > 6) return;
         int id = v.getId();
-        for (int cid : chainIds) if (cid != 0 && cid == id) { out.add(v); break; }
+        if (depth > 0) for (int cid : chainIds) if (cid != 0 && cid == id) { out.add(v); break; }
         if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) collectChain(g.getChildAt(i), out, depth + 1);
     }
 

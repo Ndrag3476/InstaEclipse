@@ -54,6 +54,12 @@ public class UIHookManager {
      *  their own activities), so dialogs open on the screen the user is looking at. */
     public static void noteResumed(Activity a) {
         lastResumedActivity = new java.lang.ref.WeakReference<>(a);
+        // Glass sheets and pop-up menus in every Instagram activity, not only the main and modal
+        // ones setupHooks() runs for (both calls are cheap and repeat-safe).
+        try {
+            ps.reso.instaeclipse.mods.ui.GlassSheetHook.watchActivity(a);
+            ps.reso.instaeclipse.mods.ui.GlassMenuHook.watchActivity(a);
+        } catch (Throwable ignored) {}
     }
 
     public static Activity getLastResumedActivity() {
