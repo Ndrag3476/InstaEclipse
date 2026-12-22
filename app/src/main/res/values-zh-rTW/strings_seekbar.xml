@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">角色</string>
-    <string name="sb_hint">展開樣式即可查看動畫，拖動預覽可試用。</string>
+    <string name="sb_hint">展開樣式即可查看動畫，拖動預覽可試用。 點兩下即可查看按讚動畫。</string>
     <string name="sb_selected">已選取</string>
     <string name="sb_style_default">Instagram 預設</string>
     <string name="sb_style_duck">小鴨</string>

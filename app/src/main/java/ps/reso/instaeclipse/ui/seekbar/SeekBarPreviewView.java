@@ -8,7 +8,8 @@ import android.view.View;
 
 /**
  * A live preview of one seek bar design: it plays by itself (walks along, gets "grabbed" and
- * scrubbed once per loop) and you can drag it to see how the design reacts to touch.
+ * scrubbed once per loop) and you can drag it to see how the design reacts to touch. A double-tap
+ * plays the design's like animation where you tapped.
  */
 public final class SeekBarPreviewView extends View {
 
@@ -20,11 +21,16 @@ public final class SeekBarPreviewView extends View {
     private float downX, downY;
     private boolean moved;
     private boolean tinted;
+    private final int style;
+    private LikeBurst burst;
+    private float burstX, burstY;
+    private long lastTap;
     /** Stand-ins for the colours of a few reels, one after another. */
     private static final float[][] REELS = {{0.25f, 0.62f, 1f}, {1f, 0.48f, 0.30f}, {0.35f, 0.85f, 0.50f}};
 
     public SeekBarPreviewView(Context context, int style) {
         super(context);
+        this.style = style;
         art = new SeekBarArt(style);
         dp = context.getResources().getDisplayMetrics().density;
     }
@@ -55,6 +61,7 @@ public final class SeekBarPreviewView extends View {
         }
         art.tint(tinted ? REELS[(int) (now / 3000L % REELS.length)] : null);
         art.draw(c, pad, getWidth() - pad, getHeight() * 0.70f, prog, touching, dp * 2f, now);
+        if (burst != null && !burst.draw(c, burstX, burstY, Math.min(getHeight() * 0.45f, 64f * dp), now)) burst = null;
         postInvalidateOnAnimation();
     }
 
@@ -78,6 +85,18 @@ public final class SeekBarPreviewView extends View {
         if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
             down = false;
             manualUntil = SystemClock.uptimeMillis() + 1400;
+            if (a == MotionEvent.ACTION_UP && !moved) {
+                long now = SystemClock.uptimeMillis();
+                if (now - lastTap < 320) {                         // a double-tap: show this design's like
+                    burst = LikeBurst.of(style, now);
+                    burstX = e.getX();
+                    burstY = Math.max(getHeight() * 0.3f, Math.min(getHeight() * 0.6f, e.getY()));
+                    manualUntil = 0;
+                    lastTap = 0;
+                } else {
+                    lastTap = now;
+                }
+            }
             return a == MotionEvent.ACTION_UP && !moved ? performClickSafe() : true;
         }
         return true;

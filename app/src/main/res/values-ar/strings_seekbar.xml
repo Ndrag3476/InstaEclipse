@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">الشخصيات</string>
-    <string name="sb_hint">افتح تصميمًا لتراه يتحرك. اسحب المعاينة لتجربته.</string>
+    <string name="sb_hint">افتح تصميمًا لتراه يتحرك. اسحب المعاينة لتجربته. انقر مرتين لرؤية حركة الإعجاب.</string>
     <string name="sb_selected">محدد</string>
     <string name="sb_style_default">الافتراضي في إنستغرام</string>
     <string name="sb_style_duck">بطة</string>

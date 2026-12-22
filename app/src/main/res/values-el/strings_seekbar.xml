@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Χαρακτήρες</string>
-    <string name="sb_hint">Άνοιξε ένα σχέδιο για να το δεις να κινείται. Σύρε την προεπισκόπηση για να το δοκιμάσεις.</string>
+    <string name="sb_hint">Άνοιξε ένα σχέδιο για να το δεις να κινείται. Σύρε την προεπισκόπηση για να το δοκιμάσεις. Πάτησε δύο φορές για να δεις το like του.</string>
     <string name="sb_selected">Επιλέχθηκε</string>
     <string name="sb_style_default">Προεπιλογή Instagram</string>
     <string name="sb_style_duck">Πάπια</string>

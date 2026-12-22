@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Postacie</string>
-    <string name="sb_hint">Otwórz styl, aby zobaczyć go w ruchu. Przeciągnij podgląd, aby go wypróbować.</string>
+    <string name="sb_hint">Otwórz styl, aby zobaczyć go w ruchu. Przeciągnij podgląd, aby go wypróbować. Dotknij dwukrotnie, aby zobaczyć polubienie.</string>
     <string name="sb_selected">Wybrano</string>
     <string name="sb_style_default">Domyślny Instagrama</string>
     <string name="sb_style_duck">Kaczka</string>

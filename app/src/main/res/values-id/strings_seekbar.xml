@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Karakter</string>
-    <string name="sb_hint">Buka desain untuk melihatnya bergerak. Geser pratinjau untuk mencobanya.</string>
+    <string name="sb_hint">Buka desain untuk melihatnya bergerak. Geser pratinjau untuk mencobanya. Ketuk dua kali untuk melihat suka-nya.</string>
     <string name="sb_selected">Dipilih</string>
     <string name="sb_style_default">Bawaan Instagram</string>
     <string name="sb_style_duck">Bebek</string>

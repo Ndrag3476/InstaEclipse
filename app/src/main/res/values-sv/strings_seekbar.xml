@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Figurer</string>
-    <string name="sb_hint">Öppna en design för att se den röra sig. Dra i förhandsvisningen för att prova.</string>
+    <string name="sb_hint">Öppna en design för att se den röra sig. Dra i förhandsvisningen för att prova. Dubbeltryck för att se dess gilla.</string>
     <string name="sb_selected">Vald</string>
     <string name="sb_style_default">Instagrams standard</string>
     <string name="sb_style_duck">Anka</string>

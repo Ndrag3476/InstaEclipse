@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Nhân vật</string>
-    <string name="sb_hint">Mở một kiểu để xem nó chuyển động. Kéo bản xem trước để thử.</string>
+    <string name="sb_hint">Mở một kiểu để xem nó chuyển động. Kéo bản xem trước để thử. Nhấn đúp để xem hiệu ứng thích.</string>
     <string name="sb_selected">Đã chọn</string>
     <string name="sb_style_default">Mặc định của Instagram</string>
     <string name="sb_style_duck">Vịt</string>

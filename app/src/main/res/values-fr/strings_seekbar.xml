@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Personnages</string>
-    <string name="sb_hint">Ouvrez un style pour le voir bouger. Faites glisser l\'aperçu pour l\'essayer.</string>
+    <string name="sb_hint">Ouvrez un style pour le voir bouger. Faites glisser l\'aperçu pour l\'essayer. Appuyez deux fois pour voir son j\'aime.</string>
     <string name="sb_selected">Sélectionné</string>
     <string name="sb_style_default">Par défaut d\'Instagram</string>
     <string name="sb_style_duck">Canard</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">דמויות</string>
-    <string name="sb_hint">פתח עיצוב כדי לראות אותו זז. גרור את התצוגה המקדימה כדי לנסות.</string>
+    <string name="sb_hint">פתח עיצוב כדי לראות אותו זז. גרור את התצוגה המקדימה כדי לנסות. הקשה כפולה תציג את הלייק שלו.</string>
     <string name="sb_selected">נבחר</string>
     <string name="sb_style_default">ברירת המחדל של אינסטגרם</string>
     <string name="sb_style_duck">ברווז</string>

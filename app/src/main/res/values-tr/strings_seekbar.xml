@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Karakterler</string>
-    <string name="sb_hint">Hareketini görmek için bir tasarım aç. Denemek için önizlemeyi sürükle.</string>
+    <string name="sb_hint">Hareketini görmek için bir tasarım aç. Denemek için önizlemeyi sürükle. Beğenisini görmek için çift dokun.</string>
     <string name="sb_selected">Seçili</string>
     <string name="sb_style_default">Instagram varsayılanı</string>
     <string name="sb_style_duck">Ördek</string>

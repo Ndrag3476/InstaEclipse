@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Персонажи</string>
-    <string name="sb_hint">Откройте стиль, чтобы увидеть его в движении. Потяните превью, чтобы попробовать.</string>
+    <string name="sb_hint">Откройте стиль, чтобы увидеть его в движении. Потяните превью, чтобы попробовать. Нажмите дважды, чтобы увидеть лайк.</string>
     <string name="sb_selected">Выбрано</string>
     <string name="sb_style_default">По умолчанию Instagram</string>
     <string name="sb_style_duck">Утка</string>

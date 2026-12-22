@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Personajlar</string>
-    <string name="sb_hint">Hərəkətini görmək üçün dizaynı açın. Sınamaq üçün önizləməni sürüşdürün.</string>
+    <string name="sb_hint">Hərəkətini görmək üçün dizaynı açın. Sınamaq üçün önizləməni sürüşdürün. Bəyənməsini görmək üçün iki dəfə toxun.</string>
     <string name="sb_selected">Seçildi</string>
     <string name="sb_style_default">Instagram standartı</string>
     <string name="sb_style_duck">Ördək</string>

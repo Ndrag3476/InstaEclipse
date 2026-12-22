@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Figuren</string>
-    <string name="sb_hint">Öffne ein Design, um es in Bewegung zu sehen. Zieh an der Vorschau, um es auszuprobieren.</string>
+    <string name="sb_hint">Öffne ein Design, um es in Bewegung zu sehen. Zieh an der Vorschau, um es auszuprobieren. Doppeltippe, um sein Like zu sehen.</string>
     <string name="sb_selected">Ausgewählt</string>
     <string name="sb_style_default">Instagram-Standard</string>
     <string name="sb_style_duck">Ente</string>

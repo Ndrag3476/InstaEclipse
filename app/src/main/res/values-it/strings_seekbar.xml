@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Personaggi</string>
-    <string name="sb_hint">Apri uno stile per vederlo in movimento. Trascina l\'anteprima per provarlo.</string>
+    <string name="sb_hint">Apri uno stile per vederlo in movimento. Trascina l\'anteprima per provarlo. Tocca due volte per vedere il suo mi piace.</string>
     <string name="sb_selected">Selezionato</string>
     <string name="sb_style_default">Predefinito di Instagram</string>
     <string name="sb_style_duck">Papera</string>

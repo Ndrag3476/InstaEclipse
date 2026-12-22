@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Personajes</string>
-    <string name="sb_hint">Abre un diseño para verlo en movimiento. Arrastra la vista previa para probarlo.</string>
+    <string name="sb_hint">Abre un diseño para verlo en movimiento. Arrastra la vista previa para probarlo. Toca dos veces para ver su me gusta.</string>
     <string name="sb_selected">Seleccionado</string>
     <string name="sb_style_default">Predeterminado de Instagram</string>
     <string name="sb_style_duck">Pato</string>

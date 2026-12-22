@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Characters</string>
-    <string name="sb_hint">Open a design to see it move. Drag the preview to try it.</string>
+    <string name="sb_hint">Open a design to see it move. Drag the preview to try it. Double-tap it to see its like.</string>
     <string name="sb_selected">Selected</string>
     <string name="sb_style_default">Instagram default</string>
     <string name="sb_style_duck">Duck</string>

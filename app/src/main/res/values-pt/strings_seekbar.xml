@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sb_title">Personagens</string>
-    <string name="sb_hint">Abra um estilo para vê-lo em movimento. Arraste a prévia para experimentar.</string>
+    <string name="sb_hint">Abra um estilo para vê-lo em movimento. Arraste a prévia para experimentar. Toque duas vezes para ver a curtida.</string>
     <string name="sb_selected">Selecionado</string>
     <string name="sb_style_default">Padrão do Instagram</string>
     <string name="sb_style_duck">Pato</string>
