@@ -995,6 +995,13 @@ public final class GlassLook {
      * going through {@link ViewGroup#dispatchDraw} (avoids SurfaceView video freeze and
      * RenderNodeDrawable::drawBackwardsProjectedNodes SIGSEGV on Android 13+).
      */
+    /**
+     * Set when a blur recording drew a TextureView (Reels video). A blur only repaints when its
+     * glass view is redrawn, so a TextureView frame behind it stays frozen unless the glass keeps
+     * redrawing while the video is there. Main thread only; callers reset it before recording.
+     */
+    static boolean sawTextureVideo;
+
     @android.annotation.TargetApi(31)
     static void drawSkippingVideo(Canvas rc, View v) {
         drawSkippingVideo(rc, v, 0, null);
@@ -1003,6 +1010,7 @@ public final class GlassLook {
     @android.annotation.TargetApi(31)
     private static void drawSkippingVideo(Canvas rc, View v, int depth, BackdropIntercept intercept) {
         if (v instanceof android.view.SurfaceView) return;
+        if (v instanceof android.view.TextureView) sawTextureVideo = true;
         if (!(v instanceof ViewGroup g) || depth > 24 || isComposeCanvas(v)) {
             v.draw(rc);
             return;

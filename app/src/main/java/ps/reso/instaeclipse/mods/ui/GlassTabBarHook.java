@@ -1632,6 +1632,7 @@ public final class GlassTabBarHook {
             float visBottom = barParentY + py + ((b.bottom + m) - py) * sy;
 
             blur.setPosition(0, 0, bw, bh);
+            GlassLook.sawTextureVideo = false;
             RecordingCanvas rc = blur.beginRecording(bw, bh);
             try {
                 rc.drawColor(opaque);
@@ -1668,7 +1669,19 @@ public final class GlassTabBarHook {
                 clip.endRecording();
             }
             c.drawRenderNode(clip);
+            // A reel playing in a TextureView behind the bar: the blur only repaints when the bar
+            // redraws, so keep redrawing while the video is there or the bar shows a frozen frame.
+            if (GlassLook.sawTextureVideo) {
+                GlassLook.sawTextureVideo = false;
+                bar.postInvalidateOnAnimation();
+                if (!loggedLiveVideo) {
+                    loggedLiveVideo = true;
+                    ModuleLog.line(TAG + "reel video behind the bar: redrawing the blur every frame");
+                }
+            }
             return true;
         }
     }
+
+    private static boolean loggedLiveVideo;
 }
