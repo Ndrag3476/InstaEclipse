@@ -736,16 +736,6 @@ public final class ProfileMenuHook {
         }
     }
 
-    private static int moduleColor(Context ctx, int resId, int fallback) {
-        return ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
-            try {
-                return I18n.moduleResources(ctx).getColor(resId, null);
-            } catch (Throwable ignored) {
-                return fallback;
-            }
-        });
-    }
-
     private static boolean animationsOn(Context ctx) {
         try {
             return android.provider.Settings.Global.getFloat(
@@ -764,16 +754,15 @@ public final class ProfileMenuHook {
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
 
-        final int surfaceColor = moduleColor(a, dark ? R.color.ie_surface_low : R.color.ie_light_surface,
-                dark ? 0xFF221B1C : 0xFFFFF8F8);
-        final int tileColor = moduleColor(a, dark ? R.color.ie_surface_highest : R.color.ie_light_surface_low,
-                dark ? 0xFF393031 : 0xFFF8EAEC);
-        final int onSurface = moduleColor(a, dark ? R.color.ie_on_surface : R.color.ie_light_on_surface,
-                dark ? 0xFFF3DFE1 : 0xFF22191B);
-        final int onSurfaceVariant = moduleColor(a, dark ? R.color.ie_on_surface_variant : R.color.ie_light_on_surface_variant,
-                dark ? 0xFFCFB8BB : 0xFF665154);
-        final int outlineVariant = moduleColor(a, dark ? R.color.ie_outline_variant : R.color.ie_light_outline_variant,
-                dark ? 0xFF524345 : 0xFFD6C2C5);
+        // Theme palette when a custom theme is on, else neutral greys + rose (ModuleUiColors).
+        final ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors ui =
+                ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.of(dark);
+        final int surfaceColor = ui.bg;
+        final int tileColor = ui.field;
+        final int onSurface = ui.text;
+        final int onSurfaceVariant = ui.sub;
+        final int outlineVariant = ui.line;
+        final int iconColor = ui.themed ? ui.accent : ui.sub;
         final int separatorColor = (onSurfaceVariant & 0x00FFFFFF) | 0x33000000;
         final int rippleColor = (onSurface & 0x00FFFFFF) | 0x24000000;
 
@@ -884,7 +873,7 @@ public final class ProfileMenuHook {
                 tileBg.setColor(tileColor);
                 tileBg.setCornerRadius(tileRadius);
                 tile.setBackground(tileBg);
-                Drawable ic = ps.reso.instaeclipse.utils.dialog.DialogUtils.moduleIcon(item.iconRes, onSurfaceVariant);
+                Drawable ic = ps.reso.instaeclipse.utils.dialog.DialogUtils.moduleIcon(item.iconRes, iconColor);
                 if (ic != null) {
                     ImageView iv = new ImageView(a);
                     iv.setImageDrawable(ic);

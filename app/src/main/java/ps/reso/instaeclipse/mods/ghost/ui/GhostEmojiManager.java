@@ -95,9 +95,16 @@ public class GhostEmojiManager {
         void setTheme(View v) {
             boolean dark = (v.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                     == Configuration.UI_MODE_NIGHT_YES;
-            // InstaEclipse rose (DESIGN.md): primary light / dark, glyph in its on-colour
-            fill.setColor(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
-            ring.setColor(dark ? 0xFF000000 : 0xFFFFFFFF);
+            // Theme accent when a custom theme is on, else the InstaEclipse rose (DESIGN.md);
+            // ringed in the bar's background, glyph in the accent's on-colour.
+            final int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+            final boolean rose = accent == (dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+            fill.setColor(accent);
+            ps.reso.instaeclipse.mods.ui.theme.IgThemePalette pal =
+                    ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.fullPalette();
+            ring.setColor(pal != null ? (0xFF000000 | pal.background) : (dark ? 0xFF000000 : 0xFFFFFFFF));
+            final int glyph = rose ? (dark ? 0xFF5E1130 : 0xFFFFFFFF)
+                    : ps.reso.instaeclipse.utils.ui.Contrast.on(accent);
             ring.setStyle(Paint.Style.STROKE);
             ring.setStrokeWidth(1.5f * v.getResources().getDisplayMetrics().density);
             if (ghost == null) {
@@ -110,7 +117,7 @@ public class GhostEmojiManager {
             if (ghost != null) {
                 final Drawable g = ghost;
                 ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
-                        () -> g.setTint(dark ? 0xFF5E1130 : 0xFFFFFFFF));
+                        () -> g.setTint(glyph));
             }
         }
 

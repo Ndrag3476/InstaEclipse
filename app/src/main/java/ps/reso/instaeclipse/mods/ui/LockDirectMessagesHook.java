@@ -200,18 +200,19 @@ public class LockDirectMessagesHook {
                     android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         } catch (Throwable ignored) {}
 
-        boolean dark = (a.getResources().getConfiguration().uiMode
-                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        int scrimColor = dark ? 0xFA12171C : 0xFAFFF8F8;
-        int cardColor = dark ? 0xFF1C2126 : 0xFFFFFFFF;
-        int fieldColor = dark ? 0xFF2A3036 : 0xFFF6E4E6;
-        int borderColor = dark ? 0x33FFFFFF : 0x1F000000;
-        int textColor = dark ? 0xFFF5F5F5 : 0xFF111111;
-        int subColor = dark ? 0xFFB4BAC0 : 0xFF524345;
-        int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
-        int iconAccent = ps.reso.instaeclipse.utils.ui.Contrast.ratio(accent, cardColor) >= 3.0
-                ? accent : (dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+        ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors ui =
+                ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.of(a);
+        boolean dark = ui.dark;
+        int scrimColor = ui.themed && ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.fullPalette() != null
+                ? (0xFA000000 | (ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.fullPalette().background & 0x00FFFFFF))
+                : (dark ? 0xFA12171C : 0xFAFFF8F8);
+        int cardColor = ui.bg;
+        int fieldColor = ui.field;
+        int borderColor = ui.line;
+        int textColor = ui.text;
+        int subColor = ui.sub;
+        int accent = ui.accent;
+        int iconAccent = ui.accent;
         int onAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(accent);
         int errColor = dark ? 0xFFFF6B60 : 0xFFBA1A1A;
 

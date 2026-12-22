@@ -290,13 +290,15 @@ public final class ProfileSelect {
             ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
             Context c = activity;
             float d = c.getResources().getDisplayMetrics().density;
-            boolean dark = isDark(c);
-            int bgColor = dark ? 0xF51C2126 : 0xF7FFF8F8;
-            int tonalBg = dark ? 0xFF272D34 : 0xFFEEDCE0;
-            int borderColor = dark ? 0x33FFFFFF : 0x1F000000;
-            int textColor = dark ? 0xFFF5F5F5 : 0xFF111111;
-            int subColor = dark ? 0xFFB4BAC0 : 0xFF524345;
-            int accent = accentOf(dark);
+            ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors ui =
+                    ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.of(isDark(c));
+            boolean dark = ui.dark;
+            int bgColor = ui.themed ? (0xF5000000 | (ui.bg & 0x00FFFFFF)) : (dark ? 0xF51C2126 : 0xF7FFF8F8);
+            int tonalBg = ui.themed ? ui.field : (dark ? 0xFF272D34 : 0xFFEEDCE0);
+            int borderColor = ui.line;
+            int textColor = ui.text;
+            int subColor = ui.sub;
+            int accent = ui.accent;
             int onAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(accent);
 
             bar = new FrameLayout(c);

@@ -63,17 +63,55 @@ public class DialogUtils {
     // ==== COLOURS ====
     // Always dark, whatever Instagram's own mode is. The same rose as the companion app, over
     // Instagram's neutral greys. Fixed values: our theme attributes do not exist in here.
-    private static final int C_SHEET      = 0xFF12171C;
-    private static final int C_CARD       = 0xFF1C2126; // rows
-    private static final int C_HIGH       = 0xFF2A3036; // search field, restart bar, pressed rows
-    private static final int C_LINE       = 0xFF8B9299; // outline of a switch that is off
-    private static final int C_GRAB       = 0xFF6D757D;
-    private static final int C_TEXT       = 0xFFF5F5F5;
-    private static final int C_TEXT2      = 0xFFB4BAC0;
+    // Recomputed by refreshColors() each time a sheet opens: a dark custom theme's palette when
+    // one is on, so the menu follows the theme; otherwise these neutral greys.
+    private static int C_SHEET      = 0xFF12171C;
+    private static int C_CARD       = 0xFF1C2126; // rows
+    private static int C_HIGH       = 0xFF2A3036; // search field, restart bar, pressed rows
+    private static int C_LINE       = 0xFF8B9299; // outline of a switch that is off
+    private static int C_GRAB       = 0xFF6D757D;
+    private static int C_TEXT       = 0xFFF5F5F5;
+    private static int C_TEXT2      = 0xFFB4BAC0;
     private static final int C_PRIMARY    = 0xFFFFB1C2;
     private static final int C_ON_PRIMARY = 0xFF5E1130;
-    private static final int C_PRIMARY_CONTAINER    = 0xFF7B2946;
-    private static final int C_ON_PRIMARY_CONTAINER = 0xFFFFD9E0;
+    private static int C_PRIMARY_CONTAINER    = 0xFF7B2946;
+    private static int C_ON_PRIMARY_CONTAINER = 0xFFFFD9E0;
+
+    /** Point the sheet colours at the custom theme (dark palettes only: the menu is always dark). */
+    private static void refreshColors() {
+        try {
+            ps.reso.instaeclipse.mods.ui.theme.IgThemePalette p =
+                    ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.fullPalette();
+            if (p != null && ps.reso.instaeclipse.utils.ui.Contrast.luminance(0xFF000000 | p.background) < 0.18) {
+                ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors ui =
+                        ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.of(true);
+                C_SHEET = 0xFF000000 | p.background;
+                C_CARD = ui.bg;
+                C_HIGH = ui.field;
+                C_TEXT = ui.text;
+                C_TEXT2 = ui.sub;
+                C_LINE = blendOpaque(C_CARD, C_TEXT2, 0.65f);
+                C_GRAB = blendOpaque(C_SHEET, C_TEXT2, 0.5f);
+            } else {
+                C_SHEET = 0xFF12171C;
+                C_CARD = 0xFF1C2126;
+                C_HIGH = 0xFF2A3036;
+                C_LINE = 0xFF8B9299;
+                C_GRAB = 0xFF6D757D;
+                C_TEXT = 0xFFF5F5F5;
+                C_TEXT2 = 0xFFB4BAC0;
+            }
+            int a = accent();
+            if (a == C_PRIMARY) {
+                C_PRIMARY_CONTAINER = 0xFF7B2946;
+                C_ON_PRIMARY_CONTAINER = 0xFFFFD9E0;
+            } else {
+                C_PRIMARY_CONTAINER = blendOpaque(C_CARD, a, 0.3f);
+                C_ON_PRIMARY_CONTAINER = ps.reso.instaeclipse.utils.ui.Contrast.ensure(
+                        0xFFFFFFFF, C_PRIMARY_CONTAINER, 4.5);
+            }
+        } catch (Throwable ignored) { }
+    }
 
     /** Icons, counts and switches: the custom theme's accent when one is on, lifted for contrast on our dark sheet. */
     private static int accent() {
@@ -120,6 +158,7 @@ public class DialogUtils {
     private static final float SECTION_TITLE_SP  = 22f;   // title of the menu and of each section
 
     public static void showEclipseOptionsDialog(Context context) {
+        refreshColors();
         ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
                 () -> showEclipseOptionsDialogImpl(context));
     }
@@ -489,6 +528,7 @@ public class DialogUtils {
     }
 
     public static void showSimpleDialog(Context context, String title, String message) {
+        refreshColors();
         try {
             IeDialog dlg = new IeDialog(context).title(title).message(message);
             dlg.primary(I18n.t(context, R.string.ig_dialog_ok), null);
@@ -1084,7 +1124,7 @@ public class DialogUtils {
             button.setMinimumHeight(dp(context, 52));
             button.setPaddingRelative(dp(context, 10), dp(context, 10), dp(context, 14), dp(context, 10));
             int accentColor = accent();
-            int surfaceColor = blendOpaque(0xFF20262D, accentColor, 0.08f);
+            int surfaceColor = blendOpaque(blendOpaque(C_CARD, C_HIGH, 0.4f), accentColor, 0.08f);
             int iconColor = ps.reso.instaeclipse.utils.ui.Contrast.ratio(accentColor, surfaceColor) >= 3.0
                     ? accentColor : blendOpaque(accentColor, C_TEXT, 0.65f);
             int radius = dp(context, 20);
@@ -1718,6 +1758,7 @@ public class DialogUtils {
 
 
     public static void showGhostQuickToggleOptions(Context context) {
+        refreshColors();
         showGhostQuickToggleOptions(context, null);
     }
 
@@ -2039,6 +2080,7 @@ public class DialogUtils {
     /** Port: {@code onBack} variant. InstaEclipse's section-dialog back stack handles Back,
      *  so this delegates to the 3-arg viewer (the callback is accepted for API compatibility). */
     public static void showThreadUnsent(Context context, String threadId, String chatName, Runnable onBack) {
+        refreshColors();
         showThreadUnsent(context, threadId, chatName);
     }
 
@@ -2054,6 +2096,7 @@ public class DialogUtils {
 
     /** Styled per-thread Unsent Messages viewer, opened from the in-thread bin button. */
     public static void showThreadUnsent(Context context, String threadId, String chatName) {
+        refreshColors();
         ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
                 () -> showThreadUnsentImpl(context, threadId, chatName));
     }
@@ -2798,6 +2841,7 @@ public class DialogUtils {
 
     /** Incoming-call blocker: pick one of the 4 modes and edit the account list. */
     public static void showCallBlockerOptions(Context context) {
+        refreshColors();
         try {
             SettingsManager.init(context);
             SettingsManager.init(context); // ensure prefs is ready before Save (see saveAllFlags)
@@ -3383,6 +3427,7 @@ public class DialogUtils {
 
     /** The Reels quality choice on its own (Hold Reels for quality). */
     public static void showReelQualityPicker(Context context) {
+        refreshColors();
         String[] labels = {
                 I18n.t(context, R.string.ig_dialog_quality_auto),
                 I18n.t(context, R.string.ig_dialog_quality_360),
@@ -3530,6 +3575,7 @@ public class DialogUtils {
 
     /** Multi-line caption word / phrase list for the reel caption filter. */
     public static void showReelCaptionWords(Context context) {
+        refreshColors();
         try {
             IeDialog dlg = new IeDialog(context).title(I18n.t(context, R.string.ig_reels_filter_caption_title));
             final android.widget.EditText words = new android.widget.EditText(context);
@@ -3558,6 +3604,7 @@ public class DialogUtils {
 
     /** Multi-line language list (codes or names) for the reel language filter. */
     public static void showReelLanguages(Context context) {
+        refreshColors();
         try {
             IeDialog dlg = new IeDialog(context).title(I18n.t(context, R.string.ig_reels_filter_language_title));
             final android.widget.EditText langs = new android.widget.EditText(context);
@@ -3586,6 +3633,7 @@ public class DialogUtils {
 
     /** Minimum view and like thresholds for the low-view reel filter (0 = ignore that count). */
     public static void showReelThresholds(Context context) {
+        refreshColors();
         try {
             IeDialog dlg = new IeDialog(context).title(I18n.t(context, R.string.ig_reels_filter_threshold_title));
             android.widget.EditText views = dlg.input(I18n.t(context, R.string.ig_reels_filter_min_views));
@@ -3968,6 +4016,7 @@ public class DialogUtils {
 
     /** Action row (icon, label, tap). */
     public static View actionRow(Context context, int iconRes, String label, String accentHex, Runnable onTap) {
+        refreshColors();
         return createActionRow(context, iconRes, label, accentHex, v -> onTap.run());
     }
 

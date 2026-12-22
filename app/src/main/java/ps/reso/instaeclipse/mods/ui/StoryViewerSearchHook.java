@@ -134,13 +134,12 @@ public class StoryViewerSearchHook {
             if (list == null || !(list.getParent() instanceof ViewGroup parent)) return;
             INJECTED.put(adapter, Boolean.TRUE);
             float d = act.getResources().getDisplayMetrics().density;
-            boolean dark = (act.getResources().getConfiguration().uiMode
-                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-            int fieldBg = dark ? 0xFF2A3036 : 0xFFF6E4E6;
-            int borderCol = dark ? 0x33FFFFFF : 0x1F000000;
-            int textCol = dark ? 0xFFF5F5F5 : 0xFF111111;
-            int hintCol = dark ? 0xFFB4BAC0 : 0xFF524345;
+            ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors ui =
+                    ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.of(act);
+            int fieldBg = ui.field;
+            int borderCol = ui.line;
+            int textCol = ui.text;
+            int hintCol = ui.sub;
             EditText et = new EditText(act);
             ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
                 et.setHint(I18n.t(act, R.string.ig_viewer_search_hint));

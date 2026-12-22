@@ -613,15 +613,16 @@ public class CommentSearchHook {
         if (act == null) act = UIHookManager.getCurrentActivity();
         final Context ctx = act != null ? act : c;
         final float d = ctx.getResources().getDisplayMetrics().density;
-        final boolean dark = (ctx.getResources().getConfiguration().uiMode
-                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        final int cBg = dark ? 0xFF1C2126 : 0xFFFFF8F8;
-        final int cField = dark ? 0xFF2A3036 : 0xFFF6E4E6;
-        final int cText = dark ? 0xFFF5F5F5 : 0xFF111111;
-        final int cSub = dark ? 0xFFB4BAC0 : 0xFF524345;
-        final int cBorder = dark ? 0x33FFFFFF : 0x1F000000;
-        final int cDivider = dark ? 0x22FFFFFF : 0x14000000;
-        final int cAccent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+        final ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors ui =
+                ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.of(ctx);
+        final boolean dark = ui.dark;
+        final int cBg = ui.bg;
+        final int cField = ui.field;
+        final int cText = ui.text;
+        final int cSub = ui.sub;
+        final int cBorder = ui.line;
+        final int cDivider = (ui.text & 0x00FFFFFF) | (dark ? 0x22000000 : 0x14000000);
+        final int cAccent = ui.accent;
         final int cOnAccent = ps.reso.instaeclipse.utils.ui.Contrast.on(cAccent);
         final int cHighlight = (cAccent & 0x00FFFFFF) | (dark ? 0x55000000 : 0x38000000);
 

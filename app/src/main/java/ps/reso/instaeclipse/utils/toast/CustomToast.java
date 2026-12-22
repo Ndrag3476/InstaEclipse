@@ -149,16 +149,21 @@ public final class CustomToast {
         if (!isUsable(activity) || status == null) return false;
         final Dialog[] dialog = {null};
         try {
-            boolean dark = (activity.getResources().getConfiguration().uiMode
-                    & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-            int sheetBg = dark ? 0xFF12171C : 0xFFFFF8F8;
-            int cardBg = dark ? 0xFF1C2126 : 0xFFF6E4E6;
-            int border = dark ? 0x26FFFFFF : 0x1A000000;
-            int dividerCol = dark ? 0x1FFFFFFF : 0x14000000;
-            int textPrimary = dark ? 0xFFF5F5F5 : 0xFF111111;
-            int textSecondary = dark ? 0xFFB4BAC0 : 0xFF524345;
-            int handleCol = dark ? 0xFF5A626B : 0xFFC5B4B7;
-            int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(dark ? 0xFFFFB1C2 : 0xFF9A3D58);
+            ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors ui =
+                    ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.of(activity);
+            ps.reso.instaeclipse.mods.ui.theme.IgThemePalette pal =
+                    ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.fullPalette();
+            boolean dark = ui.dark;
+            int sheetBg = pal != null ? ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.blend(ui.bg, 0xFF000000 | pal.background, 0.5f)
+                    : (dark ? 0xFF12171C : 0xFFFFF8F8);
+            int cardBg = pal != null ? ui.field : (dark ? 0xFF1C2126 : 0xFFF6E4E6);
+            int border = (ui.text & 0x00FFFFFF) | (dark ? 0x26000000 : 0x1A000000);
+            int dividerCol = (ui.text & 0x00FFFFFF) | (dark ? 0x1F000000 : 0x14000000);
+            int textPrimary = ui.text;
+            int textSecondary = ui.sub;
+            int handleCol = pal != null ? ps.reso.instaeclipse.mods.ui.theme.ModuleUiColors.blend(sheetBg, ui.sub, 0.5f)
+                    : (dark ? 0xFF5A626B : 0xFFC5B4B7);
+            int accent = ui.accent;
             int onAccent = Contrast.on(accent);
 
             List<String> keys = new ArrayList<>(status.keySet());
