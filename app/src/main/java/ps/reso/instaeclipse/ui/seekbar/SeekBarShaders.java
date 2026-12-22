@@ -918,6 +918,7 @@ final class SeekBarShaders {
             SeekBarScenes.THREAD, SeekBarScenes.WEB, SeekBarScenes.OOZE, SeekBarScenes.KATANA, SeekBarScenes.CHASE, SeekBarScenes.STRETCH, SeekBarScenes.CHARGE};
 
     static String source(int style) {
+        if (style > CustomCharacter.STYLE) return ExtraShaders.source(style);
         return LIB + ALL[style].replace("//@studio", STUDIO);
     }
 }

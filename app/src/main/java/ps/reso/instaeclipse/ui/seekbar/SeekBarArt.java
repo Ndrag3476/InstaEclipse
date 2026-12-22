@@ -22,7 +22,7 @@ import ps.reso.instaeclipse.R;
 public final class SeekBarArt {
 
     /** 0 is Instagram's own bar; 1..COUNT are the designs below. */
-    public static final int COUNT = 20;
+    public static final int COUNT = 29;
     static final int STRETCH = 18, CHARGE = 19;
     /** The designs from here on are drawn on the GPU only and need Android 13. */
     private static final int GPU_ONLY = 13;
@@ -32,17 +32,22 @@ public final class SeekBarArt {
             R.string.sb_style_rocket, R.string.sb_style_fish, R.string.sb_style_aurora, R.string.sb_style_heartbeat,
             R.string.sb_style_comet, R.string.sb_style_thread, R.string.sb_style_web, R.string.sb_style_ooze,
             R.string.sb_style_katana, R.string.sb_style_chase, R.string.sb_style_stretch, R.string.sb_style_charge,
-            R.string.sb_style_picture};
+            R.string.sb_style_picture, R.string.sb_style_jordan, R.string.sb_style_palestine, R.string.sb_style_france,
+            R.string.sb_style_uk, R.string.sb_style_england, R.string.sb_style_russia, R.string.sb_style_india,
+            R.string.sb_style_ninja, R.string.sb_style_sea};
     public static final int[] DESCS = {
             R.string.sb_desc_default, R.string.sb_desc_duck, R.string.sb_desc_cat, R.string.sb_desc_anime,
             R.string.sb_desc_snail, R.string.sb_desc_cute, R.string.sb_desc_glass, R.string.sb_desc_gaming,
             R.string.sb_desc_rocket, R.string.sb_desc_fish, R.string.sb_desc_aurora, R.string.sb_desc_heartbeat,
             R.string.sb_desc_comet, R.string.sb_desc_thread, R.string.sb_desc_web, R.string.sb_desc_ooze,
             R.string.sb_desc_katana, R.string.sb_desc_chase, R.string.sb_desc_stretch, R.string.sb_desc_charge,
-            R.string.sb_desc_picture};
+            R.string.sb_desc_picture, R.string.sb_desc_jordan, R.string.sb_desc_palestine, R.string.sb_desc_france,
+            R.string.sb_desc_uk, R.string.sb_desc_england, R.string.sb_desc_russia, R.string.sb_desc_india,
+            R.string.sb_desc_ninja, R.string.sb_desc_sea};
 
     /** How far each design reaches below its track, in units. */
-    private static final float[] BELOW = {0, 5.5f, 6.5f, 11, 9.5f, 3, 10, 9.5f, 9.5f, 9, 5, 11, 6, 5, 6.5f, 6, 11, 3, 8, 10, 4};
+    private static final float[] BELOW = {0, 5.5f, 6.5f, 11, 9.5f, 3, 10, 9.5f, 9.5f, 9, 5, 11, 6, 5, 6.5f, 6, 11, 3, 8, 10, 4,
+            3, 3, 3, 3, 3, 3, 3, 3, 6};
 
     private final int style;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -73,7 +78,7 @@ public final class SeekBarArt {
     /** Whether this phone can draw a design at all. */
     public static boolean available(int style) {
         return style >= 0 && style < GPU_ONLY || style == CustomCharacter.STYLE
-                || style < CustomCharacter.STYLE && android.os.Build.VERSION.SDK_INT >= 33;
+                || style <= COUNT && android.os.Build.VERSION.SDK_INT >= 33;
     }
 
     /** The colour for the played part (red, green, blue, 0..1), or null for the design's own. */

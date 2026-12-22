@@ -6,14 +6,15 @@ import android.graphics.Path;
 import android.graphics.RectF;
 
 /**
- * Our own double-tap like animations, drawn in code for the Characters designs (no files, no
- * network, any Android). Each design gets one of a few bursts: an ink splash, a paper heart that
- * unfolds, a katana slash through the heart, the duck, the cat, or a spark burst, in the design's
- * colour. One instance plays one like; {@link #draw} returns false once it is over.
+ * Our own double-tap like animations for the Characters designs (no files, no network). On Android
+ * 13 and up each design's own 3D character plays it ({@link LikeGpu}); older phones get a burst drawn
+ * on the canvas: an ink splash, a paper heart that unfolds, a katana slash through the heart, the
+ * duck, the cat, or a spark burst, in the design's colour. One instance plays one like;
+ * {@link #draw} returns false once it is over.
  */
 public final class LikeBurst {
 
-    public static final long DURATION_MS = 1100;
+    public static final long DURATION_MS = 850;
     private static final int INK = 0, PAPER = 1, KATANA = 2, DUCK = 3, CAT = 4, SPARK = 5, PICTURE = 6;
     /** Burst per design (index = design, 0 = Instagram's own). */
     private static final int[] KIND = {-1, DUCK, CAT, KATANA, PAPER, PAPER, PAPER, SPARK, SPARK, INK, INK,
@@ -23,21 +24,24 @@ public final class LikeBurst {
             0xFF7C4DFF, 0xFFFF8A3D, 0xFF2EA8FF, 0xFF3DDBB4, 0xFFFF3040, 0xFF8FD3FF, 0xFFE0245E, 0xFFF2F2F7,
             0xFF3A3352, 0xFFFF3040, 0xFFFF5C8A, 0xFFFF4FA3, 0xFFFFD60A, 0xFFFF3040};
 
-    private final int kind, color;
+    private final int kind, color, style;
     private final long start;
+    private boolean gpu;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path heart = new Path();
     private final RectF rf = new RectF();
 
     private LikeBurst(int style, long start) {
-        this.kind = KIND[style];
-        this.color = COLOR[style];
+        this.style = style;
+        this.kind = style < KIND.length ? KIND[style] : SPARK;
+        this.color = style < COLOR.length ? COLOR[style] : 0xFFFF3040;
         this.start = start;
+        this.gpu = android.os.Build.VERSION.SDK_INT >= 33 && LikeGpu.has(style);
     }
 
     /** A burst for design {@code style} starting now, or null when the design has none. */
     public static LikeBurst of(int style, long nowMs) {
-        if (style <= 0 || style >= KIND.length) return null;
+        if (style <= 0 || style > SeekBarArt.COUNT || style >= KIND.length && android.os.Build.VERSION.SDK_INT < 33) return null;
         return new LikeBurst(style, nowMs);
     }
 
@@ -46,6 +50,15 @@ public final class LikeBurst {
         float t = (nowMs - start) / (float) DURATION_MS;
         if (t < 0f) t = 0f;
         if (t >= 1f) return false;
+        if (gpu) {
+            try {
+                LikeGpu.of(style).draw(c, t, cx, cy, size);
+                return true;
+            } catch (Throwable e) {                       // a driver that rejects the shader gets the drawn one
+                gpu = false;
+                android.util.Log.w("InstaEclipse", "like shader " + style + " failed: " + e);
+            }
+        }
         float s = size * 0.5f;
         int n = c.save();
         try {

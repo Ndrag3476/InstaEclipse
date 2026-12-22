@@ -15,7 +15,13 @@ import android.graphics.Shader;
  */
 public final class StoryBarArt {
 
-    private static final int GLOW = 0, THREAD = 1, INK = 2, BLADE = 3, PICTURE = 4;
+    private static final int GLOW = 0, THREAD = 1, INK = 2, BLADE = 3, PICTURE = 4, FLAG = 5;
+    /** The flags' colours, top to bottom (France runs left to right). */
+    private static final int[][] FLAGS = {
+            {0xFF141416, 0xFFFAFAF8, 0xFF007A3D}, {0xFF141416, 0xFFFAFAF8, 0xFF009639}, {0xFF003EA0, 0xFFFAFAF8, 0xFFE82E34},
+            {0xFF012169, 0xFFC8102E, 0xFF012169}, {0xFFFAFAF8, 0xFFCE1124, 0xFFFAFAF8}, {0xFFFAFAF8, 0xFF0039A6, 0xFFD52B1E},
+            {0xFFFF9933, 0xFFFAFAF8, 0xFF138808}};
+    private float fillT = Float.NaN, fillB;
 
     private final int style, look;
     private final int from, to;
@@ -34,6 +40,8 @@ public final class StoryBarArt {
             case 15: case 9: look = INK; from = 0xFF101014; to = 0xFF3A1458; break;             // ooze, fish
             case 16: case 3: case 17: look = BLADE; from = 0xFF5E7480; to = 0xFFCFDCE3; break;  // katana, anime, chase
             case CustomCharacter.STYLE: look = PICTURE; from = 0xFFFFFFFF; to = 0xFFFFFFFF; break;  // your picture
+            case 21: case 22: case 23: case 24: case 25: case 26: case 27:                         // the flags
+                look = FLAG; from = FLAGS[style - 21][0]; to = FLAGS[style - 21][2]; break;
             default: {
                 look = GLOW;
                 int[] c = colours(style);
@@ -54,6 +62,10 @@ public final class StoryBarArt {
             case 15: case 9: return new int[]{0xFF3A1458, 0xFF101014};
             case 16: case 3: case 17: return new int[]{0xFF5E7480, 0xFFCFDCE3};
             case CustomCharacter.STYLE: return new int[]{0xFF7C4DFF, 0xFF00E5A0};
+            case 21: case 22: case 23: case 24: case 25: case 26: case 27: {
+                int[] f = FLAGS[style - 21];
+                return new int[]{f[0] == 0xFFFAFAF8 || f[0] == 0xFF141416 ? f[1] : f[0], f[2]};
+            }
             default: return colours(style);
         }
     }
@@ -70,6 +82,8 @@ public final class StoryBarArt {
             case 11: return new int[]{0xFFFF1744, 0xFFFF8A80};  // heartbeat
             case 12: return new int[]{0xFF80D8FF, 0xFFFFFFFF};  // comet
             case 18: return new int[]{0xFFFFEB3B, 0xFFFF4081};  // stretchy label
+            case 28: return new int[]{0xFF283250, 0xFFDC2430};  // ninja
+            case 29: return new int[]{0xFFFF6B5E, 0xFF1AA0B4};  // sea friend
             default: return new int[]{0xFF00E676, 0xFFB2FF59}; // charge
         }
     }
@@ -81,10 +95,22 @@ public final class StoryBarArt {
      */
     public void draw(Canvas c, java.util.List<RectF> filled, float radius, float barL, float barR,
                      float headX, float headY, int dir, float dp, float tSec) {
-        if (fill == null || fillL != barL || fillR != barR) {
+        float top = filled.isEmpty() ? 0f : filled.get(0).top, bottom = filled.isEmpty() ? 1f : filled.get(0).bottom;
+        if (fill == null || fillL != barL || fillR != barR || look == FLAG && (fillT != top || fillB != bottom)) {
             fillL = barL;
             fillR = barR;
-            fill = new LinearGradient(barL, 0f, barR, 0f, from, to, Shader.TileMode.CLAMP);
+            fillT = top;
+            fillB = bottom;
+            if (look == FLAG) {                                // hard stripes in the flag's colours
+                int[] f = FLAGS[style - 21];
+                int[] cs = {f[0], f[0], f[1], f[1], f[2], f[2]};
+                float[] at = style == 24 || style == 25 ? new float[]{0f, 0.32f, 0.32f, 0.68f, 0.68f, 1f}
+                        : new float[]{0f, 0.3333f, 0.3333f, 0.6667f, 0.6667f, 1f};
+                fill = style == 23 ? new LinearGradient(barL, 0f, barR, 0f, cs, at, Shader.TileMode.CLAMP)
+                        : new LinearGradient(0f, top, 0f, bottom, cs, at, Shader.TileMode.CLAMP);
+            } else {
+                fill = new LinearGradient(barL, 0f, barR, 0f, from, to, Shader.TileMode.CLAMP);
+            }
         }
         p.setStyle(Paint.Style.FILL);
         p.setShader(fill);
