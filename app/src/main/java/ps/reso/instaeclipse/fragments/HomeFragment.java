@@ -169,7 +169,7 @@ public class HomeFragment extends Fragment {
     private TextView staleTitle;
     private List<String> outdated = new ArrayList<>(), patchedCopies = new ArrayList<>();
     private RowGroup quick;
-    private Row downloader, links, which, trust, repatch;
+    private Row downloader, links, which, trust, repatch, repatchNow, patch, updates;
 
     private List<String> installed = new ArrayList<>();
     private String instagram, version;
@@ -191,6 +191,7 @@ public class HomeFragment extends Fragment {
         buildStatus(ctx);
         buildBroken(ctx);
         buildStale(ctx);
+        buildUpdates(ctx);
         if (BuildConfig.VERBOSE_LOG) { // for testers
             Ui.section(screen, null).addView(new Row(ctx).icon(R.drawable.m3_share).title(R.string.home_send_log)
                     .support(BuildConfig.VERSION_NAME).tap(this::sendLog));
@@ -212,6 +213,7 @@ public class HomeFragment extends Fragment {
         // been installed or removed.
         showSettings();
         showTrust();
+        showUpdates();
         readPhone();
     }
 
@@ -338,6 +340,28 @@ public class HomeFragment extends Fragment {
         screen.addView(stale, lp);
     }
 
+    /** Where updates are, and how the menu inside Instagram opens. */
+    private void buildUpdates(Context ctx) {
+        RowGroup group = Ui.section(screen, null);
+        if (UpdateSource.available()) {
+            updates = new Row(ctx).icon(R.drawable.m3_down).title(R.string.update_title)
+                    .opens(() -> startActivity(new Intent(ctx, UpdateManagerActivity.class)));
+            group.addView(updates);
+        }
+        group.addView(new Row(ctx).icon(R.drawable.m3_menu).title(R.string.qa_menu_title).support(R.string.qa_menu_sub));
+    }
+
+    /** The installed version, and when updates were last looked for if they have been. */
+    private void showUpdates() {
+        if (updates == null) return;
+        Context ctx = requireContext();
+        String version = CompanionPrefs.version(ctx);
+        long checked = ps.reso.instaeclipse.utils.update.UpdateRepository.prefs(ctx).getLong("fetchedAt", 0);
+        updates.support(checked <= 0 ? getString(R.string.qa_updates_version, version)
+                : getString(R.string.qa_updates_checked, version, android.text.format.DateUtils.getRelativeTimeSpanString(
+                        checked, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS)));
+    }
+
     private void buildQuick(Context ctx) {
         LinearLayout header = new LinearLayout(ctx);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -359,12 +383,23 @@ public class HomeFragment extends Fragment {
 
     private void buildSetup(Context ctx) {
         RowGroup setup = Ui.section(screen, getString(R.string.home_setup));
+        setup.addView(new Row(ctx).icon(R.drawable.m3_tune).title(R.string.setup_title).support(R.string.setup_home_sub)
+                .opens(() -> startActivity(new Intent(ctx, ps.reso.instaeclipse.ui.screens.SetupActivity.class))));
+        // Only without the framework and without a patched Instagram yet; see showStale().
+        patch = new Row(ctx).icon(R.drawable.m3_lock).title(R.string.patch_title).support(R.string.home_patch_sub)
+                .opens(() -> startActivity(new Intent(ctx, PatcherActivity.class)));
+        patch.setVisibility(View.GONE);
+        setup.addView(patch);
         // Only with a patched Instagram: put this InstaEclipse into it, outdated or not.
-        repatch = new Row(ctx).icon(R.drawable.m3_restart).title(R.string.setup_again).support(R.string.home_repatch_sub);
-        repatch.button(getString(R.string.clone_patch_again), true,
-                () -> patchAgain(outdated.isEmpty() ? patchedCopies : outdated));
+        // Up to date it is a quiet row; the filled button is for copies with an older InstaEclipse.
+        repatch = new Row(ctx).icon(R.drawable.m3_restart).title(R.string.setup_again).support(R.string.home_repatch_sub)
+                .opens(() -> patchAgain(patchedCopies));
         repatch.setVisibility(View.GONE);
         setup.addView(repatch);
+        repatchNow = new Row(ctx).icon(R.drawable.m3_restart).title(R.string.setup_again).support(R.string.home_repatch_sub);
+        repatchNow.button(getString(R.string.clone_patch_again), true, () -> patchAgain(outdated));
+        repatchNow.setVisibility(View.GONE);
+        setup.addView(repatchNow);
         // Only with more than one Instagram on the phone.
         which = new Row(ctx).icon(R.drawable.m3_phone).title(R.string.home_which).opens(this::explainStatus);
         which.setVisibility(View.GONE);
@@ -384,8 +419,6 @@ public class HomeFragment extends Fragment {
         links = new Row(ctx).icon(R.drawable.m3_link).title(R.string.links_title).support(R.string.get_links_sub)
                 .opens(() -> startActivity(new Intent(ctx, DefaultLinksActivity.class)));
         setup.addView(links);
-        setup.addView(new Row(ctx).icon(R.drawable.m3_tune).title(R.string.setup_title).support(R.string.setup_home_sub)
-                .opens(() -> startActivity(new Intent(ctx, ps.reso.instaeclipse.ui.screens.SetupActivity.class))));
     }
 
     /** An Instagram the user hasn't approved yet, or one still signed with the shared key. */
@@ -451,7 +484,7 @@ public class HomeFragment extends Fragment {
         }, "ie-home-status").start();
     }
 
-    /** The notice about outdated copies, and the "patch again" row. */
+    /** The notice about outdated copies, the "patch again" rows and the patch row. */
     private void showStale() {
         stale.setVisibility(outdated.isEmpty() ? View.GONE : View.VISIBLE);
         if (outdated.size() == 1) {
@@ -459,7 +492,10 @@ public class HomeFragment extends Fragment {
         } else if (!outdated.isEmpty()) {
             staleTitle.setText(getString(R.string.home_repatch_many, outdated.size()));
         }
-        repatch.setVisibility(patchedCopies.isEmpty() ? View.GONE : View.VISIBLE);
+        repatch.setVisibility(patchedCopies.isEmpty() || !outdated.isEmpty() ? View.GONE : View.VISIBLE);
+        repatchNow.setVisibility(outdated.isEmpty() ? View.GONE : View.VISIBLE);
+        patch.setVisibility(patchedCopies.isEmpty() && !ps.reso.instaeclipse.utils.core.RemotePrefsMirror.isConnected()
+                ? View.VISIBLE : View.GONE);
     }
 
     /**
