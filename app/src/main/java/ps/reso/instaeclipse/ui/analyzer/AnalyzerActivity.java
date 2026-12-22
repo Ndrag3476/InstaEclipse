@@ -173,6 +173,8 @@ public final class AnalyzerActivity extends SubScreenActivity {
                 s.quickToday = store.quickChecks(a, startOfToday());
             }
             String chosen = a;
+            // A person opened from Instagram before the Analyzer has any lists: their page still opens, just empty.
+            String forPerson = chosen != null ? chosen : account != null ? account : "0";
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 account = chosen;
@@ -181,8 +183,8 @@ public final class AnalyzerActivity extends SubScreenActivity {
                 Uri csv = pendingCsv;
                 pendingCsv = null;
                 writeCsv(csv);
-                if (person != null && chosen != null) {
-                    startActivity(new Intent(this, AnalyzerListActivity.class).putExtra(EXTRA_ACCOUNT, chosen)
+                if (person != null) {
+                    startActivity(new Intent(this, AnalyzerListActivity.class).putExtra(EXTRA_ACCOUNT, forPerson)
                             .putExtra(AnalyzerListActivity.EXTRA_KIND, AnalyzerListActivity.PERSON)
                             .putExtra(EXTRA_PERSON, person.isEmpty() ? null : person).putExtra(EXTRA_PERSON_NAME, personName));
                 }
