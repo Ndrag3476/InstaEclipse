@@ -49,6 +49,7 @@
     <string name="sb_places">Для каждого места</string>
     <string name="sb_place_reels">Reels</string>
     <string name="sb_place_feed">Видео в ленте</string>
+    <string name="sb_place_refresh">Потянуть для обновления</string>
     <string name="sb_place_same">Как в Персонажах</string>
     <string name="sb_place_feed_off">Видно, когда включена полоса перемотки видео в ленте</string>
 </resources>

@@ -49,6 +49,7 @@
     <string name="sb_places">按位置</string>
     <string name="sb_place_reels">Reels</string>
     <string name="sb_place_feed">動態影片</string>
+    <string name="sb_place_refresh">下拉重新整理</string>
     <string name="sb_place_same">與角色相同</string>
     <string name="sb_place_feed_off">開啟動態影片進度條後顯示</string>
 </resources>

@@ -15,6 +15,7 @@ public class FeatureFlags {
     public static volatile int reelSeekBarStyle = 0;       // the Characters design for every seek bar, 0 = plain bars
     public static volatile int seekBarReels = -1;          // Reels' own design, -1 = same as Characters
     public static volatile int seekBarFeed = -1;           // feed videos' own design, -1 = same as Characters
+    public static volatile int seekBarRefresh = -1;        // pull to refresh's own design, -1 = same as Characters
 
     /** The design a place draws: its own choice, or the Characters one. */
     public static int seekBarDesign(int place) {

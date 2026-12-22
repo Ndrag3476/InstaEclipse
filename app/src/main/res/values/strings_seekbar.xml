@@ -49,6 +49,7 @@
     <string name="sb_places">Per place</string>
     <string name="sb_place_reels">Reels</string>
     <string name="sb_place_feed">Feed videos</string>
+    <string name="sb_place_refresh">Pull to refresh</string>
     <string name="sb_place_same">Same as Characters</string>
     <string name="sb_place_feed_off">Shows when &quot;Seek bar on feed videos&quot; is on in Feed</string>
 </resources>

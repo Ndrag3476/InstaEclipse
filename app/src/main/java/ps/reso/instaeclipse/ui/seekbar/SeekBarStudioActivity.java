@@ -45,8 +45,8 @@ public final class SeekBarStudioActivity extends SubScreenActivity {
 
     private static final String TINT = "reelSeekBarTint";
     /** Per place: its own design, or -1 for the Characters one. */
-    private static final String[] PLACES = {"seekBarReels", "seekBarFeed"};
-    private static final int[] PLACE_NAMES = {R.string.sb_place_reels, R.string.sb_place_feed};
+    private static final String[] PLACES = {"seekBarReels", "seekBarFeed", "seekBarRefresh"};
+    private static final int[] PLACE_NAMES = {R.string.sb_place_reels, R.string.sb_place_feed, R.string.sb_place_refresh};
     private final Row[] placeRows = new Row[PLACES.length];
     private static final String STATE_OPEN = "open";
 

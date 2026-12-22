@@ -49,6 +49,7 @@
     <string name="sb_places">Per posizione</string>
     <string name="sb_place_reels">Reels</string>
     <string name="sb_place_feed">Video del feed</string>
+    <string name="sb_place_refresh">Trascina per aggiornare</string>
     <string name="sb_place_same">Come Personaggi</string>
     <string name="sb_place_feed_off">Appare quando la barra di avanzamento dei video del feed è attiva</string>
 </resources>

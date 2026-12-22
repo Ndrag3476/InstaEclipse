@@ -899,6 +899,7 @@ public class Module {
                     // Animated Reels seek bar designs
                     try {
                         if (!skip("ReelSeekBarHook")) new ps.reso.instaeclipse.mods.extras.ReelSeekBarHook().install(hostClassLoader);
+                        if (!skip("RefreshCharacterHook")) new ps.reso.instaeclipse.mods.extras.RefreshCharacterHook().install(hostClassLoader);
                     } catch (Throwable t) {
                         ModuleLog.line("(InstaEclipse | ReelSeekBar): ❌ Failed to hook: " + t);
                     }

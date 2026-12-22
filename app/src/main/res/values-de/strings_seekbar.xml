@@ -49,6 +49,7 @@
     <string name="sb_places">Pro Ort</string>
     <string name="sb_place_reels">Reels</string>
     <string name="sb_place_feed">Feed-Videos</string>
+    <string name="sb_place_refresh">Zum Aktualisieren ziehen</string>
     <string name="sb_place_same">Wie bei Figuren</string>
     <string name="sb_place_feed_off">Erscheint, wenn die Fortschrittsleiste für Feed-Videos an ist</string>
 </resources>

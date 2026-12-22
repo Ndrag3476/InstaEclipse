@@ -49,6 +49,7 @@
     <string name="sb_places">Par endroit</string>
     <string name="sb_place_reels">Reels</string>
     <string name="sb_place_feed">Vidéos du fil</string>
+    <string name="sb_place_refresh">Tirer pour actualiser</string>
     <string name="sb_place_same">Comme Personnages</string>
     <string name="sb_place_feed_off">S\'affiche quand la barre de progression des vidéos du fil est activée</string>
 </resources>

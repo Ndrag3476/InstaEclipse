@@ -49,6 +49,7 @@
     <string name="sb_places">Per plats</string>
     <string name="sb_place_reels">Reels</string>
     <string name="sb_place_feed">Flödesvideor</string>
+    <string name="sb_place_refresh">Dra för att uppdatera</string>
     <string name="sb_place_same">Samma som Figurer</string>
     <string name="sb_place_feed_off">Visas när förloppsfältet för flödesvideor är på</string>
 </resources>

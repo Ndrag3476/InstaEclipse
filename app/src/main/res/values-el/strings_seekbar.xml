@@ -49,6 +49,7 @@
     <string name="sb_places">Ανά σημείο</string>
     <string name="sb_place_reels">Reels</string>
     <string name="sb_place_feed">Βίντεο ροής</string>
+    <string name="sb_place_refresh">Τράβηξε για ανανέωση</string>
     <string name="sb_place_same">Ίδιο με τους Χαρακτήρες</string>
     <string name="sb_place_feed_off">Εμφανίζεται όταν η μπάρα προόδου βίντεο ροής είναι ενεργή</string>
 </resources>

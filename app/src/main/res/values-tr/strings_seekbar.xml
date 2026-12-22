@@ -49,6 +49,7 @@
     <string name="sb_places">Yere göre</string>
     <string name="sb_place_reels">Reels</string>
     <string name="sb_place_feed">Akış videoları</string>
+    <string name="sb_place_refresh">Yenilemek için çek</string>
     <string name="sb_place_same">Karakterlerle aynı</string>
     <string name="sb_place_feed_off">Akış videosu ilerleme çubuğu açıkken görünür</string>
 </resources>
