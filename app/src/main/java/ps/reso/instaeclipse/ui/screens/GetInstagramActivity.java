@@ -19,6 +19,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
 import ps.reso.instaeclipse.BuildConfig;
 import ps.reso.instaeclipse.R;
@@ -27,6 +28,7 @@ import ps.reso.instaeclipse.ui.kit.Row;
 import ps.reso.instaeclipse.ui.kit.RowGroup;
 import ps.reso.instaeclipse.ui.kit.SubScreenActivity;
 import ps.reso.instaeclipse.ui.kit.Ui;
+import ps.reso.instaeclipse.utils.core.CommonUtils;
 import ps.reso.instaeclipse.utils.core.ExportBrand;
 import ps.reso.instaeclipse.utils.core.IgCompat;
 import ps.reso.instaeclipse.utils.ipc.CompanionBridge;
@@ -34,6 +36,7 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
 import ps.reso.instaeclipse.utils.patcher.InstallProblem;
 import ps.reso.instaeclipse.utils.patcher.InstagramFile;
 import ps.reso.instaeclipse.utils.patcher.InstagramSignature;
+import ps.reso.instaeclipse.utils.patcher.OutdatedCopies;
 import ps.reso.instaeclipse.utils.patcher.PatcherActivity;
 import ps.reso.instaeclipse.utils.patcher.SessionInstaller;
 
@@ -150,9 +153,24 @@ public final class GetInstagramActivity extends SubScreenActivity implements Ses
     private void showVersion() {
         if (versionRow == null) return;
         String have = installedVersion();
-        versionRow.support(have == null ? getString(R.string.get_none)
-                : have.equals(tested) ? getString(R.string.get_you_have_same)
-                : getString(R.string.get_you_have, have));
+        if (have != null) {
+            versionRow.support(have.equals(tested) ? getString(R.string.get_you_have_same)
+                    : getString(R.string.get_you_have, have));
+            return;
+        }
+        versionRow.support(getString(R.string.get_none));
+        // No official Instagram, but maybe a patched copy under another name.
+        android.content.Context app = getApplicationContext();
+        Row row = versionRow;
+        new Thread(() -> {
+            List<String> copies = OutdatedCopies.patched(app);
+            if (copies.isEmpty()) return;
+            String label = CommonUtils.getVariantLabel(copies.get(0));
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || versionRow != row || installedVersion() != null) return;
+                row.support(getString(R.string.qa_get_patched_copy, label));
+            });
+        }, "ie-get-copies").start();
     }
 
     /**
