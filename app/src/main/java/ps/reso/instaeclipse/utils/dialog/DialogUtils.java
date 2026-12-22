@@ -162,11 +162,15 @@ public class DialogUtils {
         });
         top.addView(close);
         outer.addView(top);
-        outer.addView(statusChips(context));
-        View repatch = repatchBar(context);
-        if (repatch != null) outer.addView(repatch);
 
-        LinearLayout mainLayout = buildMainMenu(context);
+        // Chips, quick buttons and notices scroll away with the list, so the list gets the room;
+        // only the handle and the title row stay put (and the search field when it is open).
+        LinearLayout mainLayout = new LinearLayout(context);
+        mainLayout.setOrientation(LinearLayout.VERTICAL);
+        mainLayout.addView(statusChips(context));
+        View repatch = repatchBar(context);
+        if (repatch != null) mainLayout.addView(repatch);
+        mainLayout.addView(buildMainMenu(context));
         ScrollView scrollView = new ScrollView(context);
         scrollView.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         scrollView.setVerticalScrollBarEnabled(false);
