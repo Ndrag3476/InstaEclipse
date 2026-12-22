@@ -906,9 +906,15 @@ public class Module {
                     // Characters design on pull to refresh
                     try {
                         if (!skip("RefreshCharacterHook")) new ps.reso.instaeclipse.mods.extras.RefreshCharacterHook().install(hostClassLoader);
-                        if (!skip("StoryBarHook")) new ps.reso.instaeclipse.mods.extras.StoryBarHook().install(hostClassLoader);
                     } catch (Throwable t) {
                         ModuleLog.line("(InstaEclipse | RefreshCharacter): ❌ Failed to hook: " + t);
+                    }
+
+                    // Characters design on the story progress bar
+                    try {
+                        if (!skip("StoryBarHook")) new ps.reso.instaeclipse.mods.extras.StoryBarHook().install(hostClassLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | StoryBar): ❌ Failed to hook: " + t);
                     }
 
                     // Rounded corners on reels
