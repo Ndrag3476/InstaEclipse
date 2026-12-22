@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">السحب إلى Instant التالي</string>
+    <string name="instants_swipe_sub">اسحب الصورة إلى اليمين للمتابعة. لا يتيح إنستغرام الرجوع إلى Instant سبق أن شاهدته</string>
+    <string name="instants_zoom">التكبير بإصبعين</string>
+    <string name="instants_zoom_sub">كبّر Instant بإصبعين. يعود إلى حجمه عندما ترفع يدك</string>
+    <string name="instants_download_button">زر الحفظ في Instants</string>
+    <string name="instants_download_button_sub">زر صغير في شاشة العرض يحفظ Instant الذي تشاهده</string>
+    <string name="instants_download_action">حفظ هذا الـ Instant</string>
+    <string name="instants_preview">معاينة قبل الإرسال</string>
+    <string name="instants_preview_sub">شاهد الصورة التي التقطتها أو اخترتها أولًا، ثم أرسلها أو ألغِها. تُرسل الفيديوهات كالمعتاد</string>
+    <string name="instants_preview_title">إرسال هذا الـ Instant؟</string>
+    <string name="instants_preview_message">سيصل إلى الأشخاص الذين اخترتهم في الكاميرا.</string>
+    <string name="instants_preview_send">إرسال</string>
+    <string name="instants_screenshots">لقطات الشاشة في Instants فقط</string>
+    <string name="instants_screenshots_sub">يرفع الحظر أثناء فتح Instants فقط. لا تحتاج إليه إذا كان السماح بلقطات الشاشة مفعّلًا</string>
+</resources>

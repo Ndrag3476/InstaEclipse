@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">Geser ke Instant berikutnya</string>
+    <string name="instants_swipe_sub">Geser foto ke kiri untuk lanjut. Instagram tidak menyediakan cara kembali ke Instant yang sudah dilihat</string>
+    <string name="instants_zoom">Zoom dengan dua jari</string>
+    <string name="instants_zoom_sub">Perbesar Instant dengan dua jari. Ukurannya kembali saat dilepas</string>
+    <string name="instants_download_button">Tombol simpan di Instants</string>
+    <string name="instants_download_button_sub">Tombol kecil di penampil untuk menyimpan Instant yang sedang dilihat</string>
+    <string name="instants_download_action">Simpan Instant ini</string>
+    <string name="instants_preview">Pratinjau sebelum mengirim</string>
+    <string name="instants_preview_sub">Lihat dulu foto yang diambil atau dipilih, lalu kirim atau batalkan. Video dikirim seperti biasa</string>
+    <string name="instants_preview_title">Kirim Instant ini?</string>
+    <string name="instants_preview_message">Akan dikirim ke orang yang Anda pilih di kamera.</string>
+    <string name="instants_preview_send">Kirim</string>
+    <string name="instants_screenshots">Screenshot hanya di Instants</string>
+    <string name="instants_screenshots_sub">Membuka blokir hanya saat Instants terbuka. Tidak perlu jika screenshot sudah diizinkan</string>
+</resources>

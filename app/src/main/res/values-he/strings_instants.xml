@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">החלקה ל-Instant הבא</string>
+    <string name="instants_swipe_sub">החליקו את התמונה ימינה כדי להמשיך. אינסטגרם לא מאפשרת לחזור ל-Instant שכבר ראיתם</string>
+    <string name="instants_zoom">זום בשתי אצבעות</string>
+    <string name="instants_zoom_sub">הגדילו Instant בשתי אצבעות. הוא חוזר לגודלו כשמרפים</string>
+    <string name="instants_download_button">כפתור שמירה ב-Instants</string>
+    <string name="instants_download_button_sub">כפתור קטן בתצוגה ששומר את ה-Instant שבו אתם צופים</string>
+    <string name="instants_download_action">שמירת ה-Instant הזה</string>
+    <string name="instants_preview">תצוגה מקדימה לפני שליחה</string>
+    <string name="instants_preview_sub">ראו קודם את התמונה שצילמתם או בחרתם, ואז שלחו או בטלו. סרטונים נשלחים כרגיל</string>
+    <string name="instants_preview_title">לשלוח את ה-Instant הזה?</string>
+    <string name="instants_preview_message">הוא יישלח לאנשים שבחרתם במצלמה.</string>
+    <string name="instants_preview_send">שליחה</string>
+    <string name="instants_screenshots">צילומי מסך רק ב-Instants</string>
+    <string name="instants_screenshots_sub">מסיר את החסימה רק כש-Instants פתוח. אין צורך אם צילומי מסך כבר מותרים</string>
+</resources>

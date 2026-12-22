@@ -16,6 +16,7 @@ import java.util.function.Consumer;
 
 import ps.reso.instaeclipse.compat.XC_MethodHook;
 import ps.reso.instaeclipse.compat.XposedHelpers;
+import ps.reso.instaeclipse.mods.media.InstantViewerHook;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.log.ModuleLog;
@@ -46,6 +47,11 @@ public class ScreenshotPermissionHook {
         return FeatureFlags.allowScreenshots || FeatureFlags.isGhostScreenshot;
     }
 
+    /** Same, while the event fires: also quiet when only screenshots in Instants are allowed. */
+    private static boolean dropsCaptureEvents() {
+        return shouldBlockCaptureCallbacks() || InstantViewerHook.allowsScreenshots();
+    }
+
     public void install(ClassLoader classLoader) {
         try {
             // Hook Window.setFlags(int flags, int mask)
@@ -53,7 +59,7 @@ public class ScreenshotPermissionHook {
                     int.class, int.class, new XC_MethodHook() {
                         @Override
                         protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                            if (!FeatureFlags.allowScreenshots) return;
+                            if (!FeatureFlags.allowScreenshots && !InstantViewerHook.allowsScreenshots(param.thisObject)) return;
                             param.args[0] = (int) param.args[0] & ~WindowManager.LayoutParams.FLAG_SECURE;
                             param.args[1] = (int) param.args[1] & ~WindowManager.LayoutParams.FLAG_SECURE;
                         }
@@ -64,7 +70,7 @@ public class ScreenshotPermissionHook {
                     int.class, new XC_MethodHook() {
                         @Override
                         protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-                            if (!FeatureFlags.allowScreenshots) return;
+                            if (!FeatureFlags.allowScreenshots && !InstantViewerHook.allowsScreenshots(param.thisObject)) return;
                             param.args[0] = (int) param.args[0] & ~WindowManager.LayoutParams.FLAG_SECURE;
                         }
                     });
@@ -146,7 +152,7 @@ public class ScreenshotPermissionHook {
                                     cbClass.getClassLoader(),
                                     new Class<?>[]{cbClass},
                                     (p, m, args) -> {
-                                        if ("onScreenCaptured".equals(m.getName()) && shouldBlockCaptureCallbacks()) {
+                                        if ("onScreenCaptured".equals(m.getName()) && dropsCaptureEvents()) {
                                             return null;
                                         }
                                         return m.invoke(cb, args);
@@ -201,7 +207,7 @@ public class ScreenshotPermissionHook {
                             }
                             Consumer<Integer> original = (Consumer<Integer>) consumer;
                             Consumer<Integer> guarded = state -> {
-                                if (shouldBlockCaptureCallbacks()) return;
+                                if (dropsCaptureEvents()) return;
                                 original.accept(state);
                             };
                             WRAPPED_RECORDING.put(original, guarded);

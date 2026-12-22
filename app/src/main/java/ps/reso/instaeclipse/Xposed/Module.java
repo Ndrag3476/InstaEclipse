@@ -1322,6 +1322,14 @@ public class Module {
                         ModuleLog.line("(InstaEclipse | InstantUpload): ❌ Failed to hook");
                     }
 
+                    // Instants viewer (swipe, zoom, save button, screenshots) and preview before sending
+                    try {
+                        if (!skip("InstantViewerHook")) new ps.reso.instaeclipse.mods.media.InstantViewerHook().install(lpparam.classLoader);
+                        if (!skip("InstantPreviewHook")) new ps.reso.instaeclipse.mods.media.InstantPreviewHook().install(lpparam.classLoader);
+                    } catch (Throwable ignored) {
+                        ModuleLog.line("(InstaEclipse | InstantViewer): ❌ Failed to hook");
+                    }
+
                     // Keep Ephemeral Messages
                     try {
                         if (!skip("GhostEphemeralKeepHook")) new GhostEphemeralKeepHook().install(dexKitBridge, lpparam.classLoader);

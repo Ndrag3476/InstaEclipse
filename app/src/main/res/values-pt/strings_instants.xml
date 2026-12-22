@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">Deslizar para o próximo Instant</string>
+    <string name="instants_swipe_sub">Deslize a foto para a esquerda para continuar. O Instagram não permite voltar a um Instant já visto</string>
+    <string name="instants_zoom">Zoom com dois dedos</string>
+    <string name="instants_zoom_sub">Amplie um Instant com dois dedos. Ele volta ao normal ao soltar</string>
+    <string name="instants_download_button">Botão de salvar nos Instants</string>
+    <string name="instants_download_button_sub">Um pequeno botão que salva o Instant que você está vendo</string>
+    <string name="instants_download_action">Salvar este Instant</string>
+    <string name="instants_preview">Prévia antes de enviar</string>
+    <string name="instants_preview_sub">Veja primeiro a foto que você tirou ou escolheu, depois envie ou cancele. Os vídeos são enviados normalmente</string>
+    <string name="instants_preview_title">Enviar este Instant?</string>
+    <string name="instants_preview_message">Ele vai para as pessoas que você escolheu na câmera.</string>
+    <string name="instants_preview_send">Enviar</string>
+    <string name="instants_screenshots">Capturas de tela só nos Instants</string>
+    <string name="instants_screenshots_sub">Remove o bloqueio só enquanto os Instants estão abertos. Não é preciso se as capturas de tela já estão permitidas</string>
+</resources>

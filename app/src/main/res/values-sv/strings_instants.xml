@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">Svep till nästa Instant</string>
+    <string name="instants_swipe_sub">Svep fotot åt vänster för att gå vidare. Instagram har inget sätt att gå tillbaka till en Instant du redan sett</string>
+    <string name="instants_zoom">Zooma med två fingrar</string>
+    <string name="instants_zoom_sub">Förstora en Instant med två fingrar. Den återgår när du släpper</string>
+    <string name="instants_download_button">Spara-knapp i Instants</string>
+    <string name="instants_download_button_sub">En liten knapp som sparar den Instant du tittar på</string>
+    <string name="instants_download_action">Spara denna Instant</string>
+    <string name="instants_preview">Förhandsgranska före sändning</string>
+    <string name="instants_preview_sub">Se fotot du tagit eller valt först och skicka det sedan eller avbryt. Videor skickas som vanligt</string>
+    <string name="instants_preview_title">Skicka denna Instant?</string>
+    <string name="instants_preview_message">Den går till personerna du valde i kameran.</string>
+    <string name="instants_preview_send">Skicka</string>
+    <string name="instants_screenshots">Skärmbilder endast i Instants</string>
+    <string name="instants_screenshots_sub">Tar bort spärren bara medan Instants är öppet. Behövs inte om skärmbilder redan är tillåtna</string>
+</resources>

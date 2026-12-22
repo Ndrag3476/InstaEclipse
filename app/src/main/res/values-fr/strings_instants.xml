@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">Balayer vers l\'Instant suivant</string>
+    <string name="instants_swipe_sub">Balayez la photo vers la gauche pour continuer. Instagram ne permet pas de revenir à un Instant déjà vu</string>
+    <string name="instants_zoom">Zoomer avec deux doigts</string>
+    <string name="instants_zoom_sub">Agrandissez un Instant avec deux doigts. Il reprend sa taille quand vous relâchez</string>
+    <string name="instants_download_button">Bouton d\'enregistrement dans Instants</string>
+    <string name="instants_download_button_sub">Un petit bouton qui enregistre l\'Instant que vous regardez</string>
+    <string name="instants_download_action">Enregistrer cet Instant</string>
+    <string name="instants_preview">Aperçu avant l\'envoi</string>
+    <string name="instants_preview_sub">Voyez d\'abord la photo prise ou choisie, puis envoyez-la ou annulez. Les vidéos partent comme d\'habitude</string>
+    <string name="instants_preview_title">Envoyer cet Instant ?</string>
+    <string name="instants_preview_message">Il sera envoyé aux personnes choisies dans l\'appareil photo.</string>
+    <string name="instants_preview_send">Envoyer</string>
+    <string name="instants_screenshots">Captures d\'écran dans Instants uniquement</string>
+    <string name="instants_screenshots_sub">Lève le blocage seulement quand Instants est ouvert. Inutile si les captures d\'écran sont déjà autorisées</string>
+</resources>

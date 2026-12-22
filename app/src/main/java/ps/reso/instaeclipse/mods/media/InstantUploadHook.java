@@ -397,7 +397,7 @@ public class InstantUploadHook {
     }
 
     /** A drawable from the module APK (R.drawable ids only resolve against the module's Resources). */
-    private static Drawable moduleDrawable(Activity act, int id) {
+    static Drawable moduleDrawable(Activity act, int id) {
         try {
             return I18n.moduleResources(act).getDrawable(id, null);
         } catch (Throwable t) {
@@ -735,6 +735,13 @@ public class InstantUploadHook {
         float scale = (float) MAX_EDGE / longEdge;
         return Bitmap.createScaledBitmap(in,
                 Math.round(in.getWidth() * scale), Math.round(in.getHeight() * scale), true);
+    }
+
+    /** The picked photo that will replace the next capture, or null (see hookSwap). */
+    static Bitmap photoToSend() {
+        Bitmap picked = pendingBitmap;
+        return FeatureFlags.uploadInstants && picked != null
+                && System.currentTimeMillis() - pendingSetAt <= PENDING_TTL_MS ? picked : null;
     }
 
     private static int dp(Activity a, int v) {

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">Przesuń do następnego Instanta</string>
+    <string name="instants_swipe_sub">Przesuń zdjęcie w lewo, aby przejść dalej. Instagram nie pozwala wrócić do obejrzanego już Instanta</string>
+    <string name="instants_zoom">Powiększanie dwoma palcami</string>
+    <string name="instants_zoom_sub">Powiększ Instanta dwoma palcami. Po puszczeniu wraca do zwykłego rozmiaru</string>
+    <string name="instants_download_button">Przycisk zapisu w Instants</string>
+    <string name="instants_download_button_sub">Mały przycisk, który zapisuje oglądanego Instanta</string>
+    <string name="instants_download_action">Zapisz tego Instanta</string>
+    <string name="instants_preview">Podgląd przed wysłaniem</string>
+    <string name="instants_preview_sub">Najpierw obejrzyj zrobione lub wybrane zdjęcie, a potem wyślij je albo anuluj. Filmy są wysyłane jak zwykle</string>
+    <string name="instants_preview_title">Wysłać tego Instanta?</string>
+    <string name="instants_preview_message">Trafi do osób wybranych w aparacie.</string>
+    <string name="instants_preview_send">Wyślij</string>
+    <string name="instants_screenshots">Zrzuty ekranu tylko w Instants</string>
+    <string name="instants_screenshots_sub">Zdejmuje blokadę tylko wtedy, gdy Instants są otwarte. Niepotrzebne, jeśli zrzuty ekranu są już dozwolone</string>
+</resources>

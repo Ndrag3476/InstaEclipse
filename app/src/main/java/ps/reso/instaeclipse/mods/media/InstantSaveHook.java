@@ -278,8 +278,8 @@ public class InstantSaveHook {
         }
     }
 
-    /** Saves the cached current Instant's media via the module's downloader (long-press path). */
-    private static void saveCurrent() {
+    /** Saves the cached current Instant's media via the module's downloader (long-press and the viewer button). */
+    static void saveCurrent() {
         downloadInstantMedia(currentMedia, true);
     }
 

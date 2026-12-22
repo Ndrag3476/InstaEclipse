@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">Σάρωση για το επόμενο Instant</string>
+    <string name="instants_swipe_sub">Σύρετε τη φωτογραφία προς τα αριστερά για να συνεχίσετε. Το Instagram δεν επιτρέπει επιστροφή σε Instant που έχετε ήδη δει</string>
+    <string name="instants_zoom">Ζουμ με δύο δάχτυλα</string>
+    <string name="instants_zoom_sub">Μεγεθύνετε ένα Instant με δύο δάχτυλα. Επανέρχεται μόλις το αφήσετε</string>
+    <string name="instants_download_button">Κουμπί αποθήκευσης στα Instants</string>
+    <string name="instants_download_button_sub">Ένα μικρό κουμπί στην προβολή που αποθηκεύει το Instant που βλέπετε</string>
+    <string name="instants_download_action">Αποθήκευση αυτού του Instant</string>
+    <string name="instants_preview">Προεπισκόπηση πριν από την αποστολή</string>
+    <string name="instants_preview_sub">Δείτε πρώτα τη φωτογραφία που τραβήξατε ή επιλέξατε και μετά στείλτε την ή ακυρώστε. Τα βίντεο στέλνονται κανονικά</string>
+    <string name="instants_preview_title">Αποστολή αυτού του Instant;</string>
+    <string name="instants_preview_message">Θα σταλεί στα άτομα που επιλέξατε στην κάμερα.</string>
+    <string name="instants_preview_send">Αποστολή</string>
+    <string name="instants_screenshots">Στιγμιότυπα οθόνης μόνο στα Instants</string>
+    <string name="instants_screenshots_sub">Αίρει τον περιορισμό μόνο όσο είναι ανοιχτά τα Instants. Δεν χρειάζεται αν επιτρέπονται ήδη τα στιγμιότυπα οθόνης</string>
+</resources>

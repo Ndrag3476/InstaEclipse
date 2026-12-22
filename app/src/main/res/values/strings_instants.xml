@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">Swipe to the next Instant</string>
+    <string name="instants_swipe_sub">Swipe the photo to the left to go on. Instagram has no way back to an Instant you already saw</string>
+    <string name="instants_zoom">Pinch to zoom</string>
+    <string name="instants_zoom_sub">Zoom in on an Instant with two fingers. It snaps back when you let go</string>
+    <string name="instants_download_button">Save button in Instants</string>
+    <string name="instants_download_button_sub">A small button in the viewer that saves the Instant you are looking at</string>
+    <string name="instants_download_action">Save this Instant</string>
+    <string name="instants_preview">Preview before sending</string>
+    <string name="instants_preview_sub">See the photo you took or picked first, then send it or cancel. Videos are sent as usual</string>
+    <string name="instants_preview_title">Send this Instant?</string>
+    <string name="instants_preview_message">It goes to the people you chose in the camera.</string>
+    <string name="instants_preview_send">Send</string>
+    <string name="instants_screenshots">Screenshots in Instants only</string>
+    <string name="instants_screenshots_sub">Lifts the block only while Instants are open. Not needed if Allow screenshots is already on</string>
+</resources>

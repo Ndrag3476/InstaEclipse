@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">Zum nächsten Instant wischen</string>
+    <string name="instants_swipe_sub">Wische das Foto nach links, um weiterzugehen. Instagram bietet keinen Weg zurück zu einem bereits gesehenen Instant</string>
+    <string name="instants_zoom">Mit zwei Fingern zoomen</string>
+    <string name="instants_zoom_sub">Vergrößere ein Instant mit zwei Fingern. Beim Loslassen springt es zurück</string>
+    <string name="instants_download_button">Speichern-Button in Instants</string>
+    <string name="instants_download_button_sub">Ein kleiner Button in der Ansicht, der das gezeigte Instant speichert</string>
+    <string name="instants_download_action">Dieses Instant speichern</string>
+    <string name="instants_preview">Vorschau vor dem Senden</string>
+    <string name="instants_preview_sub">Sieh dir das aufgenommene oder ausgewählte Foto erst an und sende es dann oder brich ab. Videos werden wie gewohnt gesendet</string>
+    <string name="instants_preview_title">Dieses Instant senden?</string>
+    <string name="instants_preview_message">Es geht an die Personen, die du in der Kamera ausgewählt hast.</string>
+    <string name="instants_preview_send">Senden</string>
+    <string name="instants_screenshots">Screenshots nur in Instants</string>
+    <string name="instants_screenshots_sub">Hebt die Sperre nur auf, solange Instants geöffnet sind. Nicht nötig, wenn Screenshots bereits erlaubt sind</string>
+</resources>

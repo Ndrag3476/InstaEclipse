@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">滑動到下一個 Instant</string>
+    <string name="instants_swipe_sub">向左滑動相片即可繼續。Instagram 不支援返回已看過的 Instant</string>
+    <string name="instants_zoom">雙指縮放</string>
+    <string name="instants_zoom_sub">用兩根手指放大 Instant，放開後恢復原狀</string>
+    <string name="instants_download_button">Instants 中的儲存按鈕</string>
+    <string name="instants_download_button_sub">檢視畫面中的小按鈕，可儲存正在觀看的 Instant</string>
+    <string name="instants_download_action">儲存此 Instant</string>
+    <string name="instants_preview">傳送前預覽</string>
+    <string name="instants_preview_sub">先查看拍攝或選擇的相片，再傳送或取消。影片仍照常傳送</string>
+    <string name="instants_preview_title">要傳送此 Instant 嗎？</string>
+    <string name="instants_preview_message">它會傳送給你在相機中選擇的對象。</string>
+    <string name="instants_preview_send">傳送</string>
+    <string name="instants_screenshots">僅在 Instants 中允許截圖</string>
+    <string name="instants_screenshots_sub">僅在 Instants 開啟時解除限制。如果已允許截圖，則無需開啟</string>
+</resources>

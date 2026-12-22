@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">Свайп к следующему Instant</string>
+    <string name="instants_swipe_sub">Проведите по фото влево, чтобы перейти дальше. Instagram не позволяет вернуться к уже просмотренному Instant</string>
+    <string name="instants_zoom">Масштаб двумя пальцами</string>
+    <string name="instants_zoom_sub">Увеличивайте Instant двумя пальцами. Когда отпустите, размер вернётся</string>
+    <string name="instants_download_button">Кнопка сохранения в Instants</string>
+    <string name="instants_download_button_sub">Небольшая кнопка, которая сохраняет открытый Instant</string>
+    <string name="instants_download_action">Сохранить этот Instant</string>
+    <string name="instants_preview">Предпросмотр перед отправкой</string>
+    <string name="instants_preview_sub">Сначала посмотрите снятое или выбранное фото, затем отправьте его или отмените. Видео отправляются как обычно</string>
+    <string name="instants_preview_title">Отправить этот Instant?</string>
+    <string name="instants_preview_message">Его получат люди, выбранные в камере.</string>
+    <string name="instants_preview_send">Отправить</string>
+    <string name="instants_screenshots">Скриншоты только в Instants</string>
+    <string name="instants_screenshots_sub">Снимает запрет, только пока открыты Instants. Не нужно, если скриншоты уже разрешены</string>
+</resources>

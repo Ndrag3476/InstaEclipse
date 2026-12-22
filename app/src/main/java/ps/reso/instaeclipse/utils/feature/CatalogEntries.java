@@ -24,6 +24,17 @@ final class CatalogEntries {
                         bool("keep_post_date", S_DOWNLOADS, R.string.dl_post_date, R.string.dl_post_date_sub, R.drawable.ic_timer),
                         bool("quick_carousel_download", S_DOWNLOADS, R.string.dl_quick_carousel, R.string.dl_quick_carousel_sub, R.drawable.ic_download),
                         bool("download_collections", S_DOWNLOADS, R.string.dl_collections, R.string.dl_collections_sub, R.drawable.ic_folder)),
+                // Instants: the viewer (InstantViewerHook) and the camera (InstantPreviewHook).
+                hook("InstantsSwipe",
+                        bool("instants_swipe", S_INSTANTS, R.string.instants_swipe, R.string.instants_swipe_sub, R.drawable.ic_chevron_right)),
+                hook("InstantsZoom",
+                        bool("instants_zoom", S_INSTANTS, R.string.instants_zoom, R.string.instants_zoom_sub, R.drawable.ic_search)),
+                hook("InstantsDownloadButton",
+                        bool("instants_download_button", S_INSTANTS, R.string.instants_download_button, R.string.instants_download_button_sub, R.drawable.ic_download)),
+                hook("InstantsPreview",
+                        bool("instants_preview", S_INSTANTS, R.string.instants_preview, R.string.instants_preview_sub, R.drawable.ic_eye)),
+                hook("InstantsScreenshots",
+                        bool("instants_screenshots", S_INSTANTS, R.string.instants_screenshots, R.string.instants_screenshots_sub, R.drawable.ic_camera)),
                 // Playback: the Reels quality hook picks the version Instagram plays.
                 hook("ForceReelQuality",
                         bool("data_saver_mobile", S_DOWNLOADS, R.string.dl_data_saver, R.string.dl_data_saver_sub, R.drawable.ic_tune),

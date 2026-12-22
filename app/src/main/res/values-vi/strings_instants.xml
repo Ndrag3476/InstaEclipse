@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">Vuốt sang Instant tiếp theo</string>
+    <string name="instants_swipe_sub">Vuốt ảnh sang trái để xem tiếp. Instagram không cho quay lại Instant bạn đã xem</string>
+    <string name="instants_zoom">Phóng to bằng hai ngón tay</string>
+    <string name="instants_zoom_sub">Phóng to Instant bằng hai ngón tay. Ảnh trở về như cũ khi bạn thả ra</string>
+    <string name="instants_download_button">Nút lưu trong Instants</string>
+    <string name="instants_download_button_sub">Một nút nhỏ để lưu Instant bạn đang xem</string>
+    <string name="instants_download_action">Lưu Instant này</string>
+    <string name="instants_preview">Xem trước khi gửi</string>
+    <string name="instants_preview_sub">Xem ảnh bạn đã chụp hoặc chọn trước, rồi gửi hoặc hủy. Video vẫn được gửi như bình thường</string>
+    <string name="instants_preview_title">Gửi Instant này?</string>
+    <string name="instants_preview_message">Ảnh sẽ được gửi đến những người bạn đã chọn trong camera.</string>
+    <string name="instants_preview_send">Gửi</string>
+    <string name="instants_screenshots">Chỉ chụp màn hình trong Instants</string>
+    <string name="instants_screenshots_sub">Chỉ gỡ chặn khi Instants đang mở. Không cần nếu đã cho phép chụp màn hình</string>
+</resources>

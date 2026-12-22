@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">Növbəti Instant üçün sürüşdür</string>
+    <string name="instants_swipe_sub">Davam etmək üçün şəkli sola sürüşdürün. Instagram artıq baxdığınız Instant-a qayıtmağa imkan vermir</string>
+    <string name="instants_zoom">İki barmaqla böyütmə</string>
+    <string name="instants_zoom_sub">Instant-ı iki barmaqla böyüdün. Buraxanda əvvəlki ölçüsünə qayıdır</string>
+    <string name="instants_download_button">Instants-da saxlama düyməsi</string>
+    <string name="instants_download_button_sub">Baxdığınız Instant-ı saxlayan kiçik düymə</string>
+    <string name="instants_download_action">Bu Instant-ı saxla</string>
+    <string name="instants_preview">Göndərməzdən əvvəl önizləmə</string>
+    <string name="instants_preview_sub">Çəkdiyiniz və ya seçdiyiniz şəklə əvvəlcə baxın, sonra göndərin və ya ləğv edin. Videolar həmişəki kimi göndərilir</string>
+    <string name="instants_preview_title">Bu Instant göndərilsin?</string>
+    <string name="instants_preview_message">Kamerada seçdiyiniz şəxslərə göndəriləcək.</string>
+    <string name="instants_preview_send">Göndər</string>
+    <string name="instants_screenshots">Yalnız Instants-da ekran görüntüsü</string>
+    <string name="instants_screenshots_sub">Qadağanı yalnız Instants açıq olanda götürür. Ekran görüntülərinə icazə artıq açıqdırsa, lazım deyil</string>
+</resources>

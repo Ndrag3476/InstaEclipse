@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="instants_swipe">Sonraki Instant için kaydır</string>
+    <string name="instants_swipe_sub">Devam etmek için fotoğrafı sola kaydırın. Instagram, gördüğünüz bir Instant\'a geri dönmeye izin vermiyor</string>
+    <string name="instants_zoom">İki parmakla yakınlaştır</string>
+    <string name="instants_zoom_sub">Instant\'ı iki parmakla büyütün. Bıraktığınızda eski boyutuna döner</string>
+    <string name="instants_download_button">Instants\'ta kaydet düğmesi</string>
+    <string name="instants_download_button_sub">Baktığınız Instant\'ı kaydeden küçük bir düğme</string>
+    <string name="instants_download_action">Bu Instant\'ı kaydet</string>
+    <string name="instants_preview">Göndermeden önce önizleme</string>
+    <string name="instants_preview_sub">Çektiğiniz veya seçtiğiniz fotoğrafı önce görün, sonra gönderin veya iptal edin. Videolar her zamanki gibi gönderilir</string>
+    <string name="instants_preview_title">Bu Instant gönderilsin mi?</string>
+    <string name="instants_preview_message">Kamerada seçtiğiniz kişilere gider.</string>
+    <string name="instants_preview_send">Gönder</string>
+    <string name="instants_screenshots">Yalnızca Instants\'ta ekran görüntüsü</string>
+    <string name="instants_screenshots_sub">Engeli yalnızca Instants açıkken kaldırır. Ekran görüntülerine zaten izin verdiyseniz gerekmez</string>
+</resources>
