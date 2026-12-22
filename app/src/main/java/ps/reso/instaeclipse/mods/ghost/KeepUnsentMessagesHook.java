@@ -537,7 +537,14 @@ public class KeepUnsentMessagesHook {
                         synchronized (args[0]) {
                             Set<String> missing = Collections.emptySet();
                             if (before != null) {
-                                List<Object> left = missingFrom(before, (List<Object>) args[1], ownership::identityOf);
+                                List<Object> dropped = missingFrom(before, (List<Object>) args[1], ownership::identityOf);
+                                // Only what the server's page covers: the rest was trimmed from the cache, not unsent.
+                                List<Object> left = ReplacedChats.withinPage(dropped, (List<?>) args[2],
+                                        ownership::identityOf, ownership.order(), System.currentTimeMillis());
+                                if (!dropped.isEmpty() || gone != null && !gone.isEmpty())
+                                    ModuleLog.line("(InstaEclipse | KeepUnsent) refresh: " + dropped.size() + " left the cached chat, "
+                                            + left.size() + " inside the server's page of " + ((List<?>) args[2]).size()
+                                            + ", " + (gone == null ? 0 : gone.size()) + " missing from a replaced chat");
                                 if (gone != null) left.addAll(gone);
                                 missing = keepMissing(args[0], left);
                             }

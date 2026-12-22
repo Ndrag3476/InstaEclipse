@@ -41,7 +41,17 @@ final class ReplacedChats {
      * messages newer than its oldest one can be missing; older ones just were not asked for.
      */
     static List<Object> missing(List<Object> old, List<?> page, Function<Object, String> id, Comparator<Object> order, long now) {
+        return withinPage(old, page, id, order, now);
+    }
+
+    /**
+     * The part of {@code gone} a page could have told about: newer than the page's oldest message, not on the
+     * page and not just arrived. A cached chat that Instagram trims to the fresh page loses its older
+     * messages without anybody unsending them.
+     */
+    static List<Object> withinPage(List<Object> gone, List<?> page, Function<Object, String> id, Comparator<Object> order, long now) {
         List<Object> missing = new ArrayList<>();
+        if (order == null) return missing;
         Set<String> present = new HashSet<>();
         Object oldest = null;
         for (Object message : page) {
@@ -51,7 +61,7 @@ final class ReplacedChats {
             if (oldest == null || order.compare(message, oldest) < 0) oldest = message;
         }
         if (oldest == null) return missing;
-        for (Object message : old) {
+        for (Object message : gone) {
             String known = id.apply(message);
             if (known == null || present.contains(known) || order.compare(message, oldest) <= 0) continue;
             if (Math.abs(now - sentAt(message, now)) >= TOO_NEW_MS) missing.add(message);

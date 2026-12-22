@@ -35,6 +35,15 @@ public class ReplacedChatsTest {
         assertEquals(List.of(unsent), missing(List.of(older, old("2", 2), unsent, old("4", 4)), List.of(old("2", 2), old("4", 4))));
     }
 
+    @Test public void olderMessagesTrimmedFromTheCacheAreNotUnsent() {
+        Message trimmed1 = old("1", 1), trimmed2 = old("2", 2), unsent = old("5", 5);
+        List<Object> gone = List.of(trimmed1, trimmed2, unsent);
+        List<Object> page = List.of(old("3", 3), old("4", 4), old("6", 6));
+        assertEquals(List.of(unsent), ReplacedChats.withinPage(gone, page, m -> ((Message) m).id,
+                Comparator.comparingInt(m -> ((Message) m).place), NOW));
+        assertTrue(ReplacedChats.withinPage(gone, page, m -> ((Message) m).id, null, NOW).isEmpty());
+    }
+
     @Test public void aMessageThatJustArrivedIsLeftAlone() {
         assertTrue(missing(List.of(old("1", 1), new Message("2", 2, NOW - 3_000)), List.of(old("1", 1))).isEmpty());
     }
