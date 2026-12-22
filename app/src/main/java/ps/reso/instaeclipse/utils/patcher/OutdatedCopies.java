@@ -87,16 +87,30 @@ public final class OutdatedCopies {
     }
 
     static boolean older(@Nullable String build, boolean appInstalledLater) {
-        return older(build, appInstalledLater, BuildConfig.VERSION_CODE, BuildConfig.GIT_SHA);
+        return older(build, appInstalledLater, BuildConfig.VERSION_CODE, BuildConfig.GIT_SHA,
+                ps.reso.instaeclipse.ota.Ota.testBuild());
+    }
+
+    static boolean older(@Nullable String build, boolean appInstalledLater, int versionCode, String commit) {
+        return older(build, appInstalledLater, versionCode, commit, false);
     }
 
     /**
      * @param build             what the copy said, null when nothing is known
      * @param appInstalledLater this app was installed after the copy
+     * @param testBuild         this app is a test build ({@code Ota.testBuild})
      */
-    static boolean older(@Nullable String build, boolean appInstalledLater, int versionCode, String commit) {
+    static boolean older(@Nullable String build, boolean appInstalledLater, int versionCode, String commit,
+            boolean testBuild) {
         String[] part = build == null ? null : build.split("\\|", -1);
         if (part == null || part.length != 3) return appInstalledLater;
+        if (testBuild) {
+            // A copy patched with a test build runs that build, never an update. One running an update
+            // or another commit was patched before this test build: its fixes only get in by patching
+            // again, whatever the version numbers say (every test build is 1.0.0).
+            if (part[2].equals(commit) && part[1].matches("\\d+(\\.0)?")) return false;
+            return appInstalledLater || isUpdate(part[1]);
+        }
         int dot = part[1].indexOf('.');
         long version;
         int ota;
@@ -113,6 +127,11 @@ public final class OutdatedCopies {
         if (part[2].equals(commit)) return false;
         // Test builds share a version number: another commit is older only when this app came later.
         return appInstalledLater;
+    }
+
+    private static boolean isUpdate(String version) {
+        int dot = version.indexOf('.');
+        return dot >= 0 && !version.substring(dot + 1).matches("0*");
     }
 
     private static long installTime(PackageManager pm, String pkg) {

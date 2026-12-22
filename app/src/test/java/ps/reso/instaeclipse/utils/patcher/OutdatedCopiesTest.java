@@ -42,4 +42,23 @@ public class OutdatedCopiesTest {
         assertTrue(older("garbage", true));
         assertFalse(older("459|x.0|abc1234", false));
     }
+
+    private static boolean olderForTestBuild(String build, boolean appLater) {
+        return OutdatedCopies.older(build, appLater, 101, COMMIT, true);
+    }
+
+    @Test public void aTestBuildAsksAgainForACopyRunningAnUpdate() {
+        assertTrue(olderForTestBuild("459|102.2|fff0000", false));
+        assertTrue(olderForTestBuild("459|102.2|fff0000", true));
+    }
+
+    @Test public void aTestBuildAsksAgainForAnotherCommitWhateverTheVersion() {
+        assertTrue(olderForTestBuild("459|101.0|fff0000", true));
+        assertTrue(olderForTestBuild("459|102.0|fff0000", true));
+        assertFalse(olderForTestBuild("459|101.0|fff0000", false));
+    }
+
+    @Test public void aTestBuildIsHappyWithItself() {
+        assertFalse(olderForTestBuild("459|101.0|abc1234", true));
+    }
 }

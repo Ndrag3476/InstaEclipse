@@ -46,6 +46,20 @@ public final class Ota {
         return !BuildConfig.OTA_KEY.isEmpty() && (BuildConfig.OTA_URL.startsWith("https://") || BuildConfig.DEBUG);
     }
 
+    /**
+     * A tester build (debug or preview, not an update itself). It always carries the newest code of
+     * the testing branch, and every one says 1.0.0 (101): an update for the release would replace
+     * it in a patched Instagram, so a new test build could never be tried. It runs its own code.
+     */
+    public static boolean testBuild() {
+        return BuildConfig.OTA_NUMBER == 0 && !"release".equals(BuildConfig.BUILD_TYPE);
+    }
+
+    /** Updates from a folder on the phone, for testing the updater itself (debug builds only). */
+    private static boolean localTest() {
+        return BuildConfig.DEBUG && "1".equals(property("debug.instaeclipse.ota"));
+    }
+
     public static long ownBuild() { return BuildConfig.VERSION_CODE * (long) OtaManifest.NUMBERS + BuildConfig.OTA_NUMBER; }
 
     /** The user's switch, kept as a file because the loader runs before settings can be read. */
@@ -80,6 +94,10 @@ public final class Ota {
         try {
             OtaStore store = new OtaStore(host.dataDir);
             if (!store.enabled() || !store.manifestFile().isFile()) return null;
+            if (testBuild() && !localTest()) {
+                log("test build " + BuildConfig.GIT_SHA + ": updates skipped, running its own code");
+                return null;
+            }
             OtaManifest m = OtaManifest.open(store.manifestBytes(), BuildConfig.OTA_KEY);
             if (m.serial < store.get("serial")) return null;
             // The newest may still be waiting for Wi-Fi; the one before it keeps running meanwhile.
@@ -127,7 +145,8 @@ public final class Ota {
     private static void check(OtaStore store, ApplicationInfo host, long running) {
         try {
             if (!store.enabled()) return;
-            boolean local = BuildConfig.DEBUG && "1".equals(property("debug.instaeclipse.ota"));
+            boolean local = localTest();
+            if (testBuild() && !local) return;
             if (!local && !BuildConfig.OTA_URL.startsWith("https://")) return;
             OtaCheck.Source source = local ? n -> new FileInputStream(new File(DEBUG_DIR, n)) : SignedFile::download;
             OtaCheck check = new OtaCheck(store, source, BuildConfig.OTA_KEY, LOADER);
