@@ -39,7 +39,7 @@ public class StoryCache {
         public final boolean video;
         public final long at;          // captured-at epoch ms
         public final long expiringAt;  // IG's expiring_at epoch ms (0 = unknown)
-        Entry(String id, String author, String url, boolean video, String path, long at, long expiringAt) {
+        public Entry(String id, String author, String url, boolean video, String path, long at, long expiringAt) {
             this.id = id; this.author = author; this.url = url; this.video = video; this.path = path;
             this.at = at; this.expiringAt = expiringAt;
         }

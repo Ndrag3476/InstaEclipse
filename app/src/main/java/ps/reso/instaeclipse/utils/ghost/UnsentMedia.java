@@ -136,13 +136,17 @@ public final class UnsentMedia {
 
     /** What a message is, as the switches in the menu group it. */
     public static String kind(JSONObject message) {
-        String type = message == null ? "" : message.optString("item_type", "");
+        if (message == null) return "text";
+        return kind(message.optString("item_type", ""), isVideo(message, 0));
+    }
+
+    static String kind(String type, boolean video) {
         return switch (type) {
             case "", "text", "link", "like" -> "text";
             case "voice_media" -> "voice";
             case "animated_media" -> "gif";
             case "sticker", "static_sticker", "avatar_sticker", "direct_sticker", "cutout_sticker" -> "sticker";
-            case "media", "raven_media", "visual_media" -> isVideo(message, 0) ? "video" : "photo";
+            case "media", "raven_media", "visual_media" -> video ? "video" : "photo";
             default -> type.contains("sticker") ? "sticker" : "shared";
         };
     }

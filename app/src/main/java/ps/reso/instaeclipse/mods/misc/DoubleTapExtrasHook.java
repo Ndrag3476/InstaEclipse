@@ -46,17 +46,23 @@ public class DoubleTapExtrasHook {
         }
     };
 
+    /** Chats: the main switch, or "Disable double tap reactions" on its own. */
+    private static boolean offInChats() {
+        return FeatureFlags.disableDoubleTapLike
+                || ps.reso.instaeclipse.utils.feature.FeatureCatalog.on("disable_double_tap_messages");
+    }
+
     private static final XC_MethodHook SKIP = new XC_MethodHook() {
         @Override
         protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-            if (FeatureFlags.disableDoubleTapLike) param.setResult(null);
+            if (offInChats()) param.setResult(null);
         }
     };
 
     private static final XC_MethodHook SKIP_UNDER_DOUBLE_TAP = new XC_MethodHook() {
         @Override
         protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
-            if (!FeatureFlags.disableDoubleTapLike) return;
+            if (!offInChats()) return;
             for (StackTraceElement e : Thread.currentThread().getStackTrace()) {
                 if ("onDoubleTap".equals(e.getMethodName()) || "onDoubleTapEvent".equals(e.getMethodName())) {
                     param.setResult(null);
@@ -109,6 +115,8 @@ public class DoubleTapExtrasHook {
         });
         for (Method m : composeDirect) XposedBridge.hookMethod(m, SKIP);
 
+        if (direct.isEmpty() && composeDirect.isEmpty()) ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setMissing("DoubleTapMessages");
+        else ps.reso.instaeclipse.utils.feature.FeatureStatusTracker.setHooked("DoubleTapMessages");
         ModuleLog.line(TAG + "✅ comments " + comments.size() + ", DM senders " + direct.size()
                 + ", DM double-tap " + composeDirect.size());
     }

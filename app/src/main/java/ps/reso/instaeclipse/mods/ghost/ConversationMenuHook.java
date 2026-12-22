@@ -21,8 +21,11 @@ import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.compat.XposedHelpers;
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.utils.dialog.DialogUtils;
+import ps.reso.instaeclipse.utils.feature.FeatureCatalog;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
+import ps.reso.instaeclipse.utils.ghost.AlertPeople;
 import ps.reso.instaeclipse.utils.ghost.CurrentConversation;
+import ps.reso.instaeclipse.utils.ghost.PinnedThreads;
 import ps.reso.instaeclipse.utils.ghost.HiddenThreads;
 import ps.reso.instaeclipse.utils.ghost.HeaderGestureBinding;
 import ps.reso.instaeclipse.utils.i18n.I18n;
@@ -162,7 +165,8 @@ public final class ConversationMenuHook {
             if (next == null) next = findInHeader(a, header, "thread_title");
             if (next == null) next = findInHeader(a, header, "action_bar_title");
             // The helper claims the existing native tap target without replacing any listener.
-            gesture.update(next, header, FeatureFlags.hideSpecificChats || FeatureFlags.keepUnsentMessages);
+            gesture.update(next, header, FeatureFlags.hideSpecificChats || FeatureFlags.keepUnsentMessages
+                    || hasExtras() || FeatureCatalog.num("chat_options_place") != 0);
             shortcut(a, root, header, HIDE,
                     FeatureFlags.hideSpecificChats && FeatureFlags.showHideChatButton,
                     R.drawable.ic_eye_off, R.string.ie_hide_this_chat);
@@ -172,7 +176,8 @@ public final class ConversationMenuHook {
         }
         /** The chat menu has its button as soon as one of these is on, whatever else is. */
         void syncMenu(Activity a, View header) {
-            int rows = (FeatureFlags.keepUnsentMessages ? 1 : 0) | (FeatureFlags.hideSpecificChats ? 2 : 0)
+            boolean extras = hasExtras();
+            int rows = (extras ? 8 : 0) | (FeatureFlags.keepUnsentMessages ? 1 : 0) | (FeatureFlags.hideSpecificChats ? 2 : 0)
                     | (FeatureFlags.voiceMessagesList ? 4 : 0);
             if (menuHeader.get() == header && menuRows == rows) return;
             menuHeader = new WeakReference<>(header);
@@ -180,6 +185,7 @@ public final class ConversationMenuHook {
             // Only the row's place: fill() gives it its label and action when the menu opens.
             if ((rows & 1) != 0) ThreadHeaderMenu.add(a, "unsent", "", () -> {}); else ThreadHeaderMenu.remove(a, "unsent");
             if ((rows & 2) != 0) ThreadHeaderMenu.add(a, "hide", "", () -> {}); else ThreadHeaderMenu.remove(a, "hide");
+            if (extras) ThreadHeaderMenu.add(a, "pin", "", () -> {}); else ThreadHeaderMenu.remove(a, "pin");
             // 459's chat never reaches the thread tracker that adds this row elsewhere.
             if ((rows & 4) != 0) VoiceMessagesHook.addToHeaderMenu(a); else ThreadHeaderMenu.remove(a, "voice");
         }
@@ -249,6 +255,7 @@ public final class ConversationMenuHook {
     static void fill(Activity a, Map<String, ThreadHeaderMenu.Entry> menu) {
         menu.remove("unsent");
         menu.remove("hide");
+        for (String key : new String[]{"pin", "alerts", "sound"}) menu.remove(key);
         CurrentConversation.Snapshot snapshot = CurrentConversation.resolve(a);
         boolean hidden = snapshot != null && HiddenThreads.isHidden(snapshot.accountId, snapshot.threadId);
         if (FeatureFlags.keepUnsentMessages)
@@ -257,10 +264,40 @@ public final class ConversationMenuHook {
                 else if (!CurrentConversation.revalidate(a, snapshot)) message(a, R.string.ie_chat_changed);
                 else DialogUtils.showThreadUnsent(a, snapshot.threadId, chatTitle(a));
             }));
+        if (snapshot != null) extras(a, menu, snapshot);
         if (FeatureFlags.hideSpecificChats || hidden)
             menu.put("hide", new ThreadHeaderMenu.Entry(
                     () -> I18n.t(a, hidden ? R.string.ie_unhide_this_chat : R.string.ie_hide_this_chat),
                     () -> setHidden(a, snapshot, !hidden)));
+    }
+
+    /** Pin on this phone, alerts from this person and the chat's own sound. */
+    private static void extras(Activity a, Map<String, ThreadHeaderMenu.Entry> menu, CurrentConversation.Snapshot chat) {
+        if (FeatureCatalog.on("pin_more_chats")) {
+            boolean pinned = PinnedThreads.isPinned(chat.accountId, chat.threadId);
+            menu.put("pin", new ThreadHeaderMenu.Entry(() -> I18n.t(a, pinned ? R.string.chat_unpin : R.string.chat_pin), () -> {
+                if (!CurrentConversation.revalidate(a, chat)) { message(a, R.string.ie_chat_changed); return; }
+                PinnedThreads.set(chat.accountId, chat.threadId, !pinned);
+                HideChatsHook.refreshAccount(chat.accountId);
+                message(a, pinned ? R.string.chat_unpinned : R.string.chat_pinned);
+            }));
+        }
+        if (FeatureCatalog.on("typing_alerts") || FeatureCatalog.on("online_alerts")) {
+            String[] names = {chatTitle(a), ps.reso.instaeclipse.utils.ghost.ThreadNames.resolve(chat.threadId), chat.threadId};
+            boolean on = AlertPeople.wants(names);
+            menu.put("alerts", new ThreadHeaderMenu.Entry(() -> I18n.t(a, on ? R.string.chat_alerts_off : R.string.chat_alerts_on), () -> {
+                AlertPeople.set(!on, names);
+                message(a, on ? R.string.chat_alerts_now_off : R.string.chat_alerts_now_on);
+            }));
+        }
+        if (FeatureCatalog.on("conversation_sounds"))
+            menu.put("sound", new ThreadHeaderMenu.Entry(() -> I18n.t(a, R.string.chat_sound), () -> DialogUtils.showChatSound(a, chat.threadId)));
+    }
+
+    /** Whether the chat menu has something to offer from the switches above. */
+    private static boolean hasExtras() {
+        return FeatureCatalog.on("pin_more_chats") || FeatureCatalog.on("typing_alerts") || FeatureCatalog.on("online_alerts")
+                || FeatureCatalog.on("conversation_sounds");
     }
 
     private static void setHidden(Activity a, CurrentConversation.Snapshot snapshot, boolean hide) {

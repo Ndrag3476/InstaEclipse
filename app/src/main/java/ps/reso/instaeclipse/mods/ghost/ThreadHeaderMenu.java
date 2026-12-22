@@ -34,11 +34,16 @@ final class ThreadHeaderMenu {
     /** The menu's rows in order: what you do with the messages, then how this chat behaves. */
     private static final String[][] GROUPS = {
             {"mark_read", "unsent", "jump", "voice", "export"},
-            {"read", "blockcalls", "hide"}};
+            {"read", "blockcalls", "pin", "alerts", "sound", "hide"}};
     private static WeakReference<IeDialog> openMenu = new WeakReference<>(null);
 
     /** menu button -> key -> entry; weak so a closed thread's views can go */
     private static final Map<View, Map<String, Entry>> entries = new WeakHashMap<>();
+
+    /** Where the button sits ("Options button"); hidden leaves holding the chat's name. */
+    private static final int PLACE_BOX = 1, PLACE_HIDDEN = 2;
+
+    private static int place() { return ps.reso.instaeclipse.utils.feature.FeatureCatalog.num("chat_options_place"); }
 
     record Entry(Supplier<CharSequence> label, Runnable action) {}
 
@@ -53,7 +58,7 @@ final class ThreadHeaderMenu {
         Map<String, Entry> m = btn != null ? entries.get(btn) : null;
         if (m != null && m.containsKey(key)) return true;
         // Registered before the header was drawn (a chat opened from a link): it can have its button now.
-        if (btn == null && header(a) != null) return false;
+        if (btn == null && header(a) != null && place() != PLACE_HIDDEN) return false;
         Map<String, Entry> f = fallbackEntries.get(a);
         return f != null && f.containsKey(key);
     }
@@ -236,6 +241,8 @@ final class ThreadHeaderMenu {
             case "read" -> R.drawable.ic_ui_eye;
             case "blockcalls" -> R.drawable.ic_ui_block;
             case "hide" -> R.drawable.ic_ui_eye_off;
+            case "pin" -> R.drawable.ic_ui_pin;
+            case "alerts", "sound" -> R.drawable.ic_ui_notification;
             default -> R.drawable.ic_ui_chat;
         };
     }
@@ -250,7 +257,11 @@ final class ThreadHeaderMenu {
     private static View createButton(Activity a) {
         String pkg = a.getPackageName();
         View header = header(a);
-        if (header == null) return null;
+        if (header == null || place() == PLACE_HIDDEN) return null;
+        if (place() == PLACE_BOX) {
+            View made = createBoxButton(a);
+            if (made != null) return made;
+        }
         ViewGroup target;
         int insertAt;
         // The chat's own back button; older versions use the one of the shared title bar.
@@ -299,6 +310,56 @@ final class ThreadHeaderMenu {
         catch (Throwable t) { target.addView(btn); }
         ModuleLog.line("(InstaEclipse | ThreadMenu) ✅ button injected in " + target.getClass().getSimpleName());
         return btn;
+    }
+
+    /** The button inside the message box, in front of Instagram's own; null while there is no box. */
+    @SuppressLint("DiscouragedApi")
+    private static View createBoxButton(Activity a) {
+        LinearLayout row = null;
+        for (String name : new String[]{"row_thread_composer_buttons_container", "row_thread_composer_container", "message_composer_bar"}) {
+            int id = ps.reso.instaeclipse.utils.ui.ResIds.id(a, name);
+            View box = id == 0 ? null : a.findViewById(id);
+            if (row == null && box != null && box.isShown()) row = horizontalRow(box, 0);
+        }
+        if (row == null) return null;
+        boolean night = (a.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        android.widget.ImageView btn = new android.widget.ImageView(a);
+        btn.setTag(TAG);
+        android.graphics.drawable.Drawable icon =
+                ps.reso.instaeclipse.utils.dialog.DialogUtils.moduleIcon(R.drawable.ic_tune, night ? Color.WHITE : Color.BLACK);
+        if (icon != null) btn.setImageDrawable(icon);
+        btn.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        float d = a.getResources().getDisplayMetrics().density;
+        int pad = (int) (8 * d), size = (int) (40 * d);
+        btn.setPadding(pad, pad, pad, pad);
+        btn.setContentDescription(I18n.t(a, R.string.ig_thread_menu));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        btn.setOnClickListener(v -> open(activityOf(v)));
+        keep(a, btn);
+        row.addView(btn, 0, lp);
+        ModuleLog.line("(InstaEclipse | ThreadMenu) ✅ button in the message box");
+        return btn;
+    }
+
+    /** The first horizontal row with a text field in it. */
+    private static LinearLayout horizontalRow(View v, int depth) {
+        if (!(v instanceof ViewGroup g) || depth > 6) return null;
+        if (g instanceof LinearLayout l && l.getOrientation() == LinearLayout.HORIZONTAL)
+            for (int i = 0; i < l.getChildCount(); i++) if (hasField(l.getChildAt(i), 0)) return l;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            LinearLayout found = horizontalRow(g.getChildAt(i), depth + 1);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private static boolean hasField(View v, int depth) {
+        if (v instanceof android.widget.EditText) return true;
+        if (v instanceof ViewGroup g && depth < 3)
+            for (int i = 0; i < g.getChildCount(); i++) if (hasField(g.getChildAt(i), depth + 1)) return true;
+        return false;
     }
 
     /**

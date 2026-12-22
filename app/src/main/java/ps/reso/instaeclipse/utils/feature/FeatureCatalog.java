@@ -83,6 +83,16 @@ public final class FeatureCatalog {
         return new Entry(key, section, Type.BOOL, label, summary, icon, 0, null, null, null, CURRENT_RELEASE, false);
     }
 
+    /** A switch that only changes something when Instagram starts. */
+    static Entry boolRestart(String key, String section, int label, int summary, int icon) {
+        return new Entry(key, section, Type.BOOL, label, summary, icon, 0, null, null, null, CURRENT_RELEASE, true);
+    }
+
+    /** A switch that starts out on. */
+    static Entry boolOn(String key, String section, int label, int summary, int icon) {
+        return subOn(key, null, section, label, summary, icon);
+    }
+
     static Entry sub(String key, String parent, String section, int label, int summary, int icon) {
         return new Entry(key, section, Type.BOOL, label, summary, icon, 0, null, null, parent, CURRENT_RELEASE, false);
     }

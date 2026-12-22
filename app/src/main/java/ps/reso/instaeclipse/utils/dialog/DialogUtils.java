@@ -2109,8 +2109,8 @@ public class DialogUtils {
     /** Styled per-thread Unsent Messages viewer, opened from the in-thread bin button. */
     public static void showThreadUnsent(Context context, String threadId, String chatName) {
         refreshColors();
-        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
-                () -> showThreadUnsentImpl(context, threadId, chatName));
+        openLocked(context, "unsent_lock", () -> ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(
+                () -> showThreadUnsentImpl(context, threadId, chatName)));
     }
 
     private static void showThreadUnsentImpl(Context context, String threadId, String chatName) {
@@ -2165,8 +2165,8 @@ public class DialogUtils {
                 LinearLayout meta = new LinearLayout(context);
                 meta.setGravity(Gravity.CENTER_VERTICAL);
                 TextView sender = new TextView(context);
-                sender.setText(e.sender);
-                if (e.sender.isEmpty()) sender.setVisibility(View.GONE);
+                sender.setText(e.own ? I18n.t(context, R.string.unsent_you) : e.sender);
+                if (e.sender.isEmpty() && !e.own) sender.setVisibility(View.GONE);
                 sender.setTextColor(accent());
                 sender.setTextSize(FOOTNOTE_SP);
                 sender.setTypeface(Typeface.DEFAULT_BOLD);
@@ -2177,7 +2177,7 @@ public class DialogUtils {
                 when.setText(fmt.format(new java.util.Date(e.time)));
                 when.setTextColor(C_TEXT2);
                 when.setTextSize(CAPTION_SP);
-                when.setPadding(e.sender.isEmpty() ? 0 : dp(context, 8), 0, 0, 0);
+                when.setPadding(e.sender.isEmpty() && !e.own ? 0 : dp(context, 8), 0, 0, 0);
                 meta.addView(when);
 
                 TextView body = new TextView(context);
@@ -2188,6 +2188,7 @@ public class DialogUtils {
                 body.setTextIsSelectable(true);
                 row.addView(meta);
                 row.addView(body);
+                addUnsentMedia(context, row, e);
 
                 row.addView(createActionRow(context, R.drawable.ic_delete,
                         I18n.t(context, R.string.ie_unsent_remove_copy), A_DANGER, v -> {
@@ -2220,6 +2221,39 @@ public class DialogUtils {
 
         showSectionDialog(context, who != null && !who.isEmpty() ? who : I18n.t(context, R.string.ig_dialog_unsent_title), layout, () -> {});
     }
+
+    /** The saved photo, video, voice message or GIF of an entry: a small picture and a row that opens it. */
+    private static void addUnsentMedia(Context context, LinearLayout row, ps.reso.instaeclipse.utils.ghost.UnsentLog.Entry e) {
+        java.io.File file = ps.reso.instaeclipse.utils.ghost.UnsentMedia.file(e.media);
+        if (file == null) return;
+        boolean plays = file.getName().endsWith(".mp4") || file.getName().endsWith(".m4a") || file.getName().endsWith(".aac");
+        Runnable open = () -> openCachedStory(context, new ps.reso.instaeclipse.utils.media.StoryCache.Entry(
+                "unsent_" + e.time, e.sender, "", plays, file.getPath(), e.time, 0));
+        if (!plays) try {
+            android.graphics.BitmapFactory.Options small = new android.graphics.BitmapFactory.Options();
+            small.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeFile(file.getPath(), small);
+            small.inSampleSize = Math.max(1, Math.max(small.outWidth, small.outHeight) / UNSENT_THUMB_PX);
+            small.inJustDecodeBounds = false;
+            android.graphics.Bitmap picture = android.graphics.BitmapFactory.decodeFile(file.getPath(), small);
+            if (picture != null) {
+                ImageView thumb = new ImageView(context);
+                thumb.setImageBitmap(picture);
+                thumb.setAdjustViewBounds(true);
+                thumb.setMaxHeight(dp(context, 180));
+                thumb.setScaleType(ImageView.ScaleType.FIT_START);
+                thumb.setPadding(0, dp(context, 8), 0, 0);
+                thumb.setOnClickListener(v -> open.run());
+                row.addView(thumb);
+            }
+        } catch (Throwable ignored) {}
+        View action = createActionRow(context, plays ? R.drawable.ic_movie : R.drawable.ic_ui_gallery,
+                I18n.t(context, R.string.unsent_open_media), A_PRIMARY, v -> open.run());
+        action.setPadding(0, 0, 0, 0);
+        row.addView(action);
+    }
+
+    private static final int UNSENT_THUMB_PX = 720;
 
     /** Write the thread's unsent messages as JSON into Download/InstaEclipse/<chat>/ ; returns a
      *  display path, or null on failure. Uses MediaStore on API 29+, direct file otherwise. */
@@ -2348,6 +2382,7 @@ public class DialogUtils {
     }
     private static void showUnsentMessages(Context context) {
         LinearLayout layout = createSwitchLayout(context);
+        ps.reso.instaeclipse.utils.ghost.UnsentLog.cleanUp();
 
         java.util.List<ps.reso.instaeclipse.utils.ghost.UnsentLog.Entry> entries =
                 ps.reso.instaeclipse.utils.ghost.UnsentLog.getAll();
@@ -2832,6 +2867,10 @@ public class DialogUtils {
 
     /** Messages other people took back: the archive, what is kept, storage and lock. */
     private static void showUnsentOptions(Context context) {
+        openLocked(context, "unsent_lock", () -> showUnsentOptionsImpl(context));
+    }
+
+    private static void showUnsentOptionsImpl(Context context) {
         LinearLayout layout = createSwitchLayout(context);
         layout.addView(cardOf(context,
                 createActionRow(context, R.drawable.ic_chat, I18n.t(context, R.string.ig_dialog_unsent_title), A_PRIVACY, v -> showUnsentMessages(context))));
@@ -2847,7 +2886,10 @@ public class DialogUtils {
                 flagSwitch(context, R.drawable.ic_delete, A_PRIVACY, R.string.ie_show_deleted_button, "showDeletedMessagesButton",
                         ps.reso.instaeclipse.mods.ghost.ConversationMenuHook::refreshAll)));
         addCatalogCard(context, layout, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_UNSENT, A_PRIVACY);
-        layout.addView(createInfoSection(context, "", I18n.t(context, R.string.ie_keep_unsent_in_chat_hint)));
+        layout.addView(cardOf(context, passcodeRow(context)));
+        layout.addView(createInfoSection(context, "", I18n.t(context, R.string.ie_keep_unsent_in_chat_hint) + "\n\n"
+                + I18n.t(context, R.string.unsent_storage, ps.reso.instaeclipse.utils.ghost.UnsentLog.size(),
+                android.text.format.Formatter.formatShortFileSize(context, ps.reso.instaeclipse.utils.ghost.UnsentMedia.size()))));
         registerSectionToggleRows("unsent", layout);
         showSectionDialog(context, I18n.t(context, R.string.ig_dialog_unsent_title), layout, () -> {});
     }
@@ -4329,6 +4371,66 @@ public class DialogUtils {
             });
             dlg.show();
         } catch (Throwable ignored) {}
+    }
+
+    /** Lists opened with the passcode stay open for this long, so going back and forth doesn't ask again. */
+    private static final long UNLOCKED_MS = 60_000;
+    private static final java.util.Map<String, Long> unlockedAt = new java.util.HashMap<>();
+
+    /** Runs {@code open}, after the passcode when the lock {@code key} is on and a passcode is set. */
+    static void openLocked(Context context, String key, Runnable open) {
+        String pass = FeatureFlags.lockDirectPasscode;
+        Long last = unlockedAt.get(key);
+        if (!ps.reso.instaeclipse.utils.feature.FeatureCatalog.on(key) || pass == null || pass.isEmpty()
+                || last != null && android.os.SystemClock.elapsedRealtime() - last < UNLOCKED_MS) {
+            open.run();
+            return;
+        }
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            IeDialog dlg = new IeDialog(context).title(I18n.t(context, R.string.ig_lock_passcode_hint));
+            final android.widget.EditText code = pinInput(dlg, I18n.t(context, R.string.ig_dialog_misc_lock_dms_current));
+            dlg.secondary(context.getString(android.R.string.cancel), null);
+            dlg.primary(I18n.t(context, R.string.ig_lock_unlock), () -> {
+                if (ps.reso.instaeclipse.mods.ui.LockDirectMessagesHook.checkPass(code.getText().toString())) {
+                    unlockedAt.put(key, android.os.SystemClock.elapsedRealtime());
+                    open.run();
+                } else toastWrongPass(context);
+            });
+            dlg.show();
+        });
+    }
+
+    /** A lock without a passcode protects nothing: says so and lets one be set right away. */
+    private static View passcodeRow(Context context) {
+        return createActionRow(context, R.drawable.m3_lock, I18n.t(context, R.string.unsent_lock_passcode), A_PRIVACY,
+                v -> promptChangeDmPasscode(context));
+    }
+
+    /** The sounds of the phone for one chat; a tap plays the sound and keeps it. */
+    public static void showChatSound(Activity a, String threadId) {
+        ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
+            java.util.List<CharSequence> names = new java.util.ArrayList<>();
+            java.util.List<android.net.Uri> sounds = new java.util.ArrayList<>();
+            names.add(I18n.t(a, R.string.chat_sound_default));
+            sounds.add(null);
+            try {
+                android.media.RingtoneManager all = new android.media.RingtoneManager(a.getApplicationContext());
+                all.setType(android.media.RingtoneManager.TYPE_NOTIFICATION);
+                android.database.Cursor c = all.getCursor();
+                while (c.moveToNext()) {
+                    names.add(c.getString(android.media.RingtoneManager.TITLE_COLUMN_INDEX));
+                    sounds.add(all.getRingtoneUri(c.getPosition()));
+                }
+            } catch (Throwable t) { ModuleLog.line("(InstaEclipse | ChatSounds): list: " + t.getClass().getSimpleName()); }
+            android.net.Uri now = ps.reso.instaeclipse.utils.ghost.ChatSounds.get(a, threadId);
+            new IeDialog(a).title(I18n.t(a, R.string.chat_sound))
+                    .choices(names.toArray(new CharSequence[0]), Math.max(0, now == null ? 0 : sounds.indexOf(now)), which -> {
+                        android.net.Uri picked = sounds.get(which);
+                        ps.reso.instaeclipse.utils.ghost.ChatSounds.set(a, threadId, picked);
+                        if (picked != null) ps.reso.instaeclipse.utils.ghost.ChatSounds.preview(a, picked);
+                        ps.reso.instaeclipse.utils.toast.IeToast.makeText(a, I18n.t(a, R.string.chat_sound_set, names.get(which)), Toast.LENGTH_SHORT).show();
+                    }).show();
+        });
     }
 
     private static void setRowEnabled(View row, boolean on) {

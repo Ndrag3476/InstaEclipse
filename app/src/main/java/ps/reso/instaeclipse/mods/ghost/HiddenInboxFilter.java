@@ -63,6 +63,7 @@ final class HiddenInboxFilter {
                         Integer request = requestAccount == null ? null : pendingRefresh.remove(requestAccount);
                         if (request != null) ModuleLog.line("(InstaEclipse | HideChats) local inbox rebuild observed, request=" + request);
                         if (!observed) { observed = true; ModuleLog.line("(InstaEclipse | HideChats) inbox builder executed"); }
+                        pinned(param, method.getReturnType());
                         if (!FeatureFlags.hideSpecificChats || !(param.getResult() instanceof List<?> list) || list.isEmpty()) return;
                         try {
                             // Scope from THIS store, never the foreground account or last seen session.
@@ -90,9 +91,20 @@ final class HiddenInboxFilter {
                 hooked++;
             } catch (Throwable ignored) {}
         }
-        if (hooked > 0) FeatureStatusTracker.setHooked("HideSpecificChats");
-        else if (methods.isEmpty()) FeatureStatusTracker.setMissing("HideSpecificChats");
+        if (hooked > 0) { FeatureStatusTracker.setHooked("HideSpecificChats"); FeatureStatusTracker.setHooked("PinMoreChats"); }
+        else if (methods.isEmpty()) { FeatureStatusTracker.setMissing("HideSpecificChats"); FeatureStatusTracker.setMissing("PinMoreChats"); }
         ModuleLog.line("(InstaEclipse | HideChats) inbox methods resolved=" + hooked + "; execution requires a real inbox");
+    }
+    /** "Pin more chats": the chats pinned on this phone go to the top of the inbox. */
+    private static void pinned(XC_MethodHook.MethodHookParam param, Class<?> declaredReturn) {
+        if (!ps.reso.instaeclipse.utils.feature.FeatureCatalog.on("pin_more_chats")
+                || !(param.getResult() instanceof List<?> list) || list.size() < 2) return;
+        try {
+            List<String> pinned = ps.reso.instaeclipse.utils.ghost.PinnedThreads.all(CurrentConversation.accountIdOf(param.thisObject));
+            if (pinned.isEmpty()) return;
+            List<Object> ordered = ps.reso.instaeclipse.utils.ghost.PinnedThreads.order(list, pinned, HiddenInboxFilter::threadIdOfRow);
+            if (declaredReturn.isInstance(ordered)) param.setResult(ordered);
+        } catch (Throwable failure) { ModuleLog.line("(InstaEclipse | PinnedChats) inbox order left alone"); }
     }
     private static void installRefresh(DexKitBridge bridge, ClassLoader loader) {
         try {

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unsent_notify">Notify me</string>
+    <string name="unsent_notify_sub">A notification when someone unsends a message. The text is left out while the list is locked.</string>
+    <string name="unsent_notice_title">%1$s unsent a message</string>
+    <string name="unsent_notice_someone">Someone unsent a message</string>
+    <string name="unsent_own">Keep my own unsent messages</string>
+    <string name="unsent_own_sub">Messages you unsend go into the list too. They still leave the chat.</string>
+    <string name="unsent_you">You</string>
+    <string name="unsent_media">Save photos, videos and voice messages</string>
+    <string name="unsent_media_sub">Also saves the file of an unsent message on this phone. View once media is not saved.</string>
+    <string name="unsent_media_mb">Space for media (MB)</string>
+    <string name="unsent_media_mb_sub">The oldest files are deleted first.</string>
+    <string name="unsent_open_media">Open the saved file</string>
+    <string name="unsent_keep_text">Keep text</string>
+    <string name="unsent_keep_photo">Keep photos</string>
+    <string name="unsent_keep_video">Keep videos</string>
+    <string name="unsent_keep_voice">Keep voice messages</string>
+    <string name="unsent_keep_gif">Keep GIFs</string>
+    <string name="unsent_keep_sticker">Keep stickers</string>
+    <string name="unsent_keep_shared">Keep shared posts and everything else</string>
+    <string name="unsent_limit">Messages to keep</string>
+    <string name="unsent_limit_sub">The oldest ones are deleted first.</string>
+    <string name="unsent_keep_days">Delete after (days)</string>
+    <string name="unsent_keep_days_sub">0 keeps them until you delete them.</string>
+    <string name="unsent_lock">Lock this menu</string>
+    <string name="unsent_lock_sub">Asks for the InstaEclipse passcode before unsent messages open.</string>
+    <string name="unsent_lock_passcode">Set or change the passcode</string>
+    <string name="unsent_storage">Saved messages: %1$d. Media on this phone: %2$s.</string>
+</resources>

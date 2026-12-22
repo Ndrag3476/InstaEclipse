@@ -796,6 +796,16 @@ public class Module {
                         ModuleLog.line("(InstaEclipse | DownloadButtons): ❌ Failed to hook: " + t);
                     }
 
+                    // Chats: message box and call buttons, active time, alerts, notes from posts
+                    try {
+                        if (!skip("ComposerButtonsHook")) new ps.reso.instaeclipse.mods.direct.ComposerButtonsHook().install(dexKitBridge, lpparam.classLoader);
+                        if (!skip("ActiveTimeHook")) new ps.reso.instaeclipse.mods.direct.ActiveTimeHook().install(dexKitBridge, lpparam.classLoader);
+                        if (!skip("ActivityAlertsHook")) new ps.reso.instaeclipse.mods.direct.ActivityAlertsHook().install(dexKitBridge, lpparam.classLoader);
+                        if (!skip("NoteReshareHook")) new ps.reso.instaeclipse.mods.direct.NoteReshareHook().install(dexKitBridge, lpparam.classLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | Chats): ❌ Failed to hook: " + t);
+                    }
+
                     try {
                         if (!skip("LockDirectMessagesHook")) new ps.reso.instaeclipse.mods.ui.LockDirectMessagesHook().install(lpparam.classLoader); // Lock DMs (#182)
                     } catch (Throwable ignored) {
