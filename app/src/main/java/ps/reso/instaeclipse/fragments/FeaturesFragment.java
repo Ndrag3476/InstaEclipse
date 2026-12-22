@@ -1562,6 +1562,9 @@ public class FeaturesFragment extends Fragment {
             if (fi.type != FeatureItem.TYPE_SWITCH || fi.prefKey == null || !seen.add(fi.prefKey)) continue;
             if (getCurrentState(fi.prefKey) && !unsupported.contains(fi.prefKey)) on++;
         }
+        // Ghost mode counts its protections only, like its page header, so the two agree:
+        // options that tune a protection (and greyed ones) are not protections of their own.
+        if ("ghost".equals(cat.key)) on = ghostActiveCount();
         nav.end = on > 0 ? getString(R.string.features_on, on) : null;
         // A changed tab order is a choice, not a switch, so the count leaves it out.
         nav.subtitle = "navigation".equals(cat.key)
@@ -1671,8 +1674,17 @@ public class FeaturesFragment extends Fragment {
     }
 
 
+    /**
+     * Ghost protections that are on and work on this Instagram. Both the Ghost mode row's
+     * "N on" and its page header ("All protections off") use this.
+     */
+    private int ghostActiveCount() {
+        return ps.reso.instaeclipse.utils.ghost.GhostPolicy.activeProtectionCount(
+                key -> getCurrentState(key) && !unsupported.contains(key));
+    }
+
     private String ghostStatusSubtitle() {
-        int active = ps.reso.instaeclipse.utils.ghost.GhostPolicy.activeProtectionCount(this::getCurrentState);
+        int active = ghostActiveCount();
         int total = ps.reso.instaeclipse.utils.ghost.GhostPolicy.PROTECTION_KEYS.size();
         String status = active > 0
                 ? getString(R.string.ig_ghost_status_active, active, total)
