@@ -42,9 +42,23 @@ public class CustomFontHook {
     // Guards our own createFromFile(userPath) call from re-entering the hook (infinite recursion).
     private static final ThreadLocal<Boolean> loading = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
+    private static volatile boolean installed;
+
+    /** Runs from Application.attach, before Instagram sets up its first text. */
     public void install(ClassLoader cl) {
+        if (installed) return;
+        installed = true;
         installFontHooks(cl);
+    }
+
+    /**
+     * Second pass from the background sweep, once DexKit is ready: the emoji2 loader hook, and
+     * Android 17's system font placeholders that were still empty at attach time get our font now.
+     */
+    public void installLate(ClassLoader cl) {
+        if (!installed) install(cl);
         installEmojiHook(cl);
+        if (FeatureFlags.customFontEnabled || FeatureFlags.customEmojiEnabled) replaceSystemDefaults();
     }
 
     private void installFontHooks(ClassLoader cl) {
@@ -297,6 +311,9 @@ public class CustomFontHook {
                 if (pending instanceof java.util.concurrent.atomic.AtomicReference<?>) {
                     @SuppressWarnings("unchecked")
                     java.util.concurrent.atomic.AtomicReference<Typeface> ref = (java.util.concurrent.atomic.AtomicReference<Typeface>) pending;
+                    // Still empty: the system fills it once (compareAndSet) and would fail if we
+                    // did first. installLate() catches it later.
+                    if (ref.get() == null) continue;
                     ref.set(repl);
                 } else {
                     XposedHelpers.setLongField(old, "native_instance", nativeOf(repl));

@@ -545,6 +545,14 @@ public class Module {
                     } catch (Throwable t) {
                         ModuleLog.line("(InstaEclipse | Theme): early install failed: " + t);
                     }
+                    // Custom font: no DexKit needed either. Instagram loads its fonts and the
+                    // system ones while it starts; from the background sweep we came after some of
+                    // them and DM text kept the default font on fast phones.
+                    try {
+                        if (!skip("CustomFontHook")) new ps.reso.instaeclipse.mods.ui.CustomFontHook().install(context.getClassLoader());
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | CustomFont): early install failed: " + t);
+                    }
                     // ...and the other way: bring the companion's copy up to date with changes
                     // made in this menu (newer side wins per key, see PrefsMerge).
                     ps.reso.instaeclipse.utils.core.CompanionSync.pushAsync(context);
@@ -757,7 +765,7 @@ public class Module {
                     }
 
                     try {
-                        if (!skip("CustomFontHook")) new ps.reso.instaeclipse.mods.ui.CustomFontHook().install(lpparam.classLoader); // Custom UI font
+                        if (!skip("CustomFontHook")) new ps.reso.instaeclipse.mods.ui.CustomFontHook().installLate(lpparam.classLoader); // emoji loader + fonts the system set up after attach
                     } catch (Throwable ignored) {
                         ModuleLog.line("(InstaEclipse | CustomFont): ❌ Failed to hook");
                     }
