@@ -34,7 +34,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-import ps.reso.instaeclipse.utils.toast.IeToast;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -4723,8 +4722,6 @@ public class DialogUtils {
     private static LinearLayout buildFontsCard(Context context) {
         LinearLayout fontCard = card(context);
 
-        fontCard.addView(fontStyleRow(context));
-
         ToggleRow fontSwitch = createSwitch(context, R.drawable.ic_palette, A_THEME,
                 restartLabel(context, I18n.t(context, R.string.ig_dialog_misc_custom_font), "customFontEnabled"), FeatureFlags.customFontEnabled);
         fontSwitch.setOnCheckedChangeListener((b, checked) -> {
@@ -4739,8 +4736,6 @@ public class DialogUtils {
                     else ps.reso.instaeclipse.utils.toast.IeToast.makeText(context, I18n.t(context, R.string.ig_dialog_downloader_cannot_open_picker),
                             Toast.LENGTH_SHORT).show();
                 }));
-
-        fontCard.addView(emojiStyleRow(context));
 
         ToggleRow emojiSwitch = createSwitch(context, R.drawable.ic_palette, A_THEME,
                 restartLabel(context, I18n.t(context, R.string.ig_dialog_misc_custom_emoji), "customEmojiEnabled"), FeatureFlags.customEmojiEnabled);
@@ -4757,119 +4752,6 @@ public class DialogUtils {
                             Toast.LENGTH_SHORT).show();
                 }));
         return fontCard;
-    }
-
-    /** "Emoji style · <current>": opens the list of built-in emoji packs. */
-    private static View emojiStyleRow(Context context) {
-        int cur = ps.reso.instaeclipse.mods.ui.EmojiPacks.current();
-        String now = cur < 0 ? I18n.t(context, R.string.ig_emoji_style_phone)
-                : cur >= ps.reso.instaeclipse.mods.ui.EmojiPacks.IDS.length ? I18n.t(context, R.string.ig_emoji_style_own)
-                : ps.reso.instaeclipse.mods.ui.EmojiPacks.NAMES[cur];
-        View row = createActionRow(context, R.drawable.ic_ui_sticker_face,
-                I18n.t(context, R.string.ig_emoji_style) + "  ·  " + now, A_THEME, v -> {
-                    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
-                        IeToast.makeText(context, I18n.t(context, R.string.ig_emoji_needs_android10), Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    showEmojiStyles(context);
-                });
-        return row;
-    }
-
-    private static void showEmojiStyles(Context context) {
-        String[] names = ps.reso.instaeclipse.mods.ui.EmojiPacks.NAMES;
-        int n = names.length;
-        CharSequence[] labels = new CharSequence[n + 2];
-        CharSequence[] subs = new CharSequence[n + 2];
-        labels[0] = I18n.t(context, R.string.ig_emoji_style_phone);
-        for (int i = 0; i < n; i++) {
-            labels[i + 1] = names[i];
-            subs[i + 1] = ps.reso.instaeclipse.mods.ui.EmojiPacks.CREDITS[i];
-        }
-        labels[n + 1] = I18n.t(context, R.string.ig_emoji_style_own);
-        subs[n + 1] = I18n.t(context, R.string.ig_custom_emoji_pick);
-        int cur = ps.reso.instaeclipse.mods.ui.EmojiPacks.current();
-        new IeDialog(context)
-                .title(I18n.t(context, R.string.ig_emoji_style))
-                .message(I18n.t(context, R.string.ig_emoji_style_hint))
-                .choicesWithIcons(labels, subs, null, cur + 1, which -> {
-                    Activity act = activityOf(context);
-                    if (which == 0) {
-                        FeatureFlags.customEmojiEnabled = false;
-                        SettingsManager.saveAllFlags();
-                        askRestartForEmoji(context, labels[0]);
-                    } else if (which == n + 1) {
-                        if (act != null) ps.reso.instaeclipse.mods.ui.CustomFontHook.launchEmojiPicker(act);
-                        else IeToast.makeText(context, I18n.t(context, R.string.ig_dialog_downloader_cannot_open_picker),
-                                Toast.LENGTH_SHORT).show();
-                    } else if (act != null) {
-                        ps.reso.instaeclipse.mods.ui.EmojiPacks.apply(act, which - 1,
-                                () -> askRestartForEmoji(context, labels[which]),
-                                () -> IeToast.makeText(context, I18n.t(context, R.string.ig_emoji_pack_failed),
-                                        Toast.LENGTH_SHORT).show());
-                    }
-                })
-                .show();
-    }
-
-    /** "Font style · <current>": opens the list of built-in text fonts. */
-    private static View fontStyleRow(Context context) {
-        int cur = ps.reso.instaeclipse.mods.ui.FontPacks.current();
-        String now = cur < 0 ? I18n.t(context, R.string.ig_emoji_style_phone)
-                : cur >= ps.reso.instaeclipse.mods.ui.FontPacks.IDS.length ? I18n.t(context, R.string.ig_emoji_style_own)
-                : ps.reso.instaeclipse.mods.ui.FontPacks.NAMES[cur];
-        return createActionRow(context, R.drawable.ic_palette,
-                I18n.t(context, R.string.ig_font_style) + "  ·  " + now, A_THEME, v -> showFontStyles(context));
-    }
-
-    private static void showFontStyles(Context context) {
-        String[] names = ps.reso.instaeclipse.mods.ui.FontPacks.NAMES;
-        int n = names.length;
-        CharSequence[] labels = new CharSequence[n + 2];
-        CharSequence[] subs = new CharSequence[n + 2];
-        labels[0] = I18n.t(context, R.string.ig_emoji_style_phone);
-        for (int i = 0; i < n; i++) {
-            labels[i + 1] = names[i];
-            subs[i + 1] = ps.reso.instaeclipse.mods.ui.FontPacks.CREDITS[i];
-        }
-        labels[n + 1] = I18n.t(context, R.string.ig_emoji_style_own);
-        subs[n + 1] = I18n.t(context, R.string.ig_custom_font_pick);
-        int cur = ps.reso.instaeclipse.mods.ui.FontPacks.current();
-        new IeDialog(context)
-                .title(I18n.t(context, R.string.ig_font_style))
-                .message(I18n.t(context, R.string.ig_font_style_hint))
-                .choicesWithIcons(labels, subs, null, cur + 1, which -> {
-                    Activity act = activityOf(context);
-                    if (which == 0) {
-                        FeatureFlags.customFontEnabled = false;
-                        SettingsManager.saveAllFlags();
-                        askRestartForPack(context, R.string.ig_font_style, R.string.ig_font_pack_ready, labels[0]);
-                    } else if (which == n + 1) {
-                        if (act != null) ps.reso.instaeclipse.mods.ui.CustomFontHook.launchPicker(act);
-                        else IeToast.makeText(context, I18n.t(context, R.string.ig_dialog_downloader_cannot_open_picker),
-                                Toast.LENGTH_SHORT).show();
-                    } else if (act != null) {
-                        ps.reso.instaeclipse.mods.ui.FontPacks.apply(act, which - 1,
-                                () -> askRestartForPack(context, R.string.ig_font_style, R.string.ig_font_pack_ready, labels[which]),
-                                () -> IeToast.makeText(context, I18n.t(context, R.string.ig_font_pack_failed),
-                                        Toast.LENGTH_SHORT).show());
-                    }
-                })
-                .show();
-    }
-
-    private static void askRestartForEmoji(Context context, CharSequence name) {
-        askRestartForPack(context, R.string.ig_emoji_style, R.string.ig_emoji_pack_ready, name);
-    }
-
-    private static void askRestartForPack(Context context, int titleRes, int msgRes, CharSequence name) {
-        IeDialog dlg = new IeDialog(context)
-                .title(I18n.t(context, titleRes))
-                .message(String.format(I18n.t(context, msgRes), name));
-        dlg.secondary(I18n.t(context, R.string.ig_profile_spoofer_restart_later), null);
-        dlg.primary(I18n.t(context, R.string.ig_dialog_restart_now),
-                () -> ps.reso.instaeclipse.utils.core.RestartActivity.restartHost(context));
-        dlg.show();
     }
 
     /** One choice out of several; the chosen one carries a check mark. */
