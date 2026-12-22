@@ -21,7 +21,7 @@ public final class LikeBurst {
     /** Main colour per design. */
     private static final int[] COLOR = {0, 0xFFFFC93C, 0xFFF4A259, 0xFFFF3B5C, 0xFFFF7AA2, 0xFFFF6B9A, 0xFFB9E6FF,
             0xFF7C4DFF, 0xFFFF8A3D, 0xFF2EA8FF, 0xFF3DDBB4, 0xFFFF3040, 0xFF8FD3FF, 0xFFE0245E, 0xFFF2F2F7,
-            0xFF5BE34A, 0xFFFF3040, 0xFFFF5C8A, 0xFFFF4FA3, 0xFFFFD60A};
+            0xFF3A3352, 0xFFFF3040, 0xFFFF5C8A, 0xFFFF4FA3, 0xFFFFD60A};
 
     private final int kind, color;
     private final long start;
