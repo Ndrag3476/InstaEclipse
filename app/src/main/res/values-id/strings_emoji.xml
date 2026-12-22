@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_emoji_style">Gaya emoji</string>
+    <string name="ig_emoji_style_phone">Bawaan ponsel</string>
+    <string name="ig_emoji_style_own">File milikmu</string>
+    <string name="ig_emoji_style_hint">Paket emoji gratis bawaan InstaEclipse. Pilih satu dan mulai ulang Instagram untuk melihatnya.</string>
+    <string name="ig_emoji_pack_ready" formatted="true">Emoji diubah ke %1$s. Mulai ulang Instagram untuk melihatnya.</string>
+    <string name="ig_emoji_pack_failed">Tidak bisa menyiapkan paket emoji itu</string>
+    <string name="ig_emoji_needs_android10">Perlu Android 10 atau lebih baru</string>
+</resources>

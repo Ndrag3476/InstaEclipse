@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_emoji_style">نمط الإيموجي</string>
+    <string name="ig_emoji_style_phone">افتراضي الهاتف</string>
+    <string name="ig_emoji_style_own">ملفك الخاص</string>
+    <string name="ig_emoji_style_hint">حزم إيموجي مجانية مدمجة في InstaEclipse. اختر واحدة وأعد تشغيل Instagram لرؤيتها.</string>
+    <string name="ig_emoji_pack_ready" formatted="true">تم ضبط الإيموجي على %1$s. أعد تشغيل Instagram لرؤيته.</string>
+    <string name="ig_emoji_pack_failed">تعذّر إعداد حزمة الإيموجي هذه</string>
+    <string name="ig_emoji_needs_android10">يتطلب Android 10 أو أحدث</string>
+</resources>

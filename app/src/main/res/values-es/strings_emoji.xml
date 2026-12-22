@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_emoji_style">Estilo de emoji</string>
+    <string name="ig_emoji_style_phone">Predeterminado del teléfono</string>
+    <string name="ig_emoji_style_own">Tu propio archivo</string>
+    <string name="ig_emoji_style_hint">Paquetes de emoji gratis incluidos en InstaEclipse. Elige uno y reinicia Instagram para verlo.</string>
+    <string name="ig_emoji_pack_ready" formatted="true">Emoji cambiados a %1$s. Reinicia Instagram para verlos.</string>
+    <string name="ig_emoji_pack_failed">No se pudo preparar ese paquete de emoji</string>
+    <string name="ig_emoji_needs_android10">Requiere Android 10 o superior</string>
+</resources>

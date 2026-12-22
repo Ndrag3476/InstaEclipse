@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_emoji_style">Стиль эмодзи</string>
+    <string name="ig_emoji_style_phone">Как в телефоне</string>
+    <string name="ig_emoji_style_own">Свой файл</string>
+    <string name="ig_emoji_style_hint">Бесплатные наборы эмодзи, встроенные в InstaEclipse. Выберите один и перезапустите Instagram, чтобы увидеть его.</string>
+    <string name="ig_emoji_pack_ready" formatted="true">Эмодзи изменены на %1$s. Перезапустите Instagram, чтобы увидеть.</string>
+    <string name="ig_emoji_pack_failed">Не удалось подготовить этот набор эмодзи</string>
+    <string name="ig_emoji_needs_android10">Нужен Android 10 или новее</string>
+</resources>

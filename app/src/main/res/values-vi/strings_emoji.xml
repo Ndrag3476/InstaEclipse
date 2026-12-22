@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_emoji_style">Kiểu emoji</string>
+    <string name="ig_emoji_style_phone">Mặc định của điện thoại</string>
+    <string name="ig_emoji_style_own">Tệp của bạn</string>
+    <string name="ig_emoji_style_hint">Các gói emoji miễn phí có sẵn trong InstaEclipse. Chọn một gói rồi khởi động lại Instagram để xem.</string>
+    <string name="ig_emoji_pack_ready" formatted="true">Đã đặt emoji thành %1$s. Khởi động lại Instagram để xem.</string>
+    <string name="ig_emoji_pack_failed">Không thể thiết lập gói emoji này</string>
+    <string name="ig_emoji_needs_android10">Cần Android 10 trở lên</string>
+</resources>

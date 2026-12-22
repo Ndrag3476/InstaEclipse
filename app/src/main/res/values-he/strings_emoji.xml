@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_emoji_style">סגנון אימוג\'י</string>
+    <string name="ig_emoji_style_phone">ברירת המחדל של הטלפון</string>
+    <string name="ig_emoji_style_own">קובץ משלך</string>
+    <string name="ig_emoji_style_hint">חבילות אימוג\'י חינמיות שמובנות ב-InstaEclipse. בחר אחת והפעל מחדש את Instagram כדי לראות אותה.</string>
+    <string name="ig_emoji_pack_ready" formatted="true">האימוג\'י הוגדר ל-%1$s. הפעל מחדש את Instagram כדי לראות.</string>
+    <string name="ig_emoji_pack_failed">לא ניתן להגדיר את חבילת האימוג\'י הזו</string>
+    <string name="ig_emoji_needs_android10">דורש Android 10 ומעלה</string>
+</resources>

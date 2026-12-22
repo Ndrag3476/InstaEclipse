@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ig_emoji_style">Emoji-Stil</string>
+    <string name="ig_emoji_style_phone">Standard des Telefons</string>
+    <string name="ig_emoji_style_own">Eigene Datei</string>
+    <string name="ig_emoji_style_hint">Kostenlose Emoji-Pakete in InstaEclipse. Wähle eins und starte Instagram neu, um es zu sehen.</string>
+    <string name="ig_emoji_pack_ready" formatted="true">Emoji auf %1$s gesetzt. Starte Instagram neu, um es zu sehen.</string>
+    <string name="ig_emoji_pack_failed">Dieses Emoji-Paket konnte nicht eingerichtet werden</string>
+    <string name="ig_emoji_needs_android10">Benötigt Android 10 oder neuer</string>
+</resources>
