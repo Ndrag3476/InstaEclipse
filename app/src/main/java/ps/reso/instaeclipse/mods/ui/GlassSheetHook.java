@@ -276,10 +276,13 @@ public final class GlassSheetHook {
         for (int i = 0; i < g.getChildCount(); i++) {
             View ch = g.getChildAt(i);
             if (ch.getWidth() < width * 0.9f) continue;
-            int c = fillColor(ch.getBackground());
+            Drawable bg = ch.getBackground();
+            int c = fillColor(bg);
+            // List rows (Collaborators) keep a pressed-state list whose resting state is the fill.
+            if (c == 0 && bg instanceof android.graphics.drawable.StateListDrawable sl) c = fillColor(sl.getCurrent());
             if (c != 0 && Color.alpha(c) > 0) {
                 int opaque = c | 0xFF000000;
-                if (opaque == c0 || opaque == c1) {
+                if (sameSurface(opaque, c0, c1)) {
                     if (!clearedInner.containsKey(ch)) clearedInner.put(ch, ch.getBackground());
                     ch.setBackground(null);
                     if (!clearedLogged) {
@@ -290,6 +293,36 @@ public final class GlassSheetHook {
             }
             clearInner(ch, color, remapped, width, depth + 1);
         }
+    }
+
+    /**
+     * A fill that paints as the sheet's own surface: the same colour, or (with a custom theme)
+     * another surface colour only a shade away. The Collaborators list rows use a slightly
+     * different background than the sheet, which stayed solid under the glass.
+     */
+    private static boolean sameSurface(int opaque, int c0, int c1) {
+        if (opaque == c0 || opaque == c1) return true;
+        if (IgThemeEngine.isActive()) {
+            try {
+                int r = IgColorRemapEngine.remap(opaque) | 0xFF000000;
+                if (r == c1 || close(r, c1)) return true;
+            } catch (Throwable ignored) {}
+        }
+        return close(opaque, c0) || nearSurface(opaque, c0) || nearSurface(opaque, c1);
+    }
+
+    /** Grey-ish and only a shade lighter or darker than the sheet: a list surface, not content. */
+    private static boolean nearSurface(int c, int sheet) {
+        int r = Color.red(c), g = Color.green(c), b = Color.blue(c);
+        int sr = Color.red(sheet), sg = Color.green(sheet), sb = Color.blue(sheet);
+        if (Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) > 40) return false;
+        if (Math.max(sr, Math.max(sg, sb)) - Math.min(sr, Math.min(sg, sb)) > 40) return false;
+        return Math.abs(GlassLook.luminance(c) - GlassLook.luminance(sheet)) < 0.06f;
+    }
+
+    private static boolean close(int a, int b) {
+        return Math.abs(Color.red(a) - Color.red(b)) <= 6 && Math.abs(Color.green(a) - Color.green(b)) <= 6
+                && Math.abs(Color.blue(a) - Color.blue(b)) <= 6;
     }
 
     /**
