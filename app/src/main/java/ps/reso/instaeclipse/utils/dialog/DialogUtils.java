@@ -948,6 +948,9 @@ public class DialogUtils {
     static String catalogScreen(String section) {
         switch (section) {
             case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_MESSAGES: return "showMessagesOptions";
+            case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_UNSENT: return "showUnsentOptions";
+            case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_INSTANTS: return "showInstantsOptions";
+            case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_HISTORY: return "showHistoryOptions";
             case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PROFILES: return "showProfilesOptions";
             case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS: return "showDownloaderOptions";
             case ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_FEED: return "showFeedOptions";
@@ -1249,8 +1252,11 @@ public class DialogUtils {
                         "isGhostViewOnce", "unlimitedViewOnceReplays", "permanentViewMode",
                         "spoofLastSeen", "airplaneMode")));
         privacy.addView(withNew(context, menuRow(context, R.drawable.m3_chat, R.string.menu_messages, "messages", () -> showMessagesOptions(context),
-                sectionCount(context, "messages", "keepEphemeralMessages", "keepUnsentMessages", "keepUnsentInChat", "showDeletedMessagesButton", "keepEditHistory", "jumpToFirstMessage", "translateMessages", "bulkUnsend", "chatExport", "hideNotesTray", "hideDmBlend", "hideShareCreateGroup", "confirmCalls", "hideDmSuggestions", "hideInstants", "hideUnsentLabel", "voiceMessagesList")),
+                sectionCount(context, "messages", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_MESSAGES), "keepEphemeralMessages", "keepEditHistory", "jumpToFirstMessage", "translateMessages", "bulkUnsend", "chatExport", "hideNotesTray", "hideDmBlend", "hideShareCreateGroup", "confirmCalls", "hideDmSuggestions", "voiceMessagesList")),
                 sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_MESSAGES)));
+        privacy.addView(withNew(context, menuRow(context, R.drawable.m3_undo, R.string.ig_dialog_unsent_title, "unsent", () -> showUnsentOptions(context),
+                sectionCount(context, "unsent", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_UNSENT), "keepUnsentMessages", "keepUnsentInChat", "hideUnsentLabel", "showDeletedMessagesButton")),
+                sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_UNSENT)));
         privacy.addView(menuRow(context, R.drawable.m3_user, R.string.ig_hide_chats_title, "hidechats", () -> showHideChatsOptions(context),
                 sectionCount(context, "hidechats", "hideSpecificChats", "showHideChatButton")));
         privacy.addView(menuRow(context, R.drawable.m3_lock, R.string.ig_dialog_misc_lock_section, "lock", () -> showLockOptions(context),
@@ -1267,10 +1273,16 @@ public class DialogUtils {
 
         LinearLayout media = card(context);
         media.addView(withNew(context, menuRow(context, R.drawable.m3_down, R.string.ig_dialog_menu_downloader, "downloader", () -> showDownloaderOptions(context),
-                sectionCount(context, "downloader", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS), "downloaderCompatibility", "downloaderAllowFallback", "enablePostDownload", "enableStoryDownload", "enableReelDownload", "enableProfileDownload", "enableVoiceDownload", "enableDmMediaDownload", "offerAudioDownload", "saveInstants", "cacheStories", "downloaderUsernameFolder", "downloaderAddTimestamp", "enableStickerDownload", "keepInstantHistory")),
+                sectionCount(context, "downloader", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS), "downloaderCompatibility", "downloaderAllowFallback", "enablePostDownload", "enableStoryDownload", "enableReelDownload", "enableProfileDownload", "enableVoiceDownload", "enableDmMediaDownload", "offerAudioDownload", "cacheStories", "downloaderUsernameFolder", "downloaderAddTimestamp", "enableStickerDownload")),
                 sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_DOWNLOADS)));
+        media.addView(withNew(context, menuRow(context, R.drawable.m3_bolt, R.string.menu_instants, "instants", () -> showInstantsOptions(context),
+                sectionCount(context, "instants", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_INSTANTS), "saveInstants", "keepInstantHistory", "uploadInstants", "hideInstants")),
+                sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_INSTANTS)));
+        media.addView(withNew(context, menuRow(context, R.drawable.m3_history, R.string.menu_history, "history", () -> showHistoryOptions(context),
+                sectionCount(context, "history", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_HISTORY))),
+                sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_HISTORY)));
         media.addView(menuRow(context, R.drawable.m3_share, R.string.menu_post_menu, "postmenu", () -> showPostMenuOptions(context),
-                sectionCount(context, "postmenu", "copyMediaLink", "offerCopyImage", "offerMediaInfo", "offerPlaybackSpeed", "maxUploadQuality", "uploadInstants")));
+                sectionCount(context, "postmenu", "copyMediaLink", "offerCopyImage", "offerMediaInfo", "offerPlaybackSpeed", "maxUploadQuality")));
         media.addView(menuRow(context, R.drawable.m3_sliders, R.string.menu_quality, "quality", () -> showQualityOptions(context),
                 sectionCount(context, "quality", "highResolutionImages", "maxUploadQuality")));
         list.addView(sectionHeader(context, I18n.t(context, R.string.feat_group_media)));
@@ -2798,19 +2810,8 @@ public class DialogUtils {
         LinearLayout layout = createSwitchLayout(context);
         layout.addView(cardOf(context,
                 flagSwitch(context, R.drawable.ic_timer, A_PRIVACY, R.string.ig_dialog_ghost_keep_disappearing, "keepEphemeralMessages"),
-                flagSwitch(context, R.drawable.ic_chat, A_PRIVACY, R.string.ig_dialog_ghost_keep_unsent, "keepUnsentMessages", () -> {
-                    ps.reso.instaeclipse.mods.ghost.KeepUnsentMessagesHook.onSettingsChanged();
-                    ps.reso.instaeclipse.mods.ghost.ConversationMenuHook.refreshAll();
-                }),
-                flagSwitch(context, R.drawable.ic_chat, A_PRIVACY, R.string.ie_keep_unsent_in_chat, "keepUnsentInChat",
-                        ps.reso.instaeclipse.mods.ghost.KeepUnsentMessagesHook::onSettingsChanged),
-                flagSwitch(context, R.drawable.ic_eye_off, A_PRIVACY, R.string.ie_hide_unsent_label, "hideUnsentLabel",
-                        ps.reso.instaeclipse.mods.ghost.KeepUnsentMessagesHook::onSettingsChanged),
-                flagSwitch(context, R.drawable.ic_delete, A_PRIVACY, R.string.ie_show_deleted_button, "showDeletedMessagesButton",
-                        ps.reso.instaeclipse.mods.ghost.ConversationMenuHook::refreshAll),
                 createActionRow(context, R.drawable.ic_chat, I18n.t(context, R.string.ie_chat_actions), A_PRIVACY,
                         v -> ps.reso.instaeclipse.mods.ghost.ConversationMenuHook.show(activityOf(context))),
-                createActionRow(context, R.drawable.ic_chat, I18n.t(context, R.string.ig_dialog_unsent_title), A_PRIVACY, v -> showUnsentMessages(context)),
                 flagSwitch(context, R.drawable.ic_chat, A_PRIVACY, R.string.ig_dialog_ghost_edit_history, "keepEditHistory"),
                 flagSwitch(context, R.drawable.ic_jump_first, A_PRIVACY, R.string.ig_dialog_ghost_jump_first, "jumpToFirstMessage"),
                 flagSwitch(context, R.drawable.ic_chat, A_PRIVACY, R.string.ig_dialog_translate_messages, "translateMessages"),
@@ -2823,11 +2824,56 @@ public class DialogUtils {
                 flagSwitch(context, R.drawable.ic_ui_phone_check, A_PRIVACY, R.string.ig_call_confirm, "confirmCalls"),
                 actionIfSupported(context, createActionRow(context, R.drawable.ic_block, I18n.t(context, R.string.ig_call_block_title), A_PRIVACY,
                         v -> showCallBlockerOptions(context)), "callBlockMode"),
-                flagSwitch(context, R.drawable.ic_block, A_PRIVACY, R.string.ig_hide_dm_suggestions, "hideDmSuggestions"),
-                flagSwitch(context, R.drawable.ic_ui_bolt_off, A_PRIVACY, R.string.ig_hide_instants, "hideInstants")));
-        layout.addView(createInfoSection(context, "", I18n.t(context, R.string.ie_keep_unsent_in_chat_hint)));
+                flagSwitch(context, R.drawable.ic_block, A_PRIVACY, R.string.ig_hide_dm_suggestions, "hideDmSuggestions")));
+        addCatalogCard(context, layout, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_MESSAGES, A_PRIVACY);
         registerSectionToggleRows("messages", layout);
         showSectionDialog(context, I18n.t(context, R.string.menu_messages), layout, () -> {});
+    }
+
+    /** Messages other people took back: the archive, what is kept, storage and lock. */
+    private static void showUnsentOptions(Context context) {
+        LinearLayout layout = createSwitchLayout(context);
+        layout.addView(cardOf(context,
+                createActionRow(context, R.drawable.ic_chat, I18n.t(context, R.string.ig_dialog_unsent_title), A_PRIVACY, v -> showUnsentMessages(context))));
+        layout.addView(cardOf(context,
+                flagSwitch(context, R.drawable.ic_chat, A_PRIVACY, R.string.ig_dialog_ghost_keep_unsent, "keepUnsentMessages", () -> {
+                    ps.reso.instaeclipse.mods.ghost.KeepUnsentMessagesHook.onSettingsChanged();
+                    ps.reso.instaeclipse.mods.ghost.ConversationMenuHook.refreshAll();
+                }),
+                flagSwitch(context, R.drawable.ic_chat, A_PRIVACY, R.string.ie_keep_unsent_in_chat, "keepUnsentInChat",
+                        ps.reso.instaeclipse.mods.ghost.KeepUnsentMessagesHook::onSettingsChanged),
+                flagSwitch(context, R.drawable.ic_eye_off, A_PRIVACY, R.string.ie_hide_unsent_label, "hideUnsentLabel",
+                        ps.reso.instaeclipse.mods.ghost.KeepUnsentMessagesHook::onSettingsChanged),
+                flagSwitch(context, R.drawable.ic_delete, A_PRIVACY, R.string.ie_show_deleted_button, "showDeletedMessagesButton",
+                        ps.reso.instaeclipse.mods.ghost.ConversationMenuHook::refreshAll)));
+        addCatalogCard(context, layout, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_UNSENT, A_PRIVACY);
+        layout.addView(createInfoSection(context, "", I18n.t(context, R.string.ie_keep_unsent_in_chat_hint)));
+        registerSectionToggleRows("unsent", layout);
+        showSectionDialog(context, I18n.t(context, R.string.ig_dialog_unsent_title), layout, () -> {});
+    }
+
+    /** Instants (quicksnap): save, history, gallery upload and the viewer extras. */
+    private static void showInstantsOptions(Context context) {
+        LinearLayout layout = createSwitchLayout(context);
+        layout.addView(cardOf(context,
+                // Save Instants (#184) - long-press a received Instant to save its media.
+                flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_dialog_misc_save_instants, "saveInstants"),
+                // Instants history - keep viewed Instants on this phone; "View past Instants" opens them.
+                flagSwitch(context, R.drawable.ic_timer, A_MEDIA, R.string.ig_instant_history_title, "keepInstantHistory"),
+                createActionRow(context, R.drawable.ic_eye, I18n.t(context, R.string.ig_instant_history_view), A_MEDIA, v -> showInstantHistory(context)),
+                flagSwitch(context, R.drawable.ic_upload, A_MEDIA, R.string.ig_dialog_misc_upload_instants, "uploadInstants"),
+                flagSwitch(context, R.drawable.ic_ui_bolt_off, A_MEDIA, R.string.ig_hide_instants, "hideInstants")));
+        addCatalogCard(context, layout, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_INSTANTS, A_MEDIA);
+        registerSectionToggleRows("instants", layout);
+        showSectionDialog(context, I18n.t(context, R.string.menu_instants), layout, () -> {});
+    }
+
+    /** History: posts, Reels, stories and profiles you have seen, kept on this phone. */
+    private static void showHistoryOptions(Context context) {
+        LinearLayout layout = createSwitchLayout(context);
+        addCatalogCard(context, layout, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_HISTORY, A_MEDIA);
+        registerSectionToggleRows("history", layout);
+        showSectionDialog(context, I18n.t(context, R.string.menu_history), layout, () -> {});
     }
 
 
@@ -4785,10 +4831,6 @@ public class DialogUtils {
                     else ps.reso.instaeclipse.utils.toast.IeToast.makeText(context, I18n.t(context, R.string.ig_dialog_downloader_cannot_open_picker),
                             Toast.LENGTH_SHORT).show();
                 }));
-        if (ps.reso.instaeclipse.mods.ui.FontCatalog.available()) {
-            fontCard.addView(createActionRow(context, R.drawable.ic_download,
-                    I18n.t(context, R.string.ig_font_browse), A_THEME, v -> browseFonts(context, false)));
-        }
 
         ToggleRow emojiSwitch = createSwitch(context, R.drawable.ic_palette, A_THEME,
                 restartLabel(context, I18n.t(context, R.string.ig_dialog_misc_custom_emoji), "customEmojiEnabled"), FeatureFlags.customEmojiEnabled);
@@ -4804,27 +4846,7 @@ public class DialogUtils {
                     else ps.reso.instaeclipse.utils.toast.IeToast.makeText(context, I18n.t(context, R.string.ig_dialog_downloader_cannot_open_picker),
                             Toast.LENGTH_SHORT).show();
                 }));
-        if (ps.reso.instaeclipse.mods.ui.FontCatalog.available()) {
-            fontCard.addView(createActionRow(context, R.drawable.ic_download,
-                    I18n.t(context, R.string.ig_emoji_browse), A_THEME, v -> browseFonts(context, true)));
-        }
         return fontCard;
-    }
-
-    /** Opens the free fonts / emoji sheet; once one is set the menu closes (its switches would be stale). */
-    private static void browseFonts(Context context, boolean emoji) {
-        Activity act = activityOf(context);
-        if (act == null) {
-            ps.reso.instaeclipse.utils.toast.IeToast.makeText(context, I18n.t(context, R.string.ig_dialog_downloader_cannot_open_picker),
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        FontBrowser.show(act, emoji, () -> {
-            if (currentDialog != null) {
-                try { currentDialog.dismiss(); } catch (Exception ignored) {}
-                currentDialog = null;
-            }
-        });
     }
 
     /** One choice out of several; the chosen one carries a check mark. */
@@ -4944,11 +4966,6 @@ public class DialogUtils {
                 flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_dialog_downloader_voice, "enableVoiceDownload"),
                 flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_dialog_downloader_dm_media, "enableDmMediaDownload"),
                 flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_dialog_downloader_offer_audio, "offerAudioDownload"),
-                // Save Instants (#184) - long-press a received Instant to save its media.
-                flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_dialog_misc_save_instants, "saveInstants"),
-                // Instants history - keep viewed Instants on this phone; "View past Instants" opens them.
-                flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_instant_history_title, "keepInstantHistory"),
-                createActionRow(context, R.drawable.ic_eye, I18n.t(context, R.string.ig_instant_history_view), A_MEDIA, v -> showInstantHistory(context)),
                 // Cache Stories (24h) - keep viewed stories locally so they survive expiry/deletion.
                 flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_dialog_misc_cache_stories, "cacheStories"),
                 flagSwitch(context, R.drawable.ic_ui_sticker_face, A_MEDIA, R.string.ig_feat_sticker_download, "enableStickerDownload"),
@@ -4996,7 +5013,6 @@ public class DialogUtils {
         layout.addView(createDivider(context));
         layout.addView(cardOf(context,
                 flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_dialog_max_upload_quality, "maxUploadQuality"),
-                flagSwitch(context, R.drawable.ic_download, A_MEDIA, R.string.ig_dialog_misc_upload_instants, "uploadInstants"),
                 createActionRow(context, R.drawable.ic_ui_phone_spoof, spoofDeviceLabel(context), A_MEDIA,
                         v -> showSpoofDeviceDialog(context, (TextView) findFirstText(v)))));
         registerSectionToggleRows("postmenu", layout);

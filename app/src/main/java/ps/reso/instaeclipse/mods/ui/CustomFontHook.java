@@ -196,7 +196,6 @@ public class CustomFontHook {
                                 if (req == EMOJI_PICK_REQUEST) {
                                     if (saveEmoji(act, uri)) {
                                         FeatureFlags.customEmojiEnabled = true;
-                                        FeatureFlags.customEmojiCatalogId = "";
                                         SettingsManager.saveAllFlags();
                                         ps.reso.instaeclipse.utils.toast.IeToast.makeText(act,
                                                 "Emoji font saved. Restart Instagram to apply", android.widget.Toast.LENGTH_LONG).show();
@@ -208,7 +207,6 @@ public class CustomFontHook {
                                 }
                                 if (saveFont(act, uri)) {
                                     FeatureFlags.customFontEnabled = true;
-                                    FeatureFlags.customFontCatalogId = "";
                                     SettingsManager.saveAllFlags();
                                     ps.reso.instaeclipse.utils.toast.IeToast.makeText(act,
                                             "Font saved. Restart Instagram to apply", android.widget.Toast.LENGTH_LONG).show();
@@ -324,50 +322,6 @@ public class CustomFontHook {
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | Font) saveFont: " + t);
             return false;
-        }
-    }
-
-    /** Where a downloaded font is written before {@link #applyDownloaded} checks it. */
-    public static File downloadTemp(android.content.Context ctx, boolean emoji) {
-        return new File(ctx.getFilesDir(), (emoji ? EMOJI_FILE : FONT_FILE) + ".part");
-    }
-
-    /**
-     * Takes a downloaded (and already checksum-verified) free font or emoji set from
-     * {@link #downloadTemp}: checks Android can load it, moves it to the same file a picked one
-     * uses, and turns the feature on with the catalog id, like the picker does. Applies after a
-     * restart. Returns false (and deletes the download) when the file isn't a usable font.
-     */
-    public static boolean applyDownloaded(android.content.Context ctx, boolean emoji, String catalogId) {
-        File tmp = downloadTemp(ctx, emoji);
-        File out = new File(ctx.getFilesDir(), emoji ? EMOJI_FILE : FONT_FILE);
-        try {
-            Typeface test;
-            try { loading.set(Boolean.TRUE); test = Typeface.createFromFile(tmp); }
-            finally { loading.set(Boolean.FALSE); }
-            if (test == null || test == Typeface.DEFAULT) return false;
-            if (!tmp.renameTo(out)) return false;
-            if (emoji) {
-                FeatureFlags.customEmojiPath = out.getAbsolutePath();
-                FeatureFlags.customEmojiEnabled = true;
-                FeatureFlags.customEmojiCatalogId = catalogId;
-                combo = null;
-            } else {
-                FeatureFlags.customFontPath = out.getAbsolutePath();
-                FeatureFlags.customFontEnabled = true;
-                FeatureFlags.customFontCatalogId = catalogId;
-                userFont = test;
-                loadedFrom = FeatureFlags.customFontPath;
-                combo = null;
-            }
-            SettingsManager.saveAllFlags();
-            ModuleLog.line("(InstaEclipse | " + (emoji ? "Emoji" : "Font") + ") downloaded set: " + catalogId);
-            return true;
-        } catch (Throwable t) {
-            ModuleLog.line("(InstaEclipse | Font) applyDownloaded: " + t);
-            return false;
-        } finally {
-            tmp.delete();
         }
     }
 

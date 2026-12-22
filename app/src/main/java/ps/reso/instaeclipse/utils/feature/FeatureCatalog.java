@@ -106,7 +106,8 @@ public final class FeatureCatalog {
     /** Section ids, in menu order. Each has a title in {@link #sectionTitle}. */
     public static final String S_FEED = "feed", S_REELS = "reels", S_STORIES = "stories", S_PROFILES = "profiles",
             S_MESSAGES = "messages", S_GHOST = "ghost", S_PRIVACY = "privacy", S_GESTURES = "gestures",
-            S_DOWNLOADS = "downloads", S_LIKES = "likes", S_PERSONAL = "personal", S_APP = "app";
+            S_DOWNLOADS = "downloads", S_LIKES = "likes", S_PERSONAL = "personal", S_APP = "app",
+            S_UNSENT = "unsent", S_INSTANTS = "instants", S_HISTORY = "history";
 
     public static final Entry[] ALL = CatalogEntries.build();
 
@@ -213,6 +214,9 @@ public final class FeatureCatalog {
             case S_STORIES: return R.string.menu_stories;
             case S_PROFILES: return R.string.menu_profiles;
             case S_MESSAGES: return R.string.menu_messages;
+            case S_UNSENT: return R.string.ig_dialog_unsent_title;
+            case S_INSTANTS: return R.string.menu_instants;
+            case S_HISTORY: return R.string.menu_history;
             case S_GHOST: return R.string.ig_dialog_menu_ghost_settings;
             case S_PRIVACY: return R.string.cat_section_privacy;
             case S_GESTURES: return R.string.cat_section_gestures;
