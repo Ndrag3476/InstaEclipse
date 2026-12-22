@@ -204,6 +204,10 @@ public final class CompanionBridge {
         MAIN.post(() -> ps.reso.instaeclipse.utils.toast.IeToast.makeText(context, error, Toast.LENGTH_LONG).show());
     }
 
+    private static void log(String what) {
+        try { ps.reso.instaeclipse.utils.log.ModuleLog.line("(InstaEclipse | Companion) " + what); } catch (Throwable ignored) { }
+    }
+
     private static Activity activity(Context context) {
         for (int depth = 0; context != null && depth < 12; depth++) {
             if (context instanceof Activity) return (Activity) context;
@@ -265,9 +269,11 @@ public final class CompanionBridge {
                 finish(token, null);
             } catch (SecurityException denied) {
                 if (token != null) token.cancel();
+                log("request " + code + " denied: " + denied.getMessage());
                 finish(null, deniedText(app, denied));
             } catch (Exception failure) {
                 if (token != null) token.cancel();
+                log("request " + code + " failed: " + failure);
                 finish(null, "Companion request failed");
             } finally { data.recycle(); reply.recycle(); }
         }
@@ -287,8 +293,12 @@ public final class CompanionBridge {
                             options = launch.toBundle();
                         }
                         token.send(caller, 0, null, null, null, null, options);
-                    } catch (Exception failure) { token.cancel(); result = "Companion launch failed; try again from the current screen"; }
+                    } catch (Exception failure) {
+                        token.cancel(); result = "Companion launch failed; try again from the current screen";
+                        log("send failed: " + failure);
+                    }
                 }
+                if (code == ACTIVITY) log(result == null ? "activity sent" : "activity not opened: " + result);
                 if (callback != null) callback.onResult(result);
             });
         }

@@ -443,14 +443,18 @@ public final class OwnAnalyzer {
     public static void openPersonInAnalyzer(Context ctx, String personId, String username) {
         boolean hasId = personId != null && personId.matches("\\d{1,32}");
         boolean hasName = username != null && username.matches("[A-Za-z0-9._]{1,64}");
-        if (ctx == null || !hasId && !hasName) return;
+        if (ctx == null || !hasId && !hasName) {
+            ModuleLog.line("(InstaEclipse | Analyzer) open in Analyzer: no id or name (id=" + (personId != null) + ")");
+            return;
+        }
         Bundle extras = new Bundle();
         String self = ProfileSpoofHook.selfId();
         if (self != null && self.matches("\\d{1,32}")) extras.putString("account", self);
         if (hasId) extras.putString("person", personId);
         if (hasName) extras.putString("person_name", username);
-        ps.reso.instaeclipse.utils.core.ModuleActivityLauncher.launch(ctx,
+        boolean asked = ps.reso.instaeclipse.utils.core.ModuleActivityLauncher.launch(ctx,
                 ps.reso.instaeclipse.utils.ipc.BrokerPayload.ANALYZER, extras);
+        ModuleLog.line("(InstaEclipse | Analyzer) open in Analyzer: asked=" + asked + " id=" + hasId + " name=" + hasName);
     }
 
     private static int avatarFrameId;
