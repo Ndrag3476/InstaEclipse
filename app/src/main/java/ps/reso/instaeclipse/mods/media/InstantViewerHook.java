@@ -99,7 +99,10 @@ public class InstantViewerHook {
                     window = new WeakReference<>(null);
                 }
             });
-            for (String id : STATUS) FeatureStatusTracker.setHooked(id);
+            FeatureStatusTracker.setHooked("InstantsSwipe");
+            FeatureStatusTracker.setHooked("InstantsZoom");
+            FeatureStatusTracker.setHooked("InstantsDownloadButton");
+            FeatureStatusTracker.setHooked("InstantsScreenshots");
             ModuleLog.line(TAG + "✅ viewer hooked: " + host.getName());
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ install: " + t);

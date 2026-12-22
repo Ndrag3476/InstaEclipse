@@ -190,8 +190,8 @@ public final class HistoryCapture {
 
     private static Seen of(String kind, Object media, Object reelItem, String highlight) throws Exception {
         if (media == null || PaidPartnershipFilter.isAd(media)) return null;
-        Object id = media.getClass().getMethod("getId").invoke(media);
-        String pk = id instanceof String s ? HistoryRules.pk(s) : null;
+        String id = SelectedMediaAdapter.idOf(media);
+        String pk = id == null ? null : HistoryRules.pk(id);
         return pk == null ? null : new Seen(kind, pk, media, reelItem, highlight);
     }
 

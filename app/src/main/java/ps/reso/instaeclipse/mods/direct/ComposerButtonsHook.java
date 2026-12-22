@@ -114,10 +114,15 @@ public final class ComposerButtonsHook {
         for (Method m : checks) {
             Field kind = enumField(m.getDeclaringClass());
             if (kind == null) continue;
+            // The method that takes the text first also shows or hides the view, so it has to run
+            Class<?>[] types = m.getParameterTypes();
+            final int shows = types[0] == String.class && types[1] == boolean.class ? 1 : -1;
             XposedBridge.hookMethod(m, new XC_MethodHook() {
                 @Override protected void beforeHookedMethod(MethodHookParam p) throws Throwable {
                     JitGuard.tick(p.method);
-                    if (kind.get(p.thisObject) instanceof Enum<?> e && hidesButton(e.name())) p.setResult(false);
+                    if (!(kind.get(p.thisObject) instanceof Enum<?> e) || !hidesButton(e.name())) return;
+                    if (shows < 0) p.setResult(false);
+                    else p.args[shows] = false;
                 }
             });
         }

@@ -77,7 +77,7 @@ public class InstantPreviewHook {
                     }
                 }
             });
-            FeatureStatusTracker.setHooked(STATUS);
+            FeatureStatusTracker.setHooked("InstantsPreview");
             ModuleLog.line(TAG + "✅ capture step hooked");
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ install: " + t);

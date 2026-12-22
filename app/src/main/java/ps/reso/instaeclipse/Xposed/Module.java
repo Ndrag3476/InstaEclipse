@@ -799,8 +799,20 @@ public class Module {
                     // Chats: message box and call buttons, active time, alerts, notes from posts
                     try {
                         if (!skip("ComposerButtonsHook")) new ps.reso.instaeclipse.mods.direct.ComposerButtonsHook().install(dexKitBridge, lpparam.classLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | Chats): ❌ Failed to hook: " + t);
+                    }
+                    try {
                         if (!skip("ActiveTimeHook")) new ps.reso.instaeclipse.mods.direct.ActiveTimeHook().install(dexKitBridge, lpparam.classLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | Chats): ❌ Failed to hook: " + t);
+                    }
+                    try {
                         if (!skip("ActivityAlertsHook")) new ps.reso.instaeclipse.mods.direct.ActivityAlertsHook().install(dexKitBridge, lpparam.classLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | Chats): ❌ Failed to hook: " + t);
+                    }
+                    try {
                         if (!skip("NoteReshareHook")) new ps.reso.instaeclipse.mods.direct.NoteReshareHook().install(dexKitBridge, lpparam.classLoader);
                     } catch (Throwable t) {
                         ModuleLog.line("(InstaEclipse | Chats): ❌ Failed to hook: " + t);
@@ -1330,9 +1342,13 @@ public class Module {
                     // Instants viewer (swipe, zoom, save button, screenshots) and preview before sending
                     try {
                         if (!skip("InstantViewerHook")) new ps.reso.instaeclipse.mods.media.InstantViewerHook().install(lpparam.classLoader);
-                        if (!skip("InstantPreviewHook")) new ps.reso.instaeclipse.mods.media.InstantPreviewHook().install(lpparam.classLoader);
                     } catch (Throwable ignored) {
                         ModuleLog.line("(InstaEclipse | InstantViewer): ❌ Failed to hook");
+                    }
+                    try {
+                        if (!skip("InstantPreviewHook")) new ps.reso.instaeclipse.mods.media.InstantPreviewHook().install(lpparam.classLoader);
+                    } catch (Throwable ignored) {
+                        ModuleLog.line("(InstaEclipse | InstantPreview): ❌ Failed to hook");
                     }
 
                     // Keep Ephemeral Messages
