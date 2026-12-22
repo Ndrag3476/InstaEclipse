@@ -2912,10 +2912,57 @@ public class DialogUtils {
 
     /** History: posts, Reels, stories and profiles you have seen, kept on this phone. */
     private static void showHistoryOptions(Context context) {
+        if (HistoryScreen.locked(activityOf(context), () -> showHistoryOptions(context))) return;
         LinearLayout layout = createSwitchLayout(context);
+        LinearLayout openCard = cardOf(context, createActionRow(context, R.drawable.m3_history,
+                I18n.t(context, R.string.hist_open), A_MEDIA, v -> HistoryScreen.open(context)));
+        layout.addView(openCard);
+        if (openCard.getLayoutParams() instanceof LinearLayout.LayoutParams lp) lp.bottomMargin = dp(context, 12);
         addCatalogCard(context, layout, ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_HISTORY, A_MEDIA);
         registerSectionToggleRows("history", layout);
-        showSectionDialog(context, I18n.t(context, R.string.menu_history), layout, () -> {});
+        showSectionDialog(context, I18n.t(context, R.string.menu_history), layout,
+                ps.reso.instaeclipse.mods.media.HistoryCapture::start);
+    }
+
+    /** The menu's colours for a page in its own class: sheet, card, field, text, second text, accent, on accent. */
+    static int[] sheetColors() {
+        refreshColors();
+        return new int[]{C_SHEET, C_CARD, C_HIGH, C_TEXT, C_TEXT2, accent(), onAccent()};
+    }
+
+    /** A sheet like the menu's own pages, for a page in its own class; {@code body} fills it under the title. */
+    static AlertDialog sheet(Context context, String title, View action, View body) {
+        LinearLayout page = new LinearLayout(context);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackground(sheetTopBackground(context));
+        page.setFitsSystemWindows(true);
+        page.addView(grabHandle(context));
+        LinearLayout top = new LinearLayout(context);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(dp(context, 8), dp(context, 10), dp(context, 8), dp(context, 8));
+        View back = iconButton(context, R.drawable.m3_back, R.string.back);
+        top.addView(back);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMarginStart(dp(context, 4));
+        lp.setMarginEnd(dp(context, 4));
+        top.addView(pageTitle(context, title), lp);
+        if (action != null) top.addView(action);
+        page.addView(top);
+        page.addView(body, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        AlertDialog d = createFullScreenDialog(context, page);
+        back.setOnClickListener(v -> d.cancel());
+        return d;
+    }
+
+    static View sheetButton(Context context, int icon, int label, Runnable onClick) {
+        View b = iconButton(context, icon, label);
+        b.setOnClickListener(v -> onClick.run());
+        return b;
+    }
+
+    /** Closes the menu with every page behind the current one. */
+    static void closeMenu() {
+        if (currentDialog != null) { try { currentDialog.cancel(); } catch (Throwable ignored) { } }
     }
 
 

@@ -110,17 +110,29 @@ public class StoryDownloadHook {
         return r;
     }
 
-    private static boolean isHighlight(Object reel) {
+    /** The highlight the bound story belongs to ("highlight:123" -> "123"), or null for a normal story. */
+    static String highlightId(XC_MethodHook.MethodHookParam param) {
+        if (reelClass == null) return null;
+        Object reel = null;
+        if (param.args != null) for (Object a : param.args) if (reel == null) reel = findHighlightReel(a);
+        if (reel == null) reel = findHighlightReel(param.thisObject);
+        String id = reel == null ? null : highlightKey(reel);
+        return id == null ? null : id.substring("highlight:".length());
+    }
+
+    private static boolean isHighlight(Object reel) { return highlightKey(reel) != null; }
+
+    private static String highlightKey(Object reel) {
         for (Class<?> k = reel.getClass(); k != null && k != Object.class; k = k.getSuperclass())
             for (java.lang.reflect.Field f : k.getDeclaredFields()) {
                 if (f.getType() != String.class || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                 try {
                     f.setAccessible(true);
                     Object v = f.get(reel);
-                    if (v instanceof String str && str.startsWith("highlight:")) return true;
+                    if (v instanceof String str && str.startsWith("highlight:")) return str;
                 } catch (Throwable ignored) {}
             }
-        return false;
+        return null;
     }
 
     private static List<?> highlightItems(Object reel, Object holder) {
@@ -1020,7 +1032,7 @@ public class StoryDownloadHook {
     }
 
     /** Resolves the Media nested in ReelItem without relying on obfuscated method names. */
-    private static Object findMediaObject(Object obj) {
+    static Object findMediaObject(Object obj) {
         if (obj == null) return null;
         if (ps.reso.instaeclipse.utils.core.IgModels.isMedia(obj)) return obj;
 
@@ -1350,7 +1362,7 @@ public class StoryDownloadHook {
      * Tries to extract the story author's username from the holder or ReelItem object.
      * ReelItem is non-obfuscated so getUser() and getUsername() are stable method names.
      */
-    private static String extractUsernameFromReelItemHolder(Object holder) {
+    static String extractUsernameFromReelItemHolder(Object holder) {
         if (holder == null) {
             ModuleLog.line("(InstaEclipse | Story | Username) holder is null");
             return null;

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hist_enabled">Keep a history</string>
+    <string name="hist_enabled_sub">Notes what you watch and open in Instagram. It stays on this phone, separate for each account.</string>
+    <string name="hist_posts">Posts</string>
+    <string name="hist_posts_sub">Photos, carousels and videos you stop at in a feed</string>
+    <string name="hist_reels">Reels</string>
+    <string name="hist_reels_sub">Reels you watch in the Reels player</string>
+    <string name="hist_stories">Stories</string>
+    <string name="hist_stories_sub">Stories you open</string>
+    <string name="hist_highlights">Highlights</string>
+    <string name="hist_highlights_sub">Highlights you open on a profile</string>
+    <string name="hist_profiles">Profiles</string>
+    <string name="hist_profiles_sub">Profiles you visit, except your own</string>
+    <string name="hist_min">Seconds on screen</string>
+    <string name="hist_min_sub">How long something has to be on screen before it is noted</string>
+    <string name="hist_keep">Keep entries</string>
+    <string name="hist_keep_sub">Older entries are removed on their own</string>
+    <string name="hist_keep_forever">Forever</string>
+    <string name="hist_keep_7">7 days</string>
+    <string name="hist_keep_30">30 days</string>
+    <string name="hist_keep_90">90 days</string>
+    <string name="hist_keep_365">1 year</string>
+    <string name="hist_previews">Preview pictures</string>
+    <string name="hist_previews_sub">Keeps a small picture of each entry</string>
+    <string name="hist_max">Space for previews</string>
+    <string name="hist_max_sub">When it is full, the oldest pictures go first. Their entries stay.</string>
+    <string name="hist_lock">Lock the history</string>
+    <string name="hist_lock_sub">Asks for the passcode or fingerprint from the Lock menu before this menu opens</string>
+    <string name="hist_lock_no_pass">Set a passcode in the Lock menu first, then the history can be opened.</string>
+    <string name="hist_open">Open history</string>
+    <string name="hist_all">All</string>
+    <string name="hist_search">Search by username</string>
+    <string name="hist_type_post">Post</string>
+    <string name="hist_type_reel">Reel</string>
+    <string name="hist_type_story">Story</string>
+    <string name="hist_type_highlight">Highlight</string>
+    <string name="hist_type_profile">Profile</string>
+    <string name="hist_empty">Nothing here yet</string>
+    <string name="hist_empty_off">The history is off. Turn it on and what you watch shows up here.</string>
+    <string name="hist_no_match">Nothing found</string>
+    <string name="hist_storage">Entries: %1$d · Previews: %2$s</string>
+    <string name="hist_delete">Remove from history</string>
+    <string name="hist_open_item">Open in Instagram</string>
+    <string name="hist_open_profile">Open profile</string>
+    <string name="hist_clear">Clear history</string>
+    <string name="hist_clear_msg">This removes every entry and preview picture of this account. It can\'t be undone.</string>
+    <string name="hist_story_gone">This story is gone</string>
+    <string name="hist_story_gone_msg">Stories can only be opened for 24 hours after they were posted.</string>
+    <string name="hist_mb_50" translatable="false">50 MB</string>
+    <string name="hist_mb_100" translatable="false">100 MB</string>
+    <string name="hist_mb_250" translatable="false">250 MB</string>
+    <string name="hist_mb_500" translatable="false">500 MB</string>
+</resources>

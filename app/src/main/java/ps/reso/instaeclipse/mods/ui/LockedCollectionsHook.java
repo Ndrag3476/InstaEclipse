@@ -274,8 +274,13 @@ public class LockedCollectionsHook {
 
     /** Passcode dialog (+ fingerprint when enabled); onOk after success, onCancel otherwise. */
     private static void ask(Activity a, Runnable onOk, Runnable onCancel) {
+        askPasscode(a, I18n.t(a, R.string.ig_locked_coll_title), onOk, onCancel);
+    }
+
+    /** The same prompt for anything else behind the Lock menu's passcode. */
+    public static void askPasscode(Activity a, String title, Runnable onOk, Runnable onCancel) {
         final ps.reso.instaeclipse.utils.dialog.IeDialog d = new ps.reso.instaeclipse.utils.dialog.IeDialog(a)
-                .title(I18n.t(a, R.string.ig_locked_coll_title))
+                .title(title)
                 .cancelable(false);
         final EditText code = d.input(I18n.t(a, R.string.ig_locked_coll_hint));
         code.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);

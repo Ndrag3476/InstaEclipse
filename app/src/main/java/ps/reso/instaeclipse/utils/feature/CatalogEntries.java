@@ -124,6 +124,21 @@ final class CatalogEntries {
                         boolOn("unsent_keep_shared", S_UNSENT, R.string.unsent_keep_shared, 0, R.drawable.ic_link),
                         number("unsent_limit", null, S_UNSENT, R.string.unsent_limit, R.string.unsent_limit_sub, R.drawable.ic_ui_view_list, 1000, 100, 5000, 100),
                         number("unsent_keep_days", null, S_UNSENT, R.string.unsent_keep_days, R.string.unsent_keep_days_sub, R.drawable.ic_timer, 0, 0, 365, 5),
-                        bool("unsent_lock", S_UNSENT, R.string.unsent_lock, R.string.unsent_lock_sub, R.drawable.m3_lock)));
+                        bool("unsent_lock", S_UNSENT, R.string.unsent_lock, R.string.unsent_lock_sub, R.drawable.m3_lock)),
+                // History (HistoryCapture, HistoryStore, HistoryScreen)
+                hook("History",
+                        bool("history_enabled", S_HISTORY, R.string.hist_enabled, R.string.hist_enabled_sub, R.drawable.m3_history),
+                        subOn("history_posts", "history_enabled", S_HISTORY, R.string.hist_posts, R.string.hist_posts_sub, R.drawable.ic_ui_gallery),
+                        subOn("history_reels", "history_enabled", S_HISTORY, R.string.hist_reels, R.string.hist_reels_sub, R.drawable.m3_reel),
+                        subOn("history_stories", "history_enabled", S_HISTORY, R.string.hist_stories, R.string.hist_stories_sub, R.drawable.m3_story),
+                        subOn("history_highlights", "history_enabled", S_HISTORY, R.string.hist_highlights, R.string.hist_highlights_sub, R.drawable.ic_ui_star),
+                        subOn("history_profiles", "history_enabled", S_HISTORY, R.string.hist_profiles, R.string.hist_profiles_sub, R.drawable.m3_user),
+                        number("history_min_seconds", "history_enabled", S_HISTORY, R.string.hist_min, R.string.hist_min_sub, R.drawable.ic_ui_timer, 1, 0, 10, 1),
+                        choice("history_retention_days", S_HISTORY, R.string.hist_keep, R.string.hist_keep_sub, R.drawable.m3_broom, 0,
+                                R.string.hist_keep_forever, R.string.hist_keep_7, R.string.hist_keep_30, R.string.hist_keep_90, R.string.hist_keep_365),
+                        subOn("history_previews", "history_enabled", S_HISTORY, R.string.hist_previews, R.string.hist_previews_sub, R.drawable.ic_ui_view_grid),
+                        choice("history_max_mb", S_HISTORY, R.string.hist_max, R.string.hist_max_sub, R.drawable.m3_save, 1,
+                                R.string.hist_mb_50, R.string.hist_mb_100, R.string.hist_mb_250, R.string.hist_mb_500),
+                        sub("history_lock", "history_enabled", S_HISTORY, R.string.hist_lock, R.string.hist_lock_sub, R.drawable.m3_lock)));
     }
 }

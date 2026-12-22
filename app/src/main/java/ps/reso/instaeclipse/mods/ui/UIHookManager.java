@@ -143,6 +143,7 @@ public class UIHookManager {
         // Fancy bio fonts: the bio's "Change font" button opens the module's font picker.
         ps.reso.instaeclipse.mods.ui.FancyBioFontHook.watchActivity(activity);
         ps.reso.instaeclipse.mods.extras.ReelsLimiter.watchActivity(activity);
+        ps.reso.instaeclipse.mods.media.HistoryCapture.watchActivity(activity);
 
         // Hold Reels for quality: the Reels tab's hold opens the playback quality choice.
         ps.reso.instaeclipse.mods.media.ReelsQualityHold.watchActivity(activity);

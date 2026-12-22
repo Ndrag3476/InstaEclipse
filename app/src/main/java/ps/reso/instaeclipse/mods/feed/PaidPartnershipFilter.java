@@ -106,6 +106,15 @@ public final class PaidPartnershipFilter {
         return call(injectedGetter, media) != null;
     }
 
+    /** An ad (not a creator's own paid partnership). */
+    public static boolean isAd(Object media) {
+        try {
+            return (generic ? IgModels.read(media, "injected") : call(injectedGetter, media)) != null;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     private static boolean isOpened(Object media) {
         Object id = generic ? mediaId(media) : call(idGetter, media);
         if (!(id instanceof String)) return false;

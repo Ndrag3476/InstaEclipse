@@ -784,6 +784,7 @@ public class SettingsManager {
             appliedHideState = FeatureFlags.hideSpecificChats;
         }
         ps.reso.instaeclipse.mods.extras.ReelsLimiter.settingsLoaded();
+        if (hostProcess) ps.reso.instaeclipse.mods.media.HistoryCapture.settingsLoaded();
     }
 
     private static double readDoublePref(SharedPreferences p, String key, double fallback) {

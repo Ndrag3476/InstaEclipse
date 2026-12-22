@@ -1144,6 +1144,11 @@ public class Module {
                     } catch (Throwable ignored) {
                         ModuleLog.line("(InstaEclipse | OwnAnalyzer) ❌ Failed to start");
                     }
+                    try {
+                        if (!skip("HistoryCapture")) ps.reso.instaeclipse.mods.media.HistoryCapture.install(dexKitBridge, hostClassLoader);
+                    } catch (Throwable t) {
+                        ModuleLog.line("(InstaEclipse | History) ❌ Failed to start: " + t);
+                    }
 
                     // Hide "Create group" on the DM share sheet (#240)
                     try {

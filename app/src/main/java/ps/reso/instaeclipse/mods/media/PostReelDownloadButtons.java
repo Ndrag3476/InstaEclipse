@@ -392,7 +392,7 @@ public final class PostReelDownloadButtons {
 
     // ---- Shared -------------------------------------------------------------
 
-    private static boolean isRecycler(ViewGroup g) {
+    static boolean isRecycler(ViewGroup g) {
         for (Class<?> c = g.getClass(); c != null && c != ViewGroup.class; c = c.getSuperclass())
             if (c.getName().equals("androidx.recyclerview.widget.RecyclerView")) return true;
         return false;
