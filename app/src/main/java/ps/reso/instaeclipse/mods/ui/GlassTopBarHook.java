@@ -37,6 +37,9 @@ import ps.reso.instaeclipse.utils.log.ModuleLog;
  * {@link GlassConfig} / {@link GlassLook} optical engine (Liquid, Frosted, Clear, or Solid, with
  * live blur, refraction, vibrancy, tint, glow, edge highlight, and shadow).
  *
+ * <p>Explore's search bar and Profile's username row get the same glass ({@link PageBar}), each
+ * behind its own switch.
+ *
  * <p>Also coordinates cleanly with top-positioned navigation ({@link GlassTabBarHook#topNavHeightPx})
  * by shifting the Home action bar below the top nav bar when top positioning is active.
  */
@@ -52,7 +55,14 @@ public final class GlassTopBarHook {
 
     private GlassTopBarHook() {}
 
-    static boolean on() { return FeatureFlags.glassTopBar && Build.VERSION.SDK_INT >= 31; }
+    /** Any of the three glass top bars (Home, Explore, Profile). */
+    static boolean on() { return homeOn() || exploreOn() || profileOn(); }
+
+    static boolean homeOn() { return FeatureFlags.glassTopBar && Build.VERSION.SDK_INT >= 31; }
+
+    static boolean exploreOn() { return FeatureFlags.glassExploreBar && Build.VERSION.SDK_INT >= 31; }
+
+    static boolean profileOn() { return FeatureFlags.glassProfileBar && Build.VERSION.SDK_INT >= 31; }
 
     /** Called on every resume of the main activity (UIHookManager.setupHooks) and on live toggle. */
     @SuppressLint("DiscouragedApi")
@@ -69,13 +79,15 @@ public final class GlassTopBarHook {
                 containerId = a.getResources().getIdentifier("action_bar_container", "id", pkg);
                 wrapperId = a.getResources().getIdentifier("action_bar_wrapper", "id", pkg);
                 actionBarId = a.getResources().getIdentifier("action_bar", "id", pkg);
+                PageBar.resolveIds(a.getResources(), pkg);
                 idsResolved = true;
             }
-            if (panelId == 0 || titleId == 0) return;
-            View panel = a.findViewById(panelId);
-            if (!(panel instanceof ViewGroup g)) return;
-            if (watched.add(panel)) {
-                panel.getViewTreeObserver().addOnGlobalLayoutListener(() -> find(g));
+            View panel = panelId != 0 ? a.findViewById(panelId) : null;
+            // Profiles opened over everything else (ModalActivity) have no main panel.
+            View root = panel != null ? panel : a.findViewById(android.R.id.content);
+            if (!(root instanceof ViewGroup g)) return;
+            if (watched.add(root)) {
+                root.getViewTreeObserver().addOnGlobalLayoutListener(() -> find(g));
             }
             find(g);
         } catch (Throwable t) {
@@ -83,8 +95,12 @@ public final class GlassTopBarHook {
         }
     }
 
-    private static void find(ViewGroup panel) {
-        if (!on()) return;
+    private static void find(ViewGroup root) {
+        if (homeOn() && titleId != 0 && root.getId() == panelId) findHome(root);
+        if (exploreOn() || profileOn()) PageBar.find(root);
+    }
+
+    private static void findHome(ViewGroup panel) {
         View known = lastTitle.get();
         if (known != null && known.isAttachedToWindow() && known.isShown()
                 && known.getRootView() == panel.getRootView()) {
@@ -113,41 +129,42 @@ public final class GlassTopBarHook {
     }
 
     /**
-     * The strip behind the clock on Home (edge to edge): drawn as the same glass as the bar under
-     * it so strip and bar read as one piece.
+     * The strip behind the clock (edge to edge): drawn as the same glass as the bar under it so
+     * strip and bar read as one piece. Home, Explore and Profile each bring their own.
      */
     static boolean strip(Canvas c, View page, Rect b, int strip, float solid) {
-        if (!on() || page == null || !c.isHardwareAccelerated() || bars.isEmpty()) return false;
+        if (!on() || page == null || !c.isHardwareAccelerated()) return false;
         try {
-            for (Bar bar : bars.values()) {
+            if (homeOn()) for (Bar bar : bars.values()) {
                 View carrier = bar.carrierRef.get();
                 if (carrier == null || bar.restored || !carrier.isAttachedToWindow()
                         || carrier.getBackground() != bar.glass || !inside(carrier, page)) continue;
                 return bar.strip(c, page, b, strip, solid);
             }
+            return PageBar.strip(c, page, b, strip, solid);
         } catch (Throwable t) {
             ModuleLog.line(TAG + "⚠️ strip: " + t);
         }
         return false;
     }
 
-    private static boolean inside(View v, View parent) {
+    static boolean inside(View v, View parent) {
         for (Object p = v.getParent(); p instanceof View q; p = q.getParent()) if (q == parent) return true;
         return false;
     }
 
-    private static int fillColor(Drawable d) {
+    static int fillColor(Drawable d) {
         if (d instanceof ColorDrawable cd) return cd.getColor();
         if (d instanceof GradientDrawable gd && gd.getColor() != null) return gd.getColor().getDefaultColor();
         return 0;
     }
 
-    private static String name(View v) {
+    static String name(View v) {
         try { return v.getResources().getResourceEntryName(v.getId()); } catch (Throwable t) { return v.getClass().getSimpleName(); }
     }
 
     @SuppressLint("DiscouragedApi")
-    private static int pageColor(View v) {
+    static int pageColor(View v) {
         int c = Color.WHITE;
         try {
             TypedValue tv = new TypedValue();
@@ -193,7 +210,7 @@ public final class GlassTopBarHook {
         void invalidateNow() {
             View carrier = carrierRef.get();
             if (carrier == null) return;
-            if (!on()) {
+            if (!homeOn()) {
                 restore(carrier);
                 return;
             }
@@ -286,7 +303,7 @@ public final class GlassTopBarHook {
             pre = this::beforeDraw;
             scroll = () -> {
                 View v = carrierRef.get();
-                if (v != null && on() && !restored && v.getBackground() == glass && v.isShown()) {
+                if (v != null && homeOn() && !restored && v.getBackground() == glass && v.isShown()) {
                     v.invalidate();
                     View page = stripHost.get();
                     if (page != null && page.isAttachedToWindow()) page.invalidate();
@@ -338,7 +355,7 @@ public final class GlassTopBarHook {
             try {
                 View carrier = carrierRef.get();
                 if (carrier == null) return true;
-                if (!on()) { restore(carrier); return true; }
+                if (!homeOn()) { restore(carrier); return true; }
                 if (carrier.getBackground() != glass) {
                     if (!lostLogged) {
                         lostLogged = true;
@@ -408,6 +425,410 @@ public final class GlassTopBarHook {
     }
 
     /**
+     * Explore's search bar and Profile's username row (own profile and the ones opened from search
+     * or the feed) as the same glass as Home's bar, over a page that scrolls under it. Each has its
+     * own switch; turning it off puts Instagram's look back.
+     *
+     * <p>Explore: the grid already runs the full height under the bar (its first row starts below
+     * it), so the grid only needs to stop clipping at its top padding. When the pill row lies over
+     * the grid as its own plain row (not inside the grid), it becomes glass too and the search bar
+     * joins it without a fade in between.
+     *
+     * <p>Profile: the coordinator spans the full height under the bar and its app bar (header, then
+     * the tabs) starts below it; as the header collapses it moves up under the bar, so the glass
+     * blurs it there. Only the coordinator's top padding clip is lifted when it has one.
+     */
+    private static final class PageBar {
+        static final int EXPLORE = 0, PROFILE = 1;
+        private static int exploreBarId, exploreRowId, gridId, pillId, profileBarId, profileRowId, coordinatorId, appBarId;
+        private static final Map<View, PageBar> all = new java.util.WeakHashMap<>();
+        private static final java.util.Set<View> skipped =
+                java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+        private static long lastScan;
+        private static boolean scanPending;
+        private static final int[] pos = new int[2];
+
+        final int kind;
+        final WeakReference<View> topRef, watchRef, clipRef;
+        final java.util.List<WeakReference<View>> hosts = new java.util.ArrayList<>(2);
+        final java.util.List<Drawable> originals = new java.util.ArrayList<>(2);
+        final java.util.List<TopGlass> glasses = new java.util.ArrayList<>(2);
+        final Map<View, Drawable> cleared = new java.util.WeakHashMap<>();
+        final Map<View, Float> raisedZ = new java.util.WeakHashMap<>();
+        final int color;
+        final float density;
+        boolean clipped, restored, lostLogged;
+        TopGlass stripGlass;
+        WeakReference<View> stripHost = new WeakReference<>(null);
+        private final Rect stripRect = new Rect();
+        int sigWatchY = Integer.MIN_VALUE, sigFirstTop, sigCount, sigTopY;
+        private final int[] at = new int[2];
+        ViewTreeObserver.OnPreDrawListener pre;
+        ViewTreeObserver.OnScrollChangedListener scroll;
+
+        @SuppressLint("DiscouragedApi")
+        static void resolveIds(android.content.res.Resources r, String pkg) {
+            exploreBarId = r.getIdentifier("explore_action_bar", "id", pkg);
+            exploreRowId = r.getIdentifier("explore_action_bar_container", "id", pkg);
+            gridId = r.getIdentifier("recycler_view", "id", pkg);
+            pillId = r.getIdentifier("pill_bar_rv", "id", pkg);
+            profileBarId = r.getIdentifier("profile_action_bar", "id", pkg);
+            profileRowId = r.getIdentifier("action_bar_layout", "id", pkg);
+            coordinatorId = r.getIdentifier("coordinator_root_layout", "id", pkg);
+            appBarId = r.getIdentifier("tab_appbar", "id", pkg);
+        }
+
+        private PageBar(int kind, View top, View watch, View clip, int color, float density) {
+            this.kind = kind;
+            topRef = new WeakReference<>(top);
+            watchRef = new WeakReference<>(watch);
+            clipRef = new WeakReference<>(clip);
+            this.color = color;
+            this.density = density;
+            GlassLive.register(top, this::invalidateNow);
+        }
+
+        boolean kindOn() { return kind == EXPLORE ? exploreOn() : profileOn(); }
+
+        /** On every layout of the watched root: look for new bars (at most every 250 ms). */
+        static void find(ViewGroup root) {
+            if (!all.isEmpty()) {
+                for (PageBar p : new java.util.ArrayList<>(all.values())) p.refresh();
+            }
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastScan < 250) {
+                if (!scanPending) {
+                    scanPending = true;
+                    root.postDelayed(() -> {
+                        scanPending = false;
+                        if (exploreOn() || profileOn()) find(root);
+                    }, 260);
+                }
+                return;
+            }
+            lastScan = now;
+            try {
+                scan(root, 0);
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "⚠️ page bar scan: " + t);
+            }
+        }
+
+        private static void scan(ViewGroup g, int depth) {
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if (c.getVisibility() == View.GONE) continue;
+                int id = c.getId();
+                if (id != View.NO_ID) {
+                    if (id == exploreBarId) { if (exploreOn()) attach(c, EXPLORE); continue; }
+                    if (id == profileBarId) { if (profileOn()) attach(c, PROFILE); continue; }
+                    // Feed and grid rows: never hold a page bar, and they are most of the tree.
+                    if (id == android.R.id.list || id == gridId) continue;
+                }
+                if (c instanceof ViewGroup cg && depth < 48) scan(cg, depth + 1);
+            }
+        }
+
+        private static void attach(View top, int kind) {
+            if (all.containsKey(top) || skipped.contains(top)) return;
+            if (top.getHeight() == 0 || !top.isAttachedToWindow()) return;
+            PageBar p = create(top, kind);
+            if (p != null) all.put(top, p);
+        }
+
+        static PageBar create(View top, int kind) {
+            if (!(top.getParent() instanceof ViewGroup frame)) return null;
+            String what = kind == EXPLORE ? "Explore" : "Profile";
+            int rowId = kind == EXPLORE ? exploreRowId : profileRowId;
+            View row = rowId != 0 ? top.findViewById(rowId) : null;
+            View[] chain = {top, row};
+            View carrier = null;
+            int color = 0;
+            StringBuilder seen = new StringBuilder();
+            for (View v : chain) {
+                if (v == null) continue;
+                Drawable bg = v.getBackground();
+                seen.append(' ').append(name(v)).append('=').append(bg == null ? "-" : bg.getClass().getSimpleName());
+                if (bg instanceof TopGlass) return null;
+                int c = fillColor(bg);
+                if (carrier == null && c != 0 && Color.alpha(c) > 0) { carrier = v; color = c; }
+                else if (carrier == null && bg != null && c == 0 && !(bg instanceof ColorDrawable)) {
+                    skipped.add(top);
+                    ModuleLog.line(TAG + what + " bar background not plain, left alone:" + seen);
+                    return null;
+                }
+            }
+            if (carrier == null) {
+                carrier = top;
+                color = pageColor(top);
+            }
+            View watch, clip;
+            View pillTop = null, pillHost = null;
+            java.util.ArrayDeque<View> pills = new java.util.ArrayDeque<>();
+            if (kind == EXPLORE) {
+                View grid = gridId != 0 ? frame.findViewById(gridId) : null;
+                if (grid == null) return null; // Not laid out yet: the next scan tries again.
+                watch = grid;
+                clip = grid;
+                View pill = pillId != 0 ? frame.findViewById(pillId) : null;
+                if (pill != null && !inside(pill, grid)) {
+                    View v = pill;
+                    while (v.getParent() instanceof View q && q != frame) v = q;
+                    if (v.getParent() == frame && frame.indexOfChild(v) < frame.indexOfChild(top)) pillTop = v;
+                }
+                if (pillTop != null) {
+                    // Topmost plain row of the pill overlay in the bar's colour carries the glass.
+                    for (View v = pill; v != null; v = v != pillTop && v.getParent() instanceof View q ? q : null) pills.push(v);
+                    for (View v : pills) {
+                        int c = fillColor(v.getBackground());
+                        if (Color.alpha(c) == 255 && (c | 0xFF000000) == (color | 0xFF000000)) { pillHost = v; break; }
+                    }
+                    seen.append("; pills ").append(pillHost == null ? "clear" : name(pillHost));
+                }
+            } else {
+                View coordinator = coordinatorId != 0 ? frame.findViewById(coordinatorId) : null;
+                View appBar = appBarId != 0 ? frame.findViewById(appBarId) : null;
+                watch = appBar != null ? appBar : coordinator;
+                clip = coordinator != null && coordinator.getPaddingTop() > 0 ? coordinator : null;
+            }
+            float density = carrier.getResources().getDisplayMetrics().density;
+            PageBar p = new PageBar(kind, top, watch, clip, color, density);
+            p.apply(chain, carrier, frame, pillTop, pillHost, pills);
+            carrier.getLocationInWindow(p.at);
+            int barY = p.at[1];
+            String under = "";
+            if (watch != null) {
+                watch.getLocationInWindow(p.at);
+                under = ", " + name(watch) + " at " + p.at[1] + " pad " + watch.getPaddingTop();
+            }
+            ModuleLog.line(TAG + "✅ " + what + " on " + name(carrier) + " #" + Integer.toHexString(color)
+                    + " bar " + barY + "+" + carrier.getHeight() + under
+                    + (p.clipped ? " (was clipped)" : "") + ";" + seen);
+            return p;
+        }
+
+        private TopGlass glassOn(View host, View branch) {
+            TopGlass g = new TopGlass(host, branch, null, color, host.getBackground(), density, GlassConfig.Surface.TOP_BAR);
+            g.gate = kind == EXPLORE ? GlassTopBarHook::exploreOn : GlassTopBarHook::profileOn;
+            g.hideWhenNested = true;
+            hosts.add(new WeakReference<>(host));
+            originals.add(host.getBackground());
+            glasses.add(g);
+            host.setBackground(g);
+            return g;
+        }
+
+        private void clear(View v) {
+            Drawable bg = v.getBackground();
+            if (bg == null) return;
+            cleared.put(v, bg);
+            v.setBackground(null);
+        }
+
+        private void apply(View[] chain, View carrier, ViewGroup frame, View pillTop, View pillHost,
+                           Iterable<View> pills) {
+            View top = topRef.get();
+            if (top == null) return;
+            boolean pillCoversBar = false;
+            if (pillHost != null) {
+                pillHost.getLocationInWindow(at);
+                int pillY = at[1];
+                carrier.getLocationInWindow(at);
+                pillCoversBar = pillY <= at[1] + 1;
+                glassOn(pillHost, pillTop);
+                boolean past = false;
+                for (View v : pills) {
+                    if (v == pillHost) { past = true; continue; }
+                    int c = fillColor(v.getBackground());
+                    if (past && c != 0 && (c | 0xFF000000) == (color | 0xFF000000)) clear(v);
+                }
+            }
+            if (pillCoversBar) {
+                clear(carrier);
+            } else {
+                TopGlass g = glassOn(carrier, top);
+                // Joined to the glass pill row right under it: no fade between the two.
+                if (pillHost != null) g.fadeFraction = 0f;
+            }
+            boolean past = false;
+            for (View v : chain) {
+                if (v == null) continue;
+                if (v == carrier) { past = true; continue; }
+                if (!past) continue;
+                int c = fillColor(v.getBackground());
+                if (c != 0 && (c | 0xFF000000) == (color | 0xFF000000)) clear(v);
+            }
+            View clip = clipRef.get();
+            if (clip instanceof ViewGroup g && g.getClipToPadding()) {
+                g.setClipToPadding(false);
+                clipped = true;
+            }
+            raise(frame, top);
+            if (pillTop != null) raise(frame, pillTop);
+            pre = this::beforeDraw;
+            scroll = () -> {
+                if (kindOn() && !restored) redraw(false);
+            };
+            top.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override public void onViewAttachedToWindow(View view) { listen(view, true); }
+                @Override public void onViewDetachedFromWindow(View view) { listen(view, false); }
+            });
+            if (top.isAttachedToWindow()) listen(top, true);
+        }
+
+        /** Above the page under it, like Home's bar, so the glass is drawn over the content. */
+        private void raise(ViewGroup frame, View v) {
+            float pageZ = 0f;
+            int idx = frame.indexOfChild(v);
+            for (int i = 0; i < idx; i++) {
+                View s = frame.getChildAt(i);
+                if (s.getVisibility() == View.VISIBLE) pageZ = Math.max(pageZ, s.getZ());
+            }
+            if (v.getZ() < pageZ) {
+                raisedZ.put(v, v.getTranslationZ());
+                v.setTranslationZ(v.getTranslationZ() + pageZ - v.getZ());
+            }
+        }
+
+        private void listen(View v, boolean add) {
+            if (restored) return;
+            ViewTreeObserver o = v.getViewTreeObserver();
+            if (add) {
+                o.addOnPreDrawListener(pre);
+                o.addOnScrollChangedListener(scroll);
+            } else {
+                o.removeOnPreDrawListener(pre);
+                o.removeOnScrollChangedListener(scroll);
+            }
+        }
+
+        private void redraw(boolean effect) {
+            View top = topRef.get();
+            if (top == null || !top.isShown()) return;
+            for (int i = 0; i < hosts.size(); i++) {
+                View h = hosts.get(i).get();
+                if (h == null) continue;
+                if (effect) glasses.get(i).invalidateEffect();
+                h.invalidate();
+            }
+            if (effect && stripGlass != null) stripGlass.invalidateEffect();
+            View page = stripHost.get();
+            if (page != null && page.isAttachedToWindow()) page.invalidate();
+        }
+
+        void refresh() {
+            if (!kindOn()) { restore(); return; }
+            View top = topRef.get();
+            if (top != null && top.isAttachedToWindow() && top.isShown()) redraw(false);
+        }
+
+        void invalidateNow() {
+            if (!kindOn()) { restore(); return; }
+            redraw(true);
+        }
+
+        private boolean beforeDraw() {
+            try {
+                if (!kindOn()) { restore(); return true; }
+                View top = topRef.get();
+                if (top == null || !top.isShown()) return true;
+                for (int i = 0; i < hosts.size(); i++) {
+                    View h = hosts.get(i).get();
+                    if (h != null && h.getBackground() != glasses.get(i) && !lostLogged) {
+                        lostLogged = true;
+                        ModuleLog.line(TAG + "Instagram set the " + (kind == EXPLORE ? "Explore" : "Profile")
+                                + " bar background again on " + name(h));
+                    }
+                }
+                View watch = watchRef.get();
+                int watchY = 0, firstTop = 0, count = 0;
+                if (watch != null) {
+                    watch.getLocationInWindow(at);
+                    watchY = at[1];
+                    if (watch instanceof ViewGroup g && g.getChildCount() > 0) {
+                        count = g.getChildCount();
+                        firstTop = g.getChildAt(0).getTop();
+                    }
+                }
+                top.getLocationInWindow(at);
+                int topY = at[1];
+                if (watchY != sigWatchY || firstTop != sigFirstTop || count != sigCount || topY != sigTopY) {
+                    sigWatchY = watchY;
+                    sigFirstTop = firstTop;
+                    sigCount = count;
+                    sigTopY = topY;
+                    redraw(false);
+                }
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "⚠️ " + t);
+            }
+            return true;
+        }
+
+        /** The clock strip above Explore's bar (edge to edge), as one piece with the bar. */
+        static boolean strip(Canvas c, View page, Rect b, int strip, float solid) {
+            if (all.isEmpty()) return false;
+            for (PageBar p : all.values()) {
+                View top = p.topRef.get();
+                if (p.restored || !p.kindOn() || top == null || !top.isAttachedToWindow() || !top.isShown()
+                        || p.glasses.isEmpty() || !inside(top, page)) continue;
+                View host = p.hosts.get(0).get();
+                if (host == null || host.getBackground() != p.glasses.get(0)) continue;
+                // Only for a bar that sits under the strip, not one at the very top of its page.
+                top.getLocationInWindow(pos);
+                int barY = pos[1];
+                page.getLocationInWindow(pos);
+                if (barY - pos[1] < strip / 2) continue;
+                return p.strip(c, page, b, strip, solid, top);
+            }
+            return false;
+        }
+
+        boolean strip(Canvas c, View page, Rect b, int strip, float solid, View top) {
+            if (stripGlass == null || stripHost.get() != page) {
+                stripGlass = new TopGlass(page, top, null, color, null, density, GlassConfig.Surface.TOP_BAR);
+                stripGlass.gate = kind == EXPLORE ? GlassTopBarHook::exploreOn : GlassTopBarHook::profileOn;
+                stripHost = new WeakReference<>(page);
+            }
+            int more = Math.round((b.height() - strip) * Math.max(0f, 1f - solid));
+            stripRect.set(b.left, b.top, b.right, b.top + strip + more);
+            float alone = Math.max(0f, 1f - solid);
+            stripGlass.heavy = alone > 0.5f;
+            stripGlass.veil = alone;
+            return stripGlass.paint(c, page, stripRect, more > 0 ? b.top + strip : stripRect.bottom, 1f);
+        }
+
+        private void restore() {
+            if (restored) return;
+            restored = true;
+            View top = topRef.get();
+            try {
+                if (top != null) listen(top, false);
+            } catch (Throwable ignored) {}
+            try {
+                for (int i = 0; i < hosts.size(); i++) {
+                    View h = hosts.get(i).get();
+                    if (h != null && h.getBackground() == glasses.get(i)) h.setBackground(originals.get(i));
+                }
+                for (Map.Entry<View, Drawable> e : new LinkedHashMap<>(cleared).entrySet())
+                    if (e.getKey() != null && e.getKey().getBackground() == null) e.getKey().setBackground(e.getValue());
+                cleared.clear();
+                View clip = clipRef.get();
+                if (clipped && clip instanceof ViewGroup g) g.setClipToPadding(true);
+                for (Map.Entry<View, Float> e : new LinkedHashMap<>(raisedZ).entrySet())
+                    if (e.getKey() != null) e.getKey().setTranslationZ(e.getValue());
+                raisedZ.clear();
+                all.values().remove(this);
+                View page = stripHost.get();
+                if (page != null && page.isAttachedToWindow()) page.invalidate();
+                ModuleLog.line(TAG + "off, " + (kind == EXPLORE ? "Explore" : "Profile") + " bar put back");
+            } catch (Throwable t) {
+                ModuleLog.line(TAG + "⚠️ restore: " + t);
+            }
+        }
+    }
+
+    /**
      * Glass backdrop for the top bar, status strip, and DM chat header, driven live by
      * {@link GlassConfig} and {@link GlassLook}.
      */
@@ -429,10 +850,16 @@ public final class GlassTopBarHook {
         private boolean drawing, failedLogged;
         boolean heavy;
         float veil;
-        java.util.function.BooleanSupplier gate = GlassTopBarHook::on;
+        java.util.function.BooleanSupplier gate = GlassTopBarHook::homeOn;
         /** Optional cap on veil opacity (0..1); below 0 uses the resolved config directly. */
         float veilScale = 1f;
         float fadeFraction = 0.42f;
+        /**
+         * Draw nothing while another top glass records its backdrop: two glass pieces stacked on
+         * Explore (search bar over the pill row) then blur the page itself, not each other.
+         */
+        boolean hideWhenNested;
+        private static int recording;
 
         TopGlass(View host, View branch, View row, int color, Drawable original, float density,
                  GlassConfig.Surface surface) {
@@ -459,6 +886,7 @@ public final class GlassTopBarHook {
         public void draw(Canvas c) {
             View v = host.get();
             Rect b = getBounds();
+            if (hideWhenNested && recording > 0 && gate.getAsBoolean()) return;
             if (!gate.getAsBoolean() || v == null || b.isEmpty() || drawing || !c.isHardwareAccelerated()) {
                 if (original != null) original.draw(c);
                 return;
@@ -573,10 +1001,12 @@ public final class GlassTopBarHook {
 
             blur.setPosition(0, 0, bw, bh);
             RecordingCanvas rc = blur.beginRecording(bw, bh);
+            recording++;
             try {
                 rc.drawColor(opaque);
                 drawBehind(rc, branch.get(), ox, oy, bw, bh);
             } finally {
+                recording--;
                 blur.endRecording();
             }
             clip.setPosition(g.left, g.top, g.right, g.bottom);
