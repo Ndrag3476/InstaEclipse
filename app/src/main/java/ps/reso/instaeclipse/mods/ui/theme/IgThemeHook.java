@@ -79,6 +79,7 @@ public class IgThemeHook {
             hookActivityLifecycle();
             hookPhoneWindowColors(classLoader);
             installed = true;
+            NotesThemeGuard.hookIfReady();
             FeatureStatusTracker.setHooked("CustomTheme");
             ModuleLog.line("(InstaEclipse | Theme): hooks installed enabled=" + FeatureFlags.customThemeEnabled);
         } catch (Throwable t) {

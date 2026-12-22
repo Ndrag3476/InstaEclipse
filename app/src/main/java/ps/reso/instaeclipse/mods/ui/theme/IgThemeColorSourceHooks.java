@@ -215,7 +215,7 @@ final class IgThemeColorSourceHooks {
                     });
             XposedHelpers.findAndHookMethod(android.graphics.Paint.class, "setColor", int.class, new XC_MethodHook() {
                 @Override protected void beforeHookedMethod(MethodHookParam p) {
-                    if (composeDrawDepth == 0) return;
+                    if (composeDrawDepth == 0 || NotesThemeGuard.inNotes()) return;
                     JitGuard.tick(p.method);
                     if (!active()) return;
                     int c = (Integer) p.args[0];
@@ -226,7 +226,7 @@ final class IgThemeColorSourceHooks {
             if (Build.VERSION.SDK_INT >= 29) {
                 XposedHelpers.findAndHookMethod(android.graphics.Paint.class, "setColor", long.class, new XC_MethodHook() {
                     @Override protected void beforeHookedMethod(MethodHookParam p) {
-                        if (composeDrawDepth == 0) return;
+                        if (composeDrawDepth == 0 || NotesThemeGuard.inNotes()) return;
                         JitGuard.tick(p.method);
                         long c = (Long) p.args[0];
                         if (!active() || !android.graphics.Color.isSrgb(c)) return;

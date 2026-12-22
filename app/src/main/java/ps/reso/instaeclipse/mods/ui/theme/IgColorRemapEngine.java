@@ -77,11 +77,11 @@ public final class IgColorRemapEngine {
         return parent instanceof View ? (View) parent : null;
     }
 
-    private static void enterBypass() {
+    static void enterBypass() {
         BYPASS_DEPTH.set(BYPASS_DEPTH.get() + 1);
     }
 
-    private static void exitBypass() {
+    static void exitBypass() {
         BYPASS_DEPTH.set(BYPASS_DEPTH.get() - 1);
     }
 

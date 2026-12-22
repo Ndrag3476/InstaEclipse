@@ -1095,6 +1095,11 @@ public class Module {
                         ModuleLog.line("(InstaEclipse | NotesTray): ❌ Failed to hook");
                     }
 
+                    // Keep the Notes tray in Instagram's own colors under a custom theme
+                    try {
+                        if (!skip("NotesThemeGuard")) ps.reso.instaeclipse.mods.ui.theme.NotesThemeGuard.install(dexKitBridge, hostClassLoader);
+                    } catch (Throwable ignored) {}
+
                     // Download DM voice messages (#223)
                     try {
                         if (!skip("VoiceMessageDownloadHook")) new ps.reso.instaeclipse.mods.media.VoiceMessageDownloadHook().install(dexKitBridge, hostClassLoader);
