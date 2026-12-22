@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Features tab: the Fix problems group, and extra words search finds rows by (never shown). -->
+    <string name="qa_fix_problems">解決問題</string>
+    <string name="qa_kw_patch">修補 補丁 patcher LSPatch 免root 安裝</string>
+    <string name="qa_kw_updates">更新 升級 新版本 update</string>
+    <string name="qa_kw_auto_fixes">OTA 更新 修正 update</string>
+    <string name="qa_kw_get">下載 APK APKMirror 版本</string>
+    <string name="qa_kw_setup">設定 開始 安裝 setup Vector</string>
+    <string name="qa_kw_logs">日誌 錯誤 報告 log</string>
+    <string name="qa_kw_links">開啟 連結 links URL</string>
+    <string name="qa_kw_dexkit">快取 重設 cache DexKit</string>
+    <string name="qa_kw_crashes">當機 崩潰 報告 錯誤 crash</string>
+</resources>

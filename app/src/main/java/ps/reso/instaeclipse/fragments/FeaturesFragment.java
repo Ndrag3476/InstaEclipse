@@ -487,6 +487,8 @@ public class FeaturesFragment extends Fragment {
         public boolean isNew;
         /** Row navigates into a sub-menu: shows a trailing chevron. */
         public boolean isNav;
+        /** Extra words search also finds this row by (other names for it), never shown. */
+        public String keywords;
         /** Sub-menu this main-menu row opens (used to recompute its count). */
         Category category;
         /**
@@ -984,6 +986,7 @@ public class FeaturesFragment extends Fragment {
     private FeatureItem autoFixesSwitch() {
         FeatureItem item = createSwitch(R.drawable.ic_ui_timer, getString(R.string.ie_auto_fixes), "autoFixes");
         item.subtitle = getString(R.string.ie_auto_fixes_hint);
+        item.keywords = getString(R.string.qa_kw_auto_fixes);
         return item;
     }
 
@@ -1270,7 +1273,7 @@ public class FeaturesFragment extends Fragment {
     // MENUS
     // =========================================================
 
-    private static final int GROUP_APPEARANCE = 0, GROUP_PRIVACY = 1, GROUP_MEDIA = 2, GROUP_SOCIAL = 3, GROUP_TOOLS = 4;
+    private static final int GROUP_APPEARANCE = 0, GROUP_PRIVACY = 1, GROUP_MEDIA = 2, GROUP_SOCIAL = 3, GROUP_TOOLS = 4, GROUP_FIX = 5;
     /** Searchable category that is not listed on the main menu (reached from inside another sub-menu). */
     private static final int GROUP_HIDDEN = -1;
 
@@ -1329,6 +1332,9 @@ public class FeaturesFragment extends Fragment {
         c.add(new Category("qt", GROUP_HIDDEN, R.drawable.ic_tune, getString(R.string.ig_dialog_section_quick_toggle), this::buildQuickTogglesDefs, this::loadQuickTogglesMenu));
         // Only for search: the main list has its own Appearance row.
         c.add(new Category("appstyle", GROUP_APPEARANCE, R.drawable.ic_ui_layers_tray, getString(R.string.feat_appstyle_title), this::buildAppStyleDefs, this::openAppearanceSettings));
+        // Only for search: the main list shows these rows itself, or they live on other tabs.
+        c.add(new Category("fix", GROUP_HIDDEN, R.drawable.ic_settings_gear, getString(R.string.qa_fix_problems), () -> buildFixDefs(false), this::loadMainMenu));
+        c.add(new Category("shortcuts", GROUP_HIDDEN, R.drawable.ic_settings_gear, getString(R.string.feat_group_tools), this::buildShortcutDefs, this::loadMainMenu));
         return c;
     }
 
@@ -1390,7 +1396,8 @@ public class FeaturesFragment extends Fragment {
         List<Object> defs = new ArrayList<>();
         int[] groupTitles = {
                 R.string.feat_group_appearance, R.string.feat_group_privacy,
-                R.string.feat_group_media, R.string.feat_group_social, R.string.feat_group_tools
+                R.string.feat_group_media, R.string.feat_group_social, R.string.feat_group_tools,
+                R.string.qa_fix_problems
         };
         List<Category> categories = getCategories();
         for (int g = 0; g < groupTitles.length; g++) {
@@ -1407,20 +1414,68 @@ public class FeaturesFragment extends Fragment {
                 rows.add(menuRow(R.drawable.m3_save, R.string.ig_dialog_section_backup_restore, this::loadBackupMenu));
                 rows.add(menuRow(R.drawable.m3_moon, R.string.feat_appstyle_title, this::openAppearanceSettings));
                 rows.add(menuRow(R.drawable.m3_restart, R.string.home_restart_instagram, this::restartInstagram));
-                FeatureItem dexkit = menuRow(R.drawable.m3_broom, R.string.igtool_dexkit,
-                        () -> InstagramTools.clearDexKitCache(requireContext()));
-                dexkit.subtitle = getString(R.string.igtool_dexkit_sub);
-                rows.add(dexkit);
-                FeatureItem crashes = menuRow(R.drawable.m3_warn, R.string.igtool_crashes,
-                        () -> InstagramTools.saveCrashReports(requireContext()));
-                crashes.subtitle = getString(R.string.igtool_crashes_sub);
-                rows.add(crashes);
                 rows.add(menuRow(R.drawable.m3_info, R.string.help_about_credits, this::showAboutDialog));
             }
+            if (g == GROUP_FIX) rows.addAll(flattenItems(buildFixDefs(true)));
             defs.add(getString(groupTitles[g]));
             defs.add(rows);
         }
         return defs;
+    }
+
+    /** Fix problems: DexKit cache and crash reports. Icons only on the main list. */
+    private List<Object> buildFixDefs(boolean icons) {
+        FeatureItem dexkit = menuRow(icons ? R.drawable.m3_broom : 0, R.string.igtool_dexkit,
+                () -> InstagramTools.clearDexKitCache(requireContext()));
+        dexkit.subtitle = getString(R.string.igtool_dexkit_sub);
+        dexkit.keywords = getString(R.string.qa_kw_dexkit);
+        FeatureItem crashes = menuRow(icons ? R.drawable.m3_warn : 0, R.string.igtool_crashes,
+                () -> InstagramTools.saveCrashReports(requireContext()));
+        crashes.subtitle = getString(R.string.igtool_crashes_sub);
+        crashes.keywords = getString(R.string.qa_kw_crashes);
+        FeatureItem raw = menuRow(icons ? R.drawable.m3_shield : 0, R.string.ie_crash_raw, this::toggleRawCrashFile);
+        raw.subtitle = rawCrashSubtitle();
+        raw.keywords = getString(R.string.qa_kw_crashes);
+        List<Object> defs = new ArrayList<>();
+        defs.add(Arrays.asList(dexkit, crashes, raw));
+        return defs;
+    }
+
+    /**
+     * Search only: the main screens outside Features (Patch, Updates, Get Instagram, Set up,
+     * Logs, Default links) and the Tools rows of the main list, so "patch" or "update" finds them.
+     */
+    private List<Object> buildShortcutDefs() {
+        List<FeatureItem> rows = new ArrayList<>();
+        rows.add(shortcut(R.string.patch_title, R.string.qa_kw_patch,
+                () -> startActivity(new Intent(requireContext(), ps.reso.instaeclipse.utils.patcher.PatcherActivity.class))));
+        if (ps.reso.instaeclipse.utils.update.UpdateSource.available()) {
+            rows.add(shortcut(R.string.about_updates, R.string.qa_kw_updates,
+                    () -> startActivity(new Intent(requireContext(), ps.reso.instaeclipse.utils.update.UpdateManagerActivity.class))));
+        }
+        rows.add(shortcut(R.string.get_title, R.string.qa_kw_get,
+                () -> startActivity(new Intent(requireContext(), ps.reso.instaeclipse.ui.screens.GetInstagramActivity.class))));
+        rows.add(shortcut(R.string.setup_title, R.string.qa_kw_setup,
+                () -> startActivity(new Intent(requireContext(), ps.reso.instaeclipse.ui.screens.SetupActivity.class))));
+        rows.add(shortcut(R.string.logging, R.string.qa_kw_logs, () -> {
+            if (getActivity() instanceof ps.reso.instaeclipse.MainActivity) {
+                ((ps.reso.instaeclipse.MainActivity) getActivity()).selectTab(R.id.nav_logs);
+            }
+        }));
+        rows.add(shortcut(R.string.links_title, R.string.qa_kw_links,
+                () -> startActivity(new Intent(requireContext(), ps.reso.instaeclipse.ui.screens.DefaultLinksActivity.class))));
+        rows.add(createNav(getString(R.string.ig_dialog_section_backup_restore), this::loadBackupMenu));
+        rows.add(createNav(getString(R.string.home_restart_instagram), this::restartInstagram));
+        rows.add(createNav(getString(R.string.help_about_credits), this::showAboutDialog));
+        List<Object> defs = new ArrayList<>();
+        defs.add(rows);
+        return defs;
+    }
+
+    private FeatureItem shortcut(int title, int keywords, Runnable open) {
+        FeatureItem item = createNav(getString(title), open);
+        item.keywords = getString(keywords);
+        return item;
     }
 
     private FeatureItem menuRow(int icon, int title, Runnable action) {
@@ -1632,7 +1687,8 @@ public class FeaturesFragment extends Fragment {
             for (FeatureItem fi : items) {
                 if (fi.type != FeatureItem.TYPE_SWITCH && fi.type != FeatureItem.TYPE_CLICKABLE) continue;
                 if (fi.title == null) continue;
-                if (categoryMatch || ps.reso.instaeclipse.utils.dialog.MenuSearch.matches(q, fi.title, cat.title)) hits.add(fi);
+                String label = fi.keywords == null ? fi.title : fi.title + " " + fi.keywords;
+                if (categoryMatch || ps.reso.instaeclipse.utils.dialog.MenuSearch.matches(q, label, cat.title)) hits.add(fi);
             }
             if (!hits.isEmpty()) {
                 defs.add(cat.title);
@@ -2442,9 +2498,7 @@ public class FeaturesFragment extends Fragment {
         defs.add(getString(R.string.feat_group_tools));
         defs.add(Arrays.asList(
                 createTool(R.drawable.ic_terminal, getString(R.string.tool_patch_diagnostics),
-                        getString(R.string.tool_patch_diagnostics_sub), this::runPatchDiagnostics),
-                createTool(R.drawable.ic_ui_shield, getString(R.string.ie_crash_raw),
-                        getString(rawCrashFileWanted() ? R.string.ie_crash_raw_on : R.string.ie_crash_raw_off), this::toggleRawCrashFile)
+                        getString(R.string.tool_patch_diagnostics_sub), this::runPatchDiagnostics)
         ));
 
         return defs;
@@ -2466,9 +2520,19 @@ public class FeaturesFragment extends Fragment {
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
+    private String rawCrashSubtitle() {
+        return getString(rawCrashFileWanted() ? R.string.ie_crash_raw_on : R.string.ie_crash_raw_off);
+    }
+
     private void setRawCrashFile(boolean on) {
         localCache.edit().putBoolean(ps.reso.instaeclipse.utils.crash.CrashReportProvider.PREF_RAW_ONCE, on).apply();
-        if ("app".equals(currentMenu)) loadAppMenu();
+        // The row lives in Fix problems (main list or search results): update its state line in place.
+        if (adapter == null) return;
+        String title = getString(R.string.ie_crash_raw);
+        for (FeatureItem fi : adapter.items) {
+            if (title.equals(fi.title)) fi.subtitle = rawCrashSubtitle();
+        }
+        adapter.notifyDataSetChanged();
     }
 
     private String appLabel(String pkg) {

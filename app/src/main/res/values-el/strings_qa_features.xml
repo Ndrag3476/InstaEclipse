@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Features tab: the Fix problems group, and extra words search finds rows by (never shown). -->
+    <string name="qa_fix_problems">Επίλυση προβλημάτων</string>
+    <string name="qa_kw_patch">επιδιόρθωση patcher LSPatch χωρίς root εγκατάσταση</string>
+    <string name="qa_kw_updates">ενημέρωση αναβάθμιση νέα έκδοση update</string>
+    <string name="qa_kw_auto_fixes">OTA ενημέρωση διορθώσεις update</string>
+    <string name="qa_kw_get">λήψη APK APKMirror έκδοση</string>
+    <string name="qa_kw_setup">ρύθμιση έναρξη εγκατάσταση setup Vector</string>
+    <string name="qa_kw_logs">αρχείο καταγραφής σφάλματα log</string>
+    <string name="qa_kw_links">άνοιγμα συνδέσμων σύνδεσμοι links URL</string>
+    <string name="qa_kw_dexkit">προσωρινή μνήμη επαναφορά cache DexKit</string>
+    <string name="qa_kw_crashes">κατάρρευση αναφορά σφάλμα crash</string>
+</resources>

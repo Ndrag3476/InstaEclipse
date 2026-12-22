@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Features tab: the Fix problems group, and extra words search finds rows by (never shown). -->
+    <string name="qa_fix_problems">פתרון בעיות</string>
+    <string name="qa_kw_patch">תיקון patcher LSPatch בלי רוט התקנה</string>
+    <string name="qa_kw_updates">עדכון גרסה חדשה update</string>
+    <string name="qa_kw_auto_fixes">OTA עדכון תיקונים update</string>
+    <string name="qa_kw_get">הורדה APK APKMirror גרסה</string>
+    <string name="qa_kw_setup">הגדרה התחלה התקנה setup Vector</string>
+    <string name="qa_kw_logs">יומן שגיאות דוח log</string>
+    <string name="qa_kw_links">פתיחת קישורים links URL</string>
+    <string name="qa_kw_dexkit">מטמון איפוס cache DexKit</string>
+    <string name="qa_kw_crashes">קריסה דוח שגיאה crash</string>
+</resources>

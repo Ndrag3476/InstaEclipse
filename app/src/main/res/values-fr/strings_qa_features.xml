@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Features tab: the Fix problems group, and extra words search finds rows by (never shown). -->
+    <string name="qa_fix_problems">Résoudre les problèmes</string>
+    <string name="qa_kw_patch">patcher LSPatch sans root installer</string>
+    <string name="qa_kw_updates">mise à jour nouvelle version update</string>
+    <string name="qa_kw_auto_fixes">OTA mise à jour correctifs update</string>
+    <string name="qa_kw_get">télécharger APK APKMirror version</string>
+    <string name="qa_kw_setup">configuration démarrer installer setup Vector</string>
+    <string name="qa_kw_logs">journal erreurs rapport log</string>
+    <string name="qa_kw_links">ouvrir liens links URL</string>
+    <string name="qa_kw_dexkit">cache réinitialiser DexKit</string>
+    <string name="qa_kw_crashes">plantage rapport erreur crash</string>
+</resources>

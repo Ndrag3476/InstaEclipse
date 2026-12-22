@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Features tab: the Fix problems group, and extra words search finds rows by (never shown). -->
+    <string name="qa_fix_problems">Åtgärda problem</string>
+    <string name="qa_kw_patch">patcha patcher LSPatch utan root installera</string>
+    <string name="qa_kw_updates">uppdatera uppdatering ny version update</string>
+    <string name="qa_kw_auto_fixes">OTA uppdatering korrigeringar update</string>
+    <string name="qa_kw_get">ladda ner APK APKMirror version</string>
+    <string name="qa_kw_setup">konfigurera starta installera setup Vector</string>
+    <string name="qa_kw_logs">logg fel rapport log</string>
+    <string name="qa_kw_links">öppna länkar links URL</string>
+    <string name="qa_kw_dexkit">cache återställ DexKit</string>
+    <string name="qa_kw_crashes">krasch rapport fel crash</string>
+</resources>

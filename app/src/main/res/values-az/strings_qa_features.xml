@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Features tab: the Fix problems group, and extra words search finds rows by (never shown). -->
+    <string name="qa_fix_problems">Problemləri həll et</string>
+    <string name="qa_kw_patch">yamaq root olmadan quraşdır patcher LSPatch</string>
+    <string name="qa_kw_updates">yeniləmə yeni versiya update</string>
+    <string name="qa_kw_auto_fixes">OTA yeniləmə düzəlişlər update</string>
+    <string name="qa_kw_get">yüklə endir APK APKMirror versiya</string>
+    <string name="qa_kw_setup">quraşdırma başla setup Vector</string>
+    <string name="qa_kw_logs">jurnal xətalar hesabat log</string>
+    <string name="qa_kw_links">linklər keçidlər aç URL</string>
+    <string name="qa_kw_dexkit">keş sıfırla cache DexKit</string>
+    <string name="qa_kw_crashes">çökmə hesabat xəta crash</string>
+</resources>

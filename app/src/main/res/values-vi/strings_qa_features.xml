@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Features tab: the Fix problems group, and extra words search finds rows by (never shown). -->
+    <string name="qa_fix_problems">Khắc phục sự cố</string>
+    <string name="qa_kw_patch">vá patcher LSPatch không root cài đặt</string>
+    <string name="qa_kw_updates">cập nhật phiên bản mới update</string>
+    <string name="qa_kw_auto_fixes">OTA cập nhật bản sửa update</string>
+    <string name="qa_kw_get">tải xuống APK APKMirror phiên bản</string>
+    <string name="qa_kw_setup">thiết lập bắt đầu cài đặt setup Vector</string>
+    <string name="qa_kw_logs">nhật ký lỗi báo cáo log</string>
+    <string name="qa_kw_links">mở liên kết links URL</string>
+    <string name="qa_kw_dexkit">bộ nhớ đệm đặt lại cache DexKit</string>
+    <string name="qa_kw_crashes">sự cố treo báo cáo lỗi crash</string>
+</resources>
