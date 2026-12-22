@@ -299,8 +299,15 @@ public final class HistoryCapture {
         if (HistoryRules.PROFILE.equals(s.kind)) return IgModels.readString(s.model, "profile_pic_url");
         String url = FeedVideoDownloadHook.imageUrlFromMedia(c, s.model);
         if (url != null) return url;
-        List<String> all = FeedVideoDownloadHook.extractAllUrlsFromMedia(c, s.model);
-        if (all != null) for (String u : all) if (u != null && !FeedVideoDownloadHook.isVideoUrl(u)) return u;
+        // A video's cover, a carousel's first slide, then any picture that isn't someone's profile photo
+        List<?> slides = FeedVideoDownloadHook.carouselChildren(s.model);
+        Object first = slides == null || slides.isEmpty() ? s.model : slides.get(0);
+        url = picture(FeedVideoDownloadHook.collectCdnUrls(FeedVideoDownloadHook.mediaField(first, "image_versions2")));
+        return url != null ? url : picture(FeedVideoDownloadHook.collectCdnUrls(first));
+    }
+
+    private static String picture(List<String> urls) {
+        for (String u : urls) if (!FeedVideoDownloadHook.isVideoUrl(u)) return u;
         return null;
     }
 }
