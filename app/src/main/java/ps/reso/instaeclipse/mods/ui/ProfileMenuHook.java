@@ -676,9 +676,10 @@ public final class ProfileMenuHook {
                         R.drawable.ic_ui_chart_analyzer,
                         I18n.t(a, R.string.ig_pa_analyze),
                         () -> ps.reso.instaeclipse.mods.misc.ProfileAnalyzer.start(a, bar, userFinal, usernameFinal)));
-                String personId = !isOwn && FeatureFlags.ownAnalyzer && userFinal != null
+                // On someone else's profile with either Analyzer switch; the name is enough when the id can't be read.
+                String personId = !isOwn && userFinal != null
                         ? ps.reso.instaeclipse.mods.misc.FollowListExportHook.idOf(userFinal) : null;
-                if (personId != null) items.add(new ActionItem(
+                if (!isOwn && (personId != null || usernameFinal != null && !usernameFinal.isEmpty())) items.add(new ActionItem(
                         R.drawable.ic_ui_chart_analyzer,
                         I18n.t(a, R.string.an_open_in),
                         () -> ps.reso.instaeclipse.mods.misc.OwnAnalyzer.openPersonInAnalyzer(a, personId, usernameFinal)));

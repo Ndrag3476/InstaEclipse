@@ -93,10 +93,12 @@ public final class AnalyzerActivity extends SubScreenActivity {
         String from = getIntent().getStringExtra(EXTRA_ACCOUNT);
         if (from != null && from.matches("\\d{1,32}")) account = from;
         String who = getIntent().getStringExtra(EXTRA_PERSON);
-        if (state == null && who != null && who.matches("\\d{1,32}")) {
-            person = who;
-            String name = getIntent().getStringExtra(EXTRA_PERSON_NAME);
-            personName = name != null && name.matches("[A-Za-z0-9._]{1,64}") ? name : null;
+        String whoName = getIntent().getStringExtra(EXTRA_PERSON_NAME);
+        if (whoName != null && !whoName.matches("[A-Za-z0-9._]{1,64}")) whoName = null;
+        // The id can be missing when Instagram's profile model hid it: the name is enough to find them.
+        if (state == null && (who != null && who.matches("\\d{1,32}") || who == null && whoName != null)) {
+            person = who != null ? who : "";
+            personName = whoName;
         }
         if (state != null) {
             account = state.getString(EXTRA_ACCOUNT, account);
@@ -182,7 +184,7 @@ public final class AnalyzerActivity extends SubScreenActivity {
                 if (person != null && chosen != null) {
                     startActivity(new Intent(this, AnalyzerListActivity.class).putExtra(EXTRA_ACCOUNT, chosen)
                             .putExtra(AnalyzerListActivity.EXTRA_KIND, AnalyzerListActivity.PERSON)
-                            .putExtra(EXTRA_PERSON, person).putExtra(EXTRA_PERSON_NAME, personName));
+                            .putExtra(EXTRA_PERSON, person.isEmpty() ? null : person).putExtra(EXTRA_PERSON_NAME, personName));
                 }
                 person = null;
             });

@@ -49,7 +49,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
     private java.util.Map<String, String> keep;
     private java.util.Map<String, String> pictures;
     /** PERSON: who, and what your lists know about them (null = the list was never read). */
-    private String personId, personName;
+    private volatile String personId, personName;
     private Boolean followsYou, youFollow;
     private ActivityResultLauncher<String> export;
     /** A file picked before the list was loaded again (the phone was turned in the picker). */
@@ -63,7 +63,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
         if (PERSON.equals(kind)) {
             personId = getIntent().getStringExtra(AnalyzerActivity.EXTRA_PERSON);
             personName = getIntent().getStringExtra(AnalyzerActivity.EXTRA_PERSON_NAME);
-            if (personId == null) kind = null;
+            if (personId == null && personName == null) kind = null;
         }
         if (account == null || kind == null) { super.onCreate(state); finish(); return; }
         export = registerForActivityResult(new ActivityResultContracts.CreateDocument("text/csv"), this::writeCsv);
@@ -80,11 +80,12 @@ public final class AnalyzerListActivity extends SubScreenActivity {
             Boolean[] rel = new Boolean[2];
             if (PERSON.equals(kind)) {
                 AnalyzerLogic.ListState f = store.state(account, AnalyzerLogic.FOLLOWERS), g = store.state(account, AnalyzerLogic.FOLLOWING);
-                rel[0] = f.baselined ? f.presentIds().contains(personId) : null;
-                rel[1] = g.baselined ? g.presentIds().contains(personId) : null;
+                if (personId == null) personId = idByName(personName, f, g, store.events(account));
+                rel[0] = f.baselined ? personId != null && f.presentIds().contains(personId) : null;
+                rel[1] = g.baselined ? personId != null && g.presentIds().contains(personId) : null;
                 ev = new ArrayList<>();
                 for (AnalyzerLogic.Event e : store.events(account))
-                    if (personId.equals(e.id) || e.id == null && personName != null && personName.equalsIgnoreCase(e.username)) ev.add(e);
+                    if (personId != null && personId.equals(e.id) || e.id == null && personName != null && personName.equalsIgnoreCase(e.username)) ev.add(e);
             } else if (KEEP.equals(kind)) {
                 pp = new ArrayList<>();
                 for (java.util.Map.Entry<String, String> e : kp.entrySet()) pp.add(new AnalyzerLogic.Person(e.getKey(), e.getValue(), null, null));
@@ -170,7 +171,7 @@ public final class AnalyzerListActivity extends SubScreenActivity {
                 .support(answer(followsYou)), Ui.matchWrap());
         with.addView(new Row(this).icon(R.drawable.m3_user_out).title(R.string.an_person_you_follow)
                 .support(answer(youFollow)), Ui.matchWrap());
-        if (keep != null && keep.containsKey(personId))
+        if (keep != null && personId != null && keep.containsKey(personId))
             with.addView(new Row(this).icon(R.drawable.ic_ui_star).title(R.string.an_set_keep)
                     .support(R.string.an_person_kept), Ui.matchWrap());
         if (personName != null)
@@ -180,6 +181,16 @@ public final class AnalyzerListActivity extends SubScreenActivity {
         if (events.isEmpty()) { Ui.note(g, getString(R.string.an_person_none)); return; }
         for (int i = 0; i < Math.min(SHOW, events.size()); i++)
             g.addView(AnalyzerActivity.eventRow(this, events.get(i), pictures), Ui.matchWrap());
+    }
+
+    /** Someone opened by name only: their id from your lists or the change log, if the Analyzer ever saw them. */
+    private static String idByName(String name, AnalyzerLogic.ListState f, AnalyzerLogic.ListState g, List<AnalyzerLogic.Event> events) {
+        if (name == null) return null;
+        for (AnalyzerLogic.ListState s : new AnalyzerLogic.ListState[] {f, g})
+            for (AnalyzerLogic.Person p : s.people.values())
+                if (p.id != null && name.equalsIgnoreCase(p.username)) return p.id;
+        for (AnalyzerLogic.Event e : events) if (e.id != null && name.equalsIgnoreCase(e.username)) return e.id;
+        return null;
     }
 
     private String answer(Boolean yes) {
