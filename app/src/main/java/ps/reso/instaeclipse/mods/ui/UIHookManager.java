@@ -50,6 +50,12 @@ public class UIHookManager {
         return currentActivity;
     }
 
+    /** Every Instagram activity coming to the front (reels and posts opened from a profile run in
+     *  their own activities), so dialogs open on the screen the user is looking at. */
+    public static void noteResumed(Activity a) {
+        lastResumedActivity = new java.lang.ref.WeakReference<>(a);
+    }
+
     public static Activity getLastResumedActivity() {
         Activity a = lastResumedActivity.get();
         if (a != null && !a.isFinishing() && !a.isDestroyed()) return a;

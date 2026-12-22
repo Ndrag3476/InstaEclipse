@@ -133,7 +133,7 @@ public class FollowConfirmHook {
                     OwnAnalyzer.action(param.args); // sent as is (a held follow is noted when it is replayed)
                     return;
                 }
-                Activity act = UIHookManager.getCurrentActivity();
+                Activity act = UIHookManager.getLastResumedActivity(); // the screen in front (a reel opened from a profile is its own activity)
                 if (act == null) { OwnAnalyzer.action(param.args); return; }
                 param.setResult(null);
                 Member method = param.method;
@@ -218,7 +218,7 @@ public class FollowConfirmHook {
             if (c instanceof Activity a) return a;
             c = w.getBaseContext();
         }
-        return UIHookManager.getCurrentActivity();
+        return UIHookManager.getLastResumedActivity();
     }
 
     /** True only when the profile's User says you follow it or asked to; unknown counts as not. */
@@ -251,7 +251,7 @@ public class FollowConfirmHook {
                             OwnAnalyzer.action(param.args);
                             return;
                         }
-                        Activity act = UIHookManager.getCurrentActivity();
+                        Activity act = UIHookManager.getLastResumedActivity(); // the screen in front (a reel opened from a profile is its own activity)
                         if (act == null) { OwnAnalyzer.action(param.args); return; }
                         Method method = (Method) param.method;
                         Object self = param.thisObject;
