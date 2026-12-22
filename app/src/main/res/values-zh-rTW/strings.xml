@@ -60,7 +60,7 @@
     <string name="ig_dialog_menu_downloader">下載器</string>
     <string name="ig_dialog_menu_backup_restore">備份與還原</string>
     <string name="ig_dialog_menu_about">關於</string>
-    <string name="ig_dialog_menu_restart">重新啟動應用程式</string>
+    <string name="ig_dialog_menu_restart">重新啟動 Instagram</string>
     <string name="ig_dialog_section_dev_options">開發者選項</string>
     <string name="ig_dialog_section_ghost_mode">幽靈模式</string>
     <string name="ig_dialog_section_distraction_free">無干擾 Instagram</string>
@@ -68,7 +68,7 @@
     <string name="ig_dialog_section_downloader_settings">下載器設定</string>
     <string name="ig_dialog_section_backup_restore">備份與還原</string>
     <string name="ig_dialog_section_about">關於</string>
-    <string name="ig_dialog_section_restart">重新啟動應用程式</string>
+    <string name="ig_dialog_section_restart">重新啟動 Instagram</string>
     <string name="ig_dialog_section_quick_toggle">自訂快速切換</string>
     <string name="ig_dialog_dev_enable">啟用開發者模式</string>
     <string name="ig_dialog_dev_import">匯入開發者設定</string>

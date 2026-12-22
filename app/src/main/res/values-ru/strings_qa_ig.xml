@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One-time tip in Instagram: how the InstaEclipse menu opens -->
+    <string name="ig_tip_menu_hold">Удерживайте вкладку «Поиск», чтобы открыть меню InstaEclipse</string>
+    <string name="ig_tip_got_it">Понятно</string>
+    <!-- Same name as the menu row (igtool_dexkit is English only in strings_igtools.xml) -->
+    <string name="igtool_dexkit">Очистить кэш хуков</string>
+    <string name="igtool_dexkit_done">Кэш хуков очищен. Instagram перезапускается и создаст его заново.</string>
+</resources>

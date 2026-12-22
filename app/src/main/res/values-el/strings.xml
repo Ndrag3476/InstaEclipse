@@ -73,7 +73,7 @@
     <string name="ig_dialog_menu_downloader">Λήψη</string>
     <string name="ig_dialog_menu_backup_restore">Δημιουργία Αντιγράφου &amp; Επαναφορά</string>
     <string name="ig_dialog_menu_about">Σχετικά</string>
-    <string name="ig_dialog_menu_restart">Επανεκκίνηση Εφαρμογής</string>
+    <string name="ig_dialog_menu_restart">Επανεκκίνηση Instagram</string>
 
     <!-- Section titles -->
     <string name="ig_dialog_section_dev_options">Επιλογές Προγραμματιστών</string>
@@ -83,7 +83,7 @@
     <string name="ig_dialog_section_downloader_settings">Ρυθμίσεις Λήψης</string>
     <string name="ig_dialog_section_backup_restore">Δημιουργία Αντιγράφου &amp; Επαναφορά</string>
     <string name="ig_dialog_section_about">Σχετικά</string>
-    <string name="ig_dialog_section_restart">Επανεκκίνηση Εφαρμογής</string>
+    <string name="ig_dialog_section_restart">Επανεκκίνηση Instagram</string>
     <string name="ig_dialog_section_quick_toggle">Προσαρμογή Γρήγορης Εναλλαγής</string>
 
     <!-- Developer options -->

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One-time tip in Instagram: how the InstaEclipse menu opens -->
+    <string name="ig_tip_menu_hold">Håll in fliken Sök för att öppna InstaEclipse-menyn</string>
+    <string name="ig_tip_got_it">Uppfattat</string>
+    <!-- Same name as the menu row (igtool_dexkit is English only in strings_igtools.xml) -->
+    <string name="igtool_dexkit">Rensa Hooks-cache</string>
+    <string name="igtool_dexkit_done">Hooks-cachen har rensats. Instagram startar om och bygger upp den igen.</string>
+</resources>

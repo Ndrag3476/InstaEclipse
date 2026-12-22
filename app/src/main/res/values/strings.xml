@@ -109,7 +109,7 @@
     <string name="logging_instagram_timeout">Instagram didn\'t answer in time. Showing the saved log.</string>
     <string name="ig_dialog_menu_backup_restore">Backup &amp; restore</string>
     <string name="ig_dialog_menu_about">About</string>
-    <string name="ig_dialog_menu_restart">Restart app</string>
+    <string name="ig_dialog_menu_restart">Restart Instagram</string>
 
     <!-- Section titles -->
     <string name="ig_dialog_section_dev_options">Developer options</string>
@@ -172,7 +172,7 @@
     <string name="ig_dialog_section_downloader_settings">Downloader settings</string>
     <string name="ig_dialog_section_backup_restore">Backup &amp; restore</string>
     <string name="ig_dialog_section_about">About</string>
-    <string name="ig_dialog_section_restart">Restart app</string>
+    <string name="ig_dialog_section_restart">Restart Instagram</string>
     <string name="ig_dialog_section_quick_toggle">Customize quick toggle</string>
 
     <!-- Developer options -->

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One-time tip in Instagram: how the InstaEclipse menu opens -->
+    <string name="ig_tip_menu_hold">长按搜索标签即可打开 InstaEclipse 菜单</string>
+    <string name="ig_tip_got_it">知道了</string>
+    <!-- Same name as the menu row (igtool_dexkit is English only in strings_igtools.xml) -->
+    <string name="igtool_dexkit">清除 Hooks 缓存</string>
+    <string name="igtool_dexkit_done">Hooks 缓存已清除。Instagram 正在重启并重新生成缓存。</string>
+</resources>

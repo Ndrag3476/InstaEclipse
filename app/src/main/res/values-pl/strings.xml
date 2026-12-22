@@ -87,7 +87,7 @@
     <string name="logging_instagram_timeout">Instagram nie odpowiedział na czas. Wyświetlany jest zapisany log.</string>
     <string name="ig_dialog_menu_backup_restore">Kopia zapasowa i przywracanie</string>
     <string name="ig_dialog_menu_about">O module</string>
-    <string name="ig_dialog_menu_restart">Uruchom ponownie aplikację</string>
+    <string name="ig_dialog_menu_restart">Uruchom Instagram ponownie</string>
 
     <!-- Section titles -->
     <string name="ig_dialog_section_dev_options">Opcje dewelopera</string>
@@ -146,7 +146,7 @@
     <string name="ig_dialog_section_downloader_settings">Ustawienia pobierania</string>
     <string name="ig_dialog_section_backup_restore">Kopia zapasowa i przywracanie</string>
     <string name="ig_dialog_section_about">Informacje</string>
-    <string name="ig_dialog_section_restart">Uruchom ponownie aplikację</string>
+    <string name="ig_dialog_section_restart">Uruchom Instagram ponownie</string>
     <string name="ig_dialog_section_quick_toggle">Funkcje skrótu</string>
 
     <!-- Developer options -->

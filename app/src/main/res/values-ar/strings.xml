@@ -59,7 +59,7 @@
     <string name="ig_dialog_menu_downloader">التنزيل</string>
     <string name="ig_dialog_menu_backup_restore">النسخ الاحتياطي والاستعادة</string>
     <string name="ig_dialog_menu_about">حول</string>
-    <string name="ig_dialog_menu_restart">إعادة تشغيل التطبيق</string>
+    <string name="ig_dialog_menu_restart">إعادة تشغيل Instagram</string>
     <string name="ig_dialog_section_dev_options">خيارات المطور</string>
     <string name="ig_dialog_section_ghost_mode">وضع الشبح</string>
     <string name="ig_dialog_section_distraction_free">إنستغرام بلا إلهاء</string>
@@ -67,7 +67,7 @@
     <string name="ig_dialog_section_downloader_settings">إعدادات التنزيل</string>
     <string name="ig_dialog_section_backup_restore">النسخ الاحتياطي والاستعادة</string>
     <string name="ig_dialog_section_about">حول</string>
-    <string name="ig_dialog_section_restart">إعادة تشغيل التطبيق</string>
+    <string name="ig_dialog_section_restart">إعادة تشغيل Instagram</string>
     <string name="ig_dialog_section_quick_toggle">تخصيص التبديل السريع</string>
     <string name="ig_dialog_dev_enable">تفعيل وضع المطور</string>
     <string name="ig_dialog_dev_import">استيراد إعدادات المطور</string>
@@ -205,8 +205,8 @@
     <string name="ig_dialog_restore_settings">استعادة الإعدادات</string>
     <string name="ig_dialog_backup_failed">فشل إنشاء النسخة الاحتياطية: %1$s</string>
     <string name="ig_dialog_restart_message">مسح ذاكرة التطبيق وإعادة التشغيل؟</string>
-    <string name="ig_dialog_clear_cache">مسح الكاش</string>
-    <string name="ig_dialog_section_clear_cache">مسح الكاش</string>
+    <string name="ig_dialog_clear_cache">مسح كاش Hooks</string>
+    <string name="ig_dialog_section_clear_cache">مسح كاش Hooks</string>
     <string name="ig_dialog_clear_cache_message">سيؤدي هذا إلى إعادة فحص إنستغرام عند التشغيل التالي. سيتم إعادة تشغيل التطبيق.</string>
     <string name="ig_dialog_clear_cache_now">مسح الكاش وإعادة التشغيل</string>
     <string name="ig_dialog_restart_now">إعادة التشغيل الآن</string>

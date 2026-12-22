@@ -73,7 +73,7 @@
     <string name="ig_dialog_menu_downloader">下载器</string>
     <string name="ig_dialog_menu_backup_restore">备份 &amp; 恢复</string>
     <string name="ig_dialog_menu_about">关于</string>
-    <string name="ig_dialog_menu_restart">重启应用</string>
+    <string name="ig_dialog_menu_restart">重启 Instagram</string>
 
     <!-- Section titles -->
     <string name="ig_dialog_section_dev_options">开发者选项</string>
@@ -83,7 +83,7 @@
     <string name="ig_dialog_section_downloader_settings">下载器设置</string>
     <string name="ig_dialog_section_backup_restore">备份 &amp; 恢复</string>
     <string name="ig_dialog_section_about">关于</string>
-    <string name="ig_dialog_section_restart">重启应用</string>
+    <string name="ig_dialog_section_restart">重启 Instagram</string>
     <string name="ig_dialog_section_quick_toggle">自定义快速切换</string>
 
     <!-- Developer options -->

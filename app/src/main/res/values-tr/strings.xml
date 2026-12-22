@@ -89,7 +89,7 @@
     <string name="logging_instagram_timeout">Instagram zamanında yanıt vermedi. Kayıtlı günlük gösteriliyor.</string>
     <string name="ig_dialog_menu_backup_restore">Yedekleme ve Geri Yükleme</string>
     <string name="ig_dialog_menu_about">Hakkında</string>
-    <string name="ig_dialog_menu_restart">Uygulamayı Yeniden Başlat</string>
+    <string name="ig_dialog_menu_restart">Instagram\'ı yeniden başlat</string>
 
     <!-- Section titles -->
     <string name="ig_dialog_section_dev_options">Geliştirici Seçenekleri</string>
@@ -148,7 +148,7 @@
     <string name="ig_dialog_section_downloader_settings">İndirici Ayarları</string>
     <string name="ig_dialog_section_backup_restore">Yedekleme ve Geri Yükleme</string>
     <string name="ig_dialog_section_about">Hakkında</string>
-    <string name="ig_dialog_section_restart">Uygulamayı Yeniden Başlat</string>
+    <string name="ig_dialog_section_restart">Instagram\'ı yeniden başlat</string>
     <string name="ig_dialog_section_quick_toggle">Hızlı Geçişi Özelleştir</string>
 
     <!-- Developer options -->

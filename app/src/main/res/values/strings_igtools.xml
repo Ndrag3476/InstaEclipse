@@ -2,9 +2,9 @@
 <resources>
     <string name="igtool_restart_done">Instagram is restarting</string>
     <string name="igtool_restart_opened">Instagram didn\'t answer, so it was opened. If it was already open, swipe it away in Recents and open it again.</string>
-    <string name="igtool_dexkit">Clear DexKit cache</string>
+    <string name="igtool_dexkit">Clear hooks cache</string>
     <string name="igtool_dexkit_sub">Instagram searches its hooks again on the next start (slower start)</string>
-    <string name="igtool_dexkit_done">DexKit cache cleared. Instagram is restarting and rebuilds it.</string>
+    <string name="igtool_dexkit_done">Hooks cache cleared. Instagram is restarting and rebuilds it.</string>
     <string name="igtool_dexkit_not_running">Instagram didn\'t answer. Open Instagram and try again: only a running Instagram can clear its own cache.</string>
     <string name="igtool_crashes">Save waiting crash reports</string>
     <string name="igtool_crashes_sub">Saves reports Instagram could not hand over yet</string>

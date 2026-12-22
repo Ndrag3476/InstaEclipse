@@ -72,7 +72,7 @@
     <string name="ig_dialog_menu_downloader">Téléchargeur</string>
     <string name="ig_dialog_menu_backup_restore">Sauvegarde &amp; Restauration</string>
     <string name="ig_dialog_menu_about">À propos</string>
-    <string name="ig_dialog_menu_restart">Redémarrer l\'app</string>
+    <string name="ig_dialog_menu_restart">Redémarrer Instagram</string>
 
     <!-- Section titles -->
     <string name="ig_dialog_section_dev_options">Options Développeurs</string>
@@ -82,7 +82,7 @@
     <string name="ig_dialog_section_downloader_settings">Paramètres Téléchargeur</string>
     <string name="ig_dialog_section_backup_restore">Sauvegarde &amp; Restauration</string>
     <string name="ig_dialog_section_about">À propos</string>
-    <string name="ig_dialog_section_restart">Redémarrer l\'app</string>
+    <string name="ig_dialog_section_restart">Redémarrer Instagram</string>
     <string name="ig_dialog_section_quick_toggle">Personnaliser Bascule Rapide</string>
 
     <!-- Developer options -->

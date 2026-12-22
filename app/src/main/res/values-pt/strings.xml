@@ -60,7 +60,7 @@
     <string name="ig_dialog_menu_downloader">Transferidor</string>
     <string name="ig_dialog_menu_backup_restore">Backup e restauração</string>
     <string name="ig_dialog_menu_about">Sobre</string>
-    <string name="ig_dialog_menu_restart">Reiniciar aplicação</string>
+    <string name="ig_dialog_menu_restart">Reiniciar o Instagram</string>
     <string name="ig_dialog_section_dev_options">Opções de desenvolvedor</string>
     <string name="ig_dialog_section_ghost_mode">Modo fantasma</string>
     <string name="ig_dialog_section_distraction_free">Instagram sem distrações</string>
@@ -68,7 +68,7 @@
     <string name="ig_dialog_section_downloader_settings">Configurações do transferidor</string>
     <string name="ig_dialog_section_backup_restore">Backup e restauração</string>
     <string name="ig_dialog_section_about">Sobre</string>
-    <string name="ig_dialog_section_restart">Reiniciar aplicação</string>
+    <string name="ig_dialog_section_restart">Reiniciar o Instagram</string>
     <string name="ig_dialog_section_quick_toggle">Personalizar ativação rápida</string>
     <string name="ig_dialog_dev_enable">Ativar modo de desenvolvedor</string>
     <string name="ig_dialog_dev_import">Importar configuração do desenvolvedor</string>

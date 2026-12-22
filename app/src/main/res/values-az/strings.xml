@@ -61,7 +61,7 @@
     <string name="ig_dialog_menu_downloader">Yükləyici</string>
     <string name="ig_dialog_menu_backup_restore">Yedəkləmə və Bərpa</string>
     <string name="ig_dialog_menu_about">Haqqında</string>
-    <string name="ig_dialog_menu_restart">Tətbiqi Yenidən Başlat</string>
+    <string name="ig_dialog_menu_restart">Instagram-ı yenidən başlat</string>
     <string name="ig_dialog_section_dev_options">Tərtibatçı Seçimləri</string>
     <string name="ig_dialog_section_ghost_mode">Kölgə Rejimi</string>
     <string name="ig_dialog_section_distraction_free">Diqqəti Dağıtmayan Instagram</string>
@@ -69,7 +69,7 @@
     <string name="ig_dialog_section_downloader_settings">Yükləyici Ayarları</string>
     <string name="ig_dialog_section_backup_restore">Yedəkləmə və Bərpa</string>
     <string name="ig_dialog_section_about">Haqqında</string>
-    <string name="ig_dialog_section_restart">Tətbiqi Yenidən Başlat</string>
+    <string name="ig_dialog_section_restart">Instagram-ı yenidən başlat</string>
     <string name="ig_dialog_section_quick_toggle">Sürətli Keçidi Fərdiləşdir</string>
     <string name="ig_dialog_dev_enable">Tərtibatçı Rejimini Aktiv Et</string>
     <string name="ig_dialog_dev_import">Tərtibatçı Konfiqurasiyasını İdxal Et</string>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One-time tip in Instagram: how the InstaEclipse menu opens -->
+    <string name="ig_tip_menu_hold">Πατήστε παρατεταμένα την καρτέλα Αναζήτηση για να ανοίξει το μενού InstaEclipse</string>
+    <string name="ig_tip_got_it">Εντάξει</string>
+    <!-- Same name as the menu row (igtool_dexkit is English only in strings_igtools.xml) -->
+    <string name="igtool_dexkit">Εκκαθάριση Cache Hooks</string>
+    <string name="igtool_dexkit_done">Η cache των hooks εκκαθαρίστηκε. Το Instagram επανεκκινείται και τη δημιουργεί ξανά.</string>
+</resources>

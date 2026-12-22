@@ -72,7 +72,7 @@
     <string name="ig_dialog_menu_downloader">Pengunduh</string>
     <string name="ig_dialog_menu_backup_restore">Cadangan &amp; Pemulihan</string>
     <string name="ig_dialog_menu_about">Tentang</string>
-    <string name="ig_dialog_menu_restart">Mulai Ulang Aplikasi</string>
+    <string name="ig_dialog_menu_restart">Mulai ulang Instagram</string>
 
     <!-- Section titles -->
     <string name="ig_dialog_section_dev_options">Opsi Pengembang</string>
@@ -82,7 +82,7 @@
     <string name="ig_dialog_section_downloader_settings">Pengaturan Pengunduh</string>
     <string name="ig_dialog_section_backup_restore">Cadangan &amp; Pemulihan</string>
     <string name="ig_dialog_section_about">Tentang</string>
-    <string name="ig_dialog_section_restart">Mulai Ulang Aplikasi</string>
+    <string name="ig_dialog_section_restart">Mulai ulang Instagram</string>
     <string name="ig_dialog_section_quick_toggle">Sesuaikan Sakelar Cepat</string>
 
     <!-- Developer options -->

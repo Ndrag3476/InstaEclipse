@@ -60,7 +60,7 @@
     <string name="ig_dialog_menu_downloader">Nedladdare</string>
     <string name="ig_dialog_menu_backup_restore">Säkerhetskopiering och återställning</string>
     <string name="ig_dialog_menu_about">Om</string>
-    <string name="ig_dialog_menu_restart">Starta om appen</string>
+    <string name="ig_dialog_menu_restart">Starta om Instagram</string>
     <string name="ig_dialog_section_dev_options">Utvecklaralternativ</string>
     <string name="ig_dialog_section_ghost_mode">Spökläge</string>
     <string name="ig_dialog_section_distraction_free">Instagram utan distraktioner</string>
@@ -68,7 +68,7 @@
     <string name="ig_dialog_section_downloader_settings">Nedladdningsinställningar</string>
     <string name="ig_dialog_section_backup_restore">Säkerhetskopiering och återställning</string>
     <string name="ig_dialog_section_about">Om</string>
-    <string name="ig_dialog_section_restart">Starta om appen</string>
+    <string name="ig_dialog_section_restart">Starta om Instagram</string>
     <string name="ig_dialog_section_quick_toggle">Anpassa snabbväxling</string>
     <string name="ig_dialog_dev_enable">Aktivera utvecklarläge</string>
     <string name="ig_dialog_dev_import">Importera utvecklarkonfiguration</string>

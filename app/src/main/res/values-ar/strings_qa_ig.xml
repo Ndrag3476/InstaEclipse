@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One-time tip in Instagram: how the InstaEclipse menu opens -->
+    <string name="ig_tip_menu_hold">اضغط مطولًا على تبويب البحث لفتح قائمة InstaEclipse</string>
+    <string name="ig_tip_got_it">حسنًا</string>
+    <!-- Same name as the menu row (igtool_dexkit is English only in strings_igtools.xml) -->
+    <string name="igtool_dexkit">مسح كاش Hooks</string>
+    <string name="igtool_dexkit_done">تم مسح كاش Hooks. يُعاد تشغيل Instagram وسيُعيد بناءه.</string>
+</resources>

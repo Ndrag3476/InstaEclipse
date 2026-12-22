@@ -43,7 +43,7 @@
     <string name="logging_instagram_timeout">Instagram non ha risposto in tempo. Viene mostrato il log salvato.</string>
     <string name="ig_dialog_menu_backup_restore">Backup &amp; Ripristino</string>
     <string name="ig_dialog_menu_about">Informazioni</string>
-    <string name="ig_dialog_menu_restart">Riavvia app</string>
+    <string name="ig_dialog_menu_restart">Riavvia Instagram</string>
     <string name="ig_dialog_section_dev_options">Opzioni sviluppatore</string>
     <string name="ig_dialog_section_ghost_mode">Modalità Fantasma</string>
     <string name="ig_dialog_section_distraction_free">Instagram Senza Distrazioni</string>
@@ -96,7 +96,7 @@
     <string name="ig_dialog_section_downloader_settings">Impostazioni downloader</string>
     <string name="ig_dialog_section_backup_restore">Backup &amp; Ripristino</string>
     <string name="ig_dialog_section_about">Informazioni</string>
-    <string name="ig_dialog_section_restart">Riavvia app</string>
+    <string name="ig_dialog_section_restart">Riavvia Instagram</string>
     <string name="ig_dialog_section_quick_toggle">Personalizza interruttore rapido</string>
     <string name="ig_dialog_dev_enable">Abilita modalità sviluppatore</string>
     <string name="ig_dialog_dev_import">Importa configurazione sviluppatore</string>

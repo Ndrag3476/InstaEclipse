@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One-time tip in Instagram: how the InstaEclipse menu opens -->
+    <string name="ig_tip_menu_hold">Appuyez longuement sur l\'onglet Rechercher pour ouvrir le menu InstaEclipse</string>
+    <string name="ig_tip_got_it">Compris</string>
+    <!-- Same name as the menu row (igtool_dexkit is English only in strings_igtools.xml) -->
+    <string name="igtool_dexkit">Vider le Cache des Hooks</string>
+    <string name="igtool_dexkit_done">Cache des hooks vidé. Instagram redémarre et le reconstruit.</string>
+</resources>

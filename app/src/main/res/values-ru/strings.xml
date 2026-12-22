@@ -61,7 +61,7 @@
     <string name="ig_dialog_menu_downloader">Загрузчик</string>
     <string name="ig_dialog_menu_backup_restore">Резервное копирование</string>
     <string name="ig_dialog_menu_about">О приложении</string>
-    <string name="ig_dialog_menu_restart">Перезапустить приложение</string>
+    <string name="ig_dialog_menu_restart">Перезапустить Instagram</string>
     <string name="ig_dialog_section_dev_options">Параметры разработчика</string>
     <string name="ig_dialog_section_ghost_mode">Режим призрака</string>
     <string name="ig_dialog_section_distraction_free">Instagram без отвлечений</string>
@@ -69,7 +69,7 @@
     <string name="ig_dialog_section_downloader_settings">Настройки загрузчика</string>
     <string name="ig_dialog_section_backup_restore">Резервное копирование</string>
     <string name="ig_dialog_section_about">О приложении</string>
-    <string name="ig_dialog_section_restart">Перезапустить приложение</string>
+    <string name="ig_dialog_section_restart">Перезапустить Instagram</string>
     <string name="ig_dialog_section_quick_toggle">Настроить быстрое переключение</string>
     <string name="ig_dialog_dev_enable">Включить режим разработчика</string>
     <string name="ig_dialog_dev_import">Импорт конфигурации разработчика</string>

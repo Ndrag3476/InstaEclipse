@@ -59,7 +59,7 @@
     <string name="ig_dialog_menu_downloader">Downloader</string>
     <string name="ig_dialog_menu_backup_restore">Sichern &amp; Wiederherstellen</string>
     <string name="ig_dialog_menu_about">Über</string>
-    <string name="ig_dialog_menu_restart">App neu starten</string>
+    <string name="ig_dialog_menu_restart">Instagram neu starten</string>
     <string name="ig_dialog_section_dev_options">Entwickleroptionen</string>
     <string name="ig_dialog_section_ghost_mode">Geistermodus</string>
     <string name="ig_dialog_section_distraction_free">Ablenkungsfreies Instagram</string>
@@ -67,7 +67,7 @@
     <string name="ig_dialog_section_downloader_settings">Downloader-Einstellungen</string>
     <string name="ig_dialog_section_backup_restore">Sichern &amp; Wiederherstellen</string>
     <string name="ig_dialog_section_about">Über</string>
-    <string name="ig_dialog_section_restart">App neu starten</string>
+    <string name="ig_dialog_section_restart">Instagram neu starten</string>
     <string name="ig_dialog_section_quick_toggle">Schnellschalter anpassen</string>
     <string name="ig_dialog_dev_enable">Entwicklermodus aktivieren</string>
     <string name="ig_dialog_dev_import">Entwickler-Konfiguration importieren</string>
