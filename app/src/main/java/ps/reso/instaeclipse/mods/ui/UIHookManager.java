@@ -351,6 +351,9 @@ public class UIHookManager {
                     }
                 }, 1500); // 1.5s delay to let the UI settle
 
+                // First start with the module: how to open its menu (once, never blocks).
+                MenuHoldTip.maybeSchedule(activity);
+
             } catch (Exception e) {
                 ModuleLog.line("(InstaEclipse): UI logic error in onCreate: " + e);
             }
@@ -359,6 +362,7 @@ public class UIHookManager {
 
     private static void applySearchHook(Activity activity, View v) {
         v.setOnLongClickListener(view -> {
+            MenuHoldTip.markMenuOpened(activity);
             DialogUtils.showEclipseOptionsDialog(activity);
             VibrationUtil.vibrate(activity);
             return true;
