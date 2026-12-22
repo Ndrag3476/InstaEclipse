@@ -22,7 +22,7 @@
     <string name="ig_minutes_unit">minutes</string>
     <string name="ig_edge_to_edge">Edge to edge</string>
     <string name="ig_glass_style">Glass style</string>
-    <string name="ig_glass_sheets">Glass sheets and menus</string>
+    <string name="ig_glass_sheets">Glass sheets</string>
     <string name="ig_glass_top_bar">Glass top bar on Home</string>
     <string name="ig_glass_chats">Glass in chats</string>
     <string name="ig_glass_floating">Pages behind the glass bar (floating)</string>
