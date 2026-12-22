@@ -7,4 +7,8 @@
     <string name="ig_emoji_pack_ready" formatted="true">表情已设为 %1$s。重启 Instagram 即可看到。</string>
     <string name="ig_emoji_pack_failed">无法设置该表情包</string>
     <string name="ig_emoji_needs_android10">需要 Android 10 或更高版本</string>
+    <string name="ig_font_style">字体样式</string>
+    <string name="ig_font_style_hint">InstaEclipse 内置的免费字体。Inter 最接近 iOS。表情符号和其他文字照常显示。选择一种字体并重启 Instagram 即可看到效果。</string>
+    <string name="ig_font_pack_ready" formatted="true">字体已设为 %1$s。重启 Instagram 即可看到效果。</string>
+    <string name="ig_font_pack_failed">无法设置该字体</string>
 </resources>

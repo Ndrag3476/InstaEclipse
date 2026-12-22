@@ -7,4 +7,8 @@
     <string name="ig_emoji_pack_ready" formatted="true">Emoji diubah ke %1$s. Mulai ulang Instagram untuk melihatnya.</string>
     <string name="ig_emoji_pack_failed">Tidak bisa menyiapkan paket emoji itu</string>
     <string name="ig_emoji_needs_android10">Perlu Android 10 atau lebih baru</string>
+    <string name="ig_font_style">Gaya font</string>
+    <string name="ig_font_style_hint">Font gratis yang ada di dalam InstaEclipse. Inter paling mirip iOS. Emoji dan aksara lain tetap berfungsi. Pilih satu lalu mulai ulang Instagram untuk melihatnya.</string>
+    <string name="ig_font_pack_ready" formatted="true">Font diatur ke %1$s. Mulai ulang Instagram untuk melihatnya.</string>
+    <string name="ig_font_pack_failed">Tidak dapat menyiapkan font itu</string>
 </resources>

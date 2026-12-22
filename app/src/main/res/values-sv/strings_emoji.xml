@@ -7,4 +7,8 @@
     <string name="ig_emoji_pack_ready" formatted="true">Emoji ändrade till %1$s. Starta om Instagram för att se dem.</string>
     <string name="ig_emoji_pack_failed">Kunde inte ställa in det emoji-paketet</string>
     <string name="ig_emoji_needs_android10">Kräver Android 10 eller senare</string>
+    <string name="ig_font_style">Typsnitt</string>
+    <string name="ig_font_style_hint">Gratis typsnitt inbyggda i InstaEclipse. Inter liknar iOS mest. Emoji och andra skriftsystem fungerar fortfarande. Välj ett och starta om Instagram för att se det.</string>
+    <string name="ig_font_pack_ready" formatted="true">Typsnittet är nu %1$s. Starta om Instagram för att se det.</string>
+    <string name="ig_font_pack_failed">Det gick inte att ställa in typsnittet</string>
 </resources>

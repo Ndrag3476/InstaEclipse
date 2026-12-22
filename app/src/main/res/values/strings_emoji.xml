@@ -7,4 +7,8 @@
     <string name="ig_emoji_pack_ready" formatted="true">Emoji set to %1$s. Restart Instagram to see it.</string>
     <string name="ig_emoji_pack_failed">Couldn\'t set up that emoji pack</string>
     <string name="ig_emoji_needs_android10">Needs Android 10 or newer</string>
+    <string name="ig_font_style">Font style</string>
+    <string name="ig_font_style_hint">Free fonts built into InstaEclipse. Inter looks closest to iOS. Emoji and other scripts keep working. Pick one and restart Instagram to see it.</string>
+    <string name="ig_font_pack_ready" formatted="true">Font set to %1$s. Restart Instagram to see it.</string>
+    <string name="ig_font_pack_failed">Couldn\'t set up that font</string>
 </resources>

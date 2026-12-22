@@ -7,4 +7,8 @@
     <string name="ig_emoji_pack_ready" formatted="true">Emoji impostate su %1$s. Riavvia Instagram per vederle.</string>
     <string name="ig_emoji_pack_failed">Impossibile preparare questo pacchetto emoji</string>
     <string name="ig_emoji_needs_android10">Richiede Android 10 o successivo</string>
+    <string name="ig_font_style">Stile carattere</string>
+    <string name="ig_font_style_hint">Caratteri gratuiti inclusi in InstaEclipse. Inter è il più simile a iOS. Emoji e altri alfabeti continuano a funzionare. Scegline uno e riavvia Instagram per vederlo.</string>
+    <string name="ig_font_pack_ready" formatted="true">Carattere impostato su %1$s. Riavvia Instagram per vederlo.</string>
+    <string name="ig_font_pack_failed">Impossibile impostare questo carattere</string>
 </resources>

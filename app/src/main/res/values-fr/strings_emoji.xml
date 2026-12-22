@@ -7,4 +7,8 @@
     <string name="ig_emoji_pack_ready" formatted="true">Emoji réglés sur %1$s. Redémarrez Instagram pour les voir.</string>
     <string name="ig_emoji_pack_failed">Impossible de préparer ce pack d\'emoji</string>
     <string name="ig_emoji_needs_android10">Nécessite Android 10 ou plus récent</string>
+    <string name="ig_font_style">Style de police</string>
+    <string name="ig_font_style_hint">Polices gratuites intégrées à InstaEclipse. Inter ressemble le plus à iOS. Les emoji et les autres écritures continuent de fonctionner. Choisis-en une et redémarre Instagram pour la voir.</string>
+    <string name="ig_font_pack_ready" formatted="true">Police réglée sur %1$s. Redémarre Instagram pour la voir.</string>
+    <string name="ig_font_pack_failed">Impossible de configurer cette police</string>
 </resources>

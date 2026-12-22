@@ -7,4 +7,8 @@
     <string name="ig_emoji_pack_ready" formatted="true">Эмодзи изменены на %1$s. Перезапустите Instagram, чтобы увидеть.</string>
     <string name="ig_emoji_pack_failed">Не удалось подготовить этот набор эмодзи</string>
     <string name="ig_emoji_needs_android10">Нужен Android 10 или новее</string>
+    <string name="ig_font_style">Стиль шрифта</string>
+    <string name="ig_font_style_hint">Бесплатные шрифты, встроенные в InstaEclipse. Inter больше всего похож на iOS. Эмодзи и другие письменности продолжают работать. Выберите шрифт и перезапустите Instagram, чтобы увидеть его.</string>
+    <string name="ig_font_pack_ready" formatted="true">Шрифт изменён на %1$s. Перезапустите Instagram, чтобы увидеть его.</string>
+    <string name="ig_font_pack_failed">Не удалось установить этот шрифт</string>
 </resources>

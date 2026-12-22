@@ -4723,6 +4723,8 @@ public class DialogUtils {
     private static LinearLayout buildFontsCard(Context context) {
         LinearLayout fontCard = card(context);
 
+        fontCard.addView(fontStyleRow(context));
+
         ToggleRow fontSwitch = createSwitch(context, R.drawable.ic_palette, A_THEME,
                 restartLabel(context, I18n.t(context, R.string.ig_dialog_misc_custom_font), "customFontEnabled"), FeatureFlags.customFontEnabled);
         fontSwitch.setOnCheckedChangeListener((b, checked) -> {
@@ -4810,10 +4812,60 @@ public class DialogUtils {
                 .show();
     }
 
+    /** "Font style · <current>": opens the list of built-in text fonts. */
+    private static View fontStyleRow(Context context) {
+        int cur = ps.reso.instaeclipse.mods.ui.FontPacks.current();
+        String now = cur < 0 ? I18n.t(context, R.string.ig_emoji_style_phone)
+                : cur >= ps.reso.instaeclipse.mods.ui.FontPacks.IDS.length ? I18n.t(context, R.string.ig_emoji_style_own)
+                : ps.reso.instaeclipse.mods.ui.FontPacks.NAMES[cur];
+        return createActionRow(context, R.drawable.ic_palette,
+                I18n.t(context, R.string.ig_font_style) + "  ·  " + now, A_THEME, v -> showFontStyles(context));
+    }
+
+    private static void showFontStyles(Context context) {
+        String[] names = ps.reso.instaeclipse.mods.ui.FontPacks.NAMES;
+        int n = names.length;
+        CharSequence[] labels = new CharSequence[n + 2];
+        CharSequence[] subs = new CharSequence[n + 2];
+        labels[0] = I18n.t(context, R.string.ig_emoji_style_phone);
+        for (int i = 0; i < n; i++) {
+            labels[i + 1] = names[i];
+            subs[i + 1] = ps.reso.instaeclipse.mods.ui.FontPacks.CREDITS[i];
+        }
+        labels[n + 1] = I18n.t(context, R.string.ig_emoji_style_own);
+        subs[n + 1] = I18n.t(context, R.string.ig_custom_font_pick);
+        int cur = ps.reso.instaeclipse.mods.ui.FontPacks.current();
+        new IeDialog(context)
+                .title(I18n.t(context, R.string.ig_font_style))
+                .message(I18n.t(context, R.string.ig_font_style_hint))
+                .choicesWithIcons(labels, subs, null, cur + 1, which -> {
+                    Activity act = activityOf(context);
+                    if (which == 0) {
+                        FeatureFlags.customFontEnabled = false;
+                        SettingsManager.saveAllFlags();
+                        askRestartForPack(context, R.string.ig_font_style, R.string.ig_font_pack_ready, labels[0]);
+                    } else if (which == n + 1) {
+                        if (act != null) ps.reso.instaeclipse.mods.ui.CustomFontHook.launchPicker(act);
+                        else IeToast.makeText(context, I18n.t(context, R.string.ig_dialog_downloader_cannot_open_picker),
+                                Toast.LENGTH_SHORT).show();
+                    } else if (act != null) {
+                        ps.reso.instaeclipse.mods.ui.FontPacks.apply(act, which - 1,
+                                () -> askRestartForPack(context, R.string.ig_font_style, R.string.ig_font_pack_ready, labels[which]),
+                                () -> IeToast.makeText(context, I18n.t(context, R.string.ig_font_pack_failed),
+                                        Toast.LENGTH_SHORT).show());
+                    }
+                })
+                .show();
+    }
+
     private static void askRestartForEmoji(Context context, CharSequence name) {
+        askRestartForPack(context, R.string.ig_emoji_style, R.string.ig_emoji_pack_ready, name);
+    }
+
+    private static void askRestartForPack(Context context, int titleRes, int msgRes, CharSequence name) {
         IeDialog dlg = new IeDialog(context)
-                .title(I18n.t(context, R.string.ig_emoji_style))
-                .message(String.format(I18n.t(context, R.string.ig_emoji_pack_ready), name));
+                .title(I18n.t(context, titleRes))
+                .message(String.format(I18n.t(context, msgRes), name));
         dlg.secondary(I18n.t(context, R.string.ig_profile_spoofer_restart_later), null);
         dlg.primary(I18n.t(context, R.string.ig_dialog_restart_now),
                 () -> ps.reso.instaeclipse.utils.core.RestartActivity.restartHost(context));

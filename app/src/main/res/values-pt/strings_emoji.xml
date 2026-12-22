@@ -7,4 +7,8 @@
     <string name="ig_emoji_pack_ready" formatted="true">Emoji definidos como %1$s. Reinicie o Instagram para os ver.</string>
     <string name="ig_emoji_pack_failed">Não foi possível preparar esse pacote de emoji</string>
     <string name="ig_emoji_needs_android10">Requer Android 10 ou mais recente</string>
+    <string name="ig_font_style">Estilo da fonte</string>
+    <string name="ig_font_style_hint">Fontes gratuitas incluídas no InstaEclipse. A Inter é a mais parecida com o iOS. Emojis e outros alfabetos continuam funcionando. Escolha uma e reinicie o Instagram para ver.</string>
+    <string name="ig_font_pack_ready" formatted="true">Fonte definida como %1$s. Reinicie o Instagram para ver.</string>
+    <string name="ig_font_pack_failed">Não foi possível configurar essa fonte</string>
 </resources>

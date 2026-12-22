@@ -7,4 +7,8 @@
     <string name="ig_emoji_pack_ready" formatted="true">Đã đặt emoji thành %1$s. Khởi động lại Instagram để xem.</string>
     <string name="ig_emoji_pack_failed">Không thể thiết lập gói emoji này</string>
     <string name="ig_emoji_needs_android10">Cần Android 10 trở lên</string>
+    <string name="ig_font_style">Kiểu phông chữ</string>
+    <string name="ig_font_style_hint">Phông chữ miễn phí có sẵn trong InstaEclipse. Inter giống iOS nhất. Emoji và các chữ viết khác vẫn hoạt động. Chọn một phông và khởi động lại Instagram để xem.</string>
+    <string name="ig_font_pack_ready" formatted="true">Đã đặt phông chữ thành %1$s. Khởi động lại Instagram để xem.</string>
+    <string name="ig_font_pack_failed">Không thể thiết lập phông chữ đó</string>
 </resources>

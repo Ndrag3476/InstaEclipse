@@ -7,4 +7,8 @@
     <string name="ig_emoji_pack_ready" formatted="true">Emoji %1$s olaraq təyin edildi. Görmək üçün Instagram-ı yenidən başladın.</string>
     <string name="ig_emoji_pack_failed">Bu emoji paketini qurmaq alınmadı</string>
     <string name="ig_emoji_needs_android10">Android 10 və ya daha yenisi tələb olunur</string>
+    <string name="ig_font_style">Şrift üslubu</string>
+    <string name="ig_font_style_hint">InstaEclipse-ə daxil olan pulsuz şriftlər. Inter iOS-a ən yaxın görünür. Emoji və digər yazılar işləməyə davam edir. Birini seçin və görmək üçün Instagram-ı yenidən başladın.</string>
+    <string name="ig_font_pack_ready" formatted="true">Şrift %1$s olaraq təyin edildi. Görmək üçün Instagram-ı yenidən başladın.</string>
+    <string name="ig_font_pack_failed">Bu şrifti qurmaq alınmadı</string>
 </resources>

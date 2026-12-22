@@ -81,7 +81,7 @@ public final class EmojiPacks {
     }
 
     /** Opens an asset of the module APK; the host context's assets are Instagram's under LSPatch. */
-    private static InputStream open(Context ctx, String entryName) throws Exception {
+    static InputStream open(Context ctx, String entryName) throws Exception {
         String source = ps.reso.instaeclipse.Xposed.Module.moduleSourceDir;
         if (source != null) {
             try {

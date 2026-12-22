@@ -7,4 +7,8 @@
     <string name="ig_emoji_pack_ready" formatted="true">Τα emoji ορίστηκαν σε %1$s. Επανεκκινήστε το Instagram για να τα δείτε.</string>
     <string name="ig_emoji_pack_failed">Δεν ήταν δυνατή η ρύθμιση αυτού του πακέτου emoji</string>
     <string name="ig_emoji_needs_android10">Απαιτεί Android 10 ή νεότερο</string>
+    <string name="ig_font_style">Στυλ γραμματοσειράς</string>
+    <string name="ig_font_style_hint">Δωρεάν γραμματοσειρές ενσωματωμένες στο InstaEclipse. Η Inter μοιάζει περισσότερο με το iOS. Τα emoji και οι άλλες γραφές συνεχίζουν να λειτουργούν. Διάλεξε μία και κάνε επανεκκίνηση του Instagram για να τη δεις.</string>
+    <string name="ig_font_pack_ready" formatted="true">Η γραμματοσειρά ορίστηκε σε %1$s. Κάνε επανεκκίνηση του Instagram για να τη δεις.</string>
+    <string name="ig_font_pack_failed">Δεν ήταν δυνατή η ρύθμιση αυτής της γραμματοσειράς</string>
 </resources>

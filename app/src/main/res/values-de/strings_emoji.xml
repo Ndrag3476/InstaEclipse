@@ -7,4 +7,8 @@
     <string name="ig_emoji_pack_ready" formatted="true">Emoji auf %1$s gesetzt. Starte Instagram neu, um es zu sehen.</string>
     <string name="ig_emoji_pack_failed">Dieses Emoji-Paket konnte nicht eingerichtet werden</string>
     <string name="ig_emoji_needs_android10">Benötigt Android 10 oder neuer</string>
+    <string name="ig_font_style">Schriftstil</string>
+    <string name="ig_font_style_hint">Kostenlose Schriften, die in InstaEclipse eingebaut sind. Inter sieht iOS am ähnlichsten. Emoji und andere Schriftsysteme funktionieren weiter. Wähle eine aus und starte Instagram neu, um sie zu sehen.</string>
+    <string name="ig_font_pack_ready" formatted="true">Schrift auf %1$s gesetzt. Starte Instagram neu, um sie zu sehen.</string>
+    <string name="ig_font_pack_failed">Diese Schrift konnte nicht eingerichtet werden</string>
 </resources>
