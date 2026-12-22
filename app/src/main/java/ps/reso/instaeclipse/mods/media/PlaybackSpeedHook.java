@@ -583,6 +583,8 @@ public class PlaybackSpeedHook {
         final Method factory;
         final Class<?> config;
         final Field[] flags;
+        /** The base check {@code (Config, long, boolean)Z} the flags were found from. */
+        Method base;
 
         ScrubberFlags(Method factory, Class<?> config, Field[] flags) {
             this.factory = factory;
@@ -653,7 +655,13 @@ public class PlaybackSpeedHook {
                         java.util.Set<String> names = selectScrubberFlags(booleanReads(base, cfg), gateReads);
                         if (names.isEmpty()) continue;
                         ScrubberFlags found = resolveFactory(bridge, cl, cfg, names);
-                        if (found != null) return found;
+                        if (found != null) {
+                            try {
+                                found.base = base.getMethodInstance(cl);
+                            } catch (Throwable ignored) {
+                            }
+                            return found;
+                        }
                     }
                 }
             }
@@ -716,6 +724,9 @@ public class PlaybackSpeedHook {
         for (Field f : sf.flags) names.append(names.length() == 0 ? "" : ",").append(f.getName());
         ModuleLog.line(TAG + "✅ reel scrubber flags " + sf.config.getName() + "{" + names + "} via "
                 + sf.factory.getDeclaringClass().getName() + "." + sf.factory.getName());
+        // 460: the reel's own check (X.0B6n.A1V) and the controller's "hide the scrubber view"
+        // branch both repeat the base check's duration test, so force its inputs like on 459.
+        if (sf.base != null) installBaseInputs(bridge, cl, sf.base, sf.base);
         return true;
     }
 
@@ -849,6 +860,14 @@ public class PlaybackSpeedHook {
      * the config fields it reads -> the only method writing all of them.
      */
     private static void installBaseInputs(DexKitBridge bridge, ClassLoader cl, Method gate) {
+        installBaseInputs(bridge, cl, gate, null);
+    }
+
+    /**
+     * @param knownBase the base check itself when already known (460+: the gate wrapper is
+     *                  inlined, only the base check is left), or null to take the gate's sibling.
+     */
+    private static void installBaseInputs(DexKitBridge bridge, ClassLoader cl, Method gate, Method knownBase) {
         try {
             Class<?>[] gp = gate.getParameterTypes();
             if (gp.length != 3 || gp[1] != long.class || gp[2] != boolean.class) return; // legacy gate
@@ -856,10 +875,12 @@ public class PlaybackSpeedHook {
             String names = factory != null ? DexKitCache.loadString("PlaybackSpeed_scrubberCfgFields") : null;
             if (factory == null || names == null) {
                 if (bridge == null) return;
-                Method base = null;
-                for (Method m : gate.getDeclaringClass().getDeclaredMethods()) {
-                    if (!m.equals(gate) && Modifier.isStatic(m.getModifiers()) && m.getReturnType() == boolean.class
-                            && java.util.Arrays.equals(m.getParameterTypes(), gp)) base = m;
+                Method base = knownBase;
+                if (base == null) {
+                    for (Method m : gate.getDeclaringClass().getDeclaredMethods()) {
+                        if (!m.equals(gate) && Modifier.isStatic(m.getModifiers()) && m.getReturnType() == boolean.class
+                                && java.util.Arrays.equals(m.getParameterTypes(), gp)) base = m;
+                    }
                 }
                 if (base == null) return;
                 MethodData bd = bridge.getMethodData(descriptor(base));
