@@ -111,10 +111,17 @@ public final class HistoryCapture {
 
     private static void tick() {
         Activity a = screen.get();
-        View decor = a == null || a.isFinishing() || a.isDestroyed() || a.getWindow() == null ? null : a.getWindow().peekDecorView();
-        if (decor == null || decor.getWindowVisibility() != View.VISIBLE || !FeatureCatalog.on("history_enabled")) {
+        if (a == null || a.isFinishing() || a.isDestroyed() || !FeatureCatalog.on("history_enabled")) {
             ticking = false; // the next resume starts it again
             leave();
+            return;
+        }
+        View decor = a.getWindow() == null ? null : a.getWindow().peekDecorView();
+        if (decor == null || decor.getWindowVisibility() != View.VISIBLE) {
+            // Not shown yet (start) or in the background: keep looking, as switching tabs resumes no screen.
+            leave();
+            lastTick = SystemClock.elapsedRealtime();
+            MAIN.postDelayed(HistoryCapture::tick, TICK * 4);
             return;
         }
         long now = SystemClock.elapsedRealtime(), passed = Math.min(now - lastTick, 2 * TICK);
@@ -302,7 +309,10 @@ public final class HistoryCapture {
         // A video's cover, a carousel's first slide, then any picture that isn't someone's profile photo
         List<?> slides = FeedVideoDownloadHook.carouselChildren(s.model);
         Object first = slides == null || slides.isEmpty() ? s.model : slides.get(0);
-        url = picture(FeedVideoDownloadHook.collectCdnUrls(FeedVideoDownloadHook.mediaField(first, "image_versions2")));
+        // The cover sizes first: image_versions2 also holds the scrubber's sheet of tiny frames.
+        Object versions = FeedVideoDownloadHook.mediaField(first, "image_versions2");
+        url = versions == null ? null : picture(FeedVideoDownloadHook.collectCdnUrls(IgModels.read(versions, "candidates")));
+        if (url == null) url = picture(FeedVideoDownloadHook.collectCdnUrls(versions));
         return url != null ? url : picture(FeedVideoDownloadHook.collectCdnUrls(first));
     }
 
