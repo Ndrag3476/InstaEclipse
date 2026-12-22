@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_updates_version">Phiên bản %1$s</string>
+    <string name="qa_updates_checked">Phiên bản %1$s, đã kiểm tra %2$s</string>
+    <string name="qa_menu_title">Mở menu InstaEclipse</string>
+    <string name="qa_menu_sub">Trong Instagram, chạm và giữ thẻ Tìm kiếm</string>
+    <string name="qa_fix_in_use">Bản sửa lỗi đang dùng</string>
+    <string name="qa_fix_none">Không có</string>
+    <string name="qa_get_patched_copy">Đã cài bản sao đã vá: %1$s</string>
+</resources>

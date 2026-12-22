@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_updates_version">Versi %1$s</string>
+    <string name="qa_updates_checked">Versi %1$s, diperiksa %2$s</string>
+    <string name="qa_menu_title">Buka menu InstaEclipse</string>
+    <string name="qa_menu_sub">Di Instagram, sentuh lama tab Cari</string>
+    <string name="qa_fix_in_use">Perbaikan yang dipakai</string>
+    <string name="qa_fix_none">Tidak ada</string>
+    <string name="qa_get_patched_copy">Salinan yang di-patch terpasang: %1$s</string>
+</resources>

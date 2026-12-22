@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_updates_version">Sürüm %1$s</string>
+    <string name="qa_updates_checked">Sürüm %1$s, son kontrol: %2$s</string>
+    <string name="qa_menu_title">InstaEclipse menüsünü aç</string>
+    <string name="qa_menu_sub">Instagram\'da Ara sekmesine basılı tutun</string>
+    <string name="qa_fix_in_use">Kullanılan düzeltme</string>
+    <string name="qa_fix_none">Yok</string>
+    <string name="qa_get_patched_copy">Yamalı kopya yüklü: %1$s</string>
+</resources>

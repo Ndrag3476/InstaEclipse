@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_updates_version">גרסה %1$s</string>
+    <string name="qa_updates_checked">גרסה %1$s, נבדק %2$s</string>
+    <string name="qa_menu_title">פתיחת התפריט של InstaEclipse</string>
+    <string name="qa_menu_sub">באינסטגרם, לוחצים לחיצה ארוכה על לשונית החיפוש</string>
+    <string name="qa_fix_in_use">התיקון בשימוש</string>
+    <string name="qa_fix_none">אין</string>
+    <string name="qa_get_patched_copy">מותקן עותק מתוקן: %1$s</string>
+</resources>

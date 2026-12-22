@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_updates_version">版本 %1$s</string>
+    <string name="qa_updates_checked">版本 %1$s，上次检查：%2$s</string>
+    <string name="qa_menu_title">打开 InstaEclipse 菜单</string>
+    <string name="qa_menu_sub">在 Instagram 中长按“搜索”标签</string>
+    <string name="qa_fix_in_use">正在使用的修复</string>
+    <string name="qa_fix_none">无</string>
+    <string name="qa_get_patched_copy">已安装修补版：%1$s</string>
+</resources>

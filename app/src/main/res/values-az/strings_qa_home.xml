@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_updates_version">Versiya %1$s</string>
+    <string name="qa_updates_checked">Versiya %1$s, son yoxlama: %2$s</string>
+    <string name="qa_menu_title">InstaEclipse menyusunu açın</string>
+    <string name="qa_menu_sub">Instagram-da Axtarış bölməsinə basıb saxlayın</string>
+    <string name="qa_fix_in_use">İstifadə olunan düzəliş</string>
+    <string name="qa_fix_none">Yoxdur</string>
+    <string name="qa_get_patched_copy">Yamaqlanmış nüsxə quraşdırılıb: %1$s</string>
+</resources>

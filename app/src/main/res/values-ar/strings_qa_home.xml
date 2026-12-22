@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_updates_version">الإصدار %1$s</string>
+    <string name="qa_updates_checked">الإصدار %1$s، آخر تحقق %2$s</string>
+    <string name="qa_menu_title">افتح قائمة InstaEclipse</string>
+    <string name="qa_menu_sub">في إنستغرام، المس مطولًا تبويب البحث</string>
+    <string name="qa_fix_in_use">الإصلاح المستخدم</string>
+    <string name="qa_fix_none">لا يوجد</string>
+    <string name="qa_get_patched_copy">نسخة معدّلة مثبتة: %1$s</string>
+</resources>

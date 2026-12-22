@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_updates_version">Version %1$s</string>
+    <string name="qa_updates_checked">Version %1$s, geprüft %2$s</string>
+    <string name="qa_menu_title">InstaEclipse-Menü öffnen</string>
+    <string name="qa_menu_sub">In Instagram den Such-Tab gedrückt halten</string>
+    <string name="qa_fix_in_use">Verwendeter Fix</string>
+    <string name="qa_fix_none">Keiner</string>
+    <string name="qa_get_patched_copy">Gepatchte Kopie installiert: %1$s</string>
+</resources>

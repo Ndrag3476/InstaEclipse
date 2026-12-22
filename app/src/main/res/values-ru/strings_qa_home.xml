@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_updates_version">Версия %1$s</string>
+    <string name="qa_updates_checked">Версия %1$s, проверено %2$s</string>
+    <string name="qa_menu_title">Открыть меню InstaEclipse</string>
+    <string name="qa_menu_sub">В Instagram нажмите и удерживайте вкладку «Поиск»</string>
+    <string name="qa_fix_in_use">Используемое исправление</string>
+    <string name="qa_fix_none">Нет</string>
+    <string name="qa_get_patched_copy">Установлена пропатченная копия: %1$s</string>
+</resources>

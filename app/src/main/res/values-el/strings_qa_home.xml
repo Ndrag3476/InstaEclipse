@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_updates_version">Έκδοση %1$s</string>
+    <string name="qa_updates_checked">Έκδοση %1$s, έλεγχος %2$s</string>
+    <string name="qa_menu_title">Άνοιγμα του μενού InstaEclipse</string>
+    <string name="qa_menu_sub">Στο Instagram, πατήστε παρατεταμένα την καρτέλα Αναζήτηση</string>
+    <string name="qa_fix_in_use">Διόρθωση σε χρήση</string>
+    <string name="qa_fix_none">Καμία</string>
+    <string name="qa_get_patched_copy">Εγκατεστημένο τροποποιημένο αντίγραφο: %1$s</string>
+</resources>

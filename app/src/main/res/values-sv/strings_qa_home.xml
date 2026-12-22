@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_updates_version">Version %1$s</string>
+    <string name="qa_updates_checked">Version %1$s, kontrollerad %2$s</string>
+    <string name="qa_menu_title">Öppna InstaEclipse-menyn</string>
+    <string name="qa_menu_sub">Håll in fliken Sök i Instagram</string>
+    <string name="qa_fix_in_use">Korrigering som används</string>
+    <string name="qa_fix_none">Ingen</string>
+    <string name="qa_get_patched_copy">Patchad kopia installerad: %1$s</string>
+</resources>
