@@ -1201,7 +1201,7 @@ public class DialogUtils {
 
         LinearLayout privacy = card(context);
         privacy.addView(menuRow(context, R.drawable.m3_eye, R.string.ig_dialog_section_ghost_mode, "ghost", () -> showGhostOptions(context),
-                sectionCount(context, "ghost",
+                ghostCount(context, "ghost",
                         "isGhostSeen", "markSeenReadLocally", "markReadAfterReply", "seenAfterReacting", "markChatRead", "markReadEyeButton",
                         "readReceiptChats", "isGhostTyping", "secretVoiceNotes", "hideBlendVisits",
                         "isGhostStory", "storySeenAfterInteraction", "isGhostLive",
@@ -1418,6 +1418,13 @@ public class DialogUtils {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) collectToggleRows(g.getChildAt(i), out);
         }
+    }
+
+    /** Ghost mode row: the same count as its page header (main protections only), so "2 on" never sits beside "All protections off". */
+    private static String ghostCount(Context context, String sectionId, String... flagNames) {
+        SECTION_FLAGS.put(sectionId, flagNames);
+        int on = ps.reso.instaeclipse.utils.ghost.GhostPolicy.activeProtectionCount();
+        return on > 0 ? I18n.t(context, R.string.feat_count_on, on) : I18n.t(context, R.string.feat_count_off);
     }
 
     private static String sectionCount(Context context, String sectionId, String... flagNames) {
