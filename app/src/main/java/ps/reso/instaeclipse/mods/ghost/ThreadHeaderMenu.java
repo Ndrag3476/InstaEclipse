@@ -84,6 +84,7 @@ final class ThreadHeaderMenu {
             Map<String, Entry> m = entries.get(btn);
             if (m == null) entries.put(btn, m = new LinkedHashMap<>());
             m.put(key, new Entry(label, action));
+            lastEntries.put(a, m);
             return true;
         } catch (Throwable t) {
             ModuleLog.line("(InstaEclipse | ThreadMenu) ⚠️ add " + key + ": " + t);
@@ -100,6 +101,8 @@ final class ThreadHeaderMenu {
                 f.remove(key);
                 if (f.isEmpty()) fallbackEntries.remove(a);
             }
+            Map<String, Entry> kept = lastEntries.get(a);
+            if (kept != null) kept.remove(key);
             if (a.getWindow() == null) return;
             View btn = a.getWindow().getDecorView().findViewWithTag(TAG);
             if (btn == null) return;
@@ -108,6 +111,7 @@ final class ThreadHeaderMenu {
             m.remove(key);
             if (m.isEmpty()) {
                 entries.remove(btn);
+                lastEntries.remove(a);
                 if (btn.getParent() instanceof ViewGroup parent) parent.removeView(btn);
             }
         } catch (Throwable t) {
@@ -362,33 +366,80 @@ final class ThreadHeaderMenu {
         return false;
     }
 
+    /** activity -> the last button's entries, kept while the chat is away so the button can come back. */
+    private static final Map<Activity, Map<String, Entry>> lastEntries = new WeakHashMap<>();
+    private static final Map<Activity, WeakReference<View>> lastButton = new WeakHashMap<>();
+    private static final java.util.Set<View> watchedDecors =
+            java.util.Collections.newSetFromMap(new WeakHashMap<>());
+
     /**
-     * Instagram rebuilds its round header when the chat comes back from its details page, and our
-     * button goes with it. Make it again, with the same menu, once the new header is there.
+     * Instagram rebuilds the chat's header when it comes back from a profile, the details page or
+     * after its fragment is made again, and our button goes with it. Every time the header is
+     * there again without our button, make the button again with the same menu.
      */
     private static void keep(Activity a, View btn) {
+        lastButton.put(a, new WeakReference<>(btn));
         btn.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(@androidx.annotation.NonNull View v) {}
             @Override public void onViewDetachedFromWindow(@androidx.annotation.NonNull View v) {
                 Map<String, Entry> current = entries.get(btn);
-                if (current == null || current.isEmpty()) return;
-                View decor = a.getWindow().getDecorView();
-                decor.postDelayed(new Runnable() {
-                    int tries;
-                    @Override public void run() {
-                        Map<String, Entry> live = entries.get(btn);
-                        if (live == null || live.isEmpty()) return;
-                        if (a.isFinishing() || a.isDestroyed() || btn.isAttachedToWindow()
-                                || !decor.isAttachedToWindow() || decor.findViewWithTag(TAG) != null) return;
-                        View fresh = header(a) != null ? createButton(a) : null;
-                        if (fresh != null) {
-                            entries.put(fresh, live);
-                            ModuleLog.line("(InstaEclipse | ThreadMenu) button back after the header was rebuilt");
-                        } else if (++tries < 240) decor.postDelayed(this, 500);
-                    }
-                }, 300);
+                if (current != null && !current.isEmpty()) lastEntries.put(a, current);
+                if (a.getWindow() != null) a.getWindow().getDecorView().postDelayed(() -> restore(a), 300);
             }
         });
+        if (a.getWindow() == null) return;
+        View decor = a.getWindow().getDecorView();
+        if (!watchedDecors.add(decor)) return;
+        // No time limit: the chat can come back after any time on the other page.
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+            long last;
+            boolean queued;
+            @Override public void onGlobalLayout() {
+                if (a.isDestroyed()) {
+                    try { decor.getViewTreeObserver().removeOnGlobalLayoutListener(this); } catch (Throwable ignored) {}
+                    return;
+                }
+                WeakReference<View> ref = lastButton.get(a);
+                View b = ref != null ? ref.get() : null;
+                if (b != null && b.isAttachedToWindow()) return;
+                Map<String, Entry> live = lastEntries.get(a);
+                if (live == null || live.isEmpty()) return;
+                long now = android.os.SystemClock.uptimeMillis();
+                if (now - last >= 250) { last = now; restore(a); return; }
+                if (queued) return;
+                queued = true;
+                decor.postDelayed(() -> { queued = false; last = android.os.SystemClock.uptimeMillis(); restore(a); }, 300);
+            }
+        });
+    }
+
+    /** Puts the button back if the chat's header is shown without it. */
+    private static void restore(Activity a) {
+        try {
+            Map<String, Entry> live = lastEntries.get(a);
+            if (live == null || live.isEmpty() || a.isFinishing() || a.isDestroyed() || a.getWindow() == null) return;
+            View decor = a.getWindow().getDecorView();
+            if (!decor.isAttachedToWindow()) return;
+            View existing = decor.findViewWithTag(TAG);
+            if (existing != null) {
+                // Someone made it already (a feature re-registered): give it the rest of the menu.
+                Map<String, Entry> m = entries.get(existing);
+                if (m == null) entries.put(existing, m = new LinkedHashMap<>());
+                for (Map.Entry<String, Entry> e : live.entrySet()) m.putIfAbsent(e.getKey(), e.getValue());
+                lastEntries.put(a, m);
+                lastButton.put(a, new WeakReference<>(existing));
+                return;
+            }
+            View h = header(a);
+            if (h == null || !h.isShown()) return;
+            View fresh = createButton(a);
+            if (fresh != null) {
+                entries.put(fresh, live);
+                ModuleLog.line("(InstaEclipse | ThreadMenu) button back after the chat was shown again");
+            }
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | ThreadMenu) ⚠️ restore: " + t);
+        }
     }
 
     /**
