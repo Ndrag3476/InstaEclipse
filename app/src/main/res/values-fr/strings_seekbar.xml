@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">Barre de progression des Reels</string>
+    <string name="sb_title">Personnages</string>
     <string name="sb_hint">Ouvrez un style pour le voir bouger. Faites glisser l\'aperçu pour l\'essayer.</string>
     <string name="sb_selected">Sélectionné</string>
     <string name="sb_style_default">Par défaut d\'Instagram</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">Reprendre les couleurs du reel</string>
     <string name="sb_tint_desc">La partie lue prend la couleur principale du reel.</string>
     <string name="sb_needs_13">Nécessite Android 13+</string>
+    <string name="sb_places">Par endroit</string>
+    <string name="sb_place_reels">Reels</string>
+    <string name="sb_place_feed">Vidéos du fil</string>
+    <string name="sb_place_same">Comme Personnages</string>
+    <string name="sb_place_feed_off">S\'affiche quand la barre de progression des vidéos du fil est activée</string>
 </resources>

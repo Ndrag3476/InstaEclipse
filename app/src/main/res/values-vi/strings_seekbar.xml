@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">Thanh tua Reels</string>
+    <string name="sb_title">Nhân vật</string>
     <string name="sb_hint">Mở một kiểu để xem nó chuyển động. Kéo bản xem trước để thử.</string>
     <string name="sb_selected">Đã chọn</string>
     <string name="sb_style_default">Mặc định của Instagram</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">Theo màu của thước phim</string>
     <string name="sb_tint_desc">Phần đã phát lấy màu chính của thước phim.</string>
     <string name="sb_needs_13">Yêu cầu Android 13+</string>
+    <string name="sb_places">Theo từng nơi</string>
+    <string name="sb_place_reels">Reels</string>
+    <string name="sb_place_feed">Video trên bảng tin</string>
+    <string name="sb_place_same">Giống Nhân vật</string>
+    <string name="sb_place_feed_off">Hiện khi thanh tua video bảng tin được bật</string>
 </resources>

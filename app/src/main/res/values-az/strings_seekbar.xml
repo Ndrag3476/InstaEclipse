@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">Reels irəliləmə zolağı</string>
+    <string name="sb_title">Personajlar</string>
     <string name="sb_hint">Hərəkətini görmək üçün dizaynı açın. Sınamaq üçün önizləməni sürüşdürün.</string>
     <string name="sb_selected">Seçildi</string>
     <string name="sb_style_default">Instagram standartı</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">Videonun rənglərinə uyğunlaşdır</string>
     <string name="sb_tint_desc">Oynadılmış hissə videonun əsas rəngini alır.</string>
     <string name="sb_needs_13">Android 13+ tələb olunur</string>
+    <string name="sb_places">Hər yer üçün</string>
+    <string name="sb_place_reels">Reels</string>
+    <string name="sb_place_feed">Lent videoları</string>
+    <string name="sb_place_same">Personajlarla eyni</string>
+    <string name="sb_place_feed_off">Lent videosu irəliləmə zolağı açıq olanda görünür</string>
 </resources>

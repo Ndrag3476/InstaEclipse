@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">Pasek postępu Reels</string>
+    <string name="sb_title">Postacie</string>
     <string name="sb_hint">Otwórz styl, aby zobaczyć go w ruchu. Przeciągnij podgląd, aby go wypróbować.</string>
     <string name="sb_selected">Wybrano</string>
     <string name="sb_style_default">Domyślny Instagrama</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">Dopasuj do kolorów rolki</string>
     <string name="sb_tint_desc">Odtworzona część przyjmuje główny kolor rolki.</string>
     <string name="sb_needs_13">Wymaga Androida 13+</string>
+    <string name="sb_places">Dla każdego miejsca</string>
+    <string name="sb_place_reels">Reels</string>
+    <string name="sb_place_feed">Filmy w feedzie</string>
+    <string name="sb_place_same">Tak jak Postacie</string>
+    <string name="sb_place_feed_off">Widoczne, gdy pasek postępu filmów w feedzie jest włączony</string>
 </resources>

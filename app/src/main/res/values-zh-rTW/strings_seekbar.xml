@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">Reels 進度條</string>
+    <string name="sb_title">角色</string>
     <string name="sb_hint">展開樣式即可查看動畫，拖動預覽可試用。</string>
     <string name="sb_selected">已選取</string>
     <string name="sb_style_default">Instagram 預設</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">配合影片顏色</string>
     <string name="sb_tint_desc">已播放部分使用影片的主色。</string>
     <string name="sb_needs_13">需要 Android 13 以上版本</string>
+    <string name="sb_places">按位置</string>
+    <string name="sb_place_reels">Reels</string>
+    <string name="sb_place_feed">動態影片</string>
+    <string name="sb_place_same">與角色相同</string>
+    <string name="sb_place_feed_off">開啟動態影片進度條後顯示</string>
 </resources>

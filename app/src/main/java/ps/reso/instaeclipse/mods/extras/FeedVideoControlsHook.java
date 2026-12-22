@@ -713,10 +713,13 @@ public class FeedVideoControlsHook {
     // ---- seek bar overlay ---------------------------------------------------
 
     private static final int BAR_DP = 28;
+    /** Extra height above the track when a Characters design is drawn, so the characters fit inside the bar. */
+    private static final int DESIGN_DP = 20;
     private WeakReference<SeekBar> barRef = new WeakReference<>(null);
     private WeakReference<Object> barPlayer = new WeakReference<>(null);
     private boolean barDragging;
     private boolean resumeAfterDrag;
+    private boolean barDesigned;
 
     /** A 250ms ticker keeps the scrubber attached to the playing feed video and in sync. */
     private void installSeekBarTicker() {
@@ -744,9 +747,16 @@ public class FeedVideoControlsHook {
             if (bar != null) detachBar(bar);
             return;
         }
-        if (bar == null || bar.getParent() != frame || barPlayer.get() != fp) {
+        boolean designed = ReelSeekBarHook.feedStyle() > 0;
+        if (bar == null || bar.getParent() != frame || barPlayer.get() != fp || designed != barDesigned) {
             if (bar != null) detachBar(bar);
-            bar = new SeekBar(frame.getContext());
+            bar = new SeekBar(frame.getContext()) {
+                @Override
+                protected void onDraw(android.graphics.Canvas c) {
+                    if (!ReelSeekBarHook.drawFeed(this, c)) super.onDraw(c);
+                }
+            };
+            barDesigned = designed;
             int accent = ps.reso.instaeclipse.mods.ui.theme.IgThemeEngine.accentOr(0xFFFFB1C2);
             final SeekBar createdBar = bar;
             ps.reso.instaeclipse.mods.ui.theme.IgColorRemapEngine.withBypass(() -> {
@@ -762,7 +772,7 @@ public class FeedVideoControlsHook {
             });
             bar.setSplitTrack(false);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(frame, BAR_DP), android.view.Gravity.BOTTOM);
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(frame, designed ? BAR_DP + DESIGN_DP : BAR_DP), android.view.Gravity.BOTTOM);
             final Object player = fp;
             bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override public void onStartTrackingTouch(SeekBar sb) {

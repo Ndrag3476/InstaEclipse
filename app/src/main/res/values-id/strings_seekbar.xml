@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">Bilah seek Reels</string>
+    <string name="sb_title">Karakter</string>
     <string name="sb_hint">Buka desain untuk melihatnya bergerak. Geser pratinjau untuk mencobanya.</string>
     <string name="sb_selected">Dipilih</string>
     <string name="sb_style_default">Bawaan Instagram</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">Samakan dengan warna reel</string>
     <string name="sb_tint_desc">Bagian yang sudah diputar memakai warna utama reel.</string>
     <string name="sb_needs_13">Memerlukan Android 13+</string>
+    <string name="sb_places">Per tempat</string>
+    <string name="sb_place_reels">Reels</string>
+    <string name="sb_place_feed">Video feed</string>
+    <string name="sb_place_same">Sama seperti Karakter</string>
+    <string name="sb_place_feed_off">Tampil saat bilah putar video feed aktif</string>
 </resources>

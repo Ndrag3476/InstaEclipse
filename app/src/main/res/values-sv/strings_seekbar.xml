@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">Reels-förloppsfält</string>
+    <string name="sb_title">Figurer</string>
     <string name="sb_hint">Öppna en design för att se den röra sig. Dra i förhandsvisningen för att prova.</string>
     <string name="sb_selected">Vald</string>
     <string name="sb_style_default">Instagrams standard</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">Matcha reelens färger</string>
     <string name="sb_tint_desc">Den spelade delen får reelens huvudfärg.</string>
     <string name="sb_needs_13">Kräver Android 13+</string>
+    <string name="sb_places">Per plats</string>
+    <string name="sb_place_reels">Reels</string>
+    <string name="sb_place_feed">Flödesvideor</string>
+    <string name="sb_place_same">Samma som Figurer</string>
+    <string name="sb_place_feed_off">Visas när förloppsfältet för flödesvideor är på</string>
 </resources>

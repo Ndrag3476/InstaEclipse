@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">Reels seek bar</string>
+    <string name="sb_title">Characters</string>
     <string name="sb_hint">Open a design to see it move. Drag the preview to try it.</string>
     <string name="sb_selected">Selected</string>
     <string name="sb_style_default">Instagram default</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">Match the reel\'s colours</string>
     <string name="sb_tint_desc">The played part takes the main colour of the reel.</string>
     <string name="sb_needs_13">Requires Android 13+</string>
+    <string name="sb_places">Per place</string>
+    <string name="sb_place_reels">Reels</string>
+    <string name="sb_place_feed">Feed videos</string>
+    <string name="sb_place_same">Same as Characters</string>
+    <string name="sb_place_feed_off">Shows when Feed video seek bar is on</string>
 </resources>

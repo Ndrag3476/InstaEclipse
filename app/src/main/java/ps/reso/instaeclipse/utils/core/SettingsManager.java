@@ -80,6 +80,8 @@ public class SettingsManager {
         editor.putInt("storyTrayScale", FeatureFlags.storyTrayScale);
         editor.putInt("feedCornerRadius", FeatureFlags.feedCornerRadius);
         editor.putInt("reelSeekBarStyle", FeatureFlags.reelSeekBarStyle);
+        editor.putInt("seekBarReels", FeatureFlags.seekBarReels);
+        editor.putInt("seekBarFeed", FeatureFlags.seekBarFeed);
         editor.putString("storyRingColor", FeatureFlags.storyRingColor);
         editor.putBoolean("backLeavesHome", FeatureFlags.backLeavesHome);
         editor.putBoolean("hideDmSuggestions", FeatureFlags.hideDmSuggestions);
@@ -485,6 +487,8 @@ public class SettingsManager {
         FeatureFlags.storyTrayScale = prefs.getInt("storyTrayScale", 100);
         FeatureFlags.feedCornerRadius = prefs.getInt("feedCornerRadius", 0);
         FeatureFlags.reelSeekBarStyle = prefs.getInt("reelSeekBarStyle", 0);
+        FeatureFlags.seekBarReels = prefs.getInt("seekBarReels", -1);
+        FeatureFlags.seekBarFeed = prefs.getInt("seekBarFeed", -1);
         FeatureFlags.storyRingColor = prefs.getString("storyRingColor", "");
         FeatureFlags.backLeavesHome = prefs.getBoolean("backLeavesHome", false);
         FeatureFlags.hideDmSuggestions = prefs.getBoolean("hideDmSuggestions", false);

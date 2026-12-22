@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">Полоса перемотки Reels</string>
+    <string name="sb_title">Персонажи</string>
     <string name="sb_hint">Откройте стиль, чтобы увидеть его в движении. Потяните превью, чтобы попробовать.</string>
     <string name="sb_selected">Выбрано</string>
     <string name="sb_style_default">По умолчанию Instagram</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">Под цвета рилса</string>
     <string name="sb_tint_desc">Просмотренная часть принимает главный цвет рилса.</string>
     <string name="sb_needs_13">Требуется Android 13+</string>
+    <string name="sb_places">Для каждого места</string>
+    <string name="sb_place_reels">Reels</string>
+    <string name="sb_place_feed">Видео в ленте</string>
+    <string name="sb_place_same">Как в Персонажах</string>
+    <string name="sb_place_feed_off">Видно, когда включена полоса перемотки видео в ленте</string>
 </resources>

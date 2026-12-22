@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">סרגל ההתקדמות של Reels</string>
+    <string name="sb_title">דמויות</string>
     <string name="sb_hint">פתח עיצוב כדי לראות אותו זז. גרור את התצוגה המקדימה כדי לנסות.</string>
     <string name="sb_selected">נבחר</string>
     <string name="sb_style_default">ברירת המחדל של אינסטגרם</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">התאמה לצבעי הריל</string>
     <string name="sb_tint_desc">החלק שנוגן מקבל את הצבע העיקרי של הריל.</string>
     <string name="sb_needs_13">נדרש Android 13 ומעלה</string>
+    <string name="sb_places">לפי מקום</string>
+    <string name="sb_place_reels">רילס</string>
+    <string name="sb_place_feed">סרטוני הפיד</string>
+    <string name="sb_place_same">כמו בדמויות</string>
+    <string name="sb_place_feed_off">מופיע כשסרגל ההתקדמות של סרטוני הפיד מופעל</string>
 </resources>

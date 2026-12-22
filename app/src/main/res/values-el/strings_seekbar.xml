@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">Γραμμή προόδου Reels</string>
+    <string name="sb_title">Χαρακτήρες</string>
     <string name="sb_hint">Άνοιξε ένα σχέδιο για να το δεις να κινείται. Σύρε την προεπισκόπηση για να το δοκιμάσεις.</string>
     <string name="sb_selected">Επιλέχθηκε</string>
     <string name="sb_style_default">Προεπιλογή Instagram</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">Ταίριασμα με τα χρώματα του reel</string>
     <string name="sb_tint_desc">Το μέρος που έχει παίξει παίρνει το κύριο χρώμα του reel.</string>
     <string name="sb_needs_13">Απαιτείται Android 13+</string>
+    <string name="sb_places">Ανά σημείο</string>
+    <string name="sb_place_reels">Reels</string>
+    <string name="sb_place_feed">Βίντεο ροής</string>
+    <string name="sb_place_same">Ίδιο με τους Χαρακτήρες</string>
+    <string name="sb_place_feed_off">Εμφανίζεται όταν η μπάρα προόδου βίντεο ροής είναι ενεργή</string>
 </resources>

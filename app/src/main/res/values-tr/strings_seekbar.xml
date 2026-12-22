@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">Reels ilerleme çubuğu</string>
+    <string name="sb_title">Karakterler</string>
     <string name="sb_hint">Hareketini görmek için bir tasarım aç. Denemek için önizlemeyi sürükle.</string>
     <string name="sb_selected">Seçili</string>
     <string name="sb_style_default">Instagram varsayılanı</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">Videonun renklerine uy</string>
     <string name="sb_tint_desc">Oynatılan kısım videonun ana rengini alır.</string>
     <string name="sb_needs_13">Android 13+ gerektirir</string>
+    <string name="sb_places">Yere göre</string>
+    <string name="sb_place_reels">Reels</string>
+    <string name="sb_place_feed">Akış videoları</string>
+    <string name="sb_place_same">Karakterlerle aynı</string>
+    <string name="sb_place_feed_off">Akış videosu ilerleme çubuğu açıkken görünür</string>
 </resources>

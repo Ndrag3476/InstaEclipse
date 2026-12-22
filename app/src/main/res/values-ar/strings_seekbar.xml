@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">شريط تقدم الريلز</string>
+    <string name="sb_title">الشخصيات</string>
     <string name="sb_hint">افتح تصميمًا لتراه يتحرك. اسحب المعاينة لتجربته.</string>
     <string name="sb_selected">محدد</string>
     <string name="sb_style_default">الافتراضي في إنستغرام</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">مطابقة ألوان المقطع</string>
     <string name="sb_tint_desc">يأخذ الجزء الذي تم تشغيله اللون الرئيسي للمقطع.</string>
     <string name="sb_needs_13">يتطلب Android 13 أو أحدث</string>
+    <string name="sb_places">لكل مكان</string>
+    <string name="sb_place_reels">الريلز</string>
+    <string name="sb_place_feed">فيديوهات الصفحة الرئيسية</string>
+    <string name="sb_place_same">مثل الشخصيات</string>
+    <string name="sb_place_feed_off">يظهر عند تفعيل شريط تقدم فيديوهات الصفحة الرئيسية</string>
 </resources>

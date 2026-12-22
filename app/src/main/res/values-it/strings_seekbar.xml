@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sb_title">Barra di avanzamento dei Reels</string>
+    <string name="sb_title">Personaggi</string>
     <string name="sb_hint">Apri uno stile per vederlo in movimento. Trascina l\'anteprima per provarlo.</string>
     <string name="sb_selected">Selezionato</string>
     <string name="sb_style_default">Predefinito di Instagram</string>
@@ -46,4 +46,9 @@
     <string name="sb_tint">Usa i colori del reel</string>
     <string name="sb_tint_desc">La parte riprodotta prende il colore principale del reel.</string>
     <string name="sb_needs_13">Richiede Android 13+</string>
+    <string name="sb_places">Per posizione</string>
+    <string name="sb_place_reels">Reels</string>
+    <string name="sb_place_feed">Video del feed</string>
+    <string name="sb_place_same">Come Personaggi</string>
+    <string name="sb_place_feed_off">Appare quando la barra di avanzamento dei video del feed è attiva</string>
 </resources>

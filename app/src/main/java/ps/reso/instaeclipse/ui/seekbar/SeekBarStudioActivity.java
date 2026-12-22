@@ -27,6 +27,7 @@ import androidx.annotation.Nullable;
 
 import ps.reso.instaeclipse.R;
 import ps.reso.instaeclipse.ui.glass.Appearance;
+import ps.reso.instaeclipse.ui.glass.GlassDialogs;
 import ps.reso.instaeclipse.ui.kit.Row;
 import ps.reso.instaeclipse.ui.kit.RowGroup;
 import ps.reso.instaeclipse.ui.kit.SubScreenActivity;
@@ -34,12 +35,19 @@ import ps.reso.instaeclipse.ui.kit.Ui;
 import ps.reso.instaeclipse.utils.core.CommonUtils;
 import ps.reso.instaeclipse.utils.core.CompanionPrefs;
 
-/** Pick the Reels seek bar design: one row per design, and the open row plays it live. */
+/**
+ * Characters: one seek bar design for every place at once (Reels, feed videos), one row per
+ * design and the open row plays it live. Each place can keep its own design instead.
+ */
 public final class SeekBarStudioActivity extends SubScreenActivity {
 
     public static final String PREF = "reelSeekBarStyle";
 
     private static final String TINT = "reelSeekBarTint";
+    /** Per place: its own design, or -1 for the Characters one. */
+    private static final String[] PLACES = {"seekBarReels", "seekBarFeed"};
+    private static final int[] PLACE_NAMES = {R.string.sb_place_reels, R.string.sb_place_feed};
+    private final Row[] placeRows = new Row[PLACES.length];
     private static final String STATE_OPEN = "open";
 
     private int selected;
@@ -70,6 +78,13 @@ public final class SeekBarStudioActivity extends SubScreenActivity {
                 });
         if (Build.VERSION.SDK_INT < 33) tint.unsupported(R.string.sb_needs_13);
         Ui.section(screen, null).addView(tint);
+        RowGroup places = Ui.section(screen, getString(R.string.sb_places));
+        for (int i = 0; i < PLACES.length; i++) {
+            final int place = i;
+            placeRows[i] = new Row(this).title(PLACE_NAMES[i]).opens(() -> choosePlace(place));
+            places.addView(placeRows[i]);
+        }
+        showPlaces();
         group = Ui.section(screen, null);
         for (int i = 0; i <= SeekBarArt.COUNT; i++) {
             View item = item(i);
@@ -173,17 +188,56 @@ public final class SeekBarStudioActivity extends SubScreenActivity {
         if (b >= 0 && b != a) fill((LinearLayout) group.getChildAt(b), b);
     }
 
+    private void showPlaces() {
+        SharedPreferences prefs = CompanionPrefs.get(this);
+        for (int i = 0; i < PLACES.length; i++) {
+            int v = prefs.getInt(PLACES[i], -1);
+            CharSequence now = v < 0 || v > SeekBarArt.COUNT ? getString(R.string.sb_place_same) : getString(SeekBarArt.NAMES[v]);
+            // The feed design is drawn on our own feed seek bar, which is a switch of its own.
+            boolean off = i == 1 && !prefs.getBoolean("feedVideoSeekBar", false);
+            placeRows[i].support(off ? now + "\n" + getString(R.string.sb_place_feed_off) : now);
+        }
+    }
+
+    private void choosePlace(int place) {
+        java.util.List<Integer> values = new java.util.ArrayList<>();
+        java.util.List<String> labels = new java.util.ArrayList<>();
+        values.add(-1);
+        labels.add(getString(R.string.sb_place_same));
+        for (int i = 0; i <= SeekBarArt.COUNT; i++) {
+            if (!SeekBarArt.available(i)) continue;
+            values.add(i);
+            labels.add(getString(SeekBarArt.NAMES[i]));
+        }
+        int now = CompanionPrefs.get(this).getInt(PLACES[place], -1);
+        GlassDialogs.builder(this).setTitle(PLACE_NAMES[place])
+                .setSingleChoiceItems(labels.toArray(new String[0]), Math.max(0, values.indexOf(now)), (d, w) -> {
+                    d.dismiss();
+                    int v = values.get(w);
+                    savePlace(PLACES[place], v);
+                    if (place == 0 && v > 0) needReelBar();
+                    showPlaces();
+                }).show();
+    }
+
+    private void savePlace(String key, int value) {
+        CompanionPrefs.get(this).edit().putInt(key, value).commit();
+        CompanionPrefs.makeReadable(this);
+        CommonUtils.broadcastToInstagram(this, new Intent("ps.reso.instaeclipse.ACTION_UPDATE_PREF_INT")
+                .putExtra("key", key).putExtra("value", value));
+    }
+
+    /** A design is drawn on Instagram's own Reels bar, so make sure the bar is there. */
+    private void needReelBar() {
+        if (!CompanionPrefs.get(this).getBoolean("forceReelScrubber", false)) CompanionPrefs.setFeature(this, "forceReelScrubber", true);
+    }
+
     private void choose(int style) {
         if (style == selected) return;
         int before = selected;
         selected = style;
-        SharedPreferences prefs = CompanionPrefs.get(this);
-        prefs.edit().putInt(PREF, style).commit();
-        CompanionPrefs.makeReadable(this);
-        CommonUtils.broadcastToInstagram(this, new Intent("ps.reso.instaeclipse.ACTION_UPDATE_PREF_INT")
-                .putExtra("key", PREF).putExtra("value", style));
-        // A design is drawn on Instagram's own bar, so make sure the bar is there.
-        if (style > 0 && !prefs.getBoolean("forceReelScrubber", false)) CompanionPrefs.setFeature(this, "forceReelScrubber", true);
+        savePlace(PREF, style);
+        if (style > 0 && CompanionPrefs.get(this).getInt(PLACES[0], -1) < 0) needReelBar();
         refresh(before, style);
     }
 }
