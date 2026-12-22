@@ -23,9 +23,12 @@ import ps.reso.instaeclipse.compat.XC_MethodHook;
 import ps.reso.instaeclipse.compat.XposedBridge;
 import ps.reso.instaeclipse.utils.core.DexKitCache;
 import ps.reso.instaeclipse.utils.core.StringTables;
+import ps.reso.instaeclipse.utils.feature.FeatureCatalog;
 import ps.reso.instaeclipse.utils.feature.FeatureFlags;
 import ps.reso.instaeclipse.utils.feature.FeatureStatusTracker;
 import ps.reso.instaeclipse.utils.ghost.ThreadNames;
+import ps.reso.instaeclipse.utils.ghost.UnsentMedia;
+import ps.reso.instaeclipse.utils.ghost.UnsentNotifier;
 import ps.reso.instaeclipse.utils.ghost.CurrentConversation;
 import ps.reso.instaeclipse.utils.ghost.UnsentRetentionState;
 import ps.reso.instaeclipse.mods.ui.UIHookManager;
@@ -409,7 +412,12 @@ public class KeepUnsentMessagesHook {
                 }
                 if (selected != null && selected.own) {
                     retained.forget(selected.threadEntry, selected.identity());
-                    return; // Do not save our own message; native deletion still runs.
+                    // Our own message is only listed when asked for; it always leaves the chat.
+                    if (FeatureCatalog.on("unsent_own")) {
+                        String thread = CurrentConversation.threadIdOfKey(param.args[0]);
+                        logMessage(selected.message, thread, selected.identity(), selected.accountId + ":" + thread + ":" + selected.identity(), true);
+                    }
+                    return;
                 }
                 if (selected != null) {
                     String thread = CurrentConversation.threadIdOfKey(param.args[0]);
@@ -664,14 +672,36 @@ public class KeepUnsentMessagesHook {
     }
 
     private static void logMessage(Object message, String threadId, String messageId, String identity) {
+        logMessage(message, threadId, messageId, identity, false);
+    }
+
+    private static void logMessage(Object message, String threadId, String messageId, String identity, boolean own) {
         if (loggedIds.contains(identity)) return;
         org.json.JSONObject json = ChatExportHook.toJson(message);
-        String body = json != null && json.length() > 0 ? ChatExportHook.describe(json) : bodyOf(message);
+        boolean known = json != null && json.length() > 0;
+        String body = known ? ChatExportHook.describe(json) : bodyOf(message);
         if (body == null) return;
         loggedIds.add(identity);
-        ps.reso.instaeclipse.utils.ghost.UnsentLog.add(threadId, messageId, ThreadNames.resolve(threadId), body);
+        if (known && !UnsentMedia.keeps(UnsentMedia.kind(json))) return; // this kind is switched off
+        String name = ThreadNames.resolve(threadId);
+        boolean added = ps.reso.instaeclipse.utils.ghost.UnsentLog.add(threadId, messageId, name, body, own);
         durableIdsDirty = true; // the durable-mark cache picks up this new entry
+        if (added && known) saveMedia(json, messageId);
+        if (added && !own) UnsentNotifier.unsent(threadId, name, body);
         ModuleLog.line("(InstaEclipse | KeepUnsent) saved local history entry; thread resolved=" + (threadId != null));
+    }
+
+    /** Photos, videos, voice messages and GIFs; view-once media is not touched. */
+    private static void saveMedia(org.json.JSONObject json, String messageId) {
+        String type = json.optString("item_type", "");
+        if (!FeatureCatalog.on("unsent_media")
+                || !type.equals("media") && !type.equals("voice_media") && !type.equals("animated_media")) return;
+        try {
+            String[] media = ChatExportHook.mediaForMessage(json, type);
+            if (media != null) UnsentMedia.save(messageId, media[0], media[2]);
+        } catch (Throwable t) {
+            ModuleLog.line("(InstaEclipse | KeepUnsent) media address not read");
+        }
     }
 
     /** Fallback when Instagram's serializer was not found: the longest human-looking String in the
