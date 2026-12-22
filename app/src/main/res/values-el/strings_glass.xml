@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">Προσαρμογή εμφάνισης</string>
     <string name="ig_glass_customize_sub">Ζωντανή προεπισκόπηση, στυλ, θάμπωμα, απόχρωση και διάταξη</string>
-    <string name="ig_glass_menu_desc">Αιωρούμενη γυάλινη μπάρα, πάνω μπάρα, φύλλα και συνομιλίες</string>
+    <string name="ig_glass_menu_desc">Γραμμή πλοήγησης, επάνω γραμμές, φύλλα, μενού, συνομιλίες και ιστορίες</string>
     <string name="ig_glass_studio_title">Υγρό γυαλί</string>
     <string name="ig_glass_studio_note">Οι αλλαγές εφαρμόζονται ζωντανά στο Instagram</string>
     <string name="ig_glass_reset">Επαναφορά</string>
@@ -88,4 +88,12 @@
     <string name="ig_glass_lens_api_note">Η οπτική διάθλαση και η χρωματική εκτροπή λειτουργούν σε Android 13 ή νεότερο. Θόλωση, απόχρωση, λάμψη, σκιές και κινήσεις λειτουργούν και εδώ.</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">Γυαλί στα κουμπιά των Reels</string>
+    <string name="ig_glass_explore_bar">Γυάλινη γραμμή αναζήτησης στην Εξερεύνηση</string>
+    <string name="ig_glass_profile_bar">Γυάλινη επάνω γραμμή στο Προφίλ</string>
+    <string name="ig_glass_story_bar">Γυάλινη γραμμή απάντησης στις ιστορίες</string>
+    <string name="ig_glass_menus">Γυάλινα αναδυόμενα μενού</string>
+    <string name="ig_glass_section_top_bars">Επάνω γραμμές</string>
+    <string name="ig_glass_section_stories">Συνομιλίες και ιστορίες</string>
+    <string name="ig_glass_section_sheets">Φύλλα και μενού</string>
+    <string name="ig_glass_section_reels">Reels</string>
 </resources>

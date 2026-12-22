@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">自訂外觀</string>
     <string name="ig_glass_customize_sub">即時預覽、樣式、模糊、色調與版面</string>
-    <string name="ig_glass_menu_desc">懸浮玻璃列、頂部列、工作表與聊天室</string>
+    <string name="ig_glass_menu_desc">導覽列、頂欄、面板、選單、聊天和限時動態</string>
     <string name="ig_glass_studio_title">液態玻璃</string>
     <string name="ig_glass_studio_note">變更會在 Instagram 中即時套用</string>
     <string name="ig_glass_reset">重設</string>
@@ -88,4 +88,12 @@
     <string name="ig_glass_lens_api_note">光學折射與色散需要 Android 13 以上版本。模糊、著色、輝光、陰影與動畫仍可正常使用。</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">Reels 按鈕玻璃效果</string>
+    <string name="ig_glass_explore_bar">探索頁玻璃搜尋列</string>
+    <string name="ig_glass_profile_bar">個人檔案玻璃頂欄</string>
+    <string name="ig_glass_story_bar">限時動態玻璃回覆列</string>
+    <string name="ig_glass_menus">玻璃彈出式選單</string>
+    <string name="ig_glass_section_top_bars">頂欄</string>
+    <string name="ig_glass_section_stories">聊天和限時動態</string>
+    <string name="ig_glass_section_sheets">面板和選單</string>
+    <string name="ig_glass_section_reels">Reels</string>
 </resources>

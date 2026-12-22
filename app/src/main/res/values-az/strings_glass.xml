@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">Görünüşü fərdiləşdir</string>
     <string name="ig_glass_customize_sub">Canlı önizləmə, üslub, bulanıqlıq, rəng və düzən</string>
-    <string name="ig_glass_menu_desc">Üzən şüşə panel, üst panel, vərəqlər və çatlar</string>
+    <string name="ig_glass_menu_desc">Naviqasiya zolağı, üst zolaqlar, panellər, menyular, söhbətlər və hekayələr</string>
     <string name="ig_glass_studio_title">Maye şüşə</string>
     <string name="ig_glass_studio_note">Dəyişikliklər Instagram-da dərhal tətbiq olunur</string>
     <string name="ig_glass_reset">Sıfırla</string>
@@ -88,4 +88,12 @@
     <string name="ig_glass_lens_api_note">Optik sınma və xromatik aberasiya Android 13 və daha yeni versiyalarda işləyir. Bulanıqlıq, ton, parıltı, kölgə və animasiyalar burada da işləyir.</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">Reels düymələrində şüşə</string>
+    <string name="ig_glass_explore_bar">Kəşf et bölməsində şüşə axtarış zolağı</string>
+    <string name="ig_glass_profile_bar">Profildə şüşə üst zolaq</string>
+    <string name="ig_glass_story_bar">Şüşə hekayə cavab zolağı</string>
+    <string name="ig_glass_menus">Şüşə açılan menyular</string>
+    <string name="ig_glass_section_top_bars">Üst zolaqlar</string>
+    <string name="ig_glass_section_stories">Söhbətlər və hekayələr</string>
+    <string name="ig_glass_section_sheets">Panellər və menyular</string>
+    <string name="ig_glass_section_reels">Reels</string>
 </resources>

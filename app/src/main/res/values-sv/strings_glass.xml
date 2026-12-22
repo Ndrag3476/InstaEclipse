@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">Anpassa utseende</string>
     <string name="ig_glass_customize_sub">Liveförhandsvisning, stil, oskärpa, ton och layout</string>
-    <string name="ig_glass_menu_desc">Svävande glasfält, toppfält, blad och chattar</string>
+    <string name="ig_glass_menu_desc">Navigeringsfält, övre fält, paneler, menyer, chattar och berättelser</string>
     <string name="ig_glass_studio_title">Flytande glas</string>
     <string name="ig_glass_studio_note">Ändringar syns direkt i Instagram</string>
     <string name="ig_glass_reset">Återställ</string>
@@ -88,4 +88,12 @@
     <string name="ig_glass_lens_api_note">Optisk ljusbrytning och kromatisk aberration kräver Android 13 eller nyare. Oskärpa, ton, glöd, skuggor och animationer fungerar även här.</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">Glas på Reels-knapparna</string>
+    <string name="ig_glass_explore_bar">Sökfält i glas i Utforska</string>
+    <string name="ig_glass_profile_bar">Övre fält i glas på profilen</string>
+    <string name="ig_glass_story_bar">Svarsfält i glas i berättelser</string>
+    <string name="ig_glass_menus">Popup-menyer i glas</string>
+    <string name="ig_glass_section_top_bars">Övre fält</string>
+    <string name="ig_glass_section_stories">Chattar och berättelser</string>
+    <string name="ig_glass_section_sheets">Paneler och menyer</string>
+    <string name="ig_glass_section_reels">Reels</string>
 </resources>

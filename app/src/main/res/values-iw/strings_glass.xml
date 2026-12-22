@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">התאמת מראה</string>
     <string name="ig_glass_customize_sub">תצוגה חיה, סגנון, טשטוש, גוון ופריסה</string>
-    <string name="ig_glass_menu_desc">סרגל זכוכית צף, סרגל עליון, חלוניות וצ׳אטים</string>
+    <string name="ig_glass_menu_desc">סרגל ניווט, סרגלים עליונים, חלוניות, תפריטים, צ׳אטים וסטוריז</string>
     <string name="ig_glass_studio_title">זכוכית נוזלית</string>
     <string name="ig_glass_studio_note">השינויים חלים מיד באינסטגרם</string>
     <string name="ig_glass_reset">איפוס</string>
@@ -88,4 +88,12 @@
     <string name="ig_glass_lens_api_note">שבירת אור ואברציה כרומטית פועלות ב-Android 13 ומעלה. טשטוש, גוון, זוהר, צללים והנפשות פועלים גם כאן.</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">זכוכית על כפתורי הרילס</string>
+    <string name="ig_glass_explore_bar">סרגל חיפוש מזכוכית בגילוי</string>
+    <string name="ig_glass_profile_bar">סרגל עליון מזכוכית בפרופיל</string>
+    <string name="ig_glass_story_bar">סרגל תגובה מזכוכית בסטוריז</string>
+    <string name="ig_glass_menus">תפריטים קופצים מזכוכית</string>
+    <string name="ig_glass_section_top_bars">סרגלים עליונים</string>
+    <string name="ig_glass_section_stories">צ׳אטים וסטוריז</string>
+    <string name="ig_glass_section_sheets">חלוניות ותפריטים</string>
+    <string name="ig_glass_section_reels">רילס</string>
 </resources>

@@ -1186,7 +1186,7 @@ public class DialogUtils {
         appearance.addView(menuRow(context, R.drawable.m3_paint, R.string.ig_dialog_menu_theme, "theme", () -> showThemeOptions(context),
                 sectionCount(context, "theme", catalogOn(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_PERSONAL), "customThemeEnabled", "customFontEnabled", "customEmojiEnabled", "freeAppIcons", "edgeToEdge", "themeDynamicAccent", "themeOledSurfaces", "themeAccentOnly")));
         appearance.addView(menuRow(context, R.drawable.m3_sliders, R.string.ig_glass_liquid, "glass", () -> showGlassOptions(context),
-                sectionCount(context, "glass", "glassTabBar", "floatingTabBar", "glassReelsBehind", "glassSheets", "glassTopBar", "glassChats", "glassReelsButtons")));
+                sectionCount(context, "glass", "glassTabBar", "floatingTabBar", "glassReelsBehind", "glassSheets", "glassTopBar", "glassChats", "glassReelsButtons", "glassExploreBar", "glassProfileBar", "glassStoryBar", "glassMenus")));
         appearance.addView(withNew(context, menuRow(context, R.drawable.m3_feed, R.string.menu_feed, "feed", () -> showFeedOptions(context),
                 sectionCount(context, "feed", "hideSuggestionsInFeed", "hideThreadsSuggestions", "hideLikedPosts", "hideCommunityNotes", "hidePlusUpsells", "followingOnlyFeed", "hideStoriesTray", "disableDiscoverPeople", "expandCaptions", "exactTimestamps", "highResolutionImages", "enablePhotoZoom", "disableVideoAutoPlay", "confirmFeedRefresh", "hideSuggestionsInReels", "hidePaidPartnerships", "hideExploreGrid", "exploreNoPersonalization", "hideSearchSuggestions", "hideFeedFollowButton", "feedVideoSeekBar", "feedVideoHold2x", "feedVideoDoubleTapSkip", "feedVideoTapPause", "open_home_following", "full_screen_home", "comments_without_keyboard", "comment_gif_name", "select_text", "hide_repost_home", "hide_repost_other", "hide_save_home", "hide_save_other", "disable_home_retap_refresh", "disable_pull_to_refresh", "disable_swipe_to_navigate", "disable_double_tap_comments", "disable_pinch_zoom", "disable_long_press_preview")),
                 sectionHasNew(ps.reso.instaeclipse.utils.feature.FeatureCatalog.S_FEED)));
@@ -4501,18 +4501,34 @@ public class DialogUtils {
         layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_section_nav)));
         layout.addView(cardOf(context, tabBar, floating, reelsBehind));
 
-        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_section_surfaces)));
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_section_top_bars)));
         layout.addView(cardOf(context,
-                needsSdk(context, flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_top_bar, "glassTopBar"),
-                        31, R.string.ig_glass_requires_android_12),
-                needsSdk(context, flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_sheets, "glassSheets"),
-                        31, R.string.ig_glass_requires_android_12),
-                needsSdk(context, flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_chats, "glassChats"),
-                        31, R.string.ig_glass_requires_android_12),
+                glassSurface(context, R.string.ig_glass_top_bar, "glassTopBar"),
+                glassSurface(context, R.string.ig_glass_explore_bar, "glassExploreBar"),
+                glassSurface(context, R.string.ig_glass_profile_bar, "glassProfileBar")));
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_section_stories)));
+        layout.addView(cardOf(context,
+                glassSurface(context, R.string.ig_glass_chats, "glassChats"),
+                glassSurface(context, R.string.ig_glass_story_bar, "glassStoryBar")));
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_section_sheets)));
+        layout.addView(cardOf(context,
+                glassSurface(context, R.string.ig_glass_sheets, "glassSheets"),
+                glassSurface(context, R.string.ig_glass_menus, "glassMenus")));
+
+        layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_glass_section_reels)));
+        layout.addView(cardOf(context,
                 flagSwitch(context, R.drawable.ic_tune, A_THEME, R.string.ig_glass_reels_buttons, "glassReelsButtons")));
 
         registerSectionToggleRows("glass", layout);
         showSectionDialog(context, I18n.t(context, R.string.ig_glass_liquid), layout, () -> {});
+    }
+
+    /** A glass surface switch: blur needs Android 12+, older phones see why it is greyed out. */
+    private static ToggleRow glassSurface(Context context, int labelRes, String flag) {
+        return needsSdk(context, flagSwitch(context, R.drawable.ic_tune, A_THEME, labelRes, flag),
+                31, R.string.ig_glass_requires_android_12);
     }
 
     private static void showThemeOptions(Context context) {

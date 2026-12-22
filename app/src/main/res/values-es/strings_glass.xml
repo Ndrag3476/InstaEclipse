@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">Personalizar aspecto</string>
     <string name="ig_glass_customize_sub">Vista previa, estilo, desenfoque, tinte y diseño</string>
-    <string name="ig_glass_menu_desc">Barra flotante, barra superior, paneles y chats</string>
+    <string name="ig_glass_menu_desc">Barra de navegación, barras superiores, paneles, menús, chats e historias</string>
     <string name="ig_glass_studio_title">Cristal líquido</string>
     <string name="ig_glass_studio_note">Los cambios se aplican al instante en Instagram</string>
     <string name="ig_glass_reset">Restablecer</string>
@@ -88,4 +88,12 @@
     <string name="ig_glass_lens_api_note">La refracción óptica y la aberración cromática requieren Android 13 o superior. El desenfoque, tinte, brillo, sombras y animaciones siguen funcionando aquí.</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">Cristal en los botones de Reels</string>
+    <string name="ig_glass_explore_bar">Barra de búsqueda de cristal en Explorar</string>
+    <string name="ig_glass_profile_bar">Barra superior de cristal en el perfil</string>
+    <string name="ig_glass_story_bar">Barra de respuesta de cristal en historias</string>
+    <string name="ig_glass_menus">Menús emergentes de cristal</string>
+    <string name="ig_glass_section_top_bars">Barras superiores</string>
+    <string name="ig_glass_section_stories">Chats e historias</string>
+    <string name="ig_glass_section_sheets">Paneles y menús</string>
+    <string name="ig_glass_section_reels">Reels</string>
 </resources>

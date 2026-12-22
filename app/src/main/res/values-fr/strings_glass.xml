@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">Personnaliser l’aspect</string>
     <string name="ig_glass_customize_sub">Aperçu en direct, style, flou, teinte et disposition</string>
-    <string name="ig_glass_menu_desc">Barre flottante, barre supérieure, menus et discussions</string>
+    <string name="ig_glass_menu_desc">Barre de navigation, barres du haut, panneaux, menus, discussions et stories</string>
     <string name="ig_glass_studio_title">Verre liquide</string>
     <string name="ig_glass_studio_note">Les réglages s’appliquent en direct dans Instagram</string>
     <string name="ig_glass_reset">Réinitialiser</string>
@@ -88,4 +88,12 @@
     <string name="ig_glass_lens_api_note">La réfraction optique et l\'aberration chromatique fonctionnent sur Android 13 ou plus récent. Flou, teinte, lueur, ombres et animations restent actifs ici.</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">Verre sur les boutons des Reels</string>
+    <string name="ig_glass_explore_bar">Barre de recherche en verre dans Explorer</string>
+    <string name="ig_glass_profile_bar">Barre du haut en verre sur le profil</string>
+    <string name="ig_glass_story_bar">Barre de réponse en verre dans les stories</string>
+    <string name="ig_glass_menus">Menus contextuels en verre</string>
+    <string name="ig_glass_section_top_bars">Barres du haut</string>
+    <string name="ig_glass_section_stories">Discussions et stories</string>
+    <string name="ig_glass_section_sheets">Panneaux et menus</string>
+    <string name="ig_glass_section_reels">Reels</string>
 </resources>

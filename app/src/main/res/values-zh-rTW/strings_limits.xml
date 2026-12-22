@@ -23,7 +23,7 @@
     <string name="ig_edge_to_edge">全螢幕顯示</string>
     <string name="ig_glass_style">玻璃風格</string>
     <string name="ig_glass_sheets">玻璃面板和選單</string>
-    <string name="ig_glass_top_bar">玻璃頂欄</string>
+    <string name="ig_glass_top_bar">首頁玻璃頂欄</string>
     <string name="ig_glass_chats">聊天中的玻璃效果</string>
     <string name="ig_glass_floating">頁面顯示在玻璃導覽列後方（懸浮）</string>
     <string name="ig_glass_reels_behind">Reels 顯示在玻璃導覽列後方</string>

@@ -383,6 +383,10 @@ public class FeatureFlags {
     public static volatile boolean glassChats = false; // DM chats: glass header with round buttons, glass message bar
     public static volatile boolean glassReelsButtons = false; // Reels: round glass drops behind the side buttons
     public static volatile boolean glassTopBar = false; // Home: the feed scrolls under a glass top action bar
+    public static volatile boolean glassExploreBar = false; // Explore: the grid scrolls under a glass search bar
+    public static volatile boolean glassProfileBar = false; // Profile: glass top bar (username row)
+    public static volatile boolean glassStoryBar = false; // Stories: glass reply bar and buttons under a story
+    public static volatile boolean glassMenus = false; // small pop-up menus drawn as glass (window blur where the phone allows it)
     public static volatile String  glassConfigJson = ""; // global Liquid Glass config + per-surface overrides (GlassConfig)
     // Advanced Theme Extras - layer on top of the custom-theme engine; all default off.
     public static volatile boolean themeDynamicAccent = false; // Material You: accent follows the Android system/wallpaper colors (API 31+)

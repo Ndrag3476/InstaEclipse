@@ -23,7 +23,8 @@ public final class NewSeen {
             java.util.Arrays.asList("confirmCalls", "confirmLikes", "confirmFollows", "confirmFeedRefresh",
                     "backLeavesHome", "disableSearchHistory", "hideInstants", "hideDmSuggestions", "hideStorySuggestions",
                     "enableStickerDownload", "profileSpoofer", "profileMenuTools", "postCountSpoof",
-                    "profileAnalyzer", "profileFollowsYouLabel", "confirmFollow", "confirmUnfollow")));
+                    "profileAnalyzer", "profileFollowsYouLabel", "confirmFollow", "confirmUnfollow",
+                    "glassExploreBar", "glassProfileBar", "glassStoryBar", "glassMenus")));
 
     private static final Pattern ITEM = Pattern.compile("[A-Za-z0-9_.:-]{1,80}");
     /** Keeps the setting small; far more than all the "New" rows there have ever been. */

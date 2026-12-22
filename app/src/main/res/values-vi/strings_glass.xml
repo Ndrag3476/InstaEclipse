@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">Tùy chỉnh giao diện</string>
     <string name="ig_glass_customize_sub">Xem trước trực tiếp, kiểu, độ mờ, màu sắc và bố cục</string>
-    <string name="ig_glass_menu_desc">Thanh kính nổi, thanh trên, bảng và trò chuyện</string>
+    <string name="ig_glass_menu_desc">Thanh điều hướng, thanh trên cùng, bảng, menu, đoạn chat và tin</string>
     <string name="ig_glass_studio_title">Kính lỏng</string>
     <string name="ig_glass_studio_note">Thay đổi áp dụng ngay trong Instagram</string>
     <string name="ig_glass_reset">Đặt lại</string>
@@ -88,4 +88,12 @@
     <string name="ig_glass_lens_api_note">Khúc xạ quang học và quang sai màu chạy trên Android 13 trở lên. Độ mờ, màu phủ, ánh sáng, đổ bóng và hiệu ứng vẫn hoạt động tại đây.</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">Kính trên các nút Reels</string>
+    <string name="ig_glass_explore_bar">Thanh tìm kiếm kính ở Khám phá</string>
+    <string name="ig_glass_profile_bar">Thanh trên cùng kính ở Trang cá nhân</string>
+    <string name="ig_glass_story_bar">Thanh trả lời kính trong tin</string>
+    <string name="ig_glass_menus">Menu bật lên kính</string>
+    <string name="ig_glass_section_top_bars">Thanh trên cùng</string>
+    <string name="ig_glass_section_stories">Đoạn chat và tin</string>
+    <string name="ig_glass_section_sheets">Bảng và menu</string>
+    <string name="ig_glass_section_reels">Reels</string>
 </resources>

@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">Настроить вид</string>
     <string name="ig_glass_customize_sub">Живой предпросмотр, стиль, размытие, оттенок и макет</string>
-    <string name="ig_glass_menu_desc">Плавающая панель, верхняя панель, шторки и чаты</string>
+    <string name="ig_glass_menu_desc">Панель навигации, верхние панели, шторки, меню, чаты и истории</string>
     <string name="ig_glass_studio_title">Жидкое стекло</string>
     <string name="ig_glass_studio_note">Изменения применяются в Instagram сразу</string>
     <string name="ig_glass_reset">Сбросить</string>
@@ -88,4 +88,12 @@
     <string name="ig_glass_lens_api_note">Оптическое преломление и хроматическая аберрация работают на Android 13 и выше. Размытие, оттенок, свечение, тени и анимации работают и здесь.</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">Стекло на кнопках Reels</string>
+    <string name="ig_glass_explore_bar">Стеклянная строка поиска в «Интересном»</string>
+    <string name="ig_glass_profile_bar">Стеклянная верхняя панель в профиле</string>
+    <string name="ig_glass_story_bar">Стеклянная панель ответа в историях</string>
+    <string name="ig_glass_menus">Стеклянные всплывающие меню</string>
+    <string name="ig_glass_section_top_bars">Верхние панели</string>
+    <string name="ig_glass_section_stories">Чаты и истории</string>
+    <string name="ig_glass_section_sheets">Шторки и меню</string>
+    <string name="ig_glass_section_reels">Reels</string>
 </resources>

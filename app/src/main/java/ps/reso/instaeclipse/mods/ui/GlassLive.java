@@ -36,7 +36,11 @@ public final class GlassLive {
                 || "glassSheets".equals(key)
                 || "glassTopBar".equals(key)
                 || "glassChats".equals(key)
-                || "glassReelsButtons".equals(key);
+                || "glassReelsButtons".equals(key)
+                || "glassExploreBar".equals(key)
+                || "glassProfileBar".equals(key)
+                || "glassStoryBar".equals(key)
+                || "glassMenus".equals(key);
     }
 
     /** Registers a listener tied weakly to {@code owner} (typically a View or hook state object). */
@@ -61,7 +65,9 @@ public final class GlassLive {
                 if (a != null && !a.isFinishing() && !a.isDestroyed()) {
                     try {
                         if (FeatureFlags.glassSheets) GlassSheetHook.watchActivity(a);
-                        if (FeatureFlags.glassTopBar) GlassTopBarHook.watchActivity(a);
+                        if (FeatureFlags.glassTopBar || FeatureFlags.glassExploreBar || FeatureFlags.glassProfileBar) GlassTopBarHook.watchActivity(a);
+                        if (FeatureFlags.glassStoryBar) GlassStoryBarHook.watchActivity(a);
+                        if (FeatureFlags.glassMenus) GlassMenuHook.watchActivity(a);
                         if (FeatureFlags.glassChats) GlassChatHook.watchActivity(a);
                         if (FeatureFlags.glassTabBar) GlassTabBarHook.watchActivity(a);
                         if (FeatureFlags.glassReelsButtons) GlassReelsButtonsHook.watchActivity(a);

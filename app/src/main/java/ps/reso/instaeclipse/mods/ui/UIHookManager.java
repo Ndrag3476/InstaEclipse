@@ -154,6 +154,10 @@ public class UIHookManager {
         ps.reso.instaeclipse.mods.ui.GlassChatHook.watchActivity(activity);
         // Glass Reels buttons: round glass drops behind the Reels side buttons.
         ps.reso.instaeclipse.mods.ui.GlassReelsButtonsHook.watchActivity(activity);
+        // Glass story reply bar: the reply pill and buttons under a story.
+        ps.reso.instaeclipse.mods.ui.GlassStoryBarHook.watchActivity(activity);
+        // Glass pop-up menus: small menus that open next to a button.
+        ps.reso.instaeclipse.mods.ui.GlassMenuHook.watchActivity(activity);
 
         // Edge to edge: pages run behind the status bar and the navigation bar.
         ps.reso.instaeclipse.mods.ui.EdgeToEdgeHook.watchActivity(activity);

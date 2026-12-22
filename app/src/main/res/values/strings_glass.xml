@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">Customize look</string>
     <string name="ig_glass_customize_sub">Live preview, style, blur, tint and layout</string>
-    <string name="ig_glass_menu_desc">Floating glass bar, top bar, sheets and chats</string>
+    <string name="ig_glass_menu_desc">Navigation bar, top bars, sheets, menus, chats and stories</string>
     <string name="ig_glass_studio_title">Liquid glass</string>
     <string name="ig_glass_studio_note">Changes apply live across Instagram</string>
     <string name="ig_glass_reset">Reset</string>
@@ -97,4 +97,12 @@
     <string name="ig_glass_lens_api_note">Optical refraction and chromatic aberration require Android 13+. Blur, tint, glow, shadows and animations still work here.</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">Glass on Reels buttons</string>
+    <string name="ig_glass_explore_bar">Glass search bar on Explore</string>
+    <string name="ig_glass_profile_bar">Glass top bar on Profile</string>
+    <string name="ig_glass_story_bar">Glass story reply bar</string>
+    <string name="ig_glass_menus">Glass pop-up menus</string>
+    <string name="ig_glass_section_top_bars">Top bars</string>
+    <string name="ig_glass_section_stories">Chats and stories</string>
+    <string name="ig_glass_section_sheets">Sheets and menus</string>
+    <string name="ig_glass_section_reels">Reels</string>
 </resources>

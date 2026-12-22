@@ -3005,11 +3005,24 @@ public class FeaturesFragment extends Fragment {
         FeatureItem reelsBehind = createSwitchWithDependency(R.drawable.ic_tune, getString(R.string.ig_glass_reels_behind), "glassReelsBehind", "floatingTabBar");
         defs.add(Arrays.asList(tabBar, floating, reelsBehind));
 
-        defs.add(getString(R.string.ig_glass_section_surfaces));
+        defs.add(getString(R.string.ig_glass_section_top_bars));
         defs.add(Arrays.asList(
                 glassSurfaceSwitch(R.string.ig_glass_top_bar, "glassTopBar"),
-                glassSurfaceSwitch(R.string.ig_glass_sheets, "glassSheets"),
+                glassSurfaceSwitch(R.string.ig_glass_explore_bar, "glassExploreBar"),
+                glassSurfaceSwitch(R.string.ig_glass_profile_bar, "glassProfileBar")));
+
+        defs.add(getString(R.string.ig_glass_section_stories));
+        defs.add(Arrays.asList(
                 glassSurfaceSwitch(R.string.ig_glass_chats, "glassChats"),
+                glassSurfaceSwitch(R.string.ig_glass_story_bar, "glassStoryBar")));
+
+        defs.add(getString(R.string.ig_glass_section_sheets));
+        defs.add(Arrays.asList(
+                glassSurfaceSwitch(R.string.ig_glass_sheets, "glassSheets"),
+                glassSurfaceSwitch(R.string.ig_glass_menus, "glassMenus")));
+
+        defs.add(getString(R.string.ig_glass_section_reels));
+        defs.add(Arrays.asList(
                 createSwitch(R.drawable.ic_tune, getString(R.string.ig_glass_reels_buttons), "glassReelsButtons")));
 
         return defs;

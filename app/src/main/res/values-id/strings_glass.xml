@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">Sesuaikan tampilan</string>
     <string name="ig_glass_customize_sub">Pratinjau langsung, gaya, buram, warna, dan tata letak</string>
-    <string name="ig_glass_menu_desc">Bilah kaca mengambang, bilah atas, lembar, dan obrolan</string>
+    <string name="ig_glass_menu_desc">Bilah navigasi, bilah atas, panel, menu, chat dan cerita</string>
     <string name="ig_glass_studio_title">Kaca cair</string>
     <string name="ig_glass_studio_note">Perubahan langsung diterapkan di Instagram</string>
     <string name="ig_glass_reset">Reset</string>
@@ -88,4 +88,12 @@
     <string name="ig_glass_lens_api_note">Refraksi optik dan aberasi kromatik berjalan di Android 13 atau lebih baru. Blur, warna, kilau, bayangan, dan animasi tetap berfungsi di sini.</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">Kaca pada tombol Reels</string>
+    <string name="ig_glass_explore_bar">Bilah pencarian kaca di Jelajahi</string>
+    <string name="ig_glass_profile_bar">Bilah atas kaca di Profil</string>
+    <string name="ig_glass_story_bar">Bilah balasan kaca di cerita</string>
+    <string name="ig_glass_menus">Menu pop-up kaca</string>
+    <string name="ig_glass_section_top_bars">Bilah atas</string>
+    <string name="ig_glass_section_stories">Chat dan cerita</string>
+    <string name="ig_glass_section_sheets">Panel dan menu</string>
+    <string name="ig_glass_section_reels">Reels</string>
 </resources>

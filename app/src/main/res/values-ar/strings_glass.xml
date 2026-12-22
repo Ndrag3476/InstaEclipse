@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">تخصيص المظهر</string>
     <string name="ig_glass_customize_sub">معاينة حية والنمط والضبابية واللون والتخطيط</string>
-    <string name="ig_glass_menu_desc">شريط زجاجي عائم وشريط علوي وقوائم ومحادثات</string>
+    <string name="ig_glass_menu_desc">شريط التنقل والأشرطة العلوية واللوحات والقوائم والمحادثات والقصص</string>
     <string name="ig_glass_studio_title">زجاج سائل</string>
     <string name="ig_glass_studio_note">تُطبق التغييرات مباشرة في إنستغرام</string>
     <string name="ig_glass_reset">إعادة ضبط</string>
@@ -88,4 +88,12 @@
     <string name="ig_glass_lens_api_note">الانكسار البصري والزيغ اللوني يعملان على أندرويد 13 أو أحدث. التمويه والتظليل والتوهج والظلال والحركة تعمل هنا أيضاً.</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">زجاج على أزرار الريلز</string>
+    <string name="ig_glass_explore_bar">شريط بحث زجاجي في الاستكشاف</string>
+    <string name="ig_glass_profile_bar">شريط علوي زجاجي في الملف الشخصي</string>
+    <string name="ig_glass_story_bar">شريط رد زجاجي في القصص</string>
+    <string name="ig_glass_menus">قوائم منبثقة زجاجية</string>
+    <string name="ig_glass_section_top_bars">الأشرطة العلوية</string>
+    <string name="ig_glass_section_stories">المحادثات والقصص</string>
+    <string name="ig_glass_section_sheets">اللوحات والقوائم</string>
+    <string name="ig_glass_section_reels">ريلز</string>
 </resources>

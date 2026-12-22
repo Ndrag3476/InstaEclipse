@@ -332,6 +332,10 @@ public class SettingsManager {
         editor.putBoolean("glassTopBar", FeatureFlags.glassTopBar);
         editor.putBoolean("glassChats", FeatureFlags.glassChats);
         editor.putBoolean("glassReelsButtons", FeatureFlags.glassReelsButtons);
+        editor.putBoolean("glassExploreBar", FeatureFlags.glassExploreBar);
+        editor.putBoolean("glassProfileBar", FeatureFlags.glassProfileBar);
+        editor.putBoolean("glassStoryBar", FeatureFlags.glassStoryBar);
+        editor.putBoolean("glassMenus", FeatureFlags.glassMenus);
         editor.putString("glassConfigJson", FeatureFlags.glassConfigJson != null ? FeatureFlags.glassConfigJson : "");
         editor.putBoolean("edgeToEdge", FeatureFlags.edgeToEdge);
         editor.putBoolean("themeDynamicAccent", FeatureFlags.themeDynamicAccent);
@@ -649,6 +653,10 @@ public class SettingsManager {
         FeatureFlags.glassTopBar = prefs.getBoolean("glassTopBar", false);
         FeatureFlags.glassChats = prefs.getBoolean("glassChats", false);
         FeatureFlags.glassReelsButtons = prefs.getBoolean("glassReelsButtons", false);
+        FeatureFlags.glassExploreBar = prefs.getBoolean("glassExploreBar", false);
+        FeatureFlags.glassProfileBar = prefs.getBoolean("glassProfileBar", false);
+        FeatureFlags.glassStoryBar = prefs.getBoolean("glassStoryBar", false);
+        FeatureFlags.glassMenus = prefs.getBoolean("glassMenus", false);
         FeatureFlags.glassConfigJson = prefs.getString("glassConfigJson", "");
         FeatureFlags.edgeToEdge = prefs.getBoolean("edgeToEdge", false);
         FeatureFlags.themeDynamicAccent = prefs.getBoolean("themeDynamicAccent", false);

@@ -2,7 +2,7 @@
 <resources>
     <string name="ig_glass_customize">Aussehen anpassen</string>
     <string name="ig_glass_customize_sub">Live-Vorschau, Stil, Unschärfe, Tönung und Layout</string>
-    <string name="ig_glass_menu_desc">Schwebende Glasleiste, obere Leiste, Menüs und Chats</string>
+    <string name="ig_glass_menu_desc">Navigationsleiste, obere Leisten, Blätter, Menüs, Chats und Stories</string>
     <string name="ig_glass_studio_title">Flüssigglas</string>
     <string name="ig_glass_studio_note">Änderungen gelten sofort in Instagram</string>
     <string name="ig_glass_reset">Zurücksetzen</string>
@@ -88,4 +88,12 @@
     <string name="ig_glass_lens_api_note">Optische Brechung und chromatische Aberration erfordern Android 13 oder neuer. Unschärfe, Tönung, Leuchten, Schatten und Animationen funktionieren auch hier.</string>
     <string name="ig_glass_percent">%1$d%%</string>
     <string name="ig_glass_reels_buttons">Glas auf den Reels-Schaltflächen</string>
+    <string name="ig_glass_explore_bar">Glas-Suchleiste in Entdecken</string>
+    <string name="ig_glass_profile_bar">Glas-Leiste oben im Profil</string>
+    <string name="ig_glass_story_bar">Glas-Antwortleiste in Stories</string>
+    <string name="ig_glass_menus">Glas-Popup-Menüs</string>
+    <string name="ig_glass_section_top_bars">Obere Leisten</string>
+    <string name="ig_glass_section_stories">Chats und Stories</string>
+    <string name="ig_glass_section_sheets">Blätter und Menüs</string>
+    <string name="ig_glass_section_reels">Reels</string>
 </resources>
