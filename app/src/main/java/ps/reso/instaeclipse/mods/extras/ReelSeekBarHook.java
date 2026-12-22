@@ -1,13 +1,16 @@
 package ps.reso.instaeclipse.mods.extras;
 
+import android.app.Activity;
 import android.graphics.Canvas;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.AbsSeekBar;
 import android.widget.SeekBar;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 
 import ps.reso.instaeclipse.compat.XC_MethodHook;
@@ -29,7 +32,18 @@ public final class ReelSeekBarHook {
     private static final String TAG = "(InstaEclipse | ReelSeekBar): ";
     private static final String BAR_CLASS = "com.instagram.ui.mediaactions.VideoScrubberSeekBar";
     private static final int ART_TAG = 0x7e1e0452;
-    private static volatile boolean loggedFailure, loggedDraw;
+    private static volatile boolean loggedFailure, loggedDraw, loggedGrab;
+
+    /** Where a bar's design was last drawn, so a finger on the characters above the bar seeks too. */
+    private static final class Drawn {
+        WeakReference<SeekBar> bar;
+        float cy, top;   // track centre and top of the design, in the bar's own pixels
+        long at;
+    }
+
+    private static final Drawn[] DRAWN = {new Drawn(), new Drawn(), new Drawn(), new Drawn()};
+    private static SeekBar grabbed;      // the bar this gesture goes to, while a finger is on a design
+    private static float grabbedX, grabbedCy;
 
     public void install(ClassLoader cl) {
         try {
@@ -49,6 +63,14 @@ public final class ReelSeekBarHook {
                             ModuleLog.line(TAG + "draw failed, using Instagram's bar: " + t);
                         }
                     }
+                }
+            });
+            XposedBridge.hookMethod(Activity.class.getDeclaredMethod("dispatchTouchEvent", MotionEvent.class), new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (FeatureFlags.reelSeekBarStyle <= 0 && grabbed == null) return;
+                    JitGuard.tick(param.method);
+                    if (param.args[0] instanceof MotionEvent ev && routeTouch(ev)) param.setResult(true);
                 }
             });
             FeatureStatusTracker.setHooked("ReelSeekBar");
@@ -89,12 +111,79 @@ public final class ReelSeekBarHook {
         float u = dp * 1.4f * (art.below() >= 8f ? 0.5f : 0.6f);
         float cy = Math.min(sb.getHeight() / 2f, sb.getHeight() - art.below() * u);
         art.tint(FeatureFlags.reelSeekBarTint ? ReelColor.of(sb) : null);
-        if (!art.draw(c, left, right, cy, prog, sb.isPressed(), u, SystemClock.uptimeMillis())) return false;
+        long now = SystemClock.uptimeMillis();
+        if (!art.draw(c, left, right, cy, prog, sb.isPressed(), u, now)) return false;
+        remember(sb, cy, cy - 30f * u, now);
         // Every frame under a finger; about 60 a second while the reel just plays, to go easy on the battery.
         if (sb.isShown()) {
             if (sb.isPressed()) sb.postInvalidateOnAnimation();
             else sb.postInvalidateDelayed(10);
         }
         return true;
+    }
+
+    private static void remember(SeekBar sb, float cy, float top, long now) {
+        Drawn slot = null;
+        for (Drawn d : DRAWN) {
+            if (d.bar != null && d.bar.get() == sb) { slot = d; break; }
+            if (slot == null || d.at < slot.at) slot = d;
+        }
+        if (slot.bar == null || slot.bar.get() != sb) slot.bar = new WeakReference<>(sb);
+        slot.cy = cy;
+        slot.top = top;
+        slot.at = now;
+    }
+
+    /**
+     * The designs are taller than Instagram's bar, so a finger on a character used to land on the
+     * reel instead. A touch that starts on a design (above the bar, within its track) is handed
+     * to the bar for the whole gesture, as if it came down on the bar itself.
+     */
+    private static boolean routeTouch(MotionEvent ev) {
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            grabbed = null;
+            SeekBar hit = findBar(ev.getRawX(), ev.getRawY());
+            if (hit == null) return false;
+            grabbed = hit;
+            if (!loggedGrab) {
+                loggedGrab = true;
+                ModuleLog.line(TAG + "finger on the design above the bar: seeking with it");
+            }
+        }
+        SeekBar sb = grabbed;
+        if (sb == null) return false;
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) grabbed = null;
+        if (!sb.isAttachedToWindow()) {
+            grabbed = null;
+            return true;
+        }
+        if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP) return true;
+        MotionEvent e = MotionEvent.obtain(ev.getDownTime(), ev.getEventTime(), action, ev.getRawX() - grabbedX, grabbedCy, ev.getMetaState());
+        try {
+            sb.dispatchTouchEvent(e);
+        } finally {
+            e.recycle();
+        }
+        return true;
+    }
+
+    private static SeekBar findBar(float x, float y) {
+        long now = SystemClock.uptimeMillis();
+        int[] at = new int[2];
+        for (Drawn d : DRAWN) {
+            SeekBar sb = d.bar == null ? null : d.bar.get();
+            // Only a bar that is on screen and drawing a design right now (it redraws every frame while shown).
+            if (sb == null || now - d.at > 400 || !sb.isShown() || sb.getAlpha() < 0.5f || !sb.isEnabled()) continue;
+            sb.getLocationOnScreen(at);
+            float dp = sb.getResources().getDisplayMetrics().density;
+            float left = at[0] + sb.getPaddingLeft(), right = at[0] + sb.getWidth() - sb.getPaddingRight();
+            // Above the bar only: on the bar Instagram already takes the touch, and under it is the tab bar.
+            if (x < left - 4f * dp || x > right + 4f * dp || y >= at[1] || y < at[1] + Math.min(d.top, -4f * dp)) continue;
+            grabbedX = at[0];
+            grabbedCy = sb.getHeight() / 2f;
+            return sb;
+        }
+        return null;
     }
 }
