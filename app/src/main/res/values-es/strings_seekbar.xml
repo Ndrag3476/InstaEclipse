@@ -55,6 +55,9 @@
     <string name="sb_place_chat">Fondo del chat</string>
     <string name="sb_place_ring">Anillos de historias</string>
     <string name="sb_place_voice">Grabación de voz</string>
+    <string name="sb_like_follows">El doble toque sigue a Personajes</string>
+    <string name="sb_like_follows_desc">Tu diseño de Personajes aparece al dar doble toque para dar me gusta. Desactívalo para usar las animaciones propias de Instagram.</string>
+    <string name="sb_like_follows_on">Sigue a Personajes</string>
     <string name="sb_place_same">Igual que Personajes</string>
     <string name="sb_place_feed_off">Se muestra cuando la barra de progreso de videos del feed está activada</string>
     <string name="sb_style_picture">Tu imagen</string>

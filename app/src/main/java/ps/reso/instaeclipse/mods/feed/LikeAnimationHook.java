@@ -109,7 +109,7 @@ public final class LikeAnimationHook {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
                     if (ourStyle() > 0) return; // our drawing replaces the heart drawable, Instagram sets up its plain heart
-                    if (!FeatureFlags.customLikeAnimation || !(param.thisObject instanceof View v)) return;
+                    if (!igChoice() || !(param.thisObject instanceof View v)) return;
                     Enum<?> chosen = pick();
                     if (chosen == null) return;
                     try {
@@ -125,6 +125,13 @@ public final class LikeAnimationHook {
                     } catch (Throwable t) {
                         ModuleLog.line(TAG + "set up failed: " + t);
                     }
+                }
+            });
+            // While ours play, Instagram's own special animation for some posts stays off too.
+            XposedBridge.hookMethod(setUp, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (ourStyle() > 0) param.setResult(null);
                 }
             });
             hookHeartDrawable(view, setUp);
@@ -187,7 +194,7 @@ public final class LikeAnimationHook {
                         return;
                     }
                     BURSTS.remove(self);
-                    if (!FeatureFlags.customLikeAnimation) {
+                    if (!igChoice()) {
                         PLAYING.remove(self);
                         return;
                     }
@@ -353,8 +360,14 @@ public final class LikeAnimationHook {
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     private static volatile boolean loggedBurst;
 
+    /** Instagram's like animation picked in our menu; off while the double-tap like follows Characters. */
+    private static boolean igChoice() {
+        return FeatureFlags.customLikeAnimation && !FeatureFlags.likeFollowsCharacters;
+    }
+
     /** The Characters design for likes, or 0 for Instagram's (and when the phone has animations off). */
     private static int ourStyle() {
+        if (!FeatureFlags.likeFollowsCharacters) return 0;
         int style = FeatureFlags.seekBarDesign(FeatureFlags.seekBarLike);
         if (style <= 0 || style > ps.reso.instaeclipse.ui.seekbar.SeekBarArt.COUNT) return 0;
         if (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()) return 0;

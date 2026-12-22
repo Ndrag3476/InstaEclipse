@@ -55,6 +55,9 @@
     <string name="sb_place_chat">Sfondo della chat</string>
     <string name="sb_place_ring">Anelli delle storie</string>
     <string name="sb_place_voice">Registrazione vocale</string>
+    <string name="sb_like_follows">Il doppio tocco segue Personaggi</string>
+    <string name="sb_like_follows_desc">Il tuo design Personaggi si anima quando metti mi piace con un doppio tocco. Disattiva per usare le animazioni di Instagram.</string>
+    <string name="sb_like_follows_on">Segue Personaggi</string>
     <string name="sb_place_same">Come Personaggi</string>
     <string name="sb_place_feed_off">Appare quando la barra di avanzamento dei video del feed è attiva</string>
     <string name="sb_style_picture">La tua immagine</string>

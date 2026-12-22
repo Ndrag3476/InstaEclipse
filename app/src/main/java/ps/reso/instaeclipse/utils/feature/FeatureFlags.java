@@ -18,6 +18,7 @@ public class FeatureFlags {
     public static volatile int seekBarFeed = -1;           // feed videos' own design, -1 = same as Characters
     public static volatile int seekBarRefresh = -1;        // pull to refresh's own design, -1 = same as Characters
     public static volatile int seekBarLike = -1;           // double-tap like's own design, -1 = same as Characters
+    public static volatile boolean likeFollowsCharacters = true; // double-tap like plays ours, Instagram's like animations are off
     public static volatile int seekBarStory = -1;          // story progress bar's own design, -1 = same as Characters
     public static volatile int seekBarChat = -1;           // living chat background's own design, -1 = same as Characters
     public static volatile int seekBarRing = -1;
@@ -217,7 +218,7 @@ public class FeatureFlags {
     public static boolean defaultOn(String key) {
         return "markSeenReadLocally".equals(key) || "markReadEyeButton".equals(key)
                 || "downloaderUseOriginal".equals(key) || "lockUseFingerprint".equals(key) || "safePacing".equals(key) || "autoFixes".equals(key)
-                || "crashReports".equals(key) || "mediaCenter".equals(key);
+                || "crashReports".equals(key) || "mediaCenter".equals(key) || "likeFollowsCharacters".equals(key);
     }
     public static volatile boolean commentSearch = false; // search the loaded comments of a post (#230)
     public static volatile boolean storyInfo = false; // Story Info / Quiz Answer / Poll Results in the story menu

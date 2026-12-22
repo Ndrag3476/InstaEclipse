@@ -48,6 +48,9 @@ public final class SeekBarStudioActivity extends SubScreenActivity {
     private static final String[] PLACES = {"seekBarReels", "seekBarFeed", "seekBarRefresh", "seekBarLike", "seekBarStory", "seekBarChat", "seekBarRing", "seekBarVoice"};
     private static final int[] PLACE_NAMES = {R.string.sb_place_reels, R.string.sb_place_feed, R.string.sb_place_refresh, R.string.sb_place_like, R.string.sb_place_story, R.string.sb_place_chat, R.string.sb_place_ring, R.string.sb_place_voice};
     private final Row[] placeRows = new Row[PLACES.length];
+    /** The double-tap like's place, and the switch that hands the like to Characters. */
+    private static final int LIKE = 3;
+    private static final String FOLLOWS = "likeFollowsCharacters";
     private static final String STATE_OPEN = "open";
 
     private int selected;
@@ -82,6 +85,14 @@ public final class SeekBarStudioActivity extends SubScreenActivity {
         RowGroup places = Ui.section(screen, getString(R.string.sb_places));
         for (int i = 0; i < PLACES.length; i++) {
             final int place = i;
+            if (i == LIKE) {
+                // One switch decides whose double-tap like plays: ours, or Instagram's own animations.
+                places.addView(new Row(this).title(R.string.sb_like_follows).support(R.string.sb_like_follows_desc)
+                        .toggle(CompanionPrefs.get(this).getBoolean(FOLLOWS, true), on -> {
+                            CompanionPrefs.setFeature(this, FOLLOWS, on);
+                            showPlaces();
+                        }));
+            }
             placeRows[i] = new Row(this).title(PLACE_NAMES[i]).opens(() -> choosePlace(place));
             places.addView(placeRows[i]);
         }
@@ -200,11 +211,13 @@ public final class SeekBarStudioActivity extends SubScreenActivity {
         SharedPreferences prefs = CompanionPrefs.get(this);
         for (int i = 0; i < PLACES.length; i++) {
             int v = prefs.getInt(PLACES[i], -1);
-            CharSequence now = v < 0 || v > SeekBarArt.COUNT ? getString(R.string.sb_place_same) : getString(SeekBarArt.NAMES[v]);
+            CharSequence now = v < 0 || v > SeekBarArt.COUNT || i == LIKE && v == 0
+                    ? getString(R.string.sb_place_same) : getString(SeekBarArt.NAMES[v]);
             // The feed design is drawn on our own feed seek bar, which is a switch of its own.
             boolean off = i == 1 && !prefs.getBoolean("feedVideoSeekBar", false);
             placeRows[i].support(off ? now + "\n" + getString(R.string.sb_place_feed_off) : now);
         }
+        placeRows[LIKE].setVisibility(prefs.getBoolean(FOLLOWS, true) ? View.VISIBLE : View.GONE);
     }
 
     private void choosePlace(int place) {
@@ -213,7 +226,7 @@ public final class SeekBarStudioActivity extends SubScreenActivity {
         values.add(-1);
         labels.add(getString(R.string.sb_place_same));
         for (int i = 0; i <= SeekBarArt.COUNT; i++) {
-            if (!SeekBarArt.available(i)) continue;
+            if (!SeekBarArt.available(i) || place == LIKE && i == 0) continue;   // Instagram's like is the switch's off
             values.add(i);
             labels.add(getString(SeekBarArt.NAMES[i]));
         }

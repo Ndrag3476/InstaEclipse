@@ -55,6 +55,9 @@
     <string name="sb_place_chat">Nền trò chuyện</string>
     <string name="sb_place_ring">Vòng tin</string>
     <string name="sb_place_voice">Ghi âm giọng nói</string>
+    <string name="sb_like_follows">Nhấn đúp theo Nhân vật</string>
+    <string name="sb_like_follows_desc">Thiết kế Nhân vật của bạn hiện khi nhấn đúp để thích. Tắt để dùng hiệu ứng thích của chính Instagram.</string>
+    <string name="sb_like_follows_on">Theo Nhân vật</string>
     <string name="sb_place_same">Giống Nhân vật</string>
     <string name="sb_place_feed_off">Hiện khi thanh tua video bảng tin được bật</string>
     <string name="sb_style_picture">Ảnh của bạn</string>

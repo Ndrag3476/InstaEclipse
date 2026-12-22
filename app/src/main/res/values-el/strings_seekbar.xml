@@ -55,6 +55,9 @@
     <string name="sb_place_chat">Φόντο συνομιλίας</string>
     <string name="sb_place_ring">Δακτύλιοι ιστοριών</string>
     <string name="sb_place_voice">Ηχογράφηση φωνής</string>
+    <string name="sb_like_follows">Το διπλό πάτημα ακολουθεί τους Χαρακτήρες</string>
+    <string name="sb_like_follows_desc">Το σχέδιο Χαρακτήρων παίζει όταν πατάς δύο φορές για like. Απενεργοποίησέ το για τα δικά του κινούμενα like του Instagram.</string>
+    <string name="sb_like_follows_on">Ακολουθεί τους Χαρακτήρες</string>
     <string name="sb_place_same">Ίδιο με τους Χαρακτήρες</string>
     <string name="sb_place_feed_off">Εμφανίζεται όταν η μπάρα προόδου βίντεο ροής είναι ενεργή</string>
     <string name="sb_style_picture">Η εικόνα σου</string>

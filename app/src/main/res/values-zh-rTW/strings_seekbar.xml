@@ -55,6 +55,9 @@
     <string name="sb_place_chat">聊天背景</string>
     <string name="sb_place_ring">限時動態圓環</string>
     <string name="sb_place_voice">錄製語音</string>
+    <string name="sb_like_follows">雙擊按讚跟隨角色</string>
+    <string name="sb_like_follows_desc">雙擊按讚時播放你的角色設計。關閉後使用 Instagram 內建的按讚動畫。</string>
+    <string name="sb_like_follows_on">跟隨角色</string>
     <string name="sb_place_same">與角色相同</string>
     <string name="sb_place_feed_off">開啟動態影片進度條後顯示</string>
     <string name="sb_style_picture">你的圖片</string>

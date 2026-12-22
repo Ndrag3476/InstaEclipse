@@ -55,6 +55,9 @@
     <string name="sb_place_chat">Latar obrolan</string>
     <string name="sb_place_ring">Cincin cerita</string>
     <string name="sb_place_voice">Rekaman suara</string>
+    <string name="sb_like_follows">Ketuk dua kali ikut Karakter</string>
+    <string name="sb_like_follows_desc">Desain Karakter kamu muncul saat ketuk dua kali untuk menyukai. Matikan untuk memakai animasi suka bawaan Instagram.</string>
+    <string name="sb_like_follows_on">Ikut Karakter</string>
     <string name="sb_place_same">Sama seperti Karakter</string>
     <string name="sb_place_feed_off">Tampil saat bilah putar video feed aktif</string>
     <string name="sb_style_picture">Gambarmu</string>

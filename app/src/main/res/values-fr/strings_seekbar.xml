@@ -55,6 +55,9 @@
     <string name="sb_place_chat">Fond des discussions</string>
     <string name="sb_place_ring">Anneaux des stories</string>
     <string name="sb_place_voice">Enregistrement vocal</string>
+    <string name="sb_like_follows">Le double tap suit Personnages</string>
+    <string name="sb_like_follows_desc">Ton design Personnages s\'anime quand tu aimes d\'un double tap. Désactive pour utiliser les animations de like d\'Instagram.</string>
+    <string name="sb_like_follows_on">Suit Personnages</string>
     <string name="sb_place_same">Comme Personnages</string>
     <string name="sb_place_feed_off">S\'affiche quand la barre de progression des vidéos du fil est activée</string>
     <string name="sb_style_picture">Ton image</string>

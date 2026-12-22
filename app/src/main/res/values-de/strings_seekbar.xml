@@ -55,6 +55,9 @@
     <string name="sb_place_chat">Chat-Hintergrund</string>
     <string name="sb_place_ring">Story-Ringe</string>
     <string name="sb_place_voice">Sprachaufnahme</string>
+    <string name="sb_like_follows">Doppeltippen folgt Figuren</string>
+    <string name="sb_like_follows_desc">Beim Doppeltippen zum Liken spielt dein Figuren-Design. Schalte es aus, um Instagrams eigene Like-Animationen zu nutzen.</string>
+    <string name="sb_like_follows_on">Folgt Figuren</string>
     <string name="sb_place_same">Wie bei Figuren</string>
     <string name="sb_place_feed_off">Erscheint, wenn die Fortschrittsleiste für Feed-Videos an ist</string>
     <string name="sb_style_picture">Dein Bild</string>

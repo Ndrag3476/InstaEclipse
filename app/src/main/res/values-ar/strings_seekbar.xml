@@ -55,6 +55,9 @@
     <string name="sb_place_chat">خلفية الدردشة</string>
     <string name="sb_place_ring">حلقات القصص</string>
     <string name="sb_place_voice">تسجيل الصوت</string>
+    <string name="sb_like_follows">النقر المزدوج يتبع الشخصيات</string>
+    <string name="sb_like_follows_desc">يظهر تصميم الشخصيات عند النقر المزدوج للإعجاب. أوقفه لاستخدام حركات الإعجاب الخاصة بإنستغرام.</string>
+    <string name="sb_like_follows_on">يتبع الشخصيات</string>
     <string name="sb_place_same">مثل الشخصيات</string>
     <string name="sb_place_feed_off">يظهر عند تفعيل شريط تقدم فيديوهات الصفحة الرئيسية</string>
     <string name="sb_style_picture">صورتك</string>

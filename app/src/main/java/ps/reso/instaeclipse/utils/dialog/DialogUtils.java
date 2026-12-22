@@ -3487,7 +3487,15 @@ public class DialogUtils {
             TextView t = (TextView) findFirstText(likeAnim);
             if (t != null) t.setText(likeAnimLabel(context));
         }));
-        layout.addView(cardOf(context, likeAnim));
+        // One switch: our Characters likes, or Instagram's own like animations, never both.
+        setRowEnabled(likeAnim, !FeatureFlags.likeFollowsCharacters);
+        layout.addView(cardOf(context,
+                flagSwitch(context, R.drawable.ic_sparkle, A_FEED, R.string.sb_like_follows, "likeFollowsCharacters", () -> {
+                    setRowEnabled(likeAnim, !FeatureFlags.likeFollowsCharacters);
+                    TextView t = (TextView) findFirstText(likeAnim);
+                    if (t != null) t.setText(likeAnimLabel(context));
+                }),
+                likeAnim));
 
         layout.addView(sectionHeader(context, I18n.t(context, R.string.ig_post_counts_comments)));
         layout.addView(cardOf(context, feedCatalogRows(context, "comments_without_keyboard", "comment_gif_name", "select_text")));
@@ -3519,7 +3527,8 @@ public class DialogUtils {
     }
 
     private static String likeAnimLabel(Context context) {
-        return I18n.t(context, R.string.feed_like_anim) + "  ·  " + LikeAnimationPicker.label(context);
+        return I18n.t(context, R.string.feed_like_anim) + "  ·  " + (FeatureFlags.likeFollowsCharacters
+                ? I18n.t(context, R.string.sb_like_follows_on) : LikeAnimationPicker.label(context));
     }
 
     /** Rows for the given Feed catalog keys, in this order; unknown keys are skipped. */

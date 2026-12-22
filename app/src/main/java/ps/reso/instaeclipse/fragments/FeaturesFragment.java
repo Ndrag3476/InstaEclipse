@@ -2066,7 +2066,8 @@ public class FeaturesFragment extends Fragment {
                 createSwitch(R.drawable.ic_ui_block, getString(R.string.ig_dialog_misc_disable_video_autoplay), "disableVideoAutoPlay"),
                 withInfo(createSwitch(R.drawable.ic_restart, getString(R.string.ig_confirm_refresh), "confirmFeedRefresh"), R.string.ie_info_confirm_refresh),
                 createClickable(R.drawable.ic_sparkle, feedCornerText(), this::chooseFeedCorner),
-                createClickable(R.drawable.ic_heart, likeAnimText(), this::chooseLikeAnimation)
+                createSwitch(R.drawable.ic_sparkle, getString(R.string.sb_like_follows), "likeFollowsCharacters"),
+                likeAnimItem()
         ));
 
         defs.add(getString(R.string.ig_dialog_feed_declutter));
@@ -3455,6 +3456,13 @@ public class FeaturesFragment extends Fragment {
                     dialog.dismiss(); loadFeedMenu();
                 }).setNegativeButton(android.R.string.cancel, null).show();
     }
+    /** Instagram's own like animations, locked while the double-tap like follows Characters. */
+    private FeatureItem likeAnimItem() {
+        FeatureItem item = createClickable(R.drawable.ic_heart, likeAnimText(), this::chooseLikeAnimation);
+        item.disabledWhenTrue = "likeFollowsCharacters";
+        return item;
+    }
+
     private String likeAnimText() {
         String v = localCache.getString("likeAnimation", ps.reso.instaeclipse.mods.feed.LikeAnimationHook.RANDOM);
         String value = !getCurrentState("customLikeAnimation") ? getString(R.string.feed_like_anim_default)

@@ -85,6 +85,7 @@ public class SettingsManager {
         editor.putInt("seekBarFeed", FeatureFlags.seekBarFeed);
         editor.putInt("seekBarRefresh", FeatureFlags.seekBarRefresh);
         editor.putInt("seekBarLike", FeatureFlags.seekBarLike);
+        editor.putBoolean("likeFollowsCharacters", FeatureFlags.likeFollowsCharacters);
         editor.putInt("seekBarStory", FeatureFlags.seekBarStory);
         editor.putInt("seekBarChat", FeatureFlags.seekBarChat);
         editor.putInt("seekBarRing", FeatureFlags.seekBarRing);
@@ -500,6 +501,7 @@ public class SettingsManager {
         FeatureFlags.seekBarFeed = prefs.getInt("seekBarFeed", -1);
         FeatureFlags.seekBarRefresh = prefs.getInt("seekBarRefresh", -1);
         FeatureFlags.seekBarLike = prefs.getInt("seekBarLike", -1);
+        FeatureFlags.likeFollowsCharacters = prefs.getBoolean("likeFollowsCharacters", true);
         FeatureFlags.seekBarStory = prefs.getInt("seekBarStory", -1);
         FeatureFlags.seekBarChat = prefs.getInt("seekBarChat", -1);
         FeatureFlags.seekBarRing = prefs.getInt("seekBarRing", -1);

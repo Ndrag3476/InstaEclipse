@@ -55,6 +55,9 @@
     <string name="sb_place_chat">Fundo do chat</string>
     <string name="sb_place_ring">Anéis dos stories</string>
     <string name="sb_place_voice">Gravação de voz</string>
+    <string name="sb_like_follows">Toque duplo segue Personagens</string>
+    <string name="sb_like_follows_desc">Seu design de Personagens aparece ao curtir com toque duplo. Desative para usar as animações de curtida do próprio Instagram.</string>
+    <string name="sb_like_follows_on">Segue Personagens</string>
     <string name="sb_place_same">Igual a Personagens</string>
     <string name="sb_place_feed_off">Aparece quando a barra de progresso dos vídeos do feed está ativada</string>
     <string name="sb_style_picture">Sua imagem</string>

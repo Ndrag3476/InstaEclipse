@@ -55,6 +55,9 @@
     <string name="sb_place_chat">Фон чата</string>
     <string name="sb_place_ring">Кольца историй</string>
     <string name="sb_place_voice">Запись голоса</string>
+    <string name="sb_like_follows">Двойное касание как в Персонажах</string>
+    <string name="sb_like_follows_desc">При лайке двойным касанием играет ваш дизайн Персонажей. Выключите, чтобы использовать анимации лайка самого Instagram.</string>
+    <string name="sb_like_follows_on">Как в Персонажах</string>
     <string name="sb_place_same">Как в Персонажах</string>
     <string name="sb_place_feed_off">Видно, когда включена полоса перемотки видео в ленте</string>
     <string name="sb_style_picture">Твоя картинка</string>

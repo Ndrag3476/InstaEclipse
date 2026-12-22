@@ -55,6 +55,9 @@
     <string name="sb_place_chat">Sohbet arka planı</string>
     <string name="sb_place_ring">Hikaye halkaları</string>
     <string name="sb_place_voice">Ses kaydı</string>
+    <string name="sb_like_follows">Çift dokunma Karakterleri izler</string>
+    <string name="sb_like_follows_desc">Beğenmek için çift dokunduğunda Karakterler tasarımın oynar. Instagram\'ın kendi beğeni animasyonları için kapat.</string>
+    <string name="sb_like_follows_on">Karakterleri izler</string>
     <string name="sb_place_same">Karakterlerle aynı</string>
     <string name="sb_place_feed_off">Akış videosu ilerleme çubuğu açıkken görünür</string>
     <string name="sb_style_picture">Senin resmin</string>
