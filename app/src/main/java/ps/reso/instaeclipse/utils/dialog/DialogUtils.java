@@ -997,6 +997,9 @@ public class DialogUtils {
             case "showSafetyPauseSection": return "safety_pause";
             case "showDevOptions": return "dev";
             case "showQualityOptions": return "quality";
+            case "showUnsentOptions": return "unsent";
+            case "showInstantsOptions": return "instants";
+            case "showHistoryOptions": return "history";
             default: return null;
         }
     }
@@ -1034,6 +1037,9 @@ public class DialogUtils {
             case "showStoriesOptions": showStoriesOptions(context); break;
             case "showThemeOptions": showThemeOptions(context); break;
             case "showGlassOptions": showGlassOptions(context); break;
+            case "showUnsentOptions": showUnsentOptions(context); break;
+            case "showInstantsOptions": showInstantsOptions(context); break;
+            case "showHistoryOptions": showHistoryOptions(context); break;
             default: ModuleLog.line("(InstaEclipse | Menu): unknown section " + name);
         }
     }
