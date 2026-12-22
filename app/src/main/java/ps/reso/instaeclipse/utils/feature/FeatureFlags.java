@@ -16,6 +16,7 @@ public class FeatureFlags {
     public static volatile int seekBarReels = -1;          // Reels' own design, -1 = same as Characters
     public static volatile int seekBarFeed = -1;           // feed videos' own design, -1 = same as Characters
     public static volatile int seekBarRefresh = -1;        // pull to refresh's own design, -1 = same as Characters
+    public static volatile int seekBarLike = -1;           // double-tap like's own design, -1 = same as Characters
 
     /** The design a place draws: its own choice, or the Characters one. */
     public static int seekBarDesign(int place) {

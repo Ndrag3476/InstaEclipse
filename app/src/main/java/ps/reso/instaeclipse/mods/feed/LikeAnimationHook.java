@@ -108,6 +108,7 @@ public final class LikeAnimationHook {
             XposedBridge.hookMethod(bind, new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) { ps.reso.instaeclipse.utils.core.JitGuard.tick(param.method);
+                    if (ourStyle() > 0) return; // our drawing replaces the heart drawable, Instagram sets up its plain heart
                     if (!FeatureFlags.customLikeAnimation || !(param.thisObject instanceof View v)) return;
                     Enum<?> chosen = pick();
                     if (chosen == null) return;
@@ -173,6 +174,19 @@ public final class LikeAnimationHook {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
                     android.graphics.drawable.Drawable self = (android.graphics.drawable.Drawable) param.thisObject;
+                    int ours = ourStyle();
+                    if (ours > 0) {
+                        PLAYING.remove(self);
+                        ps.reso.instaeclipse.ui.seekbar.LikeBurst b = ps.reso.instaeclipse.ui.seekbar.LikeBurst.of(ours, android.os.SystemClock.uptimeMillis());
+                        if (b != null) BURSTS.put(self, b);
+                        if (!loggedBurst) {
+                            loggedBurst = true;
+                            ModuleLog.line(TAG + "own like animation for design " + ours);
+                        }
+                        self.invalidateSelf();
+                        return;
+                    }
+                    BURSTS.remove(self);
                     if (!FeatureFlags.customLikeAnimation) {
                         PLAYING.remove(self);
                         return;
@@ -200,6 +214,19 @@ public final class LikeAnimationHook {
                     @Override
                     protected void beforeHookedMethod(MethodHookParam param) {
                         android.graphics.drawable.Drawable self = (android.graphics.drawable.Drawable) param.thisObject;
+                        ps.reso.instaeclipse.ui.seekbar.LikeBurst burst = BURSTS.get(self);
+                        if (burst != null) {
+                            android.graphics.Rect b = self.getBounds();
+                            try {
+                                if (burst.draw((android.graphics.Canvas) param.args[0], b.exactCenterX(), b.exactCenterY(),
+                                        Math.min(b.width(), b.height()), android.os.SystemClock.uptimeMillis())) self.invalidateSelf();
+                                param.setResult(null);
+                            } catch (Throwable t) {
+                                BURSTS.remove(self);
+                                ModuleLog.line(TAG + "own like animation failed, using Instagram's: " + t);
+                            }
+                            return;
+                        }
                         android.graphics.drawable.Drawable anim = PLAYING.get(self);
                         if (anim == null) return;
                         android.graphics.Rect b = self.getBounds();
@@ -320,6 +347,19 @@ public final class LikeAnimationHook {
     /** Heart drawable -> the animation it shows instead of itself. */
     private static final java.util.Map<android.graphics.drawable.Drawable, android.graphics.drawable.Drawable> PLAYING =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** Heart drawable -> our own like animation playing on it. */
+    private static final java.util.Map<android.graphics.drawable.Drawable, ps.reso.instaeclipse.ui.seekbar.LikeBurst> BURSTS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static volatile boolean loggedBurst;
+
+    /** The Characters design for likes, or 0 for Instagram's (and when the phone has animations off). */
+    private static int ourStyle() {
+        int style = FeatureFlags.seekBarDesign(FeatureFlags.seekBarLike);
+        if (style <= 0 || style > ps.reso.instaeclipse.ui.seekbar.SeekBarArt.COUNT) return 0;
+        if (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()) return 0;
+        return style;
+    }
 
     /** The chosen animation, a random one, or null for Instagram's own choice. */
     private static Enum<?> pick() {

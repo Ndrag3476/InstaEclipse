@@ -50,6 +50,7 @@
     <string name="sb_place_reels">Reels</string>
     <string name="sb_place_feed">Vídeos do feed</string>
     <string name="sb_place_refresh">Puxar para atualizar</string>
+    <string name="sb_place_like">Toque duplo para curtir</string>
     <string name="sb_place_same">Igual a Personagens</string>
     <string name="sb_place_feed_off">Aparece quando a barra de progresso dos vídeos do feed está ativada</string>
 </resources>

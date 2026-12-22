@@ -50,6 +50,7 @@
     <string name="sb_place_reels">Reels</string>
     <string name="sb_place_feed">Lent videoları</string>
     <string name="sb_place_refresh">Yeniləmək üçün çək</string>
+    <string name="sb_place_like">İki dəfə toxunaraq bəyən</string>
     <string name="sb_place_same">Personajlarla eyni</string>
     <string name="sb_place_feed_off">Lent videosu irəliləmə zolağı açıq olanda görünür</string>
 </resources>

@@ -50,6 +50,7 @@
     <string name="sb_place_reels">الريلز</string>
     <string name="sb_place_feed">فيديوهات الصفحة الرئيسية</string>
     <string name="sb_place_refresh">السحب للتحديث</string>
+    <string name="sb_place_like">النقر المزدوج للإعجاب</string>
     <string name="sb_place_same">مثل الشخصيات</string>
     <string name="sb_place_feed_off">يظهر عند تفعيل شريط تقدم فيديوهات الصفحة الرئيسية</string>
 </resources>
